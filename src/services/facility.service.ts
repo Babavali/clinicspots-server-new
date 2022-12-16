@@ -4,9 +4,14 @@ import { DoctorVisit } from "../entity/doctorVisit.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
 import { time } from "console";
+import { getFAQ } from "./faq.service";
+import { getLeadFromSource } from "./leadFromSource.service";
+import { getBreadcrumbs } from "./breadcrumbs.service";
 
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
+  protected slugRepo = container.cradle.slugRepo;
+
   // protected getImageUrl = container.cradle.getImageUrl;
   // protected getFacilityListingData = container.cradle.getFacilityListingData;
 
@@ -17,6 +22,7 @@ class FacilityService {
       city_state_country,
       area,
     });
+    // console.log(pageType, category, city_state_country, area);
 
     let result = await Promise.all(
       Facilities.map(async (facility) => {
@@ -34,7 +40,7 @@ class FacilityService {
           address_line: facility?.facility_address_line,
           additional_address_line: facility?.facility_additional_address_line,
           landmark: facility?.facility_landmark,
-          full_address_line: await this.getFullAddressAttribute(
+          full_address_line: await this.getFullAddressLine(
             facility?.facility_address_line,
             facility?.facility_additional_address_line,
             facility?.facility_landmark
@@ -51,14 +57,13 @@ class FacilityService {
               : null,
           doctors_count: await this.getDoctorsCount(facility?.facility_id),
           logo: this.getLogo(facility?.media_name),
-          map_link: this.getMapLinkAttribute(
+          map_link: this.getMapLink(
             facility?.facility_latitude,
             facility?.facility_longitude
           ),
-          open_status: await this.getOpenStatusAttribute(
-            facility?.facility_meta_data
-          ),
-          "24x7": await this.get24x7Attribute(facility?.facility_meta_data),
+          open_status: await this.getOpenStatus(facility?.facility_meta_data),
+          "24x7": await this.getIs24x7Available(facility?.facility_meta_data),
+          open_hours: [],
           city: {
             name: facility?.city_name,
           },
@@ -69,23 +74,66 @@ class FacilityService {
           country: {
             name: facility?.country_name,
           },
-          amenities: {
-            name: facility?.faminity_name,
-            type: facility?.faminity_type,
-          },
+          amenities: facility?.faminity_name
+            ? {
+                name: facility?.faminity_name,
+                type: facility?.faminity_type,
+              }
+            : [],
         };
       })
     );
+    let categorySlug = await this.slugRepo.getSlugOfCategory(
+      category.category_id
+    );
+    let breadcrumbs = await this.getBreadcrumbs(
+      pageType,
+      category,
+      city_state_country,
+      categorySlug
+    );
+    let faqs = await this.getFaq(
+      pageType,
+      category,
+      city_state_country,
+      categorySlug
+    );
+    let metadata = [];
+    let leadFromSource = await this.LeadFromSource(
+      metadata,
+      pageType,
+      category
+    );
+    result = [...result, breadcrumbs, faqs, leadFromSource];
     return result;
   }
 
+  async getFaq(pageType, category, city_state_country, slugs) {
+    return {
+      faqs: await getFAQ(pageType, category, city_state_country, slugs),
+    };
+  }
+  LeadFromSource(metadata, pageType, categoryName) {
+    return {
+      lead_from_source: getLeadFromSource(metadata, pageType, categoryName),
+    };
+  }
   getLogo(mediaName: string) {
     return {
       url: getImageUrl(mediaName, "facility_profile_desktop"),
     };
   }
-
-  async getOpenStatusAttribute(meta_data) {
+  async getBreadcrumbs(pageType, category, city_state_country, categorySlug) {
+    return {
+      breadcrumbs: await getBreadcrumbs(
+        pageType,
+        category,
+        city_state_country,
+        categorySlug
+      ),
+    };
+  }
+  async getOpenStatus(meta_data) {
     let todayDate = new Date();
 
     /** For sorting open hours in order */
@@ -137,6 +185,11 @@ class FacilityService {
             .toLocaleLowerCase()
         );
 
+        // console.log(
+        //   closingTimes,
+        //   Math.max(...closingTimes),
+        //   "Math.max(...closingTimes)"
+        // );
         if (CurrentTime < Math.max(...closingTimes)) {
           let diffInNextOpenTime = 1440; // max value  =  no of minutes in 24hrs (i.e. 1440)
           let nextOpenTime;
@@ -200,18 +253,28 @@ class FacilityService {
     }
   }
 
-  async get24x7Attribute(facility_id) {}
-  async getFullAddressAttribute(
-    address_line,
-    additional_address_line,
-    landmark
+  async getIs24x7Available(meta_data) {
+    let _24x7 = meta_data?.["24x7"];
+    if (_24x7) {
+      return true;
+    }
+    return false;
+  }
+  async getFullAddressLine(
+    address_line: string,
+    additional_address_line: string,
+    landmark: string
   ) {
-    address_line = address_line == null ? "" : address_line;
-    additional_address_line =
-      additional_address_line == null ? "" : ", " + additional_address_line;
-    landmark = landmark == null ? "" : ", " + landmark;
-    // console.log(address_line);
-    return address_line + additional_address_line + landmark;
+    let fullAddress = "";
+    if (address_line) fullAddress = `${address_line}`;
+    if (additional_address_line && fullAddress.length > 0)
+      fullAddress = `${fullAddress}, ${additional_address_line}`;
+    if (additional_address_line && fullAddress.length === 0)
+      fullAddress = `${additional_address_line}`;
+    if (landmark && fullAddress.length > 0)
+      fullAddress = `${fullAddress}, ${landmark}`;
+    if (landmark && fullAddress.length === 0) fullAddress = `${landmark}`;
+    return fullAddress;
   }
 
   async getDoctorsCount(facility_id: number) {
@@ -224,7 +287,7 @@ class FacilityService {
     return count;
   }
 
-  getMapLinkAttribute(latitude: number, longitude: number): string | null {
+  getMapLink(latitude: number, longitude: number): string | null {
     if (latitude && longitude) {
       return (
         "https://www.google.com/maps?saddr=My+Location&daddr=" +
