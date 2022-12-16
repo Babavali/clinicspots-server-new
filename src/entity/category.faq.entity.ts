@@ -6,7 +6,9 @@ import {
   UpdateDateColumn,
   ManyToOne,
   OneToMany,
+  JoinColumn,
 } from "typeorm";
+import { Category } from "./category.entity";
 import { Faq } from "./faq.entity";
 
 @Entity({ name: "category_faq" })
@@ -24,8 +26,12 @@ export class CategoryFaq {
 
   @UpdateDateColumn()
   updated_at!: Date;
-  @OneToMany(() => Faq, (faq) => faq.category)
-  faqs!: Faq[];
+  @JoinColumn({ name: "category_id", referencedColumnName: "id" })
+  category!: Category;
+  @JoinColumn({ name: "faq_id", referencedColumnName: "id" })
+  faq!: Faq;
+  //   @OneToMany(() => Faq, (faq) => faq.category)
+  //   faqs!: Faq[];
   // @ManyToOne(() => Faq, (faq) => faq.category)
   // faq!: Faq[];
 }

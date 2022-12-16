@@ -393,12 +393,12 @@ class FacilityRepository {
 
     if (orderedFacilities?.length > 0) {
       // console.log(orderedFacilities?.length);
-      this.facilities = this.facilities.orderBy(
-        `field(facility.id, ${orderedFacilities})`,
-        "DESC"
-      ).orWhere('facility.id IN (:...orderedFacilities)', {orderedFacilities});
+      this.facilities = this.facilities
+        .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+        .orWhere("facility.id IN (:...orderedFacilities)", {
+          orderedFacilities,
+        });
     }
-    console.log(orderedFacilities);
 
     this.facilities = await this.facilities
       // .groupBy("facility.id")

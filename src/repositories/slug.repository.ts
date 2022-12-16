@@ -24,6 +24,33 @@ class SlugRepository {
 
     return SLUGS;
   }
+  async getSlugOfCity(cityId: number) {
+    const SLUGS = await getQueryManager()
+      .createQueryBuilder(Slug, "slugs")
+      .where("slugs.sluggable_type = 'City'")
+      .andWhere("slugs.sluggable_id = :cityId", { cityId })
+      .getOne();
+
+    return SLUGS;
+  }
+  async getSlugOfState(stateId: number) {
+    const SLUGS = await getQueryManager()
+      .createQueryBuilder(Slug, "slugs")
+      .where("slugs.sluggable_type = 'State'")
+      .andWhere("slugs.sluggable_id = :stateId", { stateId })
+      .getOne();
+
+    return SLUGS;
+  }
+  async getSlugOfCountry(countryId: number) {
+    const SLUGS = await getQueryManager()
+      .createQueryBuilder(Slug, "slugs")
+      .where("slugs.sluggable_type = 'Country'")
+      .andWhere("slugs.sluggable_id = :countryId", { countryId })
+      .getOne();
+
+    return SLUGS;
+  }
 }
 
 export default SlugRepository;

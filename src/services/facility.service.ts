@@ -84,7 +84,7 @@ class FacilityService {
       })
     );
     let categorySlug = await this.slugRepo.getSlugOfCategory(
-      category.category_id
+      category?.category_id
     );
     let breadcrumbs = await this.getBreadcrumbs(
       pageType,

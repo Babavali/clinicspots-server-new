@@ -35,6 +35,6 @@ export class Faq {
   deleted_at!: Date;
   // @OneToMany(() => Category, (category) => category.faq)
   // category!: Category[];
-  @ManyToOne(() => CategoryFaq, (faq) => faq.faqs)
-  category!: CategoryFaq[];
+  // @ManyToOne(() => CategoryFaq, (faq) => faq.faqs)
+  // category!: CategoryFaq[];
 }
