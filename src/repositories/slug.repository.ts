@@ -25,6 +25,8 @@ class SlugRepository {
     return SLUGS;
   }
   async getSlugOfCity(cityId: number) {
+    // console.log(cityId);
+
     const SLUGS = await getQueryManager()
       .createQueryBuilder(Slug, "slugs")
       .where("slugs.sluggable_type = 'City'")
@@ -47,6 +49,15 @@ class SlugRepository {
       .createQueryBuilder(Slug, "slugs")
       .where("slugs.sluggable_type = 'Country'")
       .andWhere("slugs.sluggable_id = :countryId", { countryId })
+      .getOne();
+
+    return SLUGS;
+  }
+  async getSlugOfArea(areaId: number) {
+    const SLUGS = await getQueryManager()
+      .createQueryBuilder(Slug, "slugs")
+      .where("slugs.sluggable_type = 'Area'")
+      .andWhere("slugs.sluggable_id = :areaId", { areaId })
       .getOne();
 
     return SLUGS;

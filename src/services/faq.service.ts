@@ -45,22 +45,21 @@ export async function getFAQ(
         if (category?.category_id) {
           // console.log(category.category_id);
 
-          faq = faq
-            .leftJoin(
-              CategoryFaq,
-              "catfaq",
-              "catfaq.category_id = :categoryId",
-              {
-                categoryId: category.category_id,
-              }
-            )
+          faq = faq.leftJoin(
+            CategoryFaq,
+            "catfaq",
+            "catfaq.category_id = :categoryId",
+            {
+              categoryId: category.category_id,
+            }
+          );
 
-            .leftJoin(
-              Taggable,
-              "taggable",
-              "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-            )
-            .leftJoin(Tag, "tag", "tag.id = taggable.tag_id");
+          // .leftJoin(
+          //   Taggable,
+          //   "taggable",
+          //   "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+          // )
+          // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id");
           //   .where("tag.owner_type != 'City'");
         }
       } else if (

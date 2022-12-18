@@ -1,4 +1,10 @@
-export function getLeadFromSource(metaData, listingType, categoryName) {
+import _ from "lodash";
+import { getQueryManager } from "../core/dataLayes/manager";
+import { LeadTemplate } from "../entity/leadTemplate.entity";
+let pluralize = require("pluralize");
+function getLeadFromSource(metaData, listingType, categoryName) {
+  //   console.log(categoryName, "startg");
+
   let lead_form_source = [
     {
       source: "",
@@ -6,95 +12,138 @@ export function getLeadFromSource(metaData, listingType, categoryName) {
       specialization: null,
     },
   ];
-  let category = metaData.category;
-  let type = metaData.type;
-  let location = metaData.location;
+  let category = _.capitalize(metaData.category);
+  let type = _.capitalize(metaData.type);
+  let location = _.capitalize(metaData.location);
+  //   console.log(category, type, location);
 
-  let lfs = !category ? `${category}'-'` : "";
-  lfs = !type ? `${type}'-'` : "hospital-or-clinic-";
-  lfs = !location ? `'in-'${location}` : "";
+  let lfs1 = category ? category + "-" : "";
+  let lfs2 = type ? pluralize.plural(type) + "-" : "hospital-or-clinic-";
+  let lfs3 = location ? "in-" + location : "";
+  //   console.log(lfs1 + lfs2 + lfs3);
+  let lfs = lfs1 + lfs2 + lfs3;
 
   lead_form_source["source"] = lfs;
-
+  return lead_form_source;
   if (
-    listingType in
     [
-      "category_india_listing",
+      "hospital_category_india_listing",
       "clinic_category_india_listing",
-      "category_state_listing",
+      "hospital_category_state_listing",
       "clinic_category_state_listing",
-      "category_city_listing",
+      "hospital_category_city_listing",
       "clinic_category_city_listing",
-    ]
+    ].includes(listingType)
   ) {
+    //TODO
     let categoryModel = categoryName;
+    // console.log(categoryModel, "model");
 
-    if (categoryModel.specializations.length >= 1) {
-      lead_form_source["specialization"] = [
-        {
-          id: categoryModel.specializations[0].id,
-          name: categoryModel.specializations[0].adjective,
-        },
-      ];
-    }
+    // if (categoryModel.specializations.length >= 1) {
+    //   lead_form_source["specialization"] = [
+    //     {
+    //       id: categoryModel.specializations[0].id,
+    //       name: categoryModel.specializations[0].adjective,
+    //     },
+    //   ];
+    // }
   }
 
   return lead_form_source || [];
 }
-function setMetaData() {
-  // $listingType = $this->listingType;
-  // 	$category = '';
-  // 	$type = '';
-  // 	$location = '';
-  // 	if (in_array($listingType, [
-  // 		'category_india_listing',
-  // 		'clinic_category_india_listing',
-  // 		'category_state_listing',
-  // 		'clinic_category_state_listing',
-  // 		'category_city_listing',
-  // 		'clinic_category_city_listing'
-  // 	])) {
-  // 		$category = $this->slugs[0]->sluggable->name;
-  // 		$category_type = $this->slugs[0]->sluggable->facility_listing_type;
-  // 		$type = in_array($category_type, ['Hospital', 'Clinic']) ? $category_type : 'Center';
-  // 		$location = isset($this->slugs[1]) ? $this->slugs[1]->sluggable->name : 'India';
-  // 	} elseif (in_array(
-  // 		$listingType,
-  // 		[
-  // 			'hospital_country_listing',
-  // 			'clinic_country_listing',
-  // 		]
-  // 	)) {
-  // 		$type = strpos($listingType, 'clinic') === false ? 'Hospital' : 'Clinic';
-  // 		$location = isset($this->slugs[0]) ? $this->slugs[0]->sluggable->name : null;
-  // 	} elseif (in_array($listingType, [
-  // 		'category_country_listing',
-  // 		'clinic_category_country_listing'
-  // 	])) {
-  // 		$type = strpos($listingType, 'clinic') === false ? 'Hospital' : 'Clinic';
-  // 		$category = $this->slugs[0]->sluggable->name;
-  // 		$location = isset($this->slugs[1]) ? $this->slugs[1]->sluggable->name : null;
-  // 	} elseif (
-  // 		in_array($listingType, [
-  // 			'hospital_city_listing',
-  // 			'clinic_city_listing',
-  // 			'hospital_area_listing',
-  // 			'clinic_area_listing',
-  // 		])
-  // 	) {
-  // 		$type = strpos($listingType, 'clinic') === false ? 'Hospital' : 'Clinic';
-  // 		$location =
-  // 			(strpos($listingType, 'area') !== false ? $this->slugs[1]->sluggable->name . ', ' : '') .
-  // 			$this->slugs[0]->sluggable->name;
-  // 	} elseif ($listingType === 'hospital_india') {
-  // 		$type = 'Hospital';
-  // 		$location = 'India';
-  // 	} elseif ($listingType === 'clinic_india') {
-  // 		$type = 'Clinic';
-  // 		$location = 'India';
-  // 	} elseif ($listingType === 'hospital_state_listing') {
-  // 		$type = 'Hospital';
-  // 		$location = $this->slugs[0]->sluggable->name;
-  // 	}
-  // 	$this->metaData = compact('category', 'type', 'location');
+export function setMetaData(listingType, categoryName, cityStateCountrySlug) {
+  let category = "";
+  let type = "";
+  let location = "";
+  if (
+    [
+      "hospital_category_india_listing",
+      "clinic_category_india_listing",
+      "hospital_category_state_listing",
+      "clinic_category_state_listing",
+      "hospital_category_city_listing",
+      "clinic_category_city_listing",
+    ].includes(listingType)
+  ) {
+    category = categoryName.category_name;
+    let categoryType = categoryName.category_facility_listing_type;
+    type = ["Hospital", "Clinic"].includes(categoryType)
+      ? categoryType
+      : "Center";
+    location = cityStateCountrySlug
+      ? _.capitalize(cityStateCountrySlug.slug)
+      : "India";
+  } else if (
+    ["hospital_country_listing", "clinic_country_listing"].includes(listingType)
+  ) {
+    type = listingType.indexOf("Clinic") === -1 ? "Hospital" : "Clinic";
+    location = cityStateCountrySlug
+      ? _.capitalize(cityStateCountrySlug.slug)
+      : "India";
+  } else if (
+    [
+      "hospital_category_country_listing",
+      "clinic_category_country_listing",
+    ].includes(listingType)
+  ) {
+    type = listingType.indexOf("Clinic") === -1 ? "Hospital" : "Clinic";
+    category = categoryName.category_name;
+    location = cityStateCountrySlug
+      ? _.capitalize(cityStateCountrySlug.slug)
+      : "India";
+  } else if (
+    [
+      "hospital_city_listing",
+      "clinic_city_listing",
+      "hospital_area_listing",
+      "clinic_area_listing",
+    ].includes(listingType)
+  ) {
+    type = listingType.indexOf("Clinic") === -1 ? "Hospital" : "Clinic";
+    location =
+      listingType.indexOf("area") !== -1
+        ? _.capitalize(cityStateCountrySlug.slug) + ", "
+        : "" + _.capitalize(cityStateCountrySlug.slug);
+  } else if (listingType === "hospital_india") {
+    type = "Hospital";
+    location = "India";
+  } else if (listingType === "clinic_india") {
+    type = "Clinic";
+    location = "India";
+  } else if (listingType === "hospital_state_listing") {
+    type = "Hospital";
+    location = _.capitalize(cityStateCountrySlug.slug);
+  }
+  let metaData = {};
+  metaData["category"] = category;
+  metaData["type"] = type;
+  metaData["location"] = location;
+  //   console.log(metaData);
+
+  return getLeadFromSource(metaData, listingType, categoryName);
+  // $this->metaData = compact('category', 'type', 'location');
+}
+export async function getLeadTemplates(
+  pageType,
+  category,
+  cityStateCountrySlug,
+  page
+) {
+  let idsArr = page.meta_data["lead_forms"] ?? [];
+  console.log(Object.values(idsArr));
+
+  //TODO
+  // let result =
+  //   idsArr && idsArr.length > 0
+  //     ? getQueryManager()
+  //         .createQueryBuilder(LeadTemplate, "lead_template")
+  //         .select(["lead_template.template_data", "lead_template.id"])
+  //         .where("lead_template.id IN :idsArr", {
+  //           idsArr: idsArr,
+  //         })
+  //         .getRawMany()
+  //     : [];
+  // console.log(await result);
+  // result = ["order" => $idsArr, "data" => $result];
+  // return result;
 }

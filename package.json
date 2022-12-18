@@ -24,6 +24,7 @@
     "lodash": "^4.17.21",
     "mysql2": "^2.3.3",
     "nodemailer": "^6.7.2",
+    "pluralize": "^8.0.0",
     "reflect-metadata": "^0.1.13",
     "tracer": "^1.1.5",
     "typeorm": "0.3.10"

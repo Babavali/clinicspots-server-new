@@ -29,4 +29,7 @@ export class Categorizable {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+  // @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
+  // @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
+  // doctor!: Doctor;
 }
