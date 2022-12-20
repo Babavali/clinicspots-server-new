@@ -33,7 +33,7 @@ export class FacilityAmenity {
   /**
    * Relationships
    */
-  @ManyToOne(() => Facility, (facility) => facility.facilityAmenities)
-  @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
-  facility!: Facility;
+  //   @ManyToOne(() => Facility, (facility) => facility.facilityAmenities)
+  //   @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
+  //   facility!: Facility;
 }

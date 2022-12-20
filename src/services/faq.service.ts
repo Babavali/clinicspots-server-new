@@ -12,7 +12,7 @@ export async function getFAQ(
   cityStateCountry,
   categorySlug
 ) {
-  //   console.log(pageType);
+  // console.log(pageType);
 
   const Label = "Frequently Asked Questions";
   let faqs = [];
@@ -45,22 +45,23 @@ export async function getFAQ(
         if (category?.category_id) {
           // console.log(category.category_id);
 
-          faq = faq.leftJoin(
-            CategoryFaq,
-            "catfaq",
-            "catfaq.category_id = :categoryId",
-            {
-              categoryId: category.category_id,
-            }
-          );
+          faq = faq
+            .leftJoin(
+              CategoryFaq,
+              "catfaq",
+              "catfaq.category_id = :categoryId",
+              {
+                categoryId: category.category_id,
+              }
+            )
 
-          // .leftJoin(
-          //   Taggable,
-          //   "taggable",
-          //   "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-          // )
-          // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id");
-          //   .where("tag.owner_type != 'City'");
+            .leftJoin(
+              Taggable,
+              "taggable",
+              "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+            )
+            .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+            .where("tag.owner_type != 'City'");
         }
       } else if (
         [
@@ -69,30 +70,31 @@ export async function getFAQ(
         ].includes(pageType)
       ) {
         if (category?.category_id) {
-          faq = faq.innerJoin(
-            CategoryFaq,
-            "catfaq",
-            "catfaq.category_id = :categoryId",
-            {
-              categoryId: category.category_id,
-            }
-          );
-          // .leftJoin(
-          //   Taggable,
-          //   "taggable",
-          //   "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-          // );
-          // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id");
-          // .where("tag.owner_type = 'City'");
-          // .andWhere("tag.owner_id != :cityId", { cityId: cityStateCountry });
+          faq = faq
+            .innerJoin(
+              CategoryFaq,
+              "catfaq",
+              "catfaq.category_id = :categoryId",
+              {
+                categoryId: category.category_id,
+              }
+            )
+            .leftJoin(
+              Taggable,
+              "taggable",
+              "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+            )
+            .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+            .where("tag.owner_type = 'City'")
+            .andWhere("tag.owner_id != :cityId", { cityId: cityStateCountry });
         }
       } else if (pageType === "hospital_india") {
         faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Hospitals In India'");
       } else if (pageType === "clinic_india") {
         faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
       }
-      return await faq.limit(10).getRawMany();
-    }
-  } else return [];
-  // console.log(await faq.limit(10).getRawMany());
+      console.log(faq.limit(10).getRawMany());
+      return { label: Label, data: faq.limit(10).getRawMany() };
+    } else return { label: Label, data: [] };
+  } else return { label: Label, data: [] };
 }

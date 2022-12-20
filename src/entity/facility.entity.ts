@@ -8,6 +8,7 @@ import {
   OneToMany,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
+import { FacilityAchievement } from "./facilityAchievement.entity";
 import { FacilityAmenity } from "./facilityAmenity.entity";
 
 @Entity({ name: "facilities" })
@@ -83,7 +84,10 @@ export class Facility {
 
   @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.facility)
   doctorVisits!: DoctorVisit[];
-  
-  @OneToMany(() =>FacilityAmenity, (facilityAmenity)=>facilityAmenity.facility)
-  facilityAmenities!: FacilityAmenity[];
+
+  // @OneToMany(
+  //   () => FacilityAmenity,
+  //   (facilityAmenity) => facilityAmenity.facility
+  // )
+  // facilityAmenities!: FacilityAmenity[];
 }

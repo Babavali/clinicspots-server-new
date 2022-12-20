@@ -5,7 +5,9 @@ import { City } from "../entity/city.entity";
 import { Country } from "../entity/country.entity";
 import { DoctorVisit } from "../entity/doctorVisit.entity";
 import { Facility } from "../entity/facility.entity";
+import { FacilityAchievement } from "../entity/facilityAchievement.entity";
 import { FacilityAmenity } from "../entity/facilityAmenity.entity";
+import { FacilityPaymentMethod } from "../entity/facilityPaymentMethod.entity";
 import { FacilityPhone } from "../entity/facilityPhone.entity";
 import { Media } from "../entity/media.entity";
 import { ServiceProvider } from "../entity/serviceProvider.entity";
@@ -19,8 +21,89 @@ class FacilityRepository {
   protected facilities: any;
   protected category: any;
   protected page: any;
+  protected facility: any;
 
   protected categoryRepo = container.cradle.categoryRepo;
+
+  async profile(facilitySlug) {
+    // console.log(facilitySlug);
+
+    this.page = await cls.get("page");
+    this.facility = await getQueryManager()
+      .createQueryBuilder(Slug, "slug")
+      .select([
+        "facility.id",
+        "facility.type",
+        "facility.name",
+        "facility.status_id",
+        "slug",
+        // "url",
+        "facility.established_in",
+        "facility.website",
+        "facility.beds",
+        "facility.ambulance",
+        "facility.city_id",
+        "facility.area_id",
+        "facility.address_line",
+        "facility.additional_address_line",
+        "facility.landmark",
+        "facility.emergency_number",
+        "facility.latitude",
+        "facility.about",
+        "facility.main_content",
+        "facility.surrounding",
+        "facility.meta_data",
+        "facility.longitude",
+        "facility.country_id",
+        "faminity.name",
+        "faminity.type",
+        "area.name",
+        "area.metadata",
+        "city.name",
+        "country.name",
+        "achievements.name",
+        "payment_method.method",
+        // "dv.doctor_id",
+      ])
+
+      .where("slug.slug=:facilitySlug", { facilitySlug })
+      .innerJoin(
+        Facility,
+        "facility",
+        "slug.sluggable_id=facility.id AND slug.sluggable_type='Facility'"
+      )
+      .innerJoin(
+        Media,
+        "media",
+        "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+      )
+      .leftJoin(
+        FacilityAmenity,
+        "faminity",
+        "faminity.facility_id = facility.id"
+      )
+      .leftJoin(FacilityPhone, "fphone", "fphone.facility_id = facility.id")
+      .leftJoin(Area, "area", "area.id=facility.area_id")
+      .leftJoin(City, "city", "city.id=facility.city_id")
+      .leftJoin(Country, "country", "country.id=facility.country_id")
+      .leftJoin(
+        FacilityAchievement,
+        "achievements",
+        "achievements.facility_id=facility.id"
+      )
+      .leftJoin(
+        FacilityPaymentMethod,
+        "payment_method",
+        "payment_method.facility_id=facility.id"
+      );
+
+    // .getRawMany();
+
+    // console.log(this.facility.getRawMany());
+
+    return this.facility.getRawMany();
+  }
+
   async listing({ pageType, category, city_state_country, area }) {
     this.page = await cls.get("page");
     this.facilities = getQueryManager()

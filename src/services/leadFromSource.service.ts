@@ -5,13 +5,12 @@ let pluralize = require("pluralize");
 function getLeadFromSource(metaData, listingType, categoryName) {
   //   console.log(categoryName, "startg");
 
-  let lead_form_source = [
-    {
-      source: "",
-      service: null,
-      specialization: null,
-    },
-  ];
+  let lead_form_source = {
+    source: "",
+    service: null,
+    specialization: null,
+  };
+
   let category = _.capitalize(metaData.category);
   let type = _.capitalize(metaData.type);
   let location = _.capitalize(metaData.location);
@@ -24,6 +23,8 @@ function getLeadFromSource(metaData, listingType, categoryName) {
   let lfs = lfs1 + lfs2 + lfs3;
 
   lead_form_source["source"] = lfs;
+  // console.log(lead_form_source);
+
   return lead_form_source;
   if (
     [
@@ -130,7 +131,7 @@ export async function getLeadTemplates(
   page
 ) {
   let idsArr = page.meta_data["lead_forms"] ?? [];
-  console.log(Object.values(idsArr));
+  // console.log(Object.values(idsArr));
 
   //TODO
   // let result =
