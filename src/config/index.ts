@@ -15,8 +15,7 @@ export default {
 
   app: {
     key: process.env.APP_KEY,
-    websiteFrontendBaseUrl: process.env.WEBSITE_FRONTEND_BASE_URL,
-    dashboardBackendApiBaseUrl: process.env.DASHBOARD_BACKEND_API_BASE_URL,
+    frontend_host: process.env.FRONTEND_HOST,
   },
 
   logs: {

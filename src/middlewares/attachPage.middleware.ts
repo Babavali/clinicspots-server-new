@@ -10,6 +10,8 @@ export default async function (req: any, _res: any, next: any) {
       errorHandler(new BadRequestException("X-PUBLIC-URL not provided"), _res);
     } else {
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
+      await cls.set("X-PUBLIC-URL", urlComponents?.pathname);
+
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
         /**

@@ -1,46 +1,35 @@
 import { container } from "../loaders/container";
-import _, { head, indexOf, lowerCase, times, toLower } from "lodash";
+import _, { lowerCase, toLower } from "lodash";
 import { DoctorVisit } from "../entity/doctorVisit.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
-import { time } from "console";
 import { getFAQ } from "./faq.service";
 import { getLeadTemplates, setMetaData } from "./leadFromSource.service";
 import { getBreadcrumbs } from "./breadcrumbs.service";
 import cls from "../plugins/cls";
 import { Specialization } from "../entity/specialization.entity";
-import { Categorizable } from "../entity/categorizable.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
+import config from "../config";
 let pluralize = require("pluralize");
-
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected page: any;
+  protected facilities: any;
 
-  // protected getImageUrl = container.cradle.getImageUrl;
-  // protected getFacilityListingData = container.cradle.getFacilityListingData;
   async profile(facilitySlug: string) {
     this.page = await cls.get("page");
-    // console.log(facilitySlug);
-
-    const FacilityProfile = await this.facilityRepo.profile(
-      facilitySlug
-      // facility,
-    );
-    // console.log(FacilityProfile.length);
+    const FacilityProfile = await this.facilityRepo.profile(facilitySlug);
     let facilityType = "";
     let countryName = "";
     let cityName = "";
     let citySlug: any = "";
     let facilityName = "";
     let areaName = "";
-    // let facilitySlug = "";
 
     let result = await Promise.all(
       FacilityProfile.map(async (facility) => {
-        // console.log(facility);
         facilityType = facility.facility_type;
         countryName = facility.country_name;
         cityName = facility.city_name;
@@ -93,15 +82,18 @@ class FacilityService {
                 "/" +
                 facility?.slug_slug
               : null,
-          doctors_count: await this.getDoctorsCount(facility?.facility_id),
+          // TODO It will get count from Repo
+          // doctors_count: await this.getDoctorsCount(facility?.facility_id),
           logo: this.getLogo(facility?.media_name),
           facility_images: this.getFacilityImages(facility?.media_name),
           map_link: this.getMapLink(
             facility?.facility_latitude,
             facility?.facility_longitude
           ),
+          // TODO (function "getOpenStatus" logic half completed)
           open_status: await this.getOpenStatus(facility?.facility_meta_data),
-          "24x7": await this.getIs24x7Available(facility?.facility_meta_data),
+          "24x7": facility?.facility_meta_data?.["24x7"] ? true : false,
+          // TODO
           open_hours: [],
           city: {
             name: facility?.city_name,
@@ -119,13 +111,9 @@ class FacilityService {
                 type: facility?.faminity_type,
               }
             : [],
-          achievements: {
-            name: facility?.achievements_name,
-          },
-          payment_method: facility?.payment_method_method,
-          specializations: await this.getSpecializationOfCategory(
-            facility?.facility_id
-          ),
+          // specializations: await this.getSpecializationOfCategory(
+          //   facility?.facility_id
+          // ),
         };
       })
     );
@@ -147,13 +135,13 @@ class FacilityService {
     result = [...result, breadcrumbs, title, description, facilityLeads];
     return result;
   }
-  //////////////////////////////////////////////////
+
   getFacilityImages(mediaName: string) {
     return {
       url: getImageUrl(mediaName, "profile_image"),
     };
   }
-  /////////////////////////////////////////////////
+
   getFacilityLeadFromSource(cityName, slug) {
     let lead_form_source = {
       source: "",
@@ -165,6 +153,7 @@ class FacilityService {
 
     return lead_form_source;
   }
+
   getFacilityDescription(facilityArea, facilityName, facilityCity) {
     if (this.page?.description) {
       return this.page?.description;
@@ -175,9 +164,8 @@ class FacilityService {
       return `${facilityName}, ${facilityCity}. Find doctors in ${facilityName}, send enquiry & get an online opinion from medical experts.`;
     }
   }
-  getFacilityProfileTitle(facilityArea, facilityCity, facilityName) {
-    // console.log(this.page);
 
+  getFacilityProfileTitle(facilityArea, facilityCity, facilityName) {
     if (this.page?.title) {
       return this.page.title;
     }
@@ -187,6 +175,7 @@ class FacilityService {
       return `${facilityName} in ${facilityCity} | ClinicSpots`;
     }
   }
+
   getBreadcrumbsOfProfile(
     facilityType,
     countryName,
@@ -198,6 +187,8 @@ class FacilityService {
     let breadcrumbs = {
       Home: "/",
     };
+    console.log(countryName);
+
     if (facilityType === "Clinic") {
       breadcrumbs["Clinic"] =
         countryName === "India"
@@ -219,6 +210,7 @@ class FacilityService {
     }
     return breadcrumbs;
   }
+
   async getSpecializationOfCategory(id: number) {
     const specialization = await getQueryManager()
       .createQueryBuilder(Specialization, "specialization")
@@ -237,18 +229,16 @@ class FacilityService {
 
   async listing({ pageType, category, city_state_country, area }) {
     this.page = await cls.get("page");
-    // console.log(this.page);
 
-    const Facilities = await this.facilityRepo.listing({
+    this.facilities = await this.facilityRepo.listing({
       pageType,
       category,
       city_state_country,
       area,
     });
-    // console.log(pageType, city_state_country, area);
 
     let result = await Promise.all(
-      Facilities.map(async (facility) => {
+      this.facilities.map(async (facility) => {
         return {
           id: facility?.facility_id,
           type: facility?.facility_type,
@@ -354,19 +344,6 @@ class FacilityService {
     let contentSection = this.contentSection(pageType, category);
     let customLinks = this.customLinks(this.page, category);
 
-    result = [
-      ...result,
-      breadcrumbs,
-      faqs,
-      leadFromSource,
-      bottomContent,
-      topContent,
-      pageHeading,
-      description,
-      title,
-      contentSection,
-      customLinks,
-    ];
     // let arr = {};
     // let specializations = (
     // await this.categoryRepo.getCategorySpecializationIds(category.category_id)
@@ -381,7 +358,20 @@ class FacilityService {
     // );
     // console.log(arr);
 
-    return result;
+    return [
+      ...result,
+      breadcrumbs,
+      faqs,
+      leadFromSource,
+      bottomContent,
+      topContent,
+      pageHeading,
+      description,
+      title,
+      contentSection,
+      customLinks,
+      { robots: this.robots() },
+    ];
   }
   customLinks(page, category) {
     let metaData = page.meta_data;
@@ -402,6 +392,25 @@ class FacilityService {
     return { custom_links: arr };
   }
 
+  robots() {
+    if (process.env.NODE_ENV !== "production") {
+      return "nofollow, noindex";
+    }
+    if (this?.page?.meta_data?.robots) {
+      return this.page.meta_data.robots;
+    }
+    if (this.facilities?.length >= 4) {
+      return "follow, index";
+    }
+    return "nofollow, noindex";
+  }
+
+  async canonical_url(): Promise<string> {
+    const frontendHost = config.app.frontend_host;
+    const frontendPath = await cls.get("X-PUBLIC-URL");
+
+    return this?.page?.canonical_url || `${frontendHost}${frontendPath}`;
+  }
   contentSection(pageType, category) {
     // let metaData = page.meta_data;
     let listingType = pageType;

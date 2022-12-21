@@ -384,22 +384,16 @@ class FacilityController {
   }
 
   async profile(req: Request, res: Response) {
-    // console.log(req.params.facility_slug);
     try {
       const facilitySlug = req.params.facility_slug;
-
       const result = await this.facilityService.profile(facilitySlug);
       res.status(200).json({ result });
     } catch (err: any) {
-      // console.log(err);
-
       return err.handle?.(res) || internalError(res, err.message);
     }
   }
 
   async listing(req: Request, res: Response) {
-    console.log(req.params);
-
     try {
       const { pageType, category, city_state_country, area } =
         await this.validatePageSlugs.execute(
@@ -407,8 +401,6 @@ class FacilityController {
           req.params,
           this.validationRules()
         );
-      // console.log(req.originalUrl, "lissting");
-
       const result = await this.facilityService.listing({
         pageType,
         category,
@@ -417,8 +409,7 @@ class FacilityController {
       });
       res.status(200).json({ result });
     } catch (err: any) {
-      // console.log(err);
-
+      console.error("ERROR => ", err);
       return err.handle?.(res) || internalError(res, err.message);
     }
   }
