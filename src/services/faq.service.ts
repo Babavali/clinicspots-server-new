@@ -93,8 +93,7 @@ export async function getFAQ(
       } else if (pageType === "clinic_india") {
         faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
       }
-      console.log(faq.limit(10).getRawMany());
-      return { label: Label, data: faq.limit(10).getRawMany() };
+      return { label: Label, data: await faq.limit(10).getRawMany() };
     } else return { label: Label, data: [] };
   } else return { label: Label, data: [] };
 }

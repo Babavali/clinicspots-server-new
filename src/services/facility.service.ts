@@ -231,8 +231,8 @@ class FacilityService {
     this.page = await cls.get("page");
 
     this.facilities = await this.facilityRepo.listing({
-      pageType,
       category,
+      pageType,
       city_state_country,
       area,
     });
@@ -253,7 +253,7 @@ class FacilityService {
           address_line: facility?.facility_address_line,
           additional_address_line: facility?.facility_additional_address_line,
           landmark: facility?.facility_landmark,
-          full_address_line: await this.getFullAddressLine(
+          full_address_line: this.getFullAddressLine(
             facility?.facility_address_line,
             facility?.facility_additional_address_line,
             facility?.facility_landmark
@@ -268,14 +268,15 @@ class FacilityService {
                 "/" +
                 facility?.slug_slug
               : null,
-          doctors_count: await this.getDoctorsCount(facility?.facility_id),
+          doctors_count: this.getDoctorsCount(facility?.facility_id),
           logo: this.getLogo(facility?.media_name),
           map_link: this.getMapLink(
             facility?.facility_latitude,
             facility?.facility_longitude
           ),
-          open_status: await this.getOpenStatus(facility?.facility_meta_data),
-          "24x7": await this.getIs24x7Available(facility?.facility_meta_data),
+          open_status: this.getOpenStatus(facility?.facility_meta_data),
+          "24x7": facility?.facility_meta_data?.["24x7"] || false,
+          // TODO (function logic half done)
           open_hours: [],
           city: {
             name: facility?.city_name,
@@ -287,23 +288,16 @@ class FacilityService {
           country: {
             name: facility?.country_name,
           },
-          amenities: facility?.faminity_name
-            ? {
-                name: facility?.faminity_name,
-                type: facility?.faminity_type,
-              }
-            : [],
+          amenities: facility?.amenities,
         };
       })
     );
-    let cityStateCountrySlug = await this.getSlugOfLocation(
+    let cityStateCountrySlug = this.getSlugOfLocation(
       pageType,
       city_state_country
     );
-    let categorySlug = await this.slugRepo.getSlugOfCategory(
-      category?.category_id
-    );
-    let breadcrumbs = await this.getBreadcrumbs(
+    let categorySlug = this.slugRepo.getSlugOfCategory(category?.category_id);
+    let breadcrumbs = this.getBreadcrumbs(
       pageType,
       category,
       cityStateCountrySlug,
@@ -358,8 +352,8 @@ class FacilityService {
     // );
     // console.log(arr);
 
-    return [
-      ...result,
+    return {
+      facilities: result,
       breadcrumbs,
       faqs,
       leadFromSource,
@@ -370,8 +364,8 @@ class FacilityService {
       title,
       contentSection,
       customLinks,
-      { robots: this.robots() },
-    ];
+      robots: this.robots(),
+    };
   }
   customLinks(page, category) {
     let metaData = page.meta_data;
@@ -503,16 +497,14 @@ class FacilityService {
       return { page_heading: metaData["page_heading"] };
     }
 
-    let category1 = _.capitalize(category?.category_name);
-    let type = _.capitalize(category?.category_facility_listing_type);
-    let location = _.capitalize(cityStateCountrySlug.slug);
-    // extract($this->metaData);
+    const category1 = _.capitalize(category?.category_name);
+    const type = _.capitalize(category?.category_facility_listing_type);
+    const location = _.capitalize(cityStateCountrySlug.slug);
 
     let heading = "Best ";
     heading += category1 ? category1 + " " : "";
     heading += type ? pluralize.plural(type) + " " : "Hospitals ";
     heading += location ? "in " + location : "";
-    // console.log(heading);
 
     return { page_heading: heading };
   }
@@ -528,17 +520,12 @@ class FacilityService {
     return { top_content: topContent };
   }
   bottomContent(page) {
-    let metaData = page.meta_data;
-    let bottomContent = {
-      content: null,
-      button_text: null,
+    return {
+      bottom_content: {
+        content: this.page?.meta_data?.bottom_content || null,
+        button_text: this.page?.meta_data?.bottom_content_button_text || null,
+      },
     };
-    bottomContent["content"] = metaData["bottom_content"] ?? null;
-    bottomContent["button_text"] =
-      metaData["bottom_content_button_text"] ?? null;
-    // console.log(bottomContent);
-
-    return { bottom_content: bottomContent };
   }
   async getLocationBasedLinks() {}
 

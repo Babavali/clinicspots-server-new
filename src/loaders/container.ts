@@ -11,7 +11,6 @@ import CategoryRepository from "../repositories/category.repository";
 import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
 import AreaRepository from "../repositories/area.respository";
-import { getFacilityListingData } from "../viewModels/facilityListing";
 // import { getImageUrl } from "../services/image.service";
 
 const registrations = {
@@ -53,9 +52,6 @@ const registrations = {
    */
   // getImageUrl: asFunction(getImageUrl).classic().singleton(),
   internalError: asFunction(internalError).classic().singleton(),
-  getFacilityListingData: asFunction(getFacilityListingData)
-    .classic()
-    .singleton(),
 };
 
 /**

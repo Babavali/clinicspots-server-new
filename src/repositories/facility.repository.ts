@@ -253,7 +253,7 @@ class FacilityRepository {
         "area.name",
         "country.name",
         "fphone.phone",
-        "JSON_ARRAYAGG(JSON_OBJECT('faminityName', `faminity`.`name`)) AS amanity",
+        "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
       ])
       .where("facility.id IN (:...resultedFacilityIds)", {
         resultedFacilityIds,
