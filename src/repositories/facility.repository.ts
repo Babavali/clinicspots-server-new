@@ -199,7 +199,7 @@ class FacilityRepository {
     /** Fetching if there are custom facility listing provided in Custom Page */
     let orderedFacilities: number[] = [];
     let pageMeta = this.page?.meta_data?.ordered_facilities;
-    let pageMetaLength = pageMeta.length;
+    let pageMetaLength = pageMeta?.length;
 
     if (pageMetaLength > 0) {
       orderedFacilities = _.map(pageMeta, "id");

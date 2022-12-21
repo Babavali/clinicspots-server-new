@@ -1,10 +1,7 @@
 import _ from "lodash";
-import { getQueryManager } from "../core/dataLayes/manager";
-import { LeadTemplate } from "../entity/leadTemplate.entity";
+
 let pluralize = require("pluralize");
 function getLeadFromSource(metaData, listingType, categoryName) {
-  //   console.log(categoryName, "startg");
-
   let lead_form_source = {
     source: "",
     service: null,
@@ -14,16 +11,12 @@ function getLeadFromSource(metaData, listingType, categoryName) {
   let category = _.capitalize(metaData.category);
   let type = _.capitalize(metaData.type);
   let location = _.capitalize(metaData.location);
-  //   console.log(category, type, location);
-
   let lfs1 = category ? category + "-" : "";
   let lfs2 = type ? pluralize.plural(type) + "-" : "hospital-or-clinic-";
   let lfs3 = location ? "in-" + location : "";
-  //   console.log(lfs1 + lfs2 + lfs3);
   let lfs = lfs1 + lfs2 + lfs3;
 
   lead_form_source["source"] = lfs;
-  // console.log(lead_form_source);
 
   return lead_form_source;
   if (
@@ -52,7 +45,11 @@ function getLeadFromSource(metaData, listingType, categoryName) {
 
   return lead_form_source || [];
 }
-export function setMetaData(listingType, categoryName, cityStateCountrySlug) {
+export function setMetaData(
+  listingType: string,
+  categoryName,
+  cityStateCountrySlug
+) {
   let category = "";
   let type = "";
   let location = "";
@@ -119,32 +116,6 @@ export function setMetaData(listingType, categoryName, cityStateCountrySlug) {
   metaData["category"] = category;
   metaData["type"] = type;
   metaData["location"] = location;
-  //   console.log(metaData);
 
   return getLeadFromSource(metaData, listingType, categoryName);
-  // $this->metaData = compact('category', 'type', 'location');
-}
-export async function getLeadTemplates(
-  pageType,
-  category,
-  cityStateCountrySlug,
-  page
-) {
-  let idsArr = page.meta_data["lead_forms"] ?? [];
-  // console.log(Object.values(idsArr));
-
-  //TODO
-  // let result =
-  //   idsArr && idsArr.length > 0
-  //     ? getQueryManager()
-  //         .createQueryBuilder(LeadTemplate, "lead_template")
-  //         .select(["lead_template.template_data", "lead_template.id"])
-  //         .where("lead_template.id IN :idsArr", {
-  //           idsArr: idsArr,
-  //         })
-  //         .getRawMany()
-  //     : [];
-  // console.log(await result);
-  // result = ["order" => $idsArr, "data" => $result];
-  // return result;
 }
