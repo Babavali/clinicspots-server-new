@@ -354,7 +354,7 @@ class FacilityService {
         arr["links"][a.label] = a.link;
       });
     }
-    return { custom_links: arr };
+    return arr;
   }
 
   robots() {
@@ -521,8 +521,6 @@ class FacilityService {
         "clinic_city_listing",
       ].includes(pageType)
     )
-      // console.log("thissss");
-
       return this.slugRepo.getSlugOfCity(cityStateCountry);
   }
 
