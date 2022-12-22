@@ -11,6 +11,8 @@ import CategoryRepository from "../repositories/category.repository";
 import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
 import AreaRepository from "../repositories/area.respository";
+import LeadRepository from "../repositories/lead.repository";
+
 // import { getImageUrl } from "../services/image.service";
 
 const registrations = {
@@ -22,6 +24,7 @@ const registrations = {
   categoryRepo: asClass(CategoryRepository).classic().singleton(),
   facitlityRepo: asClass(FacilityRepository).classic().singleton(),
   areaRepo: asClass(AreaRepository).classic().singleton(),
+  leadRepository: asClass(LeadRepository).classic().singleton(),
 
   /**
    * Services
