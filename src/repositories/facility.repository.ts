@@ -30,41 +30,43 @@ class FacilityRepository {
     this.facility = getQueryManager()
       .createQueryBuilder(Slug, "slug")
       .select([
-        "facility.id",
-        "facility.type",
-        "facility.name",
-        "facility.status_id",
-        "slug",
-        // "url",
-        "facility.established_in",
-        "facility.website",
-        "facility.beds",
-        "facility.ambulance",
-        "facility.city_id",
-        "facility.area_id",
-        "facility.address_line",
-        "facility.additional_address_line",
-        "facility.landmark",
-        "facility.emergency_number",
-        "facility.latitude",
-        "facility.longitude",
-        "facility.about",
-        "facility.main_content",
-        "facility.surrounding",
-        "facility.meta_data",
-        "facility.country_id",
-        "faminity.name",
-        "faminity.type",
-        "area.name",
-        "area.metadata",
-        "city.name",
-        "country.name",
-        "achievements.name",
-        "payment_method.method",
+        "facility.id as id",
+        "facility.type as type",
+        "facility.name as name",
+        "facility.status_id as status_id",
+        // "facility.slug as slug",
+        "facility.established_in as established_in",
+        "facility.website as website",
+        "facility.beds as beds",
+        "facility.ambulance as ambulance",
+        "facility.city_id as city_id",
+        "facility.area_id as area_id",
+        "facility.address_line as address_line",
+        "facility.additional_address_line as additional_address_line",
+        "facility.landmark as landmark",
+        "facility.emergency_number as emergency_number",
+        "facility.latitude as latitude",
+        "facility.longitude as longitude",
+        "facility.about as about",
+        "facility.main_content as main_content",
+        "facility.surrounding as surrounding",
+        "facility.meta_data as meta_data",
+        "facility.country_id as country_id",
         // "dv.doctor_id",
+        "fphone.phone AS phone",
+        "facility.meta_data AS meta_data",
+        "media.name AS media",
+        "slug.slug AS slug",
+        "city.name AS city_name",
+        "country.name AS country_name",
+        "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+        "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
+        "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
+        "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
       ])
 
       .where("slug.slug = :facilitySlug", { facilitySlug })
+      .andWhere("facility.status_id = 1")
       .innerJoin(
         Facility,
         "facility",
@@ -369,14 +371,12 @@ class FacilityRepository {
     ) {
       facilityType = "Clinic";
     }
-    // console.log(facilityType);
 
     this.facilities
       .andWhere("facility.type = :facilityType", { facilityType })
       .andWhere("facility.country_id = :countryId", {
         countryId: city_state_country,
       });
-    // console.log(this.facilities);
 
     if (category) {
       const ServiceIds = await this.categoryRepo.getCategoryServiceIds(
