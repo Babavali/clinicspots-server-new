@@ -166,7 +166,7 @@ class FacilityService {
 
   /** Listing */
 
-  async listing({ pageType, category, city_state_country, area }) {
+  async listing({ pageType, category, city_state_country, area, pageNumber }) {
     this.page = await cls.get("page");
 
     this.facilities = await this.facilityRepo.listing({
@@ -174,12 +174,12 @@ class FacilityService {
       pageType,
       city_state_country,
       area,
+      pageNumber,
     });
 
-    const result = Promise.all(
+    const result = await Promise.all(
       this.facilities.map(async (facility) => {
         return {
-          id: facility?.id,
           type: facility?.type,
           name: facility?.name,
           established_in: facility?.established_in,
@@ -197,7 +197,7 @@ class FacilityService {
             facility?.additional_address_line,
             facility?.landmark
           ),
-          text_info: facility?.about,
+          text_info: facility?.page_meta?.text_info,
           url:
             facility?.type && facility?.slug && facility?.status_id == 1
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
@@ -205,6 +205,7 @@ class FacilityService {
           doctors_count: facility?.doctors_count,
           logo: {
             url: getImageUrl(facility?.media, "facility_profile_desktop"),
+            alt_text: `${facility?.name}'s logo`,
           },
           map_link:
             facility?.latitude && facility?.longitude
@@ -235,24 +236,24 @@ class FacilityService {
     );
     const CategorySlug = this.slugRepo.getSlugOfCategory(category?.category_id);
 
-    const Breadcrumbs = this.getBreadcrumbs(
+    const breadcrumbs = this.getBreadcrumbs(
       pageType,
       category,
       CityStateCountrySlug,
       CategorySlug
     );
 
-    const Faqs = await this.getFaq(pageType, category, city_state_country);
+    const faqs = await this.getFaq(pageType, category, city_state_country);
     // TODO(Fix this)
-    const LeadFormSource = this.leadFormSource(
+    const leadFormSource = this.leadFormSource(
       pageType,
       category,
       CityStateCountrySlug
     );
 
-    const LeadTemplates = await this.leadTemplates();
+    const leadTemplates = await this.leadTemplates();
 
-    const BottomContent = {
+    const bottomContent = {
       content: this.page?.meta_data?.bottom_content || null,
       button_text: this.page?.meta_data?.bottom_content_button_text || null,
     };
@@ -267,17 +268,17 @@ class FacilityService {
 
     return {
       facilities: result,
-      Breadcrumbs,
-      Faqs,
-      LeadFormSource,
-      BottomContent,
+      breadcrumbs,
+      faqs,
+      leadFormSource,
+      bottomContent,
       topContent,
       pageHeading,
       description,
       Title,
       contentSection,
       customLinks,
-      LeadTemplates,
+      leadTemplates,
       robots: this.robots(),
     };
   }
@@ -334,13 +335,12 @@ class FacilityService {
       label: this.page?.meta_data?.side_links?.label || "Relevant",
       links: {},
     };
-    console.log(this.page?.meta_data?.side_links.label);
 
-    if (this.page?.meta_data?.side_links) {
-      this.page.meta_data.side_links?.links.forEach((obj) => {
-        arr.links[obj.label] = obj.link;
-      });
-    }
+    // if (this.page?.meta_data?.side_links) {
+    //   this.page.meta_data.side_links?.links.forEach((obj) => {
+    //     arr.links[obj.label] = obj.link;
+    //   });
+    // }
     return arr;
   }
 
@@ -519,8 +519,8 @@ class FacilityService {
       ) {
         let faq = getQueryManager()
           .createQueryBuilder(Faq, "faq")
-          .select(["faq.question", "faq.answer"])
-          .where("faq.id=catfaq.faq_id")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id = catfaq.faq_id")
           .andWhere("faq.status_id = 1");
         if (
           [

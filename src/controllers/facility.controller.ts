@@ -406,6 +406,7 @@ class FacilityController {
         category,
         city_state_country,
         area,
+        pageNumber: parseInt(req?.query?.page as string, 10),
       });
       res.status(200).json({ result });
     } catch (err: any) {

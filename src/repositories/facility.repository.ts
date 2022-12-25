@@ -99,7 +99,7 @@ class FacilityRepository {
     return this.facility.getRawMany();
   }
 
-  async listing({ pageType, category, city_state_country, area }) {
+  async listing({ pageType, category, city_state_country, area, pageNumber }) {
     this.page = await cls.get("page");
     this.facilities = getQueryManager()
       .createQueryBuilder(Facility, "facility")
@@ -194,9 +194,8 @@ class FacilityRepository {
     /** Fetching if there are custom facility listing provided in Custom Page */
     let orderedFacilities: number[] = [];
     let pageMeta = this.page?.meta_data?.ordered_facilities;
-    let pageMetaLength = pageMeta?.length;
 
-    if (pageMetaLength > 0) {
+    if (pageMeta?.length > 0) {
       orderedFacilities = _.map(pageMeta, "id");
     }
     orderedFacilities = orderedFacilities.reverse();
@@ -208,13 +207,16 @@ class FacilityRepository {
           orderedFacilities,
         });
     }
-    resultedFacilityIds = await resultedFacilityIds.limit(10).getRawMany();
-    resultedFacilityIds = resultedFacilityIds.map((obj) => {
+    resultedFacilityIds = await resultedFacilityIds
+      .offset(pageNumber - 1 > 0 ? pageNumber * 10 : 0)
+      .limit(10)
+      .getRawMany();
+    resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
       return obj.id;
     });
 
     /** Fetching all the relations for very small number of facilities (default: 10) */
-    const Result = await getQueryManager()
+    let result = await getQueryManager()
       .createQueryBuilder(Facility, "facility")
       .select([
         "facility.id AS id",
@@ -268,10 +270,19 @@ class FacilityRepository {
         "faminity.facility_id = facility.id"
       )
       .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+      // .orderBy('doctors_count', 'DESC')
       .groupBy("facility.id")
       .getRawMany();
 
-    return Result;
+    result = result.map((facility) => {
+      return {
+        ...facility,
+        page_meta: _.find(pageMeta, (meta) => {
+          if (facility.id === meta?.id) return true;
+        }),
+      };
+    });
+    return result;
   }
 
   protected async prepareCategoryListingQuery({
