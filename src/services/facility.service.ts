@@ -507,6 +507,7 @@ class FacilityService {
     }
     return [];
   }
+
   title(category, cityStateCountrySlug, pageType: string) {
     if (this.page.title) {
       return this.page.title;
@@ -536,6 +537,7 @@ class FacilityService {
     }
     return title;
   }
+
   //TODO(only this is left)
   async getRelevantLinks(
     category,
@@ -706,6 +708,7 @@ class FacilityService {
     // $arr = new SideLinkDTO($arr);
     // return $arr->toArray();
   }
+
   description(category, cityStateCountrySlug) {
     if (this.page?.description) {
       return this.page.description;
