@@ -12,6 +12,11 @@ import { Faq } from "../entity/faq.entity";
 import { CategoryFaq } from "../entity/category.faq.entity";
 import { Taggable } from "../entity/taggable.entity";
 import { Tag } from "../entity/tag.entity";
+import { Slug } from "../entity/slug.entity";
+import { Category } from "../entity/category.entity";
+import { Question } from "../entity/question.entity";
+import { Answer } from "../entity/answer.entity";
+import { QuestionCategory } from "../entity/questionCategory.entity";
 let pluralize = require("pluralize");
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
@@ -260,6 +265,11 @@ class FacilityService {
 
     // TODO (FIX THIS)
     const topContent = this.topContent();
+    // const relatedQuestion = await this.relatedQuestions(
+    //   category,
+    //   CityStateCountrySlug,
+    //   pageType
+    // );
     const pageHeading = this.pageHeading(category, CityStateCountrySlug);
     const description = this.description(category, CityStateCountrySlug);
     const Title = this.title(category, CityStateCountrySlug, pageType);
@@ -279,6 +289,7 @@ class FacilityService {
       contentSection,
       customLinks,
       leadTemplates,
+      // relatedQuestion,
       robots: this.robots(),
     };
   }
@@ -391,6 +402,59 @@ class FacilityService {
     return arr;
   }
 
+  async relatedQuestions(category, cityStateCountrySlug, pageType: string) {
+    if (this.page?.meta_data?.show_qa_section) {
+      let questionQuery = getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.anonymity AS anonymity",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "question.author_id AS author_id",
+          "question.author_type AS author_type",
+          "question.status_id AS status_id",
+          "question.created_at AS created_at",
+          "JSON_OBJECT('answer', answer.id) AS answer",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+        )
+        .innerJoin(
+          Answer,
+          "answer",
+          `question.id = answer.question_id 
+        AND answer.author_type = 'Doctor' 
+        AND answer.status_id = 1`
+        )
+        .where("question.status_id = 1")
+        .orderBy("question.created_at", "DESC")
+        .limit(5);
+      if (category) {
+        questionQuery = questionQuery.innerJoin(
+          QuestionCategory,
+          "qc",
+          "qc.category_id = :categoryId AND qc.question_id = question.id",
+          { categoryId: category.category_id }
+        );
+      }
+
+      return {
+        label: `Questions & Answers ${
+          category ? "on" + category.category_name : null
+        }`,
+        // TODO
+        hub_page_link: "/questions",
+        // questions_count: $questions_count,
+        questions: await questionQuery.getRawMany(),
+      };
+    }
+    return [];
+  }
   title(category, cityStateCountrySlug, pageType: string) {
     if (this.page.title) {
       return this.page.title;
@@ -471,6 +535,11 @@ class FacilityService {
   async getLocationBasedLinks() {}
 
   async getSlugOfLocationType(pageType: string, cityStateCountry: number) {
+    console.log(
+      await this.slugRepo.getSlugOfCountry(cityStateCountry),
+      cityStateCountry
+    );
+
     if (
       [
         "hospital_category_india_listing",

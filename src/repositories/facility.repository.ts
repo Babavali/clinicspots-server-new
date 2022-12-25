@@ -174,21 +174,24 @@ class FacilityRepository {
 
     /** Including (service/specialization) of specified category filter to query builder */
 
-    await this.addServicesSpecializationsQuery(category);
+    if (category) await this.addServicesSpecializationsQuery(category);
 
     /** Fetching all facilities which belongs to either specified (country/state/city/area)
      * or (service/specialization) of specified category
      */
-
+    let facilitiesIds = [...CountryStateCityFacilityIds];
+    if (category) {
+      facilitiesIds = [
+        ...facilitiesIds,
+        ...this.specializationOwnersIds,
+        ...this.serviceProvidersIds,
+      ];
+    }
     let resultedFacilityIds: any = getQueryManager()
       .createQueryBuilder(Facility, "facility")
       .select(["facility.id AS id"])
-      .where("facility.id IN (:...facilityIds)", {
-        facilityIds: [
-          ...CountryStateCityFacilityIds,
-          ...this.specializationOwnersIds,
-          ...this.serviceProvidersIds,
-        ],
+      .where("facility.id IN (:...facilitiesIds)", {
+        facilitiesIds,
       });
 
     /** Fetching if there are custom facility listing provided in Custom Page */
@@ -457,73 +460,74 @@ class FacilityRepository {
 
   protected async addServicesSpecializationsQuery(category) {
     try {
-      let serviceIds = await this.categoryRepo.getCategoryServiceIds(
-        category.category_id
-      );
-      let specializationIds =
-        await this.categoryRepo.getCategorySpecializationIds(
-          category.category_id
+      if (category) {
+        let serviceIds = await this.categoryRepo.getCategoryServiceIds(
+          category?.category_id
         );
+        let specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            category?.category_id
+          );
 
-      serviceIds =
-        serviceIds?.concat(
-          parseInt(this.page?.meta_data?.query_parameters?.services, 10) || []
-        ) || [];
+        serviceIds =
+          serviceIds?.concat(
+            parseInt(this.page?.meta_data?.query_parameters?.services, 10) || []
+          ) || [];
+        specializationIds =
+          specializationIds?.concat(
+            parseInt(
+              this.page?.meta_data?.query_parameters?.specializations,
+              10
+            ) || []
+          ) || [];
+        if (serviceIds?.length > 0 && specializationIds?.length > 0) {
+          const OwnerIds = await getQueryManager()
+            .createQueryBuilder(SpecializationOwner, "so")
+            .select(["so.specialization_owners_id AS owner_id"])
+            .where("so.specialization_id IN (:...specializationIds)", {
+              specializationIds,
+            })
+            .andWhere("so.specialization_owners_type = 'Facility'")
+            .getRawMany();
 
-      specializationIds =
-        specializationIds?.concat(
-          parseInt(
-            this.page?.meta_data?.query_parameters?.specializations,
-            10
-          ) || []
-        ) || [];
-      if (serviceIds?.length > 0 && specializationIds?.length > 0) {
-        const OwnerIds = await getQueryManager()
-          .createQueryBuilder(SpecializationOwner, "so")
-          .select(["so.specialization_owners_id AS owner_id"])
-          .where("so.specialization_id IN (:...specializationIds)", {
-            specializationIds,
-          })
-          .andWhere("so.specialization_owners_type = 'Facility'")
-          .getRawMany();
+          this.specializationOwnersIds = OwnerIds.map((obj) => {
+            return obj.owner_id;
+          });
+          const ProviderIds = await getQueryManager()
+            .createQueryBuilder(ServiceProvider, "sp")
+            .select(["sp.service_providers_id AS provider_id"])
+            .where("sp.service_id IN (:...serviceIds)", { serviceIds })
+            .andWhere("sp.service_providers_type = 'Facility'")
+            .getRawMany();
 
-        this.specializationOwnersIds = OwnerIds.map((obj) => {
-          return obj.owner_id;
-        });
-        const ProviderIds = await getQueryManager()
-          .createQueryBuilder(ServiceProvider, "sp")
-          .select(["sp.service_providers_id AS provider_id"])
-          .where("sp.service_id IN (:...serviceIds)", { serviceIds })
-          .andWhere("sp.service_providers_type = 'Facility'")
-          .getRawMany();
+          this.serviceProvidersIds = ProviderIds.map((obj) => {
+            return obj.provider_id;
+          });
+        } else if (serviceIds?.length === 0 && specializationIds?.length > 0) {
+          const OwnerIds = await getQueryManager()
+            .createQueryBuilder(SpecializationOwner, "so")
+            .select(["so.specialization_owners_id AS owner_id"])
+            .where("so.specialization_id IN (:...specializationIds)", {
+              specializationIds,
+            })
+            .andWhere("so.specialization_owners_type = 'Facility'")
+            .getRawMany();
 
-        this.serviceProvidersIds = ProviderIds.map((obj) => {
-          return obj.provider_id;
-        });
-      } else if (serviceIds?.length === 0 && specializationIds?.length > 0) {
-        const OwnerIds = await getQueryManager()
-          .createQueryBuilder(SpecializationOwner, "so")
-          .select(["so.specialization_owners_id AS owner_id"])
-          .where("so.specialization_id IN (:...specializationIds)", {
-            specializationIds,
-          })
-          .andWhere("so.specialization_owners_type = 'Facility'")
-          .getRawMany();
+          this.specializationOwnersIds = OwnerIds.map((obj) => {
+            return obj.owner_id;
+          });
+        } else if (serviceIds?.length > 0 && specializationIds?.length === 0) {
+          const ProviderIds = await getQueryManager()
+            .createQueryBuilder(ServiceProvider, "sp")
+            .select(["sp.service_providers_id AS provider_id"])
+            .where("sp.service_id IN (:...serviceIds)", { serviceIds })
+            .andWhere("sp.service_providers_type = 'Facility'")
+            .getRawMany();
 
-        this.specializationOwnersIds = OwnerIds.map((obj) => {
-          return obj.owner_id;
-        });
-      } else if (serviceIds?.length > 0 && specializationIds?.length === 0) {
-        const ProviderIds = await getQueryManager()
-          .createQueryBuilder(ServiceProvider, "sp")
-          .select(["sp.service_providers_id AS provider_id"])
-          .where("sp.service_id IN (:...serviceIds)", { serviceIds })
-          .andWhere("sp.service_providers_type = 'Facility'")
-          .getRawMany();
-
-        this.serviceProvidersIds = ProviderIds.map((obj) => {
-          return obj.provider_id;
-        });
+          this.serviceProvidersIds = ProviderIds.map((obj) => {
+            return obj.provider_id;
+          });
+        }
       }
     } catch (error) {
       console.error("ERROR => ", error);
