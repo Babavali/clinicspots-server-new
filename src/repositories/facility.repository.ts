@@ -469,6 +469,7 @@ class FacilityRepository {
         serviceIds?.concat(
           parseInt(this.page?.meta_data?.query_parameters?.services, 10) || []
         ) || [];
+
       specializationIds =
         specializationIds?.concat(
           parseInt(
