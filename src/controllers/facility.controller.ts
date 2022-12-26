@@ -387,7 +387,7 @@ class FacilityController {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(facilitySlug);
-      res.status(200).json({ result });
+      res.status(200).json(result);
     } catch (err: any) {
       return err.handle?.(res) || internalError(res, err.message);
     }

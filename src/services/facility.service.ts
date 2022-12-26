@@ -45,7 +45,7 @@ class FacilityService {
       let areaSlug: any = "";
       let facilityId: number = 0;
 
-      let result = await Promise.all(
+      const result = await Promise.all(
         FacilityProfile.map(async (facility) => {
           facilityId = facility.id;
           facilityType = facility.type;
@@ -57,23 +57,40 @@ class FacilityService {
           areaName = facility.area.name;
           return {
             id: facility?.id,
-            type: facility?.type,
             name: facility?.name,
-            established_in: facility?.established_in,
-            website: facility?.website,
-            beds: facility?.facility_beds,
-            ambulance: facility?.facility_ambulance,
+            type: facility?.type,
             slug: facility?.slug || null,
+            url:
+              facility?.type && facility?.slug && facility?.status_id == 1
+                ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
+                : null,
+            about: facility?.about || "",
+            surrounding: facility?.surrounding || "",
+            main_content: facility?.main_content || "",
+            logo: {
+              url: getImageUrl(facility?.media, "facility_profile_desktop"),
+              alt_text: `${facility?.name}'s logo`,
+            },
+            established_in: facility?.established_in,
             calling_number: facility?.phone || null,
-            emergency_number: facility?.emergency_number || null,
-            address_line: facility?.address_line,
-            additional_address_line: facility?.additional_address_line,
-            landmark: facility?.landmark,
+            website: facility?.website,
+            beds: facility?.beds,
+            ambulance: facility?.ambulance,
             full_address_line: await this.getFullAddressLine(
               facility?.address_line,
               facility?.additional_address_line,
               facility?.landmark
             ),
+            doctors_count: await this.getDoctorsCount(facility?.id),
+            achievements: facility?.achievements.name
+              ? {
+                  name: facility?.achievements.name,
+                }
+              : [],
+            map_link:
+              facility?.latitude && facility?.longitude
+                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                : null,
             doctor_listing_url:
               facility?.type && facility?.slug && facility?.status_id == 1
                 ? "/" +
@@ -82,29 +99,20 @@ class FacilityService {
                   facility?.slug +
                   "/doctors"
                 : null,
-            about: facility?.about || null,
-            surrounding: facility?.surrounding || null,
-            main_content: facility?.main_content || null,
-            url:
-              facility?.type && facility?.slug && facility?.status_id == 1
-                ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
-                : null,
-            logo: {
-              url: getImageUrl(facility?.media, "facility_profile_desktop"),
-            },
-            map_link:
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                : null,
-            facility_images: {
-              url: getImageUrl(facility?.media_name, "profile_image"),
-            },
-
+            payment_methods: facility?.payment_methods.method
+              ? {
+                  name: facility?.payment_methods.method,
+                }
+              : [],
             // TODO (function "getOpenStatus" logic half completed)
             open_status: await this.getOpenStatus(facility?.meta_data),
             "24x7": facility?.meta_data?.["24x7"] ? true : false,
             // TODO
             open_hours: [],
+            facility_images: {
+              url: getImageUrl(facility?.media_name, "profile_image"),
+              alt_text: `${facility?.name}'s images`,
+            },
             city: {
               name: facility?.city_name,
               slug: citySlug.slug,
@@ -114,20 +122,15 @@ class FacilityService {
               slug: areaSlug.slug,
               nearby_localities: facility?.area?.meta_data?.nearby_localities,
             },
-            country: {
-              name: facility?.country_name,
-            },
-            payment_methods: facility?.payment_methods.method
-              ? {
-                  name: facility?.payment_methods.method,
-                }
-              : [],
             amenities: facility?.amenities.name
               ? {
                   name: facility?.amenities.name,
                   type: facility?.amenities.type,
                 }
               : [],
+            specializations: await this.getSpecializationsOfProfile(facilityId),
+            services: await this.getServicesOfProfile(facilityId),
+            doctors: await this.getDoctorsOfProfile(facilityId),
           };
         })
       );
@@ -140,8 +143,6 @@ class FacilityService {
         facilityName,
         facilitySlug
       );
-
-      const doctors = await this.getDoctorsOfProfile(facilityId);
 
       const Title = this?.page?.title
         ? this.page?.title
@@ -164,28 +165,28 @@ class FacilityService {
         cityName,
         facilitySlug
       );
-      const specializationsOfFacility = await this.getSpecializationsOfProfile(
-        facilityId
-      );
-      const servicesOfFacility = await this.getServicesOfProfile(facilityId);
+
       const relevantLinks = this.getRelevantLinksOfFacility(Category);
-      result = [
-        ...result,
-        { breadcrumbs: Breadcrumbs },
-        { title: Title },
-        { description: Description },
-        { facility_leads: FacilityLeads },
-        { canonical_url: await this.canonical_url() },
-        { lead_form_source: leadFormSourceForProfile },
-        { relevant_links: relevantLinks },
-        { specializations: specializationsOfFacility },
-        { services: servicesOfFacility },
-        { doctors: doctors },
-      ];
-      return result;
+      return {
+        facility: result[0],
+        breadcrumbs: Breadcrumbs,
+        title: Title,
+        description: Description,
+        facility_leads: FacilityLeads,
+        canonical_url: await this.canonical_url_facility_profile(),
+        lead_form_source: leadFormSourceForProfile,
+        relevant_links: relevantLinks,
+      };
     } catch (error) {
       console.log("Error =>", error);
     }
+  }
+
+  async canonical_url_facility_profile(): Promise<string> {
+    const frontendHost = config.app.frontend_host;
+    const frontendPath = await cls.get("X-PUBLIC-URL");
+
+    return frontendHost ? frontendHost + frontendPath : frontendPath;
   }
 
   async getSpecializationsOfProfile(facilityId) {
@@ -244,7 +245,7 @@ class FacilityService {
         "slug.slug as slug",
       ])
       .getRawMany();
-    console.log(doctors);
+    // console.log(doctors);
 
     return doctors;
   }
