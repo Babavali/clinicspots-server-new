@@ -17,6 +17,10 @@ import { Answer } from "../entity/answer.entity";
 import { QuestionCategory } from "../entity/questionCategory.entity";
 import { Cost } from "../entity/cost.entity";
 import { Page } from "../entity/page.entity";
+import { Category } from "../entity/category.entity";
+import { ServiceProvider } from "../entity/serviceProvider.entity";
+import { Service } from "../entity/service.entity";
+import { Doctor } from "../entity/doctor.entity";
 let pluralize = require("pluralize");
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
@@ -39,17 +43,20 @@ class FacilityService {
       let facilityName: string = "";
       let areaName: string = "";
       let areaSlug: any = "";
+      let facilityId: number = 0;
 
       let result = await Promise.all(
         FacilityProfile.map(async (facility) => {
+          facilityId = facility.id;
           facilityType = facility.type;
+          facilityName = facility.name;
           countryName = facility.country_name;
           cityName = facility.city_name;
           citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
           areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
           areaName = facility.area.name;
           return {
-            id: facility?.facility_id,
+            id: facility?.id,
             type: facility?.type,
             name: facility?.name,
             established_in: facility?.established_in,
@@ -124,7 +131,7 @@ class FacilityService {
           };
         })
       );
-
+      // const specializations =await this.getSpecializationsOfFacility()
       const Breadcrumbs = this.getBreadcrumbsOfProfile(
         facilityType,
         countryName,
@@ -133,6 +140,8 @@ class FacilityService {
         facilityName,
         facilitySlug
       );
+
+      const doctors = await this.getDoctorsOfProfile(facilityId);
 
       const Title = this?.page?.title
         ? this.page?.title
@@ -151,12 +160,27 @@ class FacilityService {
         service: null,
         specialization: null,
       };
+      const leadFormSourceForProfile = this.leadFormSourceForProfile(
+        cityName,
+        facilitySlug
+      );
+      const specializationsOfFacility = await this.getSpecializationsOfProfile(
+        facilityId
+      );
+      const servicesOfFacility = await this.getServicesOfProfile(facilityId);
+      const relevantLinks = this.getRelevantLinksOfFacility(Category);
       result = [
         ...result,
         { breadcrumbs: Breadcrumbs },
         { title: Title },
         { description: Description },
-        FacilityLeads,
+        { facility_leads: FacilityLeads },
+        { canonical_url: await this.canonical_url() },
+        { lead_form_source: leadFormSourceForProfile },
+        { relevant_links: relevantLinks },
+        { specializations: specializationsOfFacility },
+        { services: servicesOfFacility },
+        { doctors: doctors },
       ];
       return result;
     } catch (error) {
@@ -164,7 +188,111 @@ class FacilityService {
     }
   }
 
+  async getSpecializationsOfProfile(facilityId) {
+    let arr: any = [];
+    const specializations = await getQueryManager()
+      .createQueryBuilder(SpecializationOwner, "so")
+      .where(
+        "so.specialization_owners_id=:facilityId and so.specialization_owners_type='Facility'",
+        { facilityId }
+      )
+      .leftJoin(Specialization, "s", "s.id=so.specialization_id")
+      .select(["s.name"])
+      .getRawMany();
+    specializations.forEach((name) => {
+      arr.push(name.s_name);
+    });
+    return arr;
+  }
+
+  async getServicesOfProfile(facilityId) {
+    const services = await getQueryManager()
+      .createQueryBuilder(ServiceProvider, "so")
+      .where(
+        "so.service_providers_id=:facilityId and so.service_providers_type='Facility'",
+        { facilityId }
+      )
+      .leftJoin(Service, "s", "s.id=so.service_id")
+      .select(["s.name as name", "s.description as description"])
+      .getRawMany();
+
+    return services;
+  }
+
+  async getDoctorsOfProfile(facilityId) {
+    const doctors = await getQueryManager()
+      .createQueryBuilder(DoctorVisit, "d")
+      .where("d.facility_id=:facilityId", { facilityId })
+      .leftJoin(Doctor, "doctor", "doctor.id = d.doctor_id")
+      .leftJoin(
+        Slug,
+        "slug",
+        "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
+      )
+      .select([
+        "doctor.id as id",
+        "doctor.first_name as first_name",
+        "doctor.last_name as last_name",
+        // "doctor.profile_image as display_picture",
+        "doctor.website as url",
+        "doctor.gender as gender",
+        // "doctor.experience as experience",
+        "doctor.website as website",
+        "doctor.bio as bio",
+        "doctor.phone as calling_number",
+        "d.fee as fee",
+        "slug.slug as slug",
+      ])
+      .getRawMany();
+    console.log(doctors);
+
+    return doctors;
+  }
+
+  getRelevantLinksOfFacility(category) {
+    let arr = {
+      label: "Relevant pages",
+      links: [],
+    };
+    let specialization = this.getSpecializationOfCategory(category.category_id);
+    const query = getQueryManager()
+      .createQueryBuilder(Category, "category")
+      .leftJoin(
+        Slug,
+        "slug",
+        "slug.sluggable_id = category.id AND slug.sluggable_type ='Category'"
+      );
+    // Category::with('slug')
+    // 	->where('parent_id', null)
+    // 	->whereHas('specializations', function ($specializations) use ($facility_id) {
+    // 		// dd($specializations);
+    // 		$specializations->withCount(['doctors' => function ($doctors) use ($facility_id) {
+    // 			$doctors->where('status_id', 1)->whereHas('visits', function ($facilities) use ($facility_id) {
+    // 				$facilities->where('facilities.id', $facility_id)->where('status_id', 1);
+    // 			});
+    // 		}])->having('doctors_count', '>=', 4);
+    // 	})
+    // 	->get()
+    // 	->each(function ($category) use (&$arr) {
+    // 		if ($this->facility->city->name) {
+    // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}/" . $this->facility->city->slug->slug;
+    // 		} else {
+    // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}";
+    // 		}
+    // 	});
+    return arr;
+  }
   /** Listing */
+  leadFormSourceForProfile(facilityCity, facilitySlug) {
+    let lead_form_source = {
+      source: "",
+      service: null,
+      specialization: null,
+    };
+    lead_form_source.source = `${facilityCity}-${facilitySlug}`;
+
+    return lead_form_source;
+  }
 
   async listing({ pageType, category, city_state_country, area, pageNumber }) {
     this.page = await cls.get("page");
@@ -176,7 +304,6 @@ class FacilityService {
       area,
       pageNumber,
     });
-    // console.log(this.page.meta_data);
     const result = await Promise.all(
       this.facilities.map(async (facility) => {
         return {
@@ -946,10 +1073,10 @@ class FacilityService {
     metaData["type"] = type;
     metaData["location"] = location;
 
-    return this.getLeadFromSource(metaData, listingType, categoryName);
+    return this.getLeadFormSource(metaData, listingType, categoryName);
   }
 
-  async getLeadFromSource(metaData, listingType, categoryName) {
+  async getLeadFormSource(metaData, listingType, categoryName) {
     let lead_form_source = {
       source: "",
       service: null,

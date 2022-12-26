@@ -15,6 +15,8 @@ import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import { State } from "../entity/state.entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
+import { Service } from "../entity/service.entity";
+import { Specialization } from "../entity/specialization.entity";
 
 class FacilityRepository {
   protected facilities: any;
