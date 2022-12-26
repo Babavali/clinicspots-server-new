@@ -5,10 +5,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
-  OneToMany,
-  JoinColumn,
 } from "typeorm";
-import { Categorizable } from "./categorizable.entity";
 
 @Entity({ name: "services" })
 export class Service {

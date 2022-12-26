@@ -15,8 +15,6 @@ import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import { State } from "../entity/state.entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
-import { Service } from "../entity/service.entity";
-import { Specialization } from "../entity/specialization.entity";
 
 class FacilityRepository {
   protected facilities: any;
@@ -123,7 +121,6 @@ class FacilityRepository {
       ].includes(pageType):
         await this.prepareCategoryListingQuery({
           pageType,
-          category,
           city_state_country,
         });
         break;
@@ -135,7 +132,6 @@ class FacilityRepository {
       ].includes(pageType):
         this.prepareHospitalStateOrClinicStateListingQuery({
           pageType,
-          category,
           city_state_country,
         });
         break;
@@ -163,7 +159,6 @@ class FacilityRepository {
       ].includes(pageType):
         await this.prepareHospitalOrClinicCountryListingQuery({
           pageType,
-          category,
           city_state_country,
         });
         break;
@@ -297,7 +292,6 @@ class FacilityRepository {
 
   protected async prepareCategoryListingQuery({
     pageType,
-    category,
     city_state_country,
   }) {
     let facilityType = "Hospital";
@@ -333,22 +327,10 @@ class FacilityRepository {
         cityId: city_state_country,
       });
     }
-
-    // const ServiceIds = await this.categoryRepo.getCategoryServiceIds(
-    //   category.category_id
-    // );
-
-    // const SpecializationIds =
-    //   await this.categoryRepo.getCategorySpecializationIds(
-    //     category.category_id
-    //   );
-
-    // this.addServicesSpecializationsQuery(ServiceIds, SpecializationIds);
   }
 
   protected async prepareHospitalStateOrClinicStateListingQuery({
     pageType,
-    category,
     city_state_country,
   }) {
     let facilityType = "Hospital";
@@ -365,23 +347,10 @@ class FacilityRepository {
       .innerJoin(City, "fcity", "fcity.id = facility.city_id")
       .innerJoin(State, "state", "state.id = fcity.state_id")
       .andWhere("state.id = :stateId", { stateId: city_state_country });
-
-    if (category) {
-      const ServiceIds = await this.categoryRepo.getCategoryServiceIds(
-        category.category_id
-      );
-
-      const SpecializationIds =
-        await this.categoryRepo.getCategorySpecializationIds(
-          category.category_id
-        );
-      // this.addServicesSpecializationsQuery(ServiceIds, SpecializationIds);
-    }
   }
 
   protected async prepareHospitalOrClinicCountryListingQuery({
     pageType,
-    category,
     city_state_country,
   }) {
     let facilityType = "Hospital";
@@ -398,20 +367,6 @@ class FacilityRepository {
       .andWhere("facility.country_id = :countryId", {
         countryId: city_state_country,
       });
-
-    if (category) {
-      const ServiceIds = await this.categoryRepo.getCategoryServiceIds(
-        category.category_id
-      );
-
-      const SpecializationIds =
-        await this.categoryRepo.getCategorySpecializationIds(
-          category.category_id
-        );
-      // this.addServicesSpecializationsQuery(ServiceIds, SpecializationIds);
-    } else {
-      // this.addServicesSpecializationsQuery();
-    }
   }
 
   protected async prepareCityAreaListingQuery({

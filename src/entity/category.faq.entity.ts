@@ -4,8 +4,6 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  ManyToOne,
-  OneToMany,
   JoinColumn,
 } from "typeorm";
 import { Category } from "./category.entity";

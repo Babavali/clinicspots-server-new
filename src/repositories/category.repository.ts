@@ -1,7 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
-import { Service } from "../entity/service.entity";
 import { Slug } from "../entity/slug.entity";
 
 class CategoryRepository {

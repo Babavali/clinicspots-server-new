@@ -4,11 +4,8 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  ManyToOne,
-  JoinColumn,
   DeleteDateColumn,
 } from "typeorm";
-import { Facility } from "./facility.entity";
 
 @Entity({
   name: "facility_achievements",

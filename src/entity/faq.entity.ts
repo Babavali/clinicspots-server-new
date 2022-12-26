@@ -5,11 +5,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
-  OneToMany,
-  ManyToOne,
 } from "typeorm";
-import { Category } from "./category.entity";
-import { CategoryFaq } from "./category.faq.entity";
 
 @Entity({ name: "faqs" })
 export class Faq {

@@ -17,12 +17,10 @@ import { Answer } from "../entity/answer.entity";
 import { QuestionCategory } from "../entity/questionCategory.entity";
 import { Cost } from "../entity/cost.entity";
 import { Page } from "../entity/page.entity";
-import { Category } from "../entity/category.entity";
 import { ServiceProvider } from "../entity/serviceProvider.entity";
 import { Service } from "../entity/service.entity";
 import { Doctor } from "../entity/doctor.entity";
 import { Media } from "../entity/media.entity";
-import { QueryBuilder } from "typeorm";
 let pluralize = require("pluralize");
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
@@ -106,7 +104,7 @@ class FacilityService {
                 }
               : [],
             // TODO (function "getOpenStatus" logic half completed)
-            open_status: await this.getOpenStatus(facility?.meta_data),
+            // open_status: await this.getOpenStatus(facility?.meta_data),
             "24x7": facility?.meta_data?.["24x7"] ? true : false,
             // TODO
             open_hours: [],
@@ -262,66 +260,66 @@ class FacilityService {
     return doctors;
   }
 
-  async getRelevantLinksOfFacility(facilityId: number) {
-    let result = {
-      label: "Relevant pages",
-      links: [],
-    };
-    const Doctors = await getQueryManager()
-      .createQueryBuilder(Category, "cat")
-      .where("cat.paparent_id = null")
-      .innerJoin(
-        Slug,
-        "slug",
-        "slug.sluggable_id = cat.id AND slug.sluggable_type = 'Category'"
-      )
-      .leftJoin(DoctorVisit, "dv", "dv.facility_id = :facilityId", {
-        facilityId,
-      })
-      .leftJoin(Doctor, "doc", "doc.id = dv.doctor_id")
-      .where((qb) => {
-        const subQuery = qb
-          .subQuery()
-          .select("doc.id")
-          .from(Doctor, "doc")
-          .innerJoin(
-            SpecializationOwner,
-            "specOwner",
-            "specOwner.specialization_owners_id = :facilityId AND specOwner.specialization_owners_type = 'Facility'",
-            { facilityId }
-          )
-          .innerJoin(
-            Specialization,
-            "spec",
-            "spec.id = specOwner.specialization_id"
-          )
-          .getQuery();
+  // async getRelevantLinksOfFacility(facilityId: number) {
+  //   let result = {
+  //     label: "Relevant pages",
+  //     links: [],
+  //   };
+  //   const Doctors = await getQueryManager()
+  //     .createQueryBuilder(Category, "cat")
+  //     .where("cat.paparent_id = null")
+  //     .innerJoin(
+  //       Slug,
+  //       "slug",
+  //       "slug.sluggable_id = cat.id AND slug.sluggable_type = 'Category'"
+  //     )
+  //     .leftJoin(DoctorVisit, "dv", "dv.facility_id = :facilityId", {
+  //       facilityId,
+  //     })
+  //     .leftJoin(Doctor, "doc", "doc.id = dv.doctor_id")
+  //     .where((qb) => {
+  //       const subQuery = qb
+  //         .subQuery()
+  //         .select("doc.id")
+  //         .from(Doctor, "doc")
+  //         .innerJoin(
+  //           SpecializationOwner,
+  //           "specOwner",
+  //           "specOwner.specialization_owners_id = :facilityId AND specOwner.specialization_owners_type = 'Facility'",
+  //           { facilityId }
+  //         )
+  //         .innerJoin(
+  //           Specialization,
+  //           "spec",
+  //           "spec.id = specOwner.specialization_id"
+  //         )
+  //         .getQuery();
 
-        return "doc.id IN " + subQuery;
-      })
-      .getQuery();
-    console.log(Doctors, 111);
+  //       return "doc.id IN " + subQuery;
+  //     })
+  //     .getQuery();
+  //   console.log(Doctors, 111);
 
-    // 	->whereHas('specializations', function ($specializations) use ($facility_id) {
-    // 		// dd($specializations);
-    // 		$specializations->withCount(['doctors' => function ($doctors) use ($facility_id) {
-    // 			$doctors->where('status_id', 1)->whereHas('visits', function ($facilities) use ($facility_id) {
-    // 				$facilities->where('facilities.id', $facility_id)->where('status_id', 1);
-    // 			});
-    // 		}])->having('doctors_count', '>=', 4);
-    // 	})
-    // 	->get()
-    // 	->each(function ($category) use (&$arr) {
-    // 		if ($this->facility->city->name) {
-    // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}/" . $this->facility->city->slug->slug;
-    // 		} else {
-    // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}";
-    // 		}
-    // 	});
+  //   // 	->whereHas('specializations', function ($specializations) use ($facility_id) {
+  //   // 		// dd($specializations);
+  //   // 		$specializations->withCount(['doctors' => function ($doctors) use ($facility_id) {
+  //   // 			$doctors->where('status_id', 1)->whereHas('visits', function ($facilities) use ($facility_id) {
+  //   // 				$facilities->where('facilities.id', $facility_id)->where('status_id', 1);
+  //   // 			});
+  //   // 		}])->having('doctors_count', '>=', 4);
+  //   // 	})
+  //   // 	->get()
+  //   // 	->each(function ($category) use (&$arr) {
+  //   // 		if ($this->facility->city->name) {
+  //   // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}/" . $this->facility->city->slug->slug;
+  //   // 		} else {
+  //   // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}";
+  //   // 		}
+  //   // 	});
 
-    // $arr = new SideLinkDTO($arr);
-    // return $arr->toArray();
-  }
+  //   // $arr = new SideLinkDTO($arr);
+  //   // return $arr->toArray();
+  // }
   /** Listing */
   leadFormSourceForProfile(facilityCity, facilitySlug) {
     let lead_form_source = {
@@ -378,7 +376,7 @@ class FacilityService {
             facility?.latitude && facility?.longitude
               ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
               : null,
-          open_status: this.getOpenStatus(facility?.meta_data),
+          // open_status: this.getOpenStatus(facility?.meta_data),
           "24x7": facility?.meta_data?.["24x7"] || false,
           // TODO (function logic half done)
           open_hours: [],
@@ -438,12 +436,12 @@ class FacilityService {
     const Title = this.title(category, CityStateCountrySlug, pageType);
     const contentSection = this.contentSection(pageType);
     const customLinks = this.getCustomLinks();
-    const relevantLinks = this.getRelevantLinks(
-      pageType,
-      category,
-      city_state_country,
-      CityStateCountrySlug
-    );
+    // const relevantLinks = this.getRelevantLinks(
+    //   pageType,
+    //   category,
+    //   city_state_country,
+    //   CityStateCountrySlug
+    // );
     const relatedQuestion = this.relatedQuestions(category);
 
     return {
@@ -461,7 +459,7 @@ class FacilityService {
       leadTemplates,
       relatedQuestion,
       relatedCostPages,
-      relevantLinks,
+      // relevantLinks,
       robots: this.robots(),
     };
   }
@@ -706,175 +704,175 @@ class FacilityService {
   }
 
   //TODO(only this is left)
-  async getRelevantLinks(
-    category,
-    cityStateCountrySlug,
-    pageType: string,
-    slugs
-  ) {
-    let relevantLinks = [];
-    let arr = {
-      label: "Filter by Treatments & Procedures",
-      links: [],
-    };
+  // async getRelevantLinks(
+  //   category,
+  //   cityStateCountrySlug,
+  //   pageType: string,
+  //   slugs
+  // ) {
+  //   let relevantLinks = [];
+  //   let arr = {
+  //     label: "Filter by Treatments & Procedures",
+  //     links: [],
+  //   };
 
-    if (pageType == "category_india_listing") {
-      if (category) {
-      }
-    }
-    //   $categoryModel = $this->slugs[0]->sluggable;
-    //   $categoryModel->load('children.slug');
+  //   if (pageType == "category_india_listing") {
+  //     if (category) {
+  //     }
+  //   }
+  //   //   $categoryModel = $this->slugs[0]->sluggable;
+  //   //   $categoryModel->load('children.slug');
 
-    //   if ($categoryModel->children->isNotEmpty()) {
-    //     foreach ($categoryModel->children as $child) {
-    //       // $facility_count = $this->categoryCountryFacilities($categoryModel, 'Hospital', $indiaId);
-    //       // if ($facility_count >= 4) {
-    //       $arr['links'][$child->name] = "/hospitals/{$child->slug->slug}";
-    //       // }
-    //     }
-    //   }
-    // } elseif ($listingType === 'category_state_listing') {
-    //   $categoryModel = $this->slugs[0]->sluggable;
-    //   $categoryModel->load('children.slug');
+  //   //   if ($categoryModel->children->isNotEmpty()) {
+  //   //     foreach ($categoryModel->children as $child) {
+  //   //       // $facility_count = $this->categoryCountryFacilities($categoryModel, 'Hospital', $indiaId);
+  //   //       // if ($facility_count >= 4) {
+  //   //       $arr['links'][$child->name] = "/hospitals/{$child->slug->slug}";
+  //   //       // }
+  //   //     }
+  //   //   }
+  //   // } elseif ($listingType === 'category_state_listing') {
+  //   //   $categoryModel = $this->slugs[0]->sluggable;
+  //   //   $categoryModel->load('children.slug');
 
-    //   $stateModel = $this->slugs[1]->sluggable;
+  //   //   $stateModel = $this->slugs[1]->sluggable;
 
-    //   if ($categoryModel->children->isNotEmpty()) {
-    //     foreach ($categoryModel->children as $child) {
-    //       // $facility_count = $this->categoryStateFacilities($child, $stateModel, 'Hospital');
-    //       // if ($facility_count >= 4) {
-    //       $arr['links'][$child->name] = "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}";
-    //       // }
-    //     }
-    //   } else {
-    //     $siblings = Category::with('slug')
-    //       ->where('parent_id', $categoryModel->parent_id)
-    //       ->where('id', '<>', $categoryModel->id)
-    //       ->get();
+  //   //   if ($categoryModel->children->isNotEmpty()) {
+  //   //     foreach ($categoryModel->children as $child) {
+  //   //       // $facility_count = $this->categoryStateFacilities($child, $stateModel, 'Hospital');
+  //   //       // if ($facility_count >= 4) {
+  //   //       $arr['links'][$child->name] = "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}";
+  //   //       // }
+  //   //     }
+  //   //   } else {
+  //   //     $siblings = Category::with('slug')
+  //   //       ->where('parent_id', $categoryModel->parent_id)
+  //   //       ->where('id', '<>', $categoryModel->id)
+  //   //       ->get();
 
-    //     foreach ($siblings as $sibling) {
-    //       // $facility_count = $this->categoryStateFacilities($sibling, $stateModel, 'Hospital');
-    //       // if ($facility_count >= 4) {
-    //       $arr['links'][$sibling->name] = "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}";
-    //       // }
-    //     }
-    //   }
-    // } elseif ($listingType === 'category_city_listing') {
-    //   $categoryModel = $this->slugs[0]->sluggable;
-    //   $categoryModel->load('children.slug');
+  //   //     foreach ($siblings as $sibling) {
+  //   //       // $facility_count = $this->categoryStateFacilities($sibling, $stateModel, 'Hospital');
+  //   //       // if ($facility_count >= 4) {
+  //   //       $arr['links'][$sibling->name] = "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}";
+  //   //       // }
+  //   //     }
+  //   //   }
+  //   // } elseif ($listingType === 'category_city_listing') {
+  //   //   $categoryModel = $this->slugs[0]->sluggable;
+  //   //   $categoryModel->load('children.slug');
 
-    //   $cityModel = $this->slugs[1]->sluggable;
+  //   //   $cityModel = $this->slugs[1]->sluggable;
 
-    //   if ($categoryModel->children->isNotEmpty()) {
-    //     foreach ($categoryModel->children as $child) {
-    //       if ($child->facility_listing_type === 'Both' || $child->facility_listing_type === 'Hospital') {
-    //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$child->slug->slug}";
-    //       } elseif ($child->facility_listing_type === 'Clinic') {
-    //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/clinics/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$child->slug->slug}";
-    //       }
-    //     }
-    //   } else {
-    //     $siblings = Category::with('slug')
-    //       ->where('parent_id', $categoryModel->parent_id)
-    //       ->where('id', '<>', $categoryModel->id)
-    //       ->get();
+  //   //   if ($categoryModel->children->isNotEmpty()) {
+  //   //     foreach ($categoryModel->children as $child) {
+  //   //       if ($child->facility_listing_type === 'Both' || $child->facility_listing_type === 'Hospital') {
+  //   //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$child->slug->slug}";
+  //   //       } elseif ($child->facility_listing_type === 'Clinic') {
+  //   //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/clinics/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$child->slug->slug}";
+  //   //       }
+  //   //     }
+  //   //   } else {
+  //   //     $siblings = Category::with('slug')
+  //   //       ->where('parent_id', $categoryModel->parent_id)
+  //   //       ->where('id', '<>', $categoryModel->id)
+  //   //       ->get();
 
-    //     foreach ($siblings as $sibling) {
-    //       if ($sibling->facility_listing_type === 'Both' || $sibling->facility_listing_type === 'Hospital') {
-    //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$sibling->slug->slug}";
-    //       } elseif ($sibling->facility_listing_type === 'Clinic') {
-    //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/clinics/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$sibling->slug->slug}";
-    //       }
-    //     }
-    //   }
-    // } elseif ($listingType == 'hospital_india') {
-    //   $hubCategories = Category::with('slug')
-    //     ->whereNull('parent_id')
-    //     ->get();
+  //   //     foreach ($siblings as $sibling) {
+  //   //       if ($sibling->facility_listing_type === 'Both' || $sibling->facility_listing_type === 'Hospital') {
+  //   //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$sibling->slug->slug}";
+  //   //       } elseif ($sibling->facility_listing_type === 'Clinic') {
+  //   //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/clinics/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$sibling->slug->slug}";
+  //   //       }
+  //   //     }
+  //   //   }
+  //   // } elseif ($listingType == 'hospital_india') {
+  //   //   $hubCategories = Category::with('slug')
+  //   //     ->whereNull('parent_id')
+  //   //     ->get();
 
-    //   foreach ($hubCategories as $category) {
-    //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/hospitals/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$category->slug->slug}";
-    //     } elseif ($category->facility_listing_type === 'Clinic') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/clinics/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$category->slug->slug}";
-    //     }
-    //   }
-    // } elseif ($listingType == 'clinic_india') {
-    //   $hubCategories = Category::with('slug')
-    //     ->whereNull('parent_id')
-    //     ->get();
+  //   //   foreach ($hubCategories as $category) {
+  //   //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/hospitals/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$category->slug->slug}";
+  //   //     } elseif ($category->facility_listing_type === 'Clinic') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/clinics/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$category->slug->slug}";
+  //   //     }
+  //   //   }
+  //   // } elseif ($listingType == 'clinic_india') {
+  //   //   $hubCategories = Category::with('slug')
+  //   //     ->whereNull('parent_id')
+  //   //     ->get();
 
-    //   foreach ($hubCategories as $category) {
-    //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/hospitals/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$category->slug->slug}";
-    //     } elseif ($category->facility_listing_type === 'Clinic') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/clinics/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$category->slug->slug}";
-    //     }
-    //   }
-    // } elseif (
-    //   in_array($listingType, ['hospital_state_listing', 'hospital_city_listing', 'hospital_area_listing'])
-    // ) {
-    //   $hubCategories = Category::with('slug')
-    //     ->whereNull('parent_id')
-    //     ->get();
+  //   //   foreach ($hubCategories as $category) {
+  //   //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/hospitals/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$category->slug->slug}";
+  //   //     } elseif ($category->facility_listing_type === 'Clinic') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 1 ? "/clinics/{$category->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$category->slug->slug}";
+  //   //     }
+  //   //   }
+  //   // } elseif (
+  //   //   in_array($listingType, ['hospital_state_listing', 'hospital_city_listing', 'hospital_area_listing'])
+  //   // ) {
+  //   //   $hubCategories = Category::with('slug')
+  //   //     ->whereNull('parent_id')
+  //   //     ->get();
 
-    //   foreach ($hubCategories as $category) {
-    //     if (in_array($listingType, ['hospital_city_listing', 'hospital_area_listing'])) {
-    //       $cityModel = $this->slugs[0]->sluggable;
-    //       // $facility_count = $this->categoryCityFacilities($category, $cityModel, 'Hospital');
-    //     }
-    //     if ($listingType === 'hospital_state_listing') {
-    //       $stateModel = $this->slugs[0]->sluggable;
-    //       // $facility_count = $this->categoryStateFacilities($category, $stateModel, 'Hospital');
-    //     }
-    //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/hospitals/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/hospitals/{$category->slug->slug}";
-    //     } elseif ($category->facility_listing_type === 'Clinic') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/clinics/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/clinics/{$category->slug->slug}";
-    //     }
-    //   }
-    // } else if ($listingType == 'category_country_listing') {
-    //   $categoryModel = $this->slugs[0]->sluggable;
-    //   $categoryModel->load('children.slug');
+  //   //   foreach ($hubCategories as $category) {
+  //   //     if (in_array($listingType, ['hospital_city_listing', 'hospital_area_listing'])) {
+  //   //       $cityModel = $this->slugs[0]->sluggable;
+  //   //       // $facility_count = $this->categoryCityFacilities($category, $cityModel, 'Hospital');
+  //   //     }
+  //   //     if ($listingType === 'hospital_state_listing') {
+  //   //       $stateModel = $this->slugs[0]->sluggable;
+  //   //       // $facility_count = $this->categoryStateFacilities($category, $stateModel, 'Hospital');
+  //   //     }
+  //   //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/hospitals/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/hospitals/{$category->slug->slug}";
+  //   //     } elseif ($category->facility_listing_type === 'Clinic') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/clinics/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/clinics/{$category->slug->slug}";
+  //   //     }
+  //   //   }
+  //   // } else if ($listingType == 'category_country_listing') {
+  //   //   $categoryModel = $this->slugs[0]->sluggable;
+  //   //   $categoryModel->load('children.slug');
 
-    //   if ($categoryModel->children->isNotEmpty()) {
-    //     foreach ($categoryModel->children as $child) {
-    //       if ($child->facility_listing_type === 'Both' || $child->facility_listing_type === 'Hospital') {
-    //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$child->slug->slug}";
-    //       } elseif ($child->facility_listing_type === 'Clinic') {
-    //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/clinics/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$child->slug->slug}";
-    //       }
-    //     }
-    //   } else {
-    //     $siblings = Category::with('slug')
-    //       ->where('parent_id', $categoryModel->parent_id)
-    //       ->where('id', '<>', $categoryModel->id)
-    //       ->get();
+  //   //   if ($categoryModel->children->isNotEmpty()) {
+  //   //     foreach ($categoryModel->children as $child) {
+  //   //       if ($child->facility_listing_type === 'Both' || $child->facility_listing_type === 'Hospital') {
+  //   //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/hospitals/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$child->slug->slug}";
+  //   //       } elseif ($child->facility_listing_type === 'Clinic') {
+  //   //         $arr['links'][$child->name] = count($this->slugs) > 1 ? "/clinics/{$child->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$child->slug->slug}";
+  //   //       }
+  //   //     }
+  //   //   } else {
+  //   //     $siblings = Category::with('slug')
+  //   //       ->where('parent_id', $categoryModel->parent_id)
+  //   //       ->where('id', '<>', $categoryModel->id)
+  //   //       ->get();
 
-    //     foreach ($siblings as $sibling) {
-    //       if ($sibling->facility_listing_type === 'Both' || $sibling->facility_listing_type === 'Hospital') {
-    //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$sibling->slug->slug}";
-    //       } elseif ($sibling->facility_listing_type === 'Clinic') {
-    //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/clinics/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$sibling->slug->slug}";
-    //       }
-    //     }
-    //   }
-    // } else if ($listingType == 'hospital_country_listing') {
-    //   $hubCategories = Category::with('slug')
-    //     ->whereNull('parent_id')
-    //     ->get();
-    //   foreach ($hubCategories as $category) {
-    //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/hospitals/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/hospitals/{$category->slug->slug}";
-    //     } elseif ($category->facility_listing_type === 'Clinic') {
-    //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/clinics/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/clinics/{$category->slug->slug}";
-    //     }
-    //   }
-    // }
+  //   //     foreach ($siblings as $sibling) {
+  //   //       if ($sibling->facility_listing_type === 'Both' || $sibling->facility_listing_type === 'Hospital') {
+  //   //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/hospitals/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/hospitals/{$sibling->slug->slug}";
+  //   //       } elseif ($sibling->facility_listing_type === 'Clinic') {
+  //   //         $arr['links'][$sibling->name] = count($this->slugs) > 1 ? "/clinics/{$sibling->slug->slug}/{$this->slugs[1]->slug}" : "/clinics/{$sibling->slug->slug}";
+  //   //       }
+  //   //     }
+  //   //   }
+  //   // } else if ($listingType == 'hospital_country_listing') {
+  //   //   $hubCategories = Category::with('slug')
+  //   //     ->whereNull('parent_id')
+  //   //     ->get();
+  //   //   foreach ($hubCategories as $category) {
+  //   //     if ($category->facility_listing_type === 'Both' || $category->facility_listing_type === 'Hospital') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/hospitals/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/hospitals/{$category->slug->slug}";
+  //   //     } elseif ($category->facility_listing_type === 'Clinic') {
+  //   //       $arr['links'][$category->name] = count($this->slugs) > 0 ? "/clinics/{$category->slug->slug}/{$this->slugs[0]->slug}" : "/clinics/{$category->slug->slug}";
+  //   //     }
+  //   //   }
+  //   // }
 
-    // $arr = new SideLinkDTO($arr);
-    // return $arr->toArray();
-  }
+  //   // $arr = new SideLinkDTO($arr);
+  //   // return $arr->toArray();
+  // }
 
   description(category, cityStateCountrySlug) {
     if (this.page?.description) {
@@ -1292,112 +1290,112 @@ class FacilityService {
     return breadcrumbs;
   }
 
-  async getOpenStatus(meta_data) {
-    let todayDate = new Date();
-    /** For sorting open hours in order */
-    const Weekdays = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
-    let todayDay = Weekdays[todayDate.getDay()];
-    let openHours = _.isEmpty(meta_data?.open_hours)
-      ? null
-      : meta_data?.open_hours;
-    let _24x7 = meta_data?.["24x7"];
-    if (!_24x7) {
-      let sorted = {};
-      if (openHours) {
-        Weekdays.forEach((day: string) => {
-          sorted[day] = openHours?.[day] || null;
-        });
-      }
-      openHours = sorted;
-      let openDays = Object.keys(openHours);
-      /* CHECK IF OPENS TODAY */
-      if (openDays.indexOf(todayDay) > -1) {
-        let openingTimes: number[] = [];
-        let closingTimes: number[] = [];
+  // async getOpenStatus(meta_data) {
+  //   let todayDate = new Date();
+  //   /** For sorting open hours in order */
+  //   const Weekdays = [
+  //     "Sunday",
+  //     "Monday",
+  //     "Tuesday",
+  //     "Wednesday",
+  //     "Thursday",
+  //     "Friday",
+  //     "Saturday",
+  //   ];
+  //   let todayDay = Weekdays[todayDate.getDay()];
+  //   let openHours = _.isEmpty(meta_data?.open_hours)
+  //     ? null
+  //     : meta_data?.open_hours;
+  //   let _24x7 = meta_data?.["24x7"];
+  //   if (!_24x7) {
+  //     let sorted = {};
+  //     if (openHours) {
+  //       Weekdays.forEach((day: string) => {
+  //         sorted[day] = openHours?.[day] || null;
+  //       });
+  //     }
+  //     openHours = sorted;
+  //     let openDays = Object.keys(openHours);
+  //     /* CHECK IF OPENS TODAY */
+  //     if (openDays.indexOf(todayDay) > -1) {
+  //       let openingTimes: number[] = [];
+  //       let closingTimes: number[] = [];
 
-        for (let timeSlot in openHours[todayDay]) {
-          openingTimes.push(parseInt(openHours[todayDay][timeSlot]?.open));
-          closingTimes.push(parseInt(openHours[todayDay][timeSlot]?.close));
-        }
-        const CurrentTime = parseInt(
-          todayDate
-            .toLocaleString("en-US", {
-              hour: "numeric",
-              minute: "numeric",
-              hour12: true,
-            })
-            .toLocaleLowerCase()
-        );
-        if (CurrentTime < Math.max(...closingTimes)) {
-          let diffInNextOpenTime = 1440; // max value  =  no of minutes in 24hrs (i.e. 1440)
-          let nextOpenTime;
-          for (let index = 0; index < openingTimes.length; index++) {
-            const openTime = openingTimes[index];
-            if (
-              openingTimes[index] <= CurrentTime &&
-              CurrentTime < closingTimes[index]
-            ) {
-              // TODO (Find Difference)
-              // let diffInMinutes = $current_time->diffInMinutes($closing_times[$i]);
-              let diffInMinutes = 60;
-              if (diffInMinutes < 60) {
-                // less then 1hour before closing the facility
-                return `Closes in ${diffInMinutes} ${
-                  diffInMinutes > 1 ? "minutes" : "minute"
-                }`;
-              } else if (diffInMinutes < 120) {
-                // less then 2 hours before closing the facility
-                return `Open till `;
-                // str_replace(':00', '', $closing_times[$i]->format('g:i a')); // using $open_hours to get beautified close time string.
-              } else {
-                return "Open Now";
-              }
-            } else {
-              // data if the current time is not in any of the open slots
-              if (openingTimes[index] > CurrentTime) {
-                // TODO
-                let diff = 0;
-                // $_diff = $current_time->diffInMinutes($opening_times[$i]);
-                if (diff < diffInNextOpenTime) {
-                  diffInNextOpenTime = diff;
-                  nextOpenTime = openingTimes[index];
-                }
-              }
-            }
-          }
+  //       for (let timeSlot in openHours[todayDay]) {
+  //         openingTimes.push(parseInt(openHours[todayDay][timeSlot]?.open));
+  //         closingTimes.push(parseInt(openHours[todayDay][timeSlot]?.close));
+  //       }
+  //       const CurrentTime = parseInt(
+  //         todayDate
+  //           .toLocaleString("en-US", {
+  //             hour: "numeric",
+  //             minute: "numeric",
+  //             hour12: true,
+  //           })
+  //           .toLocaleLowerCase()
+  //       );
+  //       if (CurrentTime < Math.max(...closingTimes)) {
+  //         let diffInNextOpenTime = 1440; // max value  =  no of minutes in 24hrs (i.e. 1440)
+  //         let nextOpenTime;
+  //         for (let index = 0; index < openingTimes.length; index++) {
+  //           const openTime = openingTimes[index];
+  //           if (
+  //             openingTimes[index] <= CurrentTime &&
+  //             CurrentTime < closingTimes[index]
+  //           ) {
+  //             // TODO (Find Difference)
+  //             // let diffInMinutes = $current_time->diffInMinutes($closing_times[$i]);
+  //             let diffInMinutes = 60;
+  //             if (diffInMinutes < 60) {
+  //               // less then 1hour before closing the facility
+  //               return `Closes in ${diffInMinutes} ${
+  //                 diffInMinutes > 1 ? "minutes" : "minute"
+  //               }`;
+  //             } else if (diffInMinutes < 120) {
+  //               // less then 2 hours before closing the facility
+  //               return `Open till `;
+  //               // str_replace(':00', '', $closing_times[$i]->format('g:i a')); // using $open_hours to get beautified close time string.
+  //             } else {
+  //               return "Open Now";
+  //             }
+  //           } else {
+  //             // data if the current time is not in any of the open slots
+  //             if (openingTimes[index] > CurrentTime) {
+  //               // TODO
+  //               let diff = 0;
+  //               // $_diff = $current_time->diffInMinutes($opening_times[$i]);
+  //               if (diff < diffInNextOpenTime) {
+  //                 diffInNextOpenTime = diff;
+  //                 nextOpenTime = openingTimes[index];
+  //               }
+  //             }
+  //           }
+  //         }
 
-          if (diffInNextOpenTime < 60) {
-            // TODO
-            // return 'Opens in ' .
-            // $_diff_in_next_open_time .
-            // ' ' .
-            // ($_diff_in_next_open_time > 1 ? 'minutes' : 'minute');
-          } else {
-            // TODO
-            // $_next_open_time = str_replace(':00', '', $_next_open_time->format('g:i a'));
-            // return 'Opens at ' . $_next_open_time;
-          }
-          // If the current time matches a open time slot.
-        } else {
-          // TODO
-          // return $this->nextAvailibilityStr($open_hours, $open_days);
-        }
-      } else {
-        // TODO
-        // return $this->nextAvailibilityStr($open_hours, $open_days);
-      }
-    } else {
-      return "Open 24x7";
-    }
-  }
+  //         if (diffInNextOpenTime < 60) {
+  //           // TODO
+  //           // return 'Opens in ' .
+  //           // $_diff_in_next_open_time .
+  //           // ' ' .
+  //           // ($_diff_in_next_open_time > 1 ? 'minutes' : 'minute');
+  //         } else {
+  //           // TODO
+  //           // $_next_open_time = str_replace(':00', '', $_next_open_time->format('g:i a'));
+  //           // return 'Opens at ' . $_next_open_time;
+  //         }
+  //         // If the current time matches a open time slot.
+  //       } else {
+  //         // TODO
+  //         // return $this->nextAvailibilityStr($open_hours, $open_days);
+  //       }
+  //     } else {
+  //       // TODO
+  //       // return $this->nextAvailibilityStr($open_hours, $open_days);
+  //     }
+  //   } else {
+  //     return "Open 24x7";
+  //   }
+  // }
 
   getFullAddressLine(
     address_line: string,
