@@ -8,7 +8,7 @@ import { Specialization } from "../entity/specialization.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import config from "../config";
 import { Faq } from "../entity/faq.entity";
-import { CategoryFaq } from "../entity/category.faq.entity";
+import { CategoryFaq } from "../entity/categoryFaq.entity";
 import { Taggable } from "../entity/taggable.entity";
 import { Tag } from "../entity/tag.entity";
 import { Slug } from "../entity/slug.entity";
@@ -21,7 +21,6 @@ import { ServiceProvider } from "../entity/serviceProvider.entity";
 import { Service } from "../entity/service.entity";
 import { Doctor } from "../entity/doctor.entity";
 import { Media } from "../entity/media.entity";
-let pluralize = require("pluralize");
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -696,7 +695,7 @@ class FacilityService {
     } else {
       title = "10 Best ";
       title += category1 ? category1 + " " : "";
-      title += type ? pluralize.plural(type) + " " : "Hospitals ";
+      title += type === "Both" ? "Hospitals" : `${type}s`;
       title += location ? "in " + location + " " : "";
       title += "- Updated " + new Date().getFullYear() + " | ClinicSpots";
     }
@@ -1125,7 +1124,7 @@ class FacilityService {
     let type = _.capitalize(metaData.type);
     let location = _.capitalize(metaData.location);
     let lfs1 = category ? category + "-" : "";
-    let lfs2 = type ? pluralize.plural(type) + "-" : "hospital-or-clinic-";
+    let lfs2 = `${type}s - `;
     let lfs3 = location ? "in-" + location : "";
     let lfs = lfs1 + lfs2 + lfs3;
     lead_form_source["source"] = lfs;
