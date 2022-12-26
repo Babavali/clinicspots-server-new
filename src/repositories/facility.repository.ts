@@ -50,8 +50,8 @@ class FacilityRepository {
         "facility.latitude as latitude",
         "facility.longitude as longitude",
         "facility.about as about",
-        "facility.main_content as main_content",
-        "facility.surrounding as surrounding",
+        // "facility.main_content as main_content",
+        // "facility.surrounding as surrounding",
         "facility.meta_data as meta_data",
         "facility.country_id as country_id",
         // "dv.doctor_id",
@@ -204,10 +204,9 @@ class FacilityRepository {
       orderedFacilities = _.map(pageMeta, "id");
     }
     orderedFacilities = orderedFacilities.reverse();
-
     if (orderedFacilities?.length > 0) {
       resultedFacilityIds = resultedFacilityIds
-        .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+        // .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
         .orWhere("facility.id IN (:...orderedFacilities)", {
           orderedFacilities,
         });
@@ -221,7 +220,7 @@ class FacilityRepository {
     });
 
     /** Fetching all the relations for very small number of facilities (default: 10) */
-    let result = await getQueryManager()
+    let result: any = getQueryManager()
       .createQueryBuilder(Facility, "facility")
       .select([
         "facility.id AS id",
@@ -273,8 +272,14 @@ class FacilityRepository {
         FacilityAmenity,
         "faminity",
         "faminity.facility_id = facility.id"
-      )
-      .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+      );
+    if (orderedFacilities.length > 0) {
+      result = result.orderBy(
+        `field(facility.id, ${orderedFacilities})`,
+        "DESC"
+      );
+    }
+    result = await result
       // .orderBy('doctors_count', 'DESC')
       .groupBy("facility.id")
       .getRawMany();

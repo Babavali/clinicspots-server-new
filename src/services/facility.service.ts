@@ -21,6 +21,8 @@ import { Category } from "../entity/category.entity";
 import { ServiceProvider } from "../entity/serviceProvider.entity";
 import { Service } from "../entity/service.entity";
 import { Doctor } from "../entity/doctor.entity";
+import { Media } from "../entity/media.entity";
+import { QueryBuilder } from "typeorm";
 let pluralize = require("pluralize");
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
@@ -31,7 +33,6 @@ class FacilityService {
   protected facilities: any;
 
   /** Profile */
-
   async profile(facilitySlug: string) {
     try {
       this.page = await cls.get("page");
@@ -45,7 +46,7 @@ class FacilityService {
       let areaSlug: any = "";
       let facilityId: number = 0;
 
-      const result = await Promise.all(
+      let result: any = await Promise.all(
         FacilityProfile.map(async (facility) => {
           facilityId = facility.id;
           facilityType = facility.type;
@@ -56,7 +57,7 @@ class FacilityService {
           areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
           areaName = facility.area.name;
           return {
-            id: facility?.id,
+            id: facility.id,
             name: facility?.name,
             type: facility?.type,
             slug: facility?.slug || null,
@@ -109,10 +110,10 @@ class FacilityService {
             "24x7": facility?.meta_data?.["24x7"] ? true : false,
             // TODO
             open_hours: [],
-            facility_images: {
-              url: getImageUrl(facility?.media_name, "profile_image"),
-              alt_text: `${facility?.name}'s images`,
-            },
+            // facility_images: {
+            //   url: getImageUrl(facility?.media_name, "profile_image"),
+            //   alt_text: `${facility?.name}'s images`,
+            // },
             city: {
               name: facility?.city_name,
               slug: citySlug.slug,
@@ -122,12 +123,12 @@ class FacilityService {
               slug: areaSlug.slug,
               nearby_localities: facility?.area?.meta_data?.nearby_localities,
             },
-            amenities: facility?.amenities.name
-              ? {
-                  name: facility?.amenities.name,
-                  type: facility?.amenities.type,
-                }
-              : [],
+            amenities: facility?.amenities,
+            // ? {
+            //     name: facility?.amenities.name,
+            //     type: facility?.amenities.type,
+            //   }
+            // : [],
             specializations: await this.getSpecializationsOfProfile(facilityId),
             services: await this.getServicesOfProfile(facilityId),
             doctors: await this.getDoctorsOfProfile(facilityId),
@@ -166,16 +167,16 @@ class FacilityService {
         facilitySlug
       );
 
-      const relevantLinks = this.getRelevantLinksOfFacility(Category);
+      // const relevantLinks = this.getRelevantLinksOfFacility(facilityId);
       return {
         facility: result[0],
         breadcrumbs: Breadcrumbs,
         title: Title,
         description: Description,
         facility_leads: FacilityLeads,
-        canonical_url: await this.canonical_url_facility_profile(),
+        canonical_url: await this.canonical_url(),
         lead_form_source: leadFormSourceForProfile,
-        relevant_links: relevantLinks,
+        // relevant_links: relevantLinks,
       };
     } catch (error) {
       console.log("Error =>", error);
@@ -221,50 +222,86 @@ class FacilityService {
   }
 
   async getDoctorsOfProfile(facilityId) {
-    const doctors = await getQueryManager()
-      .createQueryBuilder(DoctorVisit, "d")
-      .where("d.facility_id=:facilityId", { facilityId })
-      .leftJoin(Doctor, "doctor", "doctor.id = d.doctor_id")
+    let doctors = await getQueryManager()
+      .createQueryBuilder(DoctorVisit, "dv")
+      .select([
+        "doctor.id AS id",
+        "doctor.first_name AS first_name",
+        "doctor.last_name AS last_name",
+        "doctor.website AS url",
+        "doctor.gender AS gender",
+        "doctor.phone AS calling_number",
+        "dv.fee AS fee",
+        "slug.slug AS slug",
+        "media.name AS media",
+      ])
+      .leftJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
       .leftJoin(
+        Media,
+        "media",
+        "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+      )
+      .innerJoin(
         Slug,
         "slug",
         "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
       )
-      .select([
-        "doctor.id as id",
-        "doctor.first_name as first_name",
-        "doctor.last_name as last_name",
-        // "doctor.profile_image as display_picture",
-        "doctor.website as url",
-        "doctor.gender as gender",
-        // "doctor.experience as experience",
-        "doctor.website as website",
-        "doctor.bio as bio",
-        "doctor.phone as calling_number",
-        "d.fee as fee",
-        "slug.slug as slug",
-      ])
+      .where("dv.facility_id = :facilityId", { facilityId })
+      .limit(5)
       .getRawMany();
-    // console.log(doctors);
-
+    doctors = doctors.map((obj) => {
+      return {
+        ...obj,
+        url: `/doctor/${obj?.slug}`,
+        display_picture: {
+          url: getImageUrl(obj?.media, "facility_profile_desktop"),
+          alt_text: `${obj?.first_name}'s profile picture`,
+        },
+      };
+    });
     return doctors;
   }
 
-  getRelevantLinksOfFacility(category) {
-    let arr = {
+  async getRelevantLinksOfFacility(facilityId: number) {
+    let result = {
       label: "Relevant pages",
       links: [],
     };
-    let specialization = this.getSpecializationOfCategory(category.category_id);
-    const query = getQueryManager()
-      .createQueryBuilder(Category, "category")
-      .leftJoin(
+    const Doctors = await getQueryManager()
+      .createQueryBuilder(Category, "cat")
+      .where("cat.paparent_id = null")
+      .innerJoin(
         Slug,
         "slug",
-        "slug.sluggable_id = category.id AND slug.sluggable_type ='Category'"
-      );
-    // Category::with('slug')
-    // 	->where('parent_id', null)
+        "slug.sluggable_id = cat.id AND slug.sluggable_type = 'Category'"
+      )
+      .leftJoin(DoctorVisit, "dv", "dv.facility_id = :facilityId", {
+        facilityId,
+      })
+      .leftJoin(Doctor, "doc", "doc.id = dv.doctor_id")
+      .where((qb) => {
+        const subQuery = qb
+          .subQuery()
+          .select("doc.id")
+          .from(Doctor, "doc")
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_owners_id = :facilityId AND specOwner.specialization_owners_type = 'Facility'",
+            { facilityId }
+          )
+          .innerJoin(
+            Specialization,
+            "spec",
+            "spec.id = specOwner.specialization_id"
+          )
+          .getQuery();
+
+        return "doc.id IN " + subQuery;
+      })
+      .getQuery();
+    console.log(Doctors, 111);
+
     // 	->whereHas('specializations', function ($specializations) use ($facility_id) {
     // 		// dd($specializations);
     // 		$specializations->withCount(['doctors' => function ($doctors) use ($facility_id) {
@@ -281,7 +318,9 @@ class FacilityService {
     // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}";
     // 		}
     // 	});
-    return arr;
+
+    // $arr = new SideLinkDTO($arr);
+    // return $arr->toArray();
   }
   /** Listing */
   leadFormSourceForProfile(facilityCity, facilitySlug) {
@@ -637,8 +676,8 @@ class FacilityService {
   }
 
   title(category, cityStateCountrySlug, pageType: string) {
-    if (this.page.title) {
-      return this.page.title;
+    if (this.page?.title) {
+      return this.page?.title;
     }
 
     let title = "";
@@ -647,7 +686,7 @@ class FacilityService {
     let type = _.capitalize(this.facilities[0]?.type);
     let location = _.capitalize(cityStateCountrySlug.slug);
     if (
-      this.page.meta_data["top_content"] &&
+      this.page?.meta_data?.top_content &&
       [
         "clinic_category_india_listing",
         "clinic_category_state_listing",
@@ -1127,7 +1166,7 @@ class FacilityService {
   }
 
   async leadTemplates() {
-    let idsArr = this.page.meta_data["lead_forms"] || [];
+    let idsArr = this.page?.meta_data?.lead_forms || [];
     let result =
       idsArr && Object.values(idsArr).length > 0
         ? await this.leadRepository.getLeadTemplates(idsArr)
@@ -1382,14 +1421,12 @@ class FacilityService {
     return fullAddress;
   }
 
-  async getDoctorsCount(facility_id: number) {
-    let doctor_count = await getQueryManager()
+  async getDoctorsCount(facilityId: number) {
+    const DoctorCount = await getQueryManager()
       .createQueryBuilder(DoctorVisit, "visits")
-      .select(["visits.doctor_id"])
-      .where("visits.facility_id=:id", { id: facility_id })
-      .getRawMany();
-    let count = Object.keys(doctor_count).length;
-    return count;
+      .where("visits.facility_id = :facilityId", { facilityId })
+      .getCount();
+    return DoctorCount;
   }
 }
 export default FacilityService;
