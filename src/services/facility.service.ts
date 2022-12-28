@@ -17,8 +17,6 @@ import { Answer } from "../entity/answer.entity";
 import { QuestionCategory } from "../entity/questionCategory.entity";
 import { Cost } from "../entity/cost.entity";
 import { Page } from "../entity/page.entity";
-import { ServiceProvider } from "../entity/serviceProvider.entity";
-import { Service } from "../entity/service.entity";
 import { Doctor } from "../entity/doctor.entity";
 import { Media } from "../entity/media.entity";
 import { DoctorEducation } from "../entity/doctorEducation.entity";
@@ -43,7 +41,6 @@ class FacilityService {
       let facilityName: string = "";
       let areaName: string = "";
       let areaSlug: any = "";
-      let facilityId: number = 0;
 
       let facility = FacilityProfile;
       facility.amenities = facility.amenities.filter((obj) => {
