@@ -34,7 +34,6 @@ class FacilityRepository {
         "facility.type as type",
         "facility.name as name",
         "facility.status_id as status_id",
-        // "facility.slug as slug",
         "facility.established_in as established_in",
         "facility.website as website",
         "facility.beds as beds",
@@ -48,11 +47,8 @@ class FacilityRepository {
         "facility.latitude as latitude",
         "facility.longitude as longitude",
         "facility.about as about",
-        // "facility.main_content as main_content",
-        // "facility.surrounding as surrounding",
         "facility.meta_data as meta_data",
         "facility.country_id as country_id",
-        // "dv.doctor_id",
         "fphone.phone AS phone",
         "facility.meta_data AS meta_data",
         "media.name AS media",
@@ -60,27 +56,26 @@ class FacilityRepository {
         "city.name AS city_name",
         "country.name AS country_name",
         "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-        "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
+        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`))) AS amenities",
         "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
         "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
       ])
-
       .where("slug.slug = :facilitySlug", { facilitySlug })
       .andWhere("facility.status_id = 1")
       .innerJoin(
         Facility,
         "facility",
-        "slug.sluggable_id=facility.id AND slug.sluggable_type='Facility'"
-      )
-      .innerJoin(
-        Media,
-        "media",
-        "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+        "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
       )
       .leftJoin(
         FacilityAmenity,
         "faminity",
         "faminity.facility_id = facility.id"
+      )
+      .innerJoin(
+        Media,
+        "media",
+        "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
       )
       .leftJoin(FacilityPhone, "fphone", "fphone.facility_id = facility.id")
       .leftJoin(Area, "area", "area.id = facility.area_id")
@@ -96,7 +91,7 @@ class FacilityRepository {
         "payment_method",
         "payment_method.facility_id = facility.id"
       );
-    return this.facility.getRawMany();
+    return this.facility.getRawOne();
   }
 
   async listing({ pageType, category, city_state_country, area, pageNumber }) {

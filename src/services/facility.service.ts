@@ -43,95 +43,87 @@ class FacilityService {
       let areaSlug: any = "";
       let facilityId: number = 0;
 
-      let result: any = await Promise.all(
-        FacilityProfile.map(async (facility) => {
-          facilityId = facility.id;
-          facilityType = facility.type;
-          facilityName = facility.name;
-          countryName = facility.country_name;
-          cityName = facility.city_name;
-          citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
-          areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
-          areaName = facility.area.name;
-          return {
-            id: facility.id,
-            name: facility?.name,
-            type: facility?.type,
-            slug: facility?.slug || null,
-            url:
-              facility?.type && facility?.slug && facility?.status_id == 1
-                ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
-                : null,
-            about: facility?.about || "",
-            surrounding: facility?.surrounding || "",
-            main_content: facility?.main_content || "",
-            logo: {
-              url: getImageUrl(facility?.media, "facility_profile_desktop"),
-              alt_text: `${facility?.name}'s logo`,
-            },
-            established_in: facility?.established_in,
-            calling_number: facility?.phone || null,
-            website: facility?.website,
-            beds: facility?.beds,
-            ambulance: facility?.ambulance,
-            full_address_line: await this.getFullAddressLine(
-              facility?.address_line,
-              facility?.additional_address_line,
-              facility?.landmark
-            ),
-            doctors_count: await this.getDoctorsCount(facility?.id),
-            achievements: facility?.achievements.name
-              ? {
-                  name: facility?.achievements.name,
-                }
-              : [],
-            map_link:
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                : null,
-            doctor_listing_url:
-              facility?.type && facility?.slug && facility?.status_id == 1
-                ? "/" +
-                  lowerCase(facility?.type) +
-                  "/" +
-                  facility?.slug +
-                  "/doctors"
-                : null,
-            payment_methods: facility?.payment_methods.method
-              ? {
-                  name: facility?.payment_methods.method,
-                }
-              : [],
-            // TODO (function "getOpenStatus" logic half completed)
-            // open_status: await this.getOpenStatus(facility?.meta_data),
-            "24x7": facility?.meta_data?.["24x7"] ? true : false,
-            // TODO
-            open_hours: [],
-            // facility_images: {
-            //   url: getImageUrl(facility?.media_name, "profile_image"),
-            //   alt_text: `${facility?.name}'s images`,
-            // },
-            city: {
-              name: facility?.city_name,
-              slug: citySlug.slug,
-            },
-            area: {
-              name: facility?.area.name,
-              slug: areaSlug.slug,
-              nearby_localities: facility?.area?.meta_data?.nearby_localities,
-            },
-            amenities: facility?.amenities,
-            // ? {
-            //     name: facility?.amenities.name,
-            //     type: facility?.amenities.type,
-            //   }
-            // : [],
-            specializations: await this.getSpecializationsOfProfile(facilityId),
-            services: await this.getServicesOfProfile(facilityId),
-            doctors: await this.getDoctorsOfProfile(facilityId),
-          };
-        })
-      );
+      let facility = FacilityProfile;
+      facilityId = facility.id;
+      facilityType = facility.type;
+      facilityName = facility.name;
+      countryName = facility.country_name;
+      cityName = facility.city_name;
+      citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
+      areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
+      areaName = facility.area.name;
+      let result = {
+        id: facility.id,
+        name: facility?.name,
+        type: facility?.type,
+        slug: facility?.slug || null,
+        url:
+          facility?.type && facility?.slug && facility?.status_id == 1
+            ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
+            : null,
+        about: facility?.about || "",
+        logo: {
+          url: getImageUrl(facility?.media, "facility_profile_desktop"),
+          alt_text: `${facility?.name}'s logo`,
+        },
+        established_in: facility?.established_in,
+        calling_number: facility?.phone || null,
+        website: facility?.website,
+        beds: facility?.beds,
+        ambulance: facility?.ambulance,
+        full_address_line: this.getFullAddressLine(
+          facility?.address_line,
+          facility?.additional_address_line,
+          facility?.landmark
+        ),
+        doctors_count: await this.getDoctorsCount(facility?.id),
+        achievements: facility?.achievements.name
+          ? {
+              name: facility?.achievements.name,
+            }
+          : [],
+        map_link:
+          facility?.latitude && facility?.longitude
+            ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+            : null,
+        doctor_listing_url:
+          facility?.type && facility?.slug && facility?.status_id == 1
+            ? "/" +
+              lowerCase(facility?.type) +
+              "/" +
+              facility?.slug +
+              "/doctors"
+            : null,
+        payment_methods: facility?.payment_methods.method
+          ? {
+              name: facility?.payment_methods.method,
+            }
+          : [],
+        // TODO (function "getOpenStatus" logic half completed)
+        // open_status: await this.getOpenStatus(facility?.meta_data),
+        "24x7": facility?.meta_data?.["24x7"] ? true : false,
+        // TODO
+        open_hours: [],
+        // facility_images: {
+        //   url: getImageUrl(facility?.media_name, "profile_image"),
+        //   alt_text: `${facility?.name}'s images`,
+        // },
+        city: {
+          name: facility?.city_name,
+          slug: citySlug.slug,
+        },
+        area: {
+          name: facility?.area.name,
+          slug: areaSlug.slug,
+          nearby_localities: facility?.area?.meta_data?.nearby_localities,
+        },
+        amenities: facility?.amenities.filter((obj) => {
+          return obj.name;
+        }),
+        specializations: await this.getSpecializationsOfProfile(facilityId),
+        services: await this.getServicesOfProfile(facilityId),
+        doctors: await this.getDoctorsOfProfile(facilityId),
+      };
       // const specializations =await this.getSpecializationsOfFacility()
       const Breadcrumbs = this.getBreadcrumbsOfProfile(
         facilityType,
@@ -166,7 +158,7 @@ class FacilityService {
 
       // const relevantLinks = this.getRelevantLinksOfFacility(facilityId);
       return {
-        facility: result[0],
+        facility: result,
         breadcrumbs: Breadcrumbs,
         title: Title,
         description: Description,
@@ -188,34 +180,37 @@ class FacilityService {
   }
 
   async getSpecializationsOfProfile(facilityId) {
-    let arr: any = [];
+    let result: string[] = [];
     const specializations = await getQueryManager()
       .createQueryBuilder(SpecializationOwner, "so")
       .where(
         "so.specialization_owners_id=:facilityId and so.specialization_owners_type='Facility'",
         { facilityId }
       )
-      .leftJoin(Specialization, "s", "s.id=so.specialization_id")
-      .select(["s.name"])
+      .leftJoin(Specialization, "s", "s.id = so.specialization_id")
+      .select(["s.name AS name"])
       .getRawMany();
-    specializations.forEach((name) => {
-      arr.push(name.s_name);
+    specializations.forEach((spec) => {
+      result.push(spec.name);
     });
-    return arr;
+    return result;
   }
 
   async getServicesOfProfile(facilityId) {
+    let result: string[] = [];
     const services = await getQueryManager()
       .createQueryBuilder(ServiceProvider, "so")
       .where(
-        "so.service_providers_id=:facilityId and so.service_providers_type='Facility'",
+        "so.service_providers_id = :facilityId and so.service_providers_type = 'Facility'",
         { facilityId }
       )
-      .leftJoin(Service, "s", "s.id=so.service_id")
-      .select(["s.name as name", "s.description as description"])
+      .leftJoin(Service, "s", "s.id = so.service_id")
+      .select(["s.name AS name"])
       .getRawMany();
-
-    return services;
+    services.forEach((service) => {
+      result.push(service.name);
+    });
+    return result;
   }
 
   async getDoctorsOfProfile(facilityId) {
