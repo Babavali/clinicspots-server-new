@@ -1,14 +1,10 @@
 import { Page } from "../entity/page.entity";
 import cls from "../plugins/cls";
 import { AppDataSource } from "../loaders/dataSource";
-import errorHandler from "./errorHandler";
-import BadRequestException from "../exceptions/badRequest.exception";
 
 export default async function (req: any, _res: any, next: any) {
   try {
-    if (!req.header("X-PUBLIC-URL")) {
-      errorHandler(new BadRequestException("X-PUBLIC-URL not provided"), _res);
-    } else {
+    if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
       await cls.set("X-PUBLIC-URL", urlComponents?.pathname);
 
@@ -41,8 +37,8 @@ export default async function (req: any, _res: any, next: any) {
 
         await cls.set("page", page);
       }
-      next();
     }
+    next();
   } catch (error) {
     console.error(error);
   }

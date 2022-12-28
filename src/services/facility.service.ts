@@ -681,7 +681,7 @@ class FacilityService {
 
     let category1 = _.capitalize(category?.category_name);
     let type = _.capitalize(this.facilities[0]?.type);
-    let location = _.capitalize(cityStateCountrySlug.slug);
+    let location = _.capitalize(cityStateCountrySlug?.slug);
     if (
       this.page?.meta_data?.top_content &&
       [
@@ -879,7 +879,7 @@ class FacilityService {
     }
     let category1 = _.capitalize(category?.category_name);
     let type = _.capitalize(this.facilities[0]?.type);
-    let location = _.capitalize(cityStateCountrySlug.slug);
+    let location = _.capitalize(cityStateCountrySlug?.slug);
     let description = "Well researched list of best ";
     description += category1 ? category1 + " " : "";
     description += type ? type + " " : "hospitals ";
@@ -903,7 +903,7 @@ class FacilityService {
     }
 
     const Category = _.capitalize(category?.category_name);
-    const location = _.capitalize(cityStateCountrySlug.slug);
+    const location = _.capitalize(cityStateCountrySlug?.slug);
     let heading = "Best ";
     heading += Category ? `${Category} ` : "";
     heading += `${this.facilities[0]?.type}s `;
