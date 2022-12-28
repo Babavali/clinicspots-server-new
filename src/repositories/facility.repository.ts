@@ -30,25 +30,27 @@ class FacilityRepository {
     this.facility = getQueryManager()
       .createQueryBuilder(Slug, "slug")
       .select([
-        "facility.id as id",
-        "facility.type as type",
-        "facility.name as name",
-        "facility.status_id as status_id",
-        "facility.established_in as established_in",
-        "facility.website as website",
-        "facility.beds as beds",
-        "facility.ambulance as ambulance",
-        "facility.city_id as city_id",
-        "facility.area_id as area_id",
-        "facility.address_line as address_line",
-        "facility.additional_address_line as additional_address_line",
-        "facility.landmark as landmark",
-        "facility.emergency_number as emergency_number",
-        "facility.latitude as latitude",
-        "facility.longitude as longitude",
-        "facility.about as about",
-        "facility.meta_data as meta_data",
-        "facility.country_id as country_id",
+        "facility.id AS id",
+        "facility.type AS type",
+        "facility.name AS name",
+        "facility.status_id AS status_id",
+        "facility.established_in AS established_in",
+        "facility.website AS website",
+        "facility.beds AS beds",
+        "facility.ambulance AS ambulance",
+        "facility.city_id AS city_id",
+        "facility.area_id AS area_id",
+        "facility.address_line AS address_line",
+        "facility.additional_address_line AS additional_address_line",
+        "facility.landmark AS landmark",
+        "facility.surrounding AS surrounding",
+        "facility.main_content AS main_content",
+        "facility.emergency_number AS emergency_number",
+        "facility.latitude AS latitude",
+        "facility.longitude AS longitude",
+        "facility.about AS about",
+        "facility.meta_data AS meta_data",
+        "facility.country_id AS country_id",
         "fphone.phone AS phone",
         "facility.meta_data AS meta_data",
         "media.name AS media",
@@ -56,10 +58,15 @@ class FacilityRepository {
         "city.name AS city_name",
         "country.name AS country_name",
         "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`))) AS amenities",
+        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
         "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
+        "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`)) AS media",
         "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
       ])
+      .addSelect(
+        "(Select name from media WHERE media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo')",
+        "logo"
+      )
       .where("slug.slug = :facilitySlug", { facilitySlug })
       .andWhere("facility.status_id = 1")
       .innerJoin(
@@ -72,10 +79,10 @@ class FacilityRepository {
         "faminity",
         "faminity.facility_id = facility.id"
       )
-      .innerJoin(
+      .leftJoin(
         Media,
         "media",
-        "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+        "media.entity_id = facility.id AND media.entity_type = 'Facility'"
       )
       .leftJoin(FacilityPhone, "fphone", "fphone.facility_id = facility.id")
       .leftJoin(Area, "area", "area.id = facility.area_id")

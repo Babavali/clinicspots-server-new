@@ -6,6 +6,7 @@ import {
   DeleteDateColumn,
   UpdateDateColumn,
   OneToMany,
+  AfterLoad,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
 

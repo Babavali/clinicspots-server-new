@@ -21,6 +21,7 @@ import { ServiceProvider } from "../entity/serviceProvider.entity";
 import { Service } from "../entity/service.entity";
 import { Doctor } from "../entity/doctor.entity";
 import { Media } from "../entity/media.entity";
+import { DoctorEducation } from "../entity/doctorEducation.entity";
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -34,6 +35,7 @@ class FacilityService {
     try {
       this.page = await cls.get("page");
       const FacilityProfile = await this.facilityRepo.profile(facilitySlug);
+      // return FacilityProfile;
       let facilityType: string = "";
       let countryName: string = "";
       let cityName: string = "";
@@ -44,7 +46,20 @@ class FacilityService {
       let facilityId: number = 0;
 
       let facility = FacilityProfile;
-      facilityId = facility.id;
+      facility.amenities = facility.amenities.filter((obj) => {
+        return obj.category;
+      });
+      facility.media = _.uniqBy(
+        facility.media,
+        function (obj: { name: string }) {
+          return obj.name;
+        }
+      ).map((media) => {
+        return {
+          url: getImageUrl(media?.name, "facility_images"),
+          alt_text: `${facility?.name}'s Images`,
+        };
+      });
       facilityType = facility.type;
       facilityName = facility.name;
       countryName = facility.country_name;
@@ -63,15 +78,18 @@ class FacilityService {
             : null,
         about: facility?.about || "",
         logo: {
-          url: getImageUrl(facility?.media, "facility_profile_desktop"),
+          url: getImageUrl(facility?.logo, "facility_profile_desktop"),
           alt_text: `${facility?.name}'s logo`,
         },
+        facility_images: facility.media,
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
         website: facility?.website,
         beds: facility?.beds,
         ambulance: facility?.ambulance,
-        full_address_line: this.getFullAddressLine(
+        surrounding: facility?.surrounding,
+        main_content: facility?.main_content,
+        full_address: this.getFullAddressLine(
           facility?.address_line,
           facility?.additional_address_line,
           facility?.landmark
@@ -117,12 +135,12 @@ class FacilityService {
           slug: areaSlug.slug,
           nearby_localities: facility?.area?.meta_data?.nearby_localities,
         },
-        amenities: facility?.amenities.filter((obj) => {
-          return obj.name;
-        }),
-        specializations: await this.getSpecializationsOfProfile(facilityId),
-        services: await this.getServicesOfProfile(facilityId),
-        doctors: await this.getDoctorsOfProfile(facilityId),
+        amenities: _.mapValues(
+          _.groupBy(facility?.amenities, "category"),
+          (amenitiesArr) => amenitiesArr.map((amenity) => amenity.service)
+        ),
+        specializations: await this.getSpecializationsOfProfile(facility?.id),
+        doctors: await this.getDoctorsOfProfile(facility?.id),
       };
       // const specializations =await this.getSpecializationsOfFacility()
       const Breadcrumbs = this.getBreadcrumbsOfProfile(
@@ -146,11 +164,6 @@ class FacilityService {
         ? `${facilityName}, ${areaName}, ${cityName}. Find doctors in ${facilityName}, send enquiry & get an online opinion from medical experts.`
         : `${facilityName}, ${cityName}. Find doctors in ${facilityName}, send enquiry & get an online opinion from medical experts.`;
 
-      const FacilityLeads = {
-        source: cityName + "-" + facilitySlug || "",
-        service: null,
-        specialization: null,
-      };
       const leadFormSourceForProfile = this.leadFormSourceForProfile(
         cityName,
         facilitySlug
@@ -162,7 +175,6 @@ class FacilityService {
         breadcrumbs: Breadcrumbs,
         title: Title,
         description: Description,
-        facility_leads: FacilityLeads,
         canonical_url: await this.canonical_url(),
         lead_form_source: leadFormSourceForProfile,
         // relevant_links: relevantLinks,
@@ -196,22 +208,22 @@ class FacilityService {
     return result;
   }
 
-  async getServicesOfProfile(facilityId) {
-    let result: string[] = [];
-    const services = await getQueryManager()
-      .createQueryBuilder(ServiceProvider, "so")
-      .where(
-        "so.service_providers_id = :facilityId and so.service_providers_type = 'Facility'",
-        { facilityId }
-      )
-      .leftJoin(Service, "s", "s.id = so.service_id")
-      .select(["s.name AS name"])
-      .getRawMany();
-    services.forEach((service) => {
-      result.push(service.name);
-    });
-    return result;
-  }
+  // async getServicesOfProfile(facilityId) {
+  //   let result: string[] = [];
+  //   const services = await getQueryManager()
+  //     .createQueryBuilder(ServiceProvider, "so")
+  //     .where(
+  //       "so.service_providers_id = :facilityId and so.service_providers_type = 'Facility'",
+  //       { facilityId }
+  //     )
+  //     .leftJoin(Service, "s", "s.id = so.service_id")
+  //     .select(["s.name AS name"])
+  //     .getRawMany();
+  //   services.forEach((service) => {
+  //     result.push(service.name);
+  //   });
+  //   return result;
+  // }
 
   async getDoctorsOfProfile(facilityId) {
     let doctors = await getQueryManager()
@@ -226,8 +238,10 @@ class FacilityService {
         "dv.fee AS fee",
         "slug.slug AS slug",
         "media.name AS media",
+        "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
+        "JSON_ARRAYAGG(docedu.course) AS educations",
       ])
-      .leftJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+      .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
       .leftJoin(
         Media,
         "media",
@@ -238,12 +252,30 @@ class FacilityService {
         "slug",
         "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
       )
+      .leftJoin(
+        SpecializationOwner,
+        "so",
+        "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+      )
+      .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
+      .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
       .where("dv.facility_id = :facilityId", { facilityId })
+      .groupBy("doctor.id")
       .limit(5)
       .getRawMany();
+
     doctors = doctors.map((obj) => {
       return {
-        ...obj,
+        specializations: _.uniq(obj.specializations),
+        educations: _.uniq(obj.educations),
+        ..._.omit(obj, [
+          "id",
+          "first_name",
+          "last_name",
+          "specializations",
+          "educations",
+        ]),
+        full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
         url: `/doctor/${obj?.slug}`,
         display_picture: {
           url: getImageUrl(obj?.media, "facility_profile_desktop"),
