@@ -46,6 +46,20 @@ class FacilityService {
       facility.amenities = facility.amenities.filter((obj) => {
         return obj.category;
       });
+
+      facility.amenities = _.mapValues(
+        _.groupBy(facility?.amenities, "category"),
+        (amenitiesArr) => {
+          let arr = _.uniqBy(
+            amenitiesArr,
+            function (obj: { category: string; service: string }) {
+              return obj.service;
+            }
+          );
+          return arr.map((amenity) => amenity?.service);
+        }
+      );
+
       facility.media = _.uniqBy(
         facility.media,
         function (obj: { name: string }) {
@@ -119,10 +133,6 @@ class FacilityService {
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
         // TODO
         open_hours: [],
-        // facility_images: {
-        //   url: getImageUrl(facility?.media_name, "profile_image"),
-        //   alt_text: `${facility?.name}'s images`,
-        // },
         city: {
           name: facility?.city_name,
           slug: citySlug.slug,
@@ -132,10 +142,7 @@ class FacilityService {
           slug: areaSlug.slug,
           nearby_localities: facility?.area?.meta_data?.nearby_localities,
         },
-        amenities: _.mapValues(
-          _.groupBy(facility?.amenities, "category"),
-          (amenitiesArr) => amenitiesArr.map((amenity) => amenity.service)
-        ),
+        amenities: facility?.amenities,
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
       };
