@@ -20,6 +20,7 @@ import { Page } from "../entity/page.entity";
 import { Doctor } from "../entity/doctor.entity";
 import { Media } from "../entity/media.entity";
 import { DoctorEducation } from "../entity/doctorEducation.entity";
+import { Facility } from "../entity/facility.entity";
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -60,6 +61,32 @@ class FacilityService {
         }
       );
 
+      facility.accreditations = _.uniqBy(
+        facility.accreditations,
+        function (obj: { name: string; url: string; abbreviation: string }) {
+          return obj.name;
+        }
+      ).map((accreditations) => {
+        return {
+          url: accreditations.url,
+          abbreviation: accreditations.abbreviation,
+          name: accreditations.name,
+        };
+      });
+
+      facility.patientStories = _.uniqBy(
+        facility.patient_stories,
+        function (obj: { title: string; url: string; description: string }) {
+          return obj.title;
+        }
+      ).map((stories) => {
+        return {
+          url: stories.url,
+          title: stories.title,
+          description: stories.description,
+        };
+      });
+
       facility.media = _.uniqBy(
         facility.media,
         function (obj: { name: string }) {
@@ -78,6 +105,7 @@ class FacilityService {
       citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
       areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
       areaName = facility.area.name;
+
       let result = {
         id: facility.id,
         name: facility?.name,
@@ -128,6 +156,8 @@ class FacilityService {
               name: facility?.payment_methods.method,
             }
           : [],
+        accreditations: facility.accreditations,
+        patient_stories: facility.patientStories,
         // TODO (function "getOpenStatus" logic half completed)
         // open_status: await this.getOpenStatus(facility?.meta_data),
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
@@ -145,7 +175,12 @@ class FacilityService {
         amenities: facility?.amenities,
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
+        nearby_facilities: await this.getNearbyFacilitiesOfProfile(
+          facility?.area?.meta_data?.nearby_localities,
+          facility?.type
+        ),
       };
+
       // const specializations =await this.getSpecializationsOfFacility()
       const Breadcrumbs = this.getBreadcrumbsOfProfile(
         facilityType,
@@ -186,6 +221,42 @@ class FacilityService {
     } catch (error) {
       console.log("Error =>", error);
     }
+  }
+
+  async getNearbyFacilitiesOfProfile(nearbyLocalities, type: string) {
+    // console.log("nearbyLocalities", nearbyLocalities);
+    let arr = {
+      label: `Nearby ${type}s`,
+      links: {},
+    };
+    let ids: any = [];
+    if (nearbyLocalities) {
+      nearbyLocalities.forEach(function (locality) {
+        let id = locality.id;
+        ids.push(id);
+      });
+      // console.log("ids", ids);
+      let nearbyFacilities = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .where("facility.area_id IN (:...ids)", { ids: ids })
+        .andWhere("facility.type = :type", { type: type })
+        .andWhere("facility.status_id = :status_id", { status_id: 1 })
+        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
+        .andWhere("slug.sluggable_type = :entity_type", {
+          entity_type: "facility",
+        })
+        .select(["facility.name", "slug.slug"])
+        .getRawMany();
+      nearbyFacilities = nearbyFacilities.map((obj) => {
+        return {
+          name: obj.facility_name,
+          link: `/${type}/${obj.slug_slug}`,
+        };
+      });
+      arr.links = nearbyFacilities;
+      return arr;
+    }
+    return [];
   }
 
   async canonical_url_facility_profile(): Promise<string> {
@@ -240,6 +311,8 @@ class FacilityService {
         "doctor.gender AS gender",
         "doctor.phone AS calling_number",
         "dv.fee AS fee",
+        "dv.on_call AS on_call",
+        "dv.visiting_hours AS visiting_hours",
         "slug.slug AS slug",
         "media.name AS media",
         "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
@@ -272,12 +345,18 @@ class FacilityService {
       return {
         specializations: _.uniq(obj.specializations),
         educations: _.uniq(obj.educations),
+        on_call: obj.on_call === 1 ? true : false,
+        visiting_hours: obj.visiting_hours.display,
+        availability: this.getAvailabilityAttribute(obj.visiting_hours),
         ..._.omit(obj, [
           "id",
           "first_name",
           "last_name",
           "specializations",
           "educations",
+          "on_call",
+          "visiting_hours",
+          "availability",
         ]),
         full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
         url: `/doctor/${obj?.slug}`,
@@ -288,6 +367,122 @@ class FacilityService {
       };
     });
     return doctors;
+  }
+
+  convertTime12to24 = (time12h) => {
+    const [time, modifier] = time12h.split(" ");
+
+    let [hours, minutes] = time.split(":");
+
+    if (hours === "12") {
+      hours = "00";
+    }
+
+    if (modifier === "pm") {
+      hours = parseInt(hours, 10) + 12;
+    }
+
+    return `${hours}:${minutes}`;
+  };
+
+  find_available_now(times) {
+    let flag = false;
+    let now = new Date();
+    let last_leaving_time = 0;
+    let temp_array = {};
+    let text = now.toLocaleTimeString();
+    let currentTimeIn24hrs = this.convertTime12to24(text);
+    let currentTimeInMilliSeconds =
+      Number(currentTimeIn24hrs.split(":")[0]) * 60 * 60 * 1000 +
+      Number(currentTimeIn24hrs.split(":")[1]) * 60 * 1000;
+    times.forEach((time) => {
+      let vis = this.convertTime12to24(time.visiting_time);
+
+      let lea = this.convertTime12to24(time.leaving_time);
+      let visiting_time =
+        Number(vis.split(":")[0]) * 60 * 60 * 1000 +
+        Number(vis.split(":")[1]) * 60 * 1000;
+      let leaving_time =
+        Number(lea.split(":")[0]) * 60 * 60 * 1000 +
+        Number(lea.split(":")[1]) * 60 * 1000;
+
+      if (
+        visiting_time <= currentTimeInMilliSeconds &&
+        currentTimeInMilliSeconds <= leaving_time
+      ) {
+        if (leaving_time - currentTimeInMilliSeconds > 7200) {
+          temp_array = { message: "Available Now" };
+        } else {
+          temp_array = {
+            message: `Available till ${time.leaving_time}`,
+          };
+        }
+        flag = true;
+      }
+      last_leaving_time =
+        leaving_time > last_leaving_time ? leaving_time : last_leaving_time;
+    });
+    if (!flag) {
+      if (currentTimeInMilliSeconds > last_leaving_time) {
+        temp_array = {
+          message: "Visits next on",
+        };
+      } else {
+        temp_array = {
+          message: "Available today",
+          time: times,
+        };
+      }
+    }
+
+    return temp_array;
+  }
+
+  getAvailabilityAttribute(visiting_hours) {
+    let result = {};
+    if (visiting_hours.available) {
+      let todayDate = new Date();
+      /** For sorting open hours in order */
+      let days: any = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ]; // Defining the order of days in a week
+      let todayDay = days[todayDate.getDay()];
+      let flag = true;
+
+      if (visiting_hours.available[todayDay]) {
+        let result: any = this.find_available_now(
+          visiting_hours.available[todayDay]
+        );
+        if (result.message == "Visits next on") {
+          flag = false;
+        }
+      }
+      let daysNew = [];
+      if (!visiting_hours.available[todayDay] || flag == false) {
+        daysNew = daysNew.concat(
+          days.slice(todayDate.getDay() + 1, days.length),
+          days.slice(0, todayDate.getDay())
+        );
+
+        for (let i = 0; i < daysNew.length; i++) {
+          if (visiting_hours.available[daysNew[i]]) {
+            result = {
+              message: "Next available - " + daysNew[i],
+              time: visiting_hours.available[daysNew[i]],
+            };
+            break;
+          }
+        }
+      }
+    }
+
+    return result;
   }
 
   // async getRelevantLinksOfFacility(facilityId: number) {

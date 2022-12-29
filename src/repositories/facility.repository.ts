@@ -15,6 +15,11 @@ import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import { State } from "../entity/state.entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
+import { FacilityAccreditation } from "../entity/facilityAccreditations.entity";
+import { Accreditator } from "../entity/accreditator.entity";
+import { PatientStory } from "../entity/patientStory.entity";
+import { PatientStoryOwner } from "../entity/patientStoryOwner.entity";
+import { Page } from "../entity/page.entity";
 
 class FacilityRepository {
   protected facilities: any;
@@ -62,6 +67,8 @@ class FacilityRepository {
         "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
         "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`)) AS media",
         "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
+        "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
+        "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
       ])
       .addSelect(
         "(Select name from media WHERE media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo')",
@@ -78,6 +85,23 @@ class FacilityRepository {
         FacilityAmenity,
         "faminity",
         "faminity.facility_id = facility.id"
+      )
+      .leftJoin(
+        PatientStoryOwner,
+        "psowner",
+        "psowner.patient_story_owner_id=facility.id and patient_story_owner_type='Facility'"
+      )
+      .leftJoin(PatientStory, "pstory", "pstory.id=psowner.patient_story_id")
+      .leftJoin(Page, "page", "page.id=pstory.page_id")
+      .leftJoin(
+        FacilityAccreditation,
+        "accreditations",
+        "accreditations.facility_id = facility.id"
+      )
+      .leftJoin(
+        Accreditator,
+        "accreditator",
+        "accreditator.id=accreditations.accreditator_id"
       )
       .leftJoin(
         Media,
