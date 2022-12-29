@@ -48,6 +48,14 @@ class FacilityService {
         return obj.category;
       });
 
+      facility.patient_stories = facility.patient_stories.filter((obj) => {
+        return obj.title;
+      });
+
+      facility.accreditations = facility.accreditations.filter((obj) => {
+        return obj.name;
+      });
+
       facility.amenities = _.mapValues(
         _.groupBy(facility?.amenities, "category"),
         (amenitiesArr) => {
@@ -75,16 +83,17 @@ class FacilityService {
       });
 
       facility.patientStories = _.uniqBy(
-        facility.patient_stories,
+        facility?.patient_stories,
         function (obj: { title: string; url: string; description: string }) {
           return obj.title;
         }
       ).map((stories) => {
-        return {
-          url: stories.url,
-          title: stories.title,
-          description: stories.description,
-        };
+        if (stories.url || stories.title || stories.description)
+          return {
+            url: stories.url,
+            title: stories.title,
+            description: stories.description,
+          };
       });
 
       facility.media = _.uniqBy(
@@ -98,6 +107,7 @@ class FacilityService {
           alt_text: `${facility?.name}'s Images`,
         };
       });
+
       facilityType = facility.type;
       facilityName = facility.name;
       countryName = facility.country_name;
@@ -156,8 +166,8 @@ class FacilityService {
               name: facility?.payment_methods.method,
             }
           : [],
-        accreditations: facility.accreditations,
-        patient_stories: facility.patientStories,
+        accreditations: facility?.accreditations,
+        patient_stories: facility?.patientStories,
         // TODO (function "getOpenStatus" logic half completed)
         // open_status: await this.getOpenStatus(facility?.meta_data),
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
@@ -224,7 +234,6 @@ class FacilityService {
   }
 
   async getNearbyFacilitiesOfProfile(nearbyLocalities, type: string) {
-    // console.log("nearbyLocalities", nearbyLocalities);
     let arr = {
       label: `Nearby ${type}s`,
       links: {},
@@ -235,7 +244,6 @@ class FacilityService {
         let id = locality.id;
         ids.push(id);
       });
-      // console.log("ids", ids);
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .where("facility.area_id IN (:...ids)", { ids: ids })
@@ -247,13 +255,12 @@ class FacilityService {
         })
         .select(["facility.name", "slug.slug"])
         .getRawMany();
+
       nearbyFacilities = nearbyFacilities.map((obj) => {
-        return {
-          name: obj.facility_name,
-          link: `/${type}/${obj.slug_slug}`,
-        };
+        let facilityName = obj.facility_name;
+        let facilityUrl = `/${type.toLowerCase()}/${obj.slug_slug}`;
+        arr.links[facilityName] = facilityUrl;
       });
-      arr.links = nearbyFacilities;
       return arr;
     }
     return [];
@@ -343,8 +350,8 @@ class FacilityService {
 
     doctors = doctors.map((obj) => {
       return {
-        specializations: _.uniq(obj.specializations),
-        educations: _.uniq(obj.educations),
+        specializations: _.uniq(obj.specializations).join(),
+        educations: _.uniq(obj.educations).join(),
         on_call: obj.on_call === 1 ? true : false,
         visiting_hours: obj.visiting_hours.display,
         availability: this.getAvailabilityAttribute(obj.visiting_hours),
@@ -410,7 +417,7 @@ class FacilityService {
         visiting_time <= currentTimeInMilliSeconds &&
         currentTimeInMilliSeconds <= leaving_time
       ) {
-        if (leaving_time - currentTimeInMilliSeconds > 7200) {
+        if (leaving_time - currentTimeInMilliSeconds > 7200000) {
           temp_array = { message: "Available Now" };
         } else {
           temp_array = {
@@ -485,66 +492,6 @@ class FacilityService {
     return result;
   }
 
-  // async getRelevantLinksOfFacility(facilityId: number) {
-  //   let result = {
-  //     label: "Relevant pages",
-  //     links: [],
-  //   };
-  //   const Doctors = await getQueryManager()
-  //     .createQueryBuilder(Category, "cat")
-  //     .where("cat.paparent_id = null")
-  //     .innerJoin(
-  //       Slug,
-  //       "slug",
-  //       "slug.sluggable_id = cat.id AND slug.sluggable_type = 'Category'"
-  //     )
-  //     .leftJoin(DoctorVisit, "dv", "dv.facility_id = :facilityId", {
-  //       facilityId,
-  //     })
-  //     .leftJoin(Doctor, "doc", "doc.id = dv.doctor_id")
-  //     .where((qb) => {
-  //       const subQuery = qb
-  //         .subQuery()
-  //         .select("doc.id")
-  //         .from(Doctor, "doc")
-  //         .innerJoin(
-  //           SpecializationOwner,
-  //           "specOwner",
-  //           "specOwner.specialization_owners_id = :facilityId AND specOwner.specialization_owners_type = 'Facility'",
-  //           { facilityId }
-  //         )
-  //         .innerJoin(
-  //           Specialization,
-  //           "spec",
-  //           "spec.id = specOwner.specialization_id"
-  //         )
-  //         .getQuery();
-
-  //       return "doc.id IN " + subQuery;
-  //     })
-  //     .getQuery();
-  //   console.log(Doctors, 111);
-
-  //   // 	->whereHas('specializations', function ($specializations) use ($facility_id) {
-  //   // 		// dd($specializations);
-  //   // 		$specializations->withCount(['doctors' => function ($doctors) use ($facility_id) {
-  //   // 			$doctors->where('status_id', 1)->whereHas('visits', function ($facilities) use ($facility_id) {
-  //   // 				$facilities->where('facilities.id', $facility_id)->where('status_id', 1);
-  //   // 			});
-  //   // 		}])->having('doctors_count', '>=', 4);
-  //   // 	})
-  //   // 	->get()
-  //   // 	->each(function ($category) use (&$arr) {
-  //   // 		if ($this->facility->city->name) {
-  //   // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}/" . $this->facility->city->slug->slug;
-  //   // 		} else {
-  //   // 			$arr['links']['List of ' . $category->name . ' Hospitals'] = "/hospitals/{$category->slug->slug}";
-  //   // 		}
-  //   // 	});
-
-  //   // $arr = new SideLinkDTO($arr);
-  //   // return $arr->toArray();
-  // }
   /** Listing */
   leadFormSourceForProfile(facilityCity, facilitySlug) {
     let lead_form_source = {
@@ -1142,11 +1089,6 @@ class FacilityService {
   async getLocationBasedLinks() {}
 
   async getSlugOfLocationType(pageType: string, cityStateCountry: number) {
-    // console.log(
-    //   await this.slugRepo.getSlugOfCountry(cityStateCountry),
-    //   cityStateCountry
-    // );
-
     if (
       [
         "hospital_category_india_listing",
