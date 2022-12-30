@@ -20,9 +20,9 @@ export default ({ app }: { app: Application }) => {
    */
   let allowedOrigins = [
     "http://localhost:3000",
-    "https://www.clinicspots.com/",
-    "https://www.dev.clinicspots.com/",
-    "https://api.app.clinicspots.com/",
+    "https://www.clinicspots.com",
+    "https://www.dev.clinicspots.com",
+    "https://api.app.clinicspots.com",
   ];
   app.use(
     cors({
