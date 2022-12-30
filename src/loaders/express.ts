@@ -42,8 +42,6 @@ export default ({ app }: { app: Application }) => {
     })
   );
 
-  app.options("*", cors());
-
   // Middleware that transforms the raw string of req.body into json
   app.use(bodyParser.json());
 
