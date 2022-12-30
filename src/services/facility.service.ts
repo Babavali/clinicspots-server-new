@@ -172,7 +172,7 @@ class FacilityService {
         // open_status: await this.getOpenStatus(facility?.meta_data),
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
         // TODO
-        open_hours: [],
+        open_hours: {},
         city: {
           name: facility?.city_name,
           slug: citySlug.slug,
@@ -345,7 +345,7 @@ class FacilityService {
       .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
       .where("dv.facility_id = :facilityId", { facilityId })
       .groupBy("doctor.id")
-      .limit(5)
+      .limit(9)
       .getRawMany();
 
     doctors = doctors.map((obj) => {
@@ -551,7 +551,7 @@ class FacilityService {
           // open_status: this.getOpenStatus(facility?.meta_data),
           "24x7": facility?.meta_data?.["24x7"] || false,
           // TODO (function logic half done)
-          open_hours: [],
+          open_hours: {},
           city: {
             name: facility?.city_name,
           },
