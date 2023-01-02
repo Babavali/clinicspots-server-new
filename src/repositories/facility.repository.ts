@@ -58,24 +58,17 @@ class FacilityRepository {
         "facility.country_id AS country_id",
         "fphone.phone AS phone",
         "facility.meta_data AS meta_data",
-        "media.name AS media",
         "slug.slug AS slug",
         "city.name AS city_name",
         "country.name AS country_name",
         "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
         "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
         "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
-        "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`)) AS media",
+        "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
         "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
         "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
         "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
       ])
-      .addSelect(
-        "(Select name from media WHERE media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo')",
-        "logo"
-      )
-      .where("slug.slug = :facilitySlug", { facilitySlug })
-      .andWhere("facility.status_id = 1")
       .innerJoin(
         Facility,
         "facility",
@@ -121,7 +114,9 @@ class FacilityRepository {
         FacilityPaymentMethod,
         "payment_method",
         "payment_method.facility_id = facility.id"
-      );
+      )
+      .where("slug.slug = :facilitySlug", { facilitySlug })
+      .andWhere("facility.status_id = 1");
     return this.facility.getRawOne();
   }
 

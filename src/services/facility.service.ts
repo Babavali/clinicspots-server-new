@@ -95,18 +95,35 @@ class FacilityService {
             description: stories.description,
           };
       });
+      const Logo = _.uniqBy(
+        facility.media,
+        function (obj: { name: string; purpose: string }) {
+          return obj.name;
+        }
+      ).filter((obj) => {
+        return obj.purpose === "logo";
+      });
+
+      facility.logo = {
+        url: getImageUrl(Logo?.[0].name, "facility_profile_desktop"),
+        alt_text: `${facility.name}'s logo`,
+      };
 
       facility.media = _.uniqBy(
         facility.media,
-        function (obj: { name: string }) {
+        function (obj: { name: string; purpose: string }) {
           return obj.name;
         }
-      ).map((media) => {
-        return {
-          url: getImageUrl(media?.name, "facility_images"),
-          alt_text: `${facility?.name}'s Images`,
-        };
-      });
+      )
+        .filter((obj) => {
+          return obj.purpose !== "logo";
+        })
+        .map((media) => {
+          return {
+            url: getImageUrl(media?.name, "facility_images"),
+            alt_text: `${facility?.name}'s Images`,
+          };
+        });
 
       facilityType = facility.type;
       facilityName = facility.name;
@@ -126,10 +143,7 @@ class FacilityService {
             ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
             : null,
         about: facility?.about || "",
-        logo: {
-          url: getImageUrl(facility?.logo, "facility_profile_desktop"),
-          alt_text: `${facility?.name}'s logo`,
-        },
+        logo: facility.logo,
         facility_images: facility.media,
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
