@@ -35,6 +35,7 @@ class FacilityService {
       this.page = await cls.get("page");
       const FacilityProfile = await this.facilityRepo.profile(facilitySlug);
       // return FacilityProfile;
+
       let facilityType: string = "";
       let countryName: string = "";
       let cityName: string = "";
@@ -105,7 +106,7 @@ class FacilityService {
       });
 
       facility.logo = {
-        url: getImageUrl(Logo?.[0].name, "facility_profile_desktop"),
+        url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
         alt_text: `${facility.name}'s logo`,
       };
 
@@ -187,15 +188,19 @@ class FacilityService {
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
         // TODO
         open_hours: {},
-        city: {
-          name: facility?.city_name,
-          slug: citySlug.slug,
-        },
-        area: {
-          name: facility?.area.name,
-          slug: areaSlug.slug,
-          nearby_localities: facility?.area?.meta_data?.nearby_localities,
-        },
+        city: facility?.city_name
+          ? {
+              name: facility?.city_name,
+              slug: citySlug.slug,
+            }
+          : null,
+        area: facility?.area?.name
+          ? {
+              name: facility?.area?.name,
+              slug: areaSlug?.slug,
+              nearby_localities: facility?.area?.meta_data?.nearby_localities,
+            }
+          : null,
         amenities: facility?.amenities,
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
@@ -260,14 +265,15 @@ class FacilityService {
       });
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
+        .select(["facility.name", "slug.slug"])
+        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
         .where("facility.area_id IN (:...ids)", { ids: ids })
         .andWhere("facility.type = :type", { type: type })
         .andWhere("facility.status_id = :status_id", { status_id: 1 })
-        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
         .andWhere("slug.sluggable_type = :entity_type", {
           entity_type: "facility",
         })
-        .select(["facility.name", "slug.slug"])
+        .limit(10)
         .getRawMany();
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
