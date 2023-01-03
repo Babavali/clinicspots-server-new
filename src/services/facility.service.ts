@@ -53,7 +53,14 @@ class FacilityService {
         return obj.title;
       });
 
-      facility.accreditations = facility?.accreditations?.filter((obj) => {
+      let payment: any = [];
+      facility.payment_methods = facility.payment_methods.filter((obj) => {
+        payment.push(obj.method);
+        return obj.method;
+      });
+      facility.payment_methods = payment;
+
+      facility.accreditations = facility.accreditations.filter((obj) => {
         return obj.name;
       });
 
@@ -176,10 +183,8 @@ class FacilityService {
               facility?.slug +
               "/doctors"
             : null,
-        payment_methods: facility?.payment_methods?.method
-          ? {
-              name: facility?.payment_methods.method,
-            }
+        payment_methods: facility?.payment_methods
+          ? facility?.payment_methods
           : [],
         accreditations: facility?.accreditations,
         patient_stories: facility?.patientStories,
@@ -201,7 +206,7 @@ class FacilityService {
               nearby_localities: facility?.area?.meta_data?.nearby_localities,
             }
           : null,
-        amenities: facility?.amenities,
+        amenities: facility?.amenities.length > 0 ? facility?.amenities : [],
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
         nearby_facilities: await this.getNearbyFacilitiesOfProfile(
