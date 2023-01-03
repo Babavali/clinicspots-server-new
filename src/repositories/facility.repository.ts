@@ -1,5 +1,6 @@
 import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
+import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { Area } from "../entity/area.entity";
 import { City } from "../entity/city.entity";
 import { Country } from "../entity/country.entity";
@@ -113,10 +114,18 @@ class FacilityRepository {
     return this.facility.getRawOne();
   }
 
-  async listing({ pageType, category, city_state_country, area, pageNumber }) {
+  async listing(
+    { pageType, category, city_state_country, area, pageNumber },
+    pageOptionsDto: PageOptionsDto
+  ) {
+    console.log(pageOptionsDto);
+
+    const queryBuilder = getQueryManager().createQueryBuilder(
+      Facility,
+      "facility"
+    );
     this.page = await cls.get("page");
-    this.facilities = getQueryManager()
-      .createQueryBuilder(Facility, "facility")
+    this.facilities = queryBuilder
       .select(["facility.id AS id"])
       .where("facility.status_id = 1");
 
@@ -221,9 +230,10 @@ class FacilityRepository {
         });
     }
     resultedFacilityIds = await resultedFacilityIds
-      .offset(pageNumber - 1 > 0 ? pageNumber * 10 : 0)
-      .limit(10)
+      .skip(pageOptionsDto?.skip)
+      .take(pageOptionsDto?.perPage)
       .getRawMany();
+
     resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
       return obj.id;
     });
@@ -301,7 +311,9 @@ class FacilityRepository {
         }),
       };
     });
-    return result;
+    const total = await queryBuilder.getCount();
+    const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+    return new PageDto(result, pageMetaDto);
   }
 
   protected async prepareCategoryListingQuery({

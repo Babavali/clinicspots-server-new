@@ -524,18 +524,24 @@ class FacilityService {
     return lead_form_source;
   }
 
-  async listing({ pageType, category, city_state_country, area, pageNumber }) {
+  async listing(
+    { pageType, category, city_state_country, area, pageNumber },
+    pageOptionsDto
+  ) {
     this.page = await cls.get("page");
 
-    this.facilities = await this.facilityRepo.listing({
-      category,
-      pageType,
-      city_state_country,
-      area,
-      pageNumber,
-    });
+    this.facilities = await this.facilityRepo.listing(
+      {
+        category,
+        pageType,
+        city_state_country,
+        area,
+        pageNumber,
+      },
+      pageOptionsDto
+    );
     const result = await Promise.all(
-      this.facilities.map(async (facility) => {
+      this.facilities.data.map(async (facility) => {
         return {
           type: facility?.type,
           name: facility?.name,
@@ -638,6 +644,7 @@ class FacilityService {
 
     return {
       facilities: result,
+      meta: this.facilities.meta,
       breadcrumbs,
       faqs,
       leadFormSource,

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { container } from "../loaders/container";
 import { internalError } from "../utils/responses.util";
+import { PageOptionsDto } from "../dtos";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -395,19 +396,26 @@ class FacilityController {
 
   async listing(req: Request, res: Response) {
     try {
+      const pageOptionsDto = new PageOptionsDto({
+        page: parseInt(req.query?.page as string, 10) || 1,
+        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+      });
       const { pageType, category, city_state_country, area } =
         await this.validatePageSlugs.execute(
           req.originalUrl,
           req.params,
           this.validationRules()
         );
-      const result = await this.facilityService.listing({
-        pageType,
-        category,
-        city_state_country,
-        area,
-        pageNumber: parseInt(req?.query?.page as string, 10),
-      });
+      const result = await this.facilityService.listing(
+        {
+          pageType,
+          category,
+          city_state_country,
+          area,
+          pageNumber: parseInt(req?.query?.page as string, 10),
+        },
+        pageOptionsDto
+      );
       res.status(200).json({ result });
     } catch (err: any) {
       console.error("ERROR => ", err);
