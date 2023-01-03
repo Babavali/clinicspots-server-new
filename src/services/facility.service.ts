@@ -35,6 +35,7 @@ class FacilityService {
       this.page = await cls.get("page");
       const FacilityProfile = await this.facilityRepo.profile(facilitySlug);
       // return FacilityProfile;
+
       let facilityType: string = "";
       let countryName: string = "";
       let cityName: string = "";
@@ -44,11 +45,11 @@ class FacilityService {
       let areaSlug: any = "";
 
       let facility = FacilityProfile;
-      facility.amenities = facility.amenities.filter((obj) => {
+      facility.amenities = facility?.amenities?.filter((obj) => {
         return obj.category;
       });
 
-      facility.patient_stories = facility.patient_stories.filter((obj) => {
+      facility.patient_stories = facility?.patient_stories?.filter((obj) => {
         return obj.title;
       });
 
@@ -77,7 +78,7 @@ class FacilityService {
       );
 
       facility.accreditations = _.uniqBy(
-        facility.accreditations,
+        facility?.accreditations,
         function (obj: { name: string; url: string; abbreviation: string }) {
           return obj.name;
         }
@@ -102,29 +103,46 @@ class FacilityService {
             description: stories.description,
           };
       });
-
-      facility.media = _.uniqBy(
-        facility.media,
-        function (obj: { name: string }) {
+      const Logo = _.uniqBy(
+        facility?.media,
+        function (obj: { name: string; purpose: string }) {
           return obj.name;
         }
-      ).map((media) => {
-        return {
-          url: getImageUrl(media?.name, "facility_images"),
-          alt_text: `${facility?.name}'s Images`,
-        };
+      ).filter((obj) => {
+        return obj.purpose === "logo";
       });
 
-      facilityType = facility.type;
-      facilityName = facility.name;
-      countryName = facility.country_name;
-      cityName = facility.city_name;
+      facility.logo = {
+        url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+        alt_text: `${facility.name}'s logo`,
+      };
+
+      facility.media = _.uniqBy(
+        facility?.media,
+        function (obj: { name: string; purpose: string }) {
+          return obj.name;
+        }
+      )
+        .filter((obj) => {
+          return obj.purpose !== "logo";
+        })
+        .map((media) => {
+          return {
+            url: getImageUrl(media?.name, "facility_images"),
+            alt_text: `${facility?.name}'s Images`,
+          };
+        });
+
+      facilityType = facility?.type;
+      facilityName = facility?.name;
+      countryName = facility?.country_name;
+      cityName = facility?.city_name;
       citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
       areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
-      areaName = facility.area.name;
+      areaName = facility?.area?.name;
 
       let result = {
-        id: facility.id,
+        id: facility?.id,
         name: facility?.name,
         type: facility?.type,
         slug: facility?.slug || null,
@@ -133,10 +151,7 @@ class FacilityService {
             ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
             : null,
         about: facility?.about || "",
-        logo: {
-          url: getImageUrl(facility?.logo, "facility_profile_desktop"),
-          alt_text: `${facility?.name}'s logo`,
-        },
+        logo: facility.logo,
         facility_images: facility.media,
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
@@ -151,9 +166,9 @@ class FacilityService {
           facility?.landmark
         ),
         doctors_count: await this.getDoctorsCount(facility?.id),
-        achievements: facility?.achievements.name
+        achievements: facility?.achievements?.name
           ? {
-              name: facility?.achievements.name,
+              name: facility?.achievements?.name,
             }
           : [],
         map_link:
@@ -178,13 +193,15 @@ class FacilityService {
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
         // TODO
         open_hours: {},
-        city: {
-          name: facility?.city_name,
-          slug: citySlug.slug,
-        },
+        city: facility?.city_name
+          ? {
+              name: facility?.city_name,
+              slug: citySlug.slug,
+            }
+          : null,
         area: facility?.area?.name
           ? {
-              name: facility?.area.name,
+              name: facility?.area?.name,
               slug: areaSlug?.slug,
               nearby_localities: facility?.area?.meta_data?.nearby_localities,
             }
@@ -253,14 +270,15 @@ class FacilityService {
       });
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
+        .select(["facility.name", "slug.slug"])
+        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
         .where("facility.area_id IN (:...ids)", { ids: ids })
         .andWhere("facility.type = :type", { type: type })
         .andWhere("facility.status_id = :status_id", { status_id: 1 })
-        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
         .andWhere("slug.sluggable_type = :entity_type", {
           entity_type: "facility",
         })
-        .select(["facility.name", "slug.slug"])
+        .limit(10)
         .getRawMany();
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
