@@ -4,7 +4,10 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Facility } from "./facility.entity";
 
 @Entity({ name: "facility_amenities" })
 export class FacilityAmenity {
@@ -26,10 +29,9 @@ export class FacilityAmenity {
   @UpdateDateColumn()
   updated_at!: Date;
 
-  /**
-   * Relationships
-   */
-  //   @ManyToOne(() => Facility, (facility) => facility.facilityAmenities)
-  //   @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
-  //   facility!: Facility;
+  /* Relations */
+
+  @ManyToOne(() => Facility, (facility) => facility.amenities)
+  @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
+  facility!: Facility;
 }

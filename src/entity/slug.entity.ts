@@ -5,7 +5,10 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
+  JoinColumn,
 } from "typeorm";
+import { Facility } from "./facility.entity";
 
 @Entity({ name: "slugs" })
 export class Slug {
@@ -29,4 +32,9 @@ export class Slug {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  /* Relations */
+  @OneToOne(() => Facility, (facility) => facility.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  facility: Facility;
 }

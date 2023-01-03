@@ -45,15 +45,15 @@ class FacilityService {
       let areaSlug: any = "";
 
       let facility = FacilityProfile;
-      facility.amenities = facility.amenities.filter((obj) => {
+      facility.amenities = facility?.amenities?.filter((obj) => {
         return obj.category;
       });
 
-      facility.patient_stories = facility.patient_stories.filter((obj) => {
+      facility.patient_stories = facility?.patient_stories?.filter((obj) => {
         return obj.title;
       });
 
-      facility.accreditations = facility.accreditations.filter((obj) => {
+      facility.accreditations = facility?.accreditations?.filter((obj) => {
         return obj.name;
       });
 
@@ -71,7 +71,7 @@ class FacilityService {
       );
 
       facility.accreditations = _.uniqBy(
-        facility.accreditations,
+        facility?.accreditations,
         function (obj: { name: string; url: string; abbreviation: string }) {
           return obj.name;
         }
@@ -97,7 +97,7 @@ class FacilityService {
           };
       });
       const Logo = _.uniqBy(
-        facility.media,
+        facility?.media,
         function (obj: { name: string; purpose: string }) {
           return obj.name;
         }
@@ -111,7 +111,7 @@ class FacilityService {
       };
 
       facility.media = _.uniqBy(
-        facility.media,
+        facility?.media,
         function (obj: { name: string; purpose: string }) {
           return obj.name;
         }
@@ -126,16 +126,16 @@ class FacilityService {
           };
         });
 
-      facilityType = facility.type;
-      facilityName = facility.name;
-      countryName = facility.country_name;
-      cityName = facility.city_name;
+      facilityType = facility?.type;
+      facilityName = facility?.name;
+      countryName = facility?.country_name;
+      cityName = facility?.city_name;
       citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
       areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
-      areaName = facility.area.name;
+      areaName = facility?.area?.name;
 
       let result = {
-        id: facility.id,
+        id: facility?.id,
         name: facility?.name,
         type: facility?.type,
         slug: facility?.slug || null,
@@ -159,9 +159,9 @@ class FacilityService {
           facility?.landmark
         ),
         doctors_count: await this.getDoctorsCount(facility?.id),
-        achievements: facility?.achievements.name
+        achievements: facility?.achievements?.name
           ? {
-              name: facility?.achievements.name,
+              name: facility?.achievements?.name,
             }
           : [],
         map_link:
@@ -176,7 +176,7 @@ class FacilityService {
               facility?.slug +
               "/doctors"
             : null,
-        payment_methods: facility?.payment_methods.method
+        payment_methods: facility?.payment_methods?.method
           ? {
               name: facility?.payment_methods.method,
             }

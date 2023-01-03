@@ -69,16 +69,8 @@ class FacilityRepository {
         "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
         "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
       ])
-      .innerJoin(
-        Facility,
-        "facility",
-        "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
-      )
-      .leftJoin(
-        FacilityAmenity,
-        "faminity",
-        "faminity.facility_id = facility.id"
-      )
+      .innerJoin("slug.facility", "facility")
+      .leftJoin("facility.amenities", "faminity")
       .leftJoin(
         PatientStoryOwner,
         "psowner",
@@ -116,7 +108,8 @@ class FacilityRepository {
         "payment_method.facility_id = facility.id"
       )
       .where("slug.slug = :facilitySlug", { facilitySlug })
-      .andWhere("facility.status_id = 1");
+      .andWhere("facility.status_id = 1")
+      .andWhere("slug.sluggable_type = 'Facility'");
     return this.facility.getRawOne();
   }
 
