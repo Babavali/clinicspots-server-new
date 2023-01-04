@@ -412,7 +412,6 @@ class FacilityController {
           category,
           city_state_country,
           area,
-          pageNumber: parseInt(req?.query?.page as string, 10),
         },
         pageOptionsDto
       );

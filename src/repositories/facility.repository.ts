@@ -70,6 +70,10 @@ class FacilityRepository {
         "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
         "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
       ])
+      .addSelect(
+        "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+        "doctors_count"
+      )
       .innerJoin("slug.facility", "facility")
       .leftJoin("facility.amenities", "faminity")
       .leftJoin(
@@ -115,11 +119,9 @@ class FacilityRepository {
   }
 
   async listing(
-    { pageType, category, city_state_country, area, pageNumber },
+    { pageType, category, city_state_country, area },
     pageOptionsDto: PageOptionsDto
   ) {
-    console.log(pageOptionsDto);
-
     const queryBuilder = getQueryManager().createQueryBuilder(
       Facility,
       "facility"
