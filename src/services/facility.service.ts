@@ -164,7 +164,7 @@ class FacilityService {
           facility?.additional_address_line,
           facility?.landmark
         ),
-        doctors_count: facility?.doctors_count,
+        doctors_count: parseInt(facility?.doctors_count, 10),
         achievements: facility?.achievements?.name
           ? {
               name: facility?.achievements?.name,
@@ -210,6 +210,10 @@ class FacilityService {
           facility?.area?.meta_data?.nearby_localities,
           facility?.type
         ),
+        categories: await this.getDoctorCategoryLinks(
+          facility?.id,
+          facility?.slug
+        ),
       };
 
       const breadcrumbs = this.getBreadcrumbsOfProfile({
@@ -238,20 +242,13 @@ class FacilityService {
         facilitySlug: facility?.slug,
       });
 
-      const categories = await this.getDoctorCategoryLinks(
-        facility?.id,
-        facility?.slug
-      );
-      // const relevantLinks = this.getRelevantLinksOfFacility(facilityId);
       return {
         facility: result,
         breadcrumbs,
         title,
         description,
         canonical_url: await this.canonical_url(),
-        categories,
         lead_form_source: leadFormSourceOfProfile,
-        // relevant_links: relevantLinks,
       };
     } catch (error) {
       // TODO
