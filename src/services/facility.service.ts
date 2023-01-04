@@ -51,10 +51,12 @@ class FacilityService {
         }
       );
 
-      facility.payment_methods = _.uniq(
-        facility.payment_methods.map((obj: { method: string }) => {
-          return obj.method;
-        })
+      facility.payment_methods = _.compact(
+        _.uniq(
+          facility.payment_methods.map((obj: { method: string }) => {
+            return obj.method;
+          })
+        )
       );
 
       facility.accreditations = facility.accreditations.filter(
@@ -395,7 +397,6 @@ class FacilityService {
         "media.name AS media",
         "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
         "JSON_ARRAYAGG(docedu.course) AS educations",
-        "JSON_ARRAYAGG(categorizable.category_id) AS categories",
       ])
       .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
       .leftJoin(
@@ -415,11 +416,6 @@ class FacilityService {
         "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
       )
       .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
-      .leftJoin(
-        Categorizable,
-        "categorizable",
-        "categorizable.categorizable_id = spec.id AND categorizable.categorizable_type = 'Specialization'"
-      )
       .where("dv.facility_id = :facilityId", { facilityId })
       .groupBy("doctor.id")
       .limit(9)
