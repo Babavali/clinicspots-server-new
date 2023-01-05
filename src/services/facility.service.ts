@@ -114,10 +114,13 @@ class FacilityService {
         return obj.purpose === "logo";
       });
 
-      facility.logo = {
-        url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
-        alt_text: `${facility.name}'s logo`,
-      };
+      facility.logo =
+        Logo.length > 0
+          ? {
+              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              alt_text: `${facility.name}'s logo`,
+            }
+          : {};
 
       facility.media = _.uniqBy(
         facility?.media,
@@ -126,7 +129,7 @@ class FacilityService {
         }
       )
         .filter((obj) => {
-          return obj.purpose !== "logo";
+          return obj.purpose !== "logo" && obj.purpose != null;
         })
         .map((media) => {
           return {
