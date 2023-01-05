@@ -422,6 +422,8 @@ class FacilityService {
       .getRawMany();
 
     doctors = doctors.map((obj) => {
+      console.log(obj?.media);
+
       return {
         specializations: _.uniq(obj.specializations).join(),
         educations: _.uniq(obj.educations).join(),
@@ -440,10 +442,12 @@ class FacilityService {
         ]),
         full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
         url: `/doctor/${obj?.slug}`,
-        display_picture: {
-          url: getImageUrl(obj?.media, "facility_profile_desktop"),
-          alt_text: `${obj?.first_name}'s profile picture`,
-        },
+        display_picture: obj.media
+          ? {
+              url: getImageUrl(obj?.media, "facility_profile_desktop"),
+              alt_text: `${obj?.first_name}'s profile picture`,
+            }
+          : {},
       };
     });
     return doctors;
