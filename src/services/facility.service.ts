@@ -422,8 +422,6 @@ class FacilityService {
       .getRawMany();
 
     doctors = doctors.map((obj) => {
-      console.log(obj?.media);
-
       return {
         specializations: _.uniq(obj.specializations).join(),
         educations: _.uniq(obj.educations).join(),
