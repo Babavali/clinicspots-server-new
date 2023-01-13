@@ -9,7 +9,12 @@ export default async function (req: any, _res: any, next: any) {
 
       await cls.set(
         "X-PUBLIC-URL",
-        `${urlComponents?.pathname}${urlComponents?.search || ""}`
+        /** Fetching only page query parameter */
+        `${urlComponents?.pathname}${
+          urlComponents.searchParams.get("page")
+            ? `?page=${urlComponents.searchParams.get("page")}`
+            : "" || ""
+        }`
       );
 
       if (urlComponents?.pathname.length > 0) {
