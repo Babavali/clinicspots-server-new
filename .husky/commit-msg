@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "Verifying the conventional commit standard"
+npx commitlint --edit "$1"
