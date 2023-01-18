@@ -4,9 +4,17 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToMany,
+  ManyToOne,
+  JoinColumn,
+  OneToOne,
 } from "typeorm";
+import { Facility } from "./facility.entity";
+import { FacilityAccreditation } from "./facilityAccreditations.entity";
 
-@Entity({ name: "accreditators" })
+@Entity({
+  name: "accreditators",
+})
 export class Accreditator {
   @PrimaryColumn()
   id!: number;
@@ -25,4 +33,10 @@ export class Accreditator {
 
   @UpdateDateColumn()
   updated_at!: Date;
+
+  @OneToOne(
+    () => FacilityAccreditation,
+    (facilityAccreditation) => facilityAccreditation.accreditator
+  )
+  accreditations!: FacilityAccreditation;
 }

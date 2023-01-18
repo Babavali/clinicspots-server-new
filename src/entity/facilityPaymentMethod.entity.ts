@@ -5,7 +5,10 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Facility } from "./facility.entity";
 
 @Entity({ name: "facility_payment_methods" })
 export class FacilityPaymentMethod {
@@ -26,4 +29,11 @@ export class FacilityPaymentMethod {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @ManyToOne(() => Facility, (facility) => facility.paymentMethods)
+  @JoinColumn({
+    name: "facility_id",
+    referencedColumnName: "id",
+  })
+  facility: Facility;
 }

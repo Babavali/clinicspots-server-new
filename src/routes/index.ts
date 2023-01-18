@@ -10,9 +10,12 @@ const docController = container.cradle.doctorController;
 /**
  * API routes
  */
+
+/** Mobile APP Routes */
 router.get("/api/doctor/listing/area", docController.getAreaDoctorIds);
 router.get("/api/doctor/listing/pages", docController.getListingPages);
 
+/** Website Routes */
 router.use(
   config.api.prefix,
   attachPageMiddleware,

@@ -5,7 +5,11 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  ManyToMany,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Facility } from "./facility.entity";
 
 @Entity({ name: "media" })
 export class Media {
@@ -60,4 +64,8 @@ export class Media {
   /**
    * Relationships
    */
+
+  @ManyToOne(() => Facility, (facility) => facility.media)
+  @JoinColumn({ name: "entity_id" })
+  facility!: Facility;
 }

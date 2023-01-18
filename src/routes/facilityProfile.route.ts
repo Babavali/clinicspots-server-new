@@ -4,10 +4,6 @@ const router = Router();
 
 const facilityController = container.cradle.facilityController;
 
-router.get("/:facility_slug", facilityController.profile); // For India Listing
-// router.get("/:city_state_or_country_or_category", facilityController.listing);
-// router.get("/:category/:city_state_or_country?", facilityController.listing);
-
-// router.get;
+router.get("/:facility_slug", facilityController.profile);
 
 export default router;
