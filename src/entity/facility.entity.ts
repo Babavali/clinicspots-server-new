@@ -12,6 +12,16 @@ import {
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Slug } from "./slug.entity";
 import { FacilityAmenity } from "./facilityAmenity.entity";
+import { FacilityAccreditation } from "./facilityAccreditations.entity";
+import { PatientStory } from "./patientStory.entity";
+import { PatientStoryOwner } from "./patientStoryOwner.entity";
+import { FacilityPhone } from "./facilityPhone.entity";
+import { Area } from "./area.entity";
+import { City } from "./city.entity";
+import { Country } from "./country.entity";
+import { FacilityAchievement } from "./facilityAchievement.entity";
+import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
+import { Media } from "./media.entity";
 
 @Entity({ name: "facilities" })
 export class Facility {
@@ -87,7 +97,6 @@ export class Facility {
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)
-  @JoinColumn()
   slug: Slug;
 
   @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.facility)
@@ -98,5 +107,50 @@ export class Facility {
     () => FacilityAmenity,
     (facilityAmenity) => facilityAmenity.facility
   )
-  amenities!: FacilityAmenity[];
+  amenities: FacilityAmenity[];
+
+  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.facility)
+  patientStories: PatientStoryOwner[];
+
+  @OneToMany(
+    () => FacilityAccreditation,
+    (facilityAccreditation) => facilityAccreditation.facility
+  )
+  accreditations: FacilityAccreditation[];
+
+  @OneToMany(() => FacilityPhone, (facilityPhone) => facilityPhone.facility)
+  phones: FacilityPhone[];
+
+  @OneToMany(
+    () => FacilityPaymentMethod,
+    (facilityPaymentMethod) => facilityPaymentMethod.facility
+  )
+  paymentMethods: FacilityPaymentMethod[];
+
+  @OneToOne(() => Area, (area) => area.facility)
+  @JoinColumn({
+    name: "area_id",
+  })
+  area: Area;
+
+  @OneToOne(() => City, (city) => city.facility)
+  @JoinColumn({
+    name: "city_id",
+  })
+  city: City;
+
+  @OneToOne(() => Country, (country) => country.facility)
+  @JoinColumn({
+    name: "country_id",
+  })
+  country: Country;
+
+  @OneToMany(
+    () => FacilityAchievement,
+    (facilityAchievements) => facilityAchievements.facility
+  )
+  achievements: FacilityAchievement[];
+
+  @OneToMany(() => Media, (media) => media.facility)
+  media: Media[];
 }

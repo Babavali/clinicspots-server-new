@@ -36,6 +36,7 @@ class FacilityService {
   async profile(facilitySlug: string) {
     try {
       this.page = await cls.get("page");
+
       let facility = await this.facilityRepo.profile(facilitySlug);
       // return facility;
 
@@ -64,6 +65,12 @@ class FacilityService {
           return obj.name;
         }
       );
+
+      // facility.achievements = facility.achievements.filter(
+      //   (obj: { name: string }) => {
+      //     return obj.name;
+      //   }
+      // );
 
       facility.amenities = _.mapValues(
         _.groupBy(facility?.amenities, "category"),
@@ -104,6 +111,19 @@ class FacilityService {
             description: stories.description,
           };
       });
+
+      // facility.achievements = _.uniqBy(
+      //   facility?.achievements,
+      //   function (obj: { name: string; year: number }) {
+      //     return obj.name;
+      //   }
+      // ).map((achievements) => {
+      //   if (achievements.name || achievements.year)
+      //     return {
+      //       year: achievements.year,
+      //       name: achievements.name,
+      //     };
+      // });
 
       const Logo = _.uniqBy(
         facility?.media,
@@ -168,11 +188,8 @@ class FacilityService {
           facility?.landmark
         ),
         doctors_count: parseInt(facility?.doctors_count, 10),
-        achievements: facility?.achievements?.name
-          ? {
-              name: facility?.achievements?.name,
-            }
-          : [],
+        // achievements: facility?.achievements,
+        achievements: [],
         map_link:
           facility?.latitude && facility?.longitude
             ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
@@ -347,7 +364,7 @@ class FacilityService {
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select(["facility.name AS name", "slug.slug AS slug"])
-        .leftJoin(Slug, "slug", "slug.sluggable_id = facility.id")
+        .leftJoin("facility.slug", "slug", "slug.sluggable_id = facility.id")
         .where("facility.area_id IN (:...ids)", { ids })
         .andWhere("facility.type = :type", { type })
         .andWhere("facility.status_id = 1")

@@ -4,22 +4,37 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToOne,
 } from "typeorm";
-
-@Entity({ name: "facility_accreditations" })
+import { Facility } from "./facility.entity";
+import { Accreditator } from "./accreditator.entity";
+@Entity({
+  name: "facility_accreditations",
+})
 export class FacilityAccreditation {
-  @PrimaryColumn()
-  id!: number;
+  @PrimaryColumn() id!: number;
 
-  @Column()
-  facility_id!: number;
+  @Column() facility_id!: number;
 
-  @Column()
-  accreditator_id!: number;
+  @Column() accreditator_id!: number;
 
-  @CreateDateColumn()
-  created_at!: Date;
+  @CreateDateColumn() created_at!: Date;
 
-  @UpdateDateColumn()
-  updated_at!: Date;
+  @UpdateDateColumn() updated_at!: Date;
+
+  @OneToOne(() => Accreditator, (accreditator) => accreditator.accreditations)
+  @JoinColumn({
+    name: "accreditator_id",
+    referencedColumnName: "id",
+  })
+  accreditator: Accreditator;
+
+  @ManyToOne(() => Facility, (facility) => facility.accreditations)
+  @JoinColumn({
+    name: "facility_id",
+    referencedColumnName: "id",
+  })
+  facility: Facility;
 }

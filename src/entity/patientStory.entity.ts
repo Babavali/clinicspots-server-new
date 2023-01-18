@@ -5,7 +5,13 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  OneToMany,
 } from "typeorm";
+import { Facility } from "./facility.entity";
+import { PatientStoryOwner } from "./patientStoryOwner.entity";
 
 @Entity({ name: "patient_stories" })
 export class PatientStory {
@@ -41,4 +47,10 @@ export class PatientStory {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @OneToMany(
+    () => PatientStoryOwner,
+    (patientStory) => patientStory.patientStories
+  )
+  story: PatientStoryOwner;
 }

@@ -1,25 +1,12 @@
 import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
-import { Area } from "../entity/area.entity";
-import { City } from "../entity/city.entity";
-import { Country } from "../entity/country.entity";
 import { Facility } from "../entity/facility.entity";
-import { FacilityAchievement } from "../entity/facilityAchievement.entity";
-import { FacilityAmenity } from "../entity/facilityAmenity.entity";
-import { FacilityPaymentMethod } from "../entity/facilityPaymentMethod.entity";
-import { FacilityPhone } from "../entity/facilityPhone.entity";
-import { Media } from "../entity/media.entity";
 import { ServiceProvider } from "../entity/serviceProvider.entity";
 import { Slug } from "../entity/slug.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
-import { State } from "../entity/state.entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
-import { FacilityAccreditation } from "../entity/facilityAccreditations.entity";
-import { Accreditator } from "../entity/accreditator.entity";
-import { PatientStory } from "../entity/patientStory.entity";
-import { PatientStoryOwner } from "../entity/patientStoryOwner.entity";
 import { Page } from "../entity/page.entity";
 
 class FacilityRepository {
@@ -64,7 +51,7 @@ class FacilityRepository {
         "country.name AS country_name",
         "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
         "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
-        "JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`)) AS achievements",
+        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
         "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
         "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
         "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
@@ -76,39 +63,35 @@ class FacilityRepository {
       )
       .innerJoin("slug.facility", "facility")
       .leftJoin("facility.amenities", "faminity")
+      .leftJoin("facility.patientStories", "patientStories")
       .leftJoin(
-        PatientStoryOwner,
-        "psowner",
-        "psowner.patient_story_owner_id=facility.id and patient_story_owner_type='Facility'"
+        "patientStories.patientStories",
+        "pstory",
+        "patient_story_owner_type='Facility'"
       )
-      .leftJoin(PatientStory, "pstory", "pstory.id=psowner.patient_story_id")
       .leftJoin(Page, "page", "page.id=pstory.page_id")
+      .leftJoin("facility.accreditations", "accreditations")
+      .leftJoin("accreditations.accreditator", "accreditator")
       .leftJoin(
-        FacilityAccreditation,
-        "accreditations",
-        "accreditations.facility_id = facility.id"
-      )
-      .leftJoin(
-        Accreditator,
-        "accreditator",
-        "accreditator.id=accreditations.accreditator_id"
-      )
-      .leftJoin(
-        Media,
+        "facility.media",
         "media",
         "media.entity_id = facility.id AND media.entity_type = 'Facility'"
       )
-      .leftJoin(FacilityPhone, "fphone", "fphone.facility_id = facility.id")
-      .leftJoin(Area, "area", "area.id = facility.area_id")
-      .leftJoin(City, "city", "city.id = facility.city_id")
-      .leftJoin(Country, "country", "country.id = facility.country_id")
+      .leftJoin("facility.phones", "fphone")
+      .leftJoin("facility.area", "area", "area.id = facility.area_id")
+      .leftJoin("facility.city", "city", "city.id = facility.city_id")
       .leftJoin(
-        FacilityAchievement,
+        "facility.country",
+        "country",
+        "country.id = facility.country_id"
+      )
+      .leftJoin(
+        "facility.achievements",
         "achievements",
         "achievements.facility_id = facility.id"
       )
       .leftJoin(
-        FacilityPaymentMethod,
+        "facility.paymentMethods",
         "payment_method",
         "payment_method.facility_id = facility.id"
       )
@@ -276,21 +259,25 @@ class FacilityRepository {
         resultedFacilityIds,
       })
       .leftJoin(
-        Media,
+        "facility.media",
         "media",
         "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
       )
       .innerJoin(
-        Slug,
+        "facility.slug",
         "slug",
         "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
       )
-      .leftJoin(FacilityPhone, "fphone", "fphone.facility_id = facility.id")
-      .leftJoin(Area, "area", "area.id = facility.area_id")
-      .leftJoin(City, "city", "city.id = facility.city_id")
-      .leftJoin(Country, "country", "country.id = facility.country_id")
+      .leftJoin("facility.phones", "fphone", "fphone.facility_id = facility.id")
+      .leftJoin("facility.area", "area", "area.id = facility.area_id")
+      .leftJoin("facility.city", "city", "city.id = facility.city_id")
       .leftJoin(
-        FacilityAmenity,
+        "facility.country",
+        "country",
+        "country.id = facility.country_id"
+      )
+      .leftJoin(
+        "facility.amenities",
         "faminity",
         "faminity.facility_id = facility.id"
       );
@@ -372,8 +359,8 @@ class FacilityRepository {
 
     this.facilities
       .andWhere("facility.type = :facilityType", { facilityType })
-      .innerJoin(City, "fcity", "fcity.id = facility.city_id")
-      .innerJoin(State, "state", "state.id = fcity.state_id")
+      .innerJoin("facility.city", "fcity", "fcity.id = facility.city_id")
+      .innerJoin("facility.state", "state", "state.id = fcity.state_id")
       .andWhere("state.id = :stateId", { stateId: city_state_country });
   }
 

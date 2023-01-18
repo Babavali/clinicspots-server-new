@@ -5,7 +5,10 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Facility } from "./facility.entity";
 
 @Entity({
   name: "facility_achievements",
@@ -35,10 +38,10 @@ export class FacilityAchievement {
   /**
    * Relationships
    */
-  // @ManyToOne(() => Facility, (facility) => facility.facilityAchievements)
-  // @JoinColumn({
-  //   name: "facility_id",
-  //   referencedColumnName: "id",
-  // })
-  // facility!: Facility;
+  @ManyToOne(() => Facility, (facility) => facility.achievements)
+  @JoinColumn({
+    name: "facility_id",
+    referencedColumnName: "id",
+  })
+  facility: Facility;
 }
