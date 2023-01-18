@@ -6,7 +6,16 @@ export default async function (req: any, _res: any, next: any) {
   try {
     if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
-      await cls.set("X-PUBLIC-URL", urlComponents?.pathname);
+
+      await cls.set(
+        "X-PUBLIC-URL",
+        /** Fetching only page query parameter */
+        `${urlComponents?.pathname}${
+          urlComponents.searchParams.get("page")
+            ? `?page=${urlComponents.searchParams.get("page")}`
+            : "" || ""
+        }`
+      );
 
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
