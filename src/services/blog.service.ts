@@ -699,10 +699,6 @@ class BlogService {
       },
     };
 
-    //todo this is left(convert title to slug)
-
-    // $lead_form_source['source'] = Str::slug($this->blog->title);
-
     lead_form_source.source = title;
     const specializations =
       await this.categoryRepo.getCategorySpecializationIds(category_id[0]);
