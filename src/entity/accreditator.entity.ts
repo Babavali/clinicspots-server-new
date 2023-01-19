@@ -4,14 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  ManyToMany,
-  ManyToOne,
-  JoinColumn,
   OneToOne,
 } from "typeorm";
-import { Facility } from "./facility.entity";
 import { FacilityAccreditation } from "./facilityAccreditations.entity";
-
 @Entity({
   name: "accreditators",
 })

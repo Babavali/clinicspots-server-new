@@ -13,7 +13,6 @@ import { DoctorVisit } from "./doctorVisit.entity";
 import { Slug } from "./slug.entity";
 import { FacilityAmenity } from "./facilityAmenity.entity";
 import { FacilityAccreditation } from "./facilityAccreditations.entity";
-import { PatientStory } from "./patientStory.entity";
 import { PatientStoryOwner } from "./patientStoryOwner.entity";
 import { FacilityPhone } from "./facilityPhone.entity";
 import { Area } from "./area.entity";
@@ -22,77 +21,76 @@ import { Country } from "./country.entity";
 import { FacilityAchievement } from "./facilityAchievement.entity";
 import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
 import { Media } from "./media.entity";
-
 @Entity({ name: "facilities" })
 export class Facility {
   @PrimaryColumn()
-  id!: number;
+  id: number;
 
   @Column()
-  organisation_id!: number;
+  organisation_id: number;
 
   @Column()
-  type!: string;
+  type: string;
 
   @Column()
-  name!: string;
+  name: string;
 
   @Column()
-  about!: string;
+  about: string;
 
   @Column()
-  established_in!: number;
+  established_in: number;
 
   @Column()
-  website!: string;
+  website: string;
 
   @Column()
-  beds!: string;
+  beds: string;
 
   @Column()
-  ambulance!: string;
+  ambulance: string;
 
   @Column()
-  emergency_number!: string;
+  emergency_number: string;
 
   @Column()
-  address_line!: string;
+  address_line: string;
 
   @Column()
-  additional_address_line!: string;
+  additional_address_line: string;
 
   @Column()
-  landmark!: string;
+  landmark: string;
 
   @Column()
-  area_id!: number;
+  area_id: number;
 
   @Column()
-  city_id!: number;
+  city_id: number;
 
   @Column()
-  country_id!: number;
+  country_id: number;
 
   @Column()
-  latitude!: number;
+  latitude: number;
 
   @Column()
-  longitude!: number;
+  longitude: number;
 
   @Column()
-  status_id!: number;
+  status_id: number;
 
   @Column({ type: "simple-json" })
-  meta_data!: any;
+  meta_data: any;
 
   @CreateDateColumn()
-  created_at!: Date;
+  created_at: Date;
 
   @UpdateDateColumn()
-  updated_at!: Date;
+  updated_at: Date;
 
   @DeleteDateColumn()
-  deleted_at!: Date;
+  deleted_at: Date;
 
   /* Relations */
 

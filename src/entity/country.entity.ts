@@ -7,8 +7,6 @@ import {
   UpdateDateColumn,
   OneToOne,
 } from "typeorm";
-import { Area } from "./area.entity";
-import { City } from "./city.entity";
 import { Facility } from "./facility.entity";
 
 @Entity({ name: "countries" })

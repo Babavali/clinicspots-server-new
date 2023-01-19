@@ -5,10 +5,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
-  OneToOne,
 } from "typeorm";
-import { Facility } from "./facility.entity";
-
 @Entity({ name: "blogs" })
 export class Blog {
   @PrimaryColumn()

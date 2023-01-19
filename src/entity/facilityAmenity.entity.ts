@@ -6,33 +6,32 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
-  OneToMany,
 } from "typeorm";
 import { Facility } from "./facility.entity";
 
 @Entity({ name: "facility_amenities" })
 export class FacilityAmenity {
   @PrimaryColumn()
-  id!: number;
+  id: number;
 
   @Column()
-  facility_id!: number;
+  facility_id: number;
 
   @Column()
-  name!: string;
+  name: string;
 
   @Column()
-  type!: string;
+  type: string;
 
   @CreateDateColumn()
-  created_at!: Date;
+  created_at: Date;
 
   @UpdateDateColumn()
-  updated_at!: Date;
+  updated_at: Date;
 
   /* Relations */
 
   @ManyToOne(() => Facility, (facility) => facility.amenities)
   @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
-  facility!: Facility;
+  facility: Facility;
 }

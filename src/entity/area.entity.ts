@@ -6,13 +6,8 @@ import {
   DeleteDateColumn,
   UpdateDateColumn,
   OneToOne,
-  OneToMany,
-  ManyToOne,
 } from "typeorm";
-import { City } from "./city.entity";
-import { Country } from "./country.entity";
 import { Facility } from "./facility.entity";
-
 @Entity({ name: "areas" })
 export class Area {
   @PrimaryColumn()
