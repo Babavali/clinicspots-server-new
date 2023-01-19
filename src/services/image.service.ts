@@ -1,6 +1,6 @@
 export function getImageUrl(
   imageName: string,
-  transformation:
+  transformation?:
     | string
     | { width?: string; height?: string; aspect_ratio?: string }
 ) {
