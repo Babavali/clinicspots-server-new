@@ -23,8 +23,8 @@ import { Blog } from "../entity/blog.entity";
 import { Categorizable } from "../entity/categorizable.entity";
 
 class BlogService {
-  protected page: any;
-  protected blog: any;
+  protected page: Page;
+  protected blog: Blog;
   protected title: string;
   protected description: string;
   protected body: string;
@@ -724,7 +724,7 @@ class BlogService {
     const frontendHost = config.app.frontend_host;
     const frontendPath = await cls.get("X-PUBLIC-URL");
 
-    return this?.page?.canonical_url || `${frontendHost}${frontendPath || ""}`;
+    return this.page?.canonical || `${frontendHost}${frontendPath || ""}`;
   }
 
   getLastEditAttribute(updated_at: any, created_at: any) {
