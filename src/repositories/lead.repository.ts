@@ -54,6 +54,7 @@ class LeadRepository {
           service_id: body?.service,
           specialization_id: body?.specialization,
           created_at: new Date(),
+          updated_at: new Date(),
         })
 
         .updateEntity(false)
