@@ -1,11 +1,9 @@
-import { createContainer, asClass, asFunction, Resolver } from "awilix";
+import { createContainer, asClass, Resolver } from "awilix";
 import ValidatePageTypeAndSlugs from "../middlewares/validatePageTypeAndSlugs.middleware";
 import DoctorController from "../controllers/doctor.controller";
 import DoctorRepository from "../repositories/doctor.repository";
 import SlugRepository from "../repositories/slug.repository";
 import DoctorService from "../services/doctor.service";
-import { NotFound } from "../exceptions";
-import { internalError } from "../utils/responses.util";
 import FacilityController from "../controllers/facility.controller";
 import CategoryRepository from "../repositories/category.repository";
 import FacilityRepository from "../repositories/facility.repository";
@@ -15,6 +13,8 @@ import LeadRepository from "../repositories/lead.repository";
 import BlogController from "../controllers/blog.controller";
 import BlogService from "../services/blog.service";
 import BlogRepository from "../repositories/blog.repository";
+import LeadController from "../controllers/lead.controller";
+import LeadService from "../services/lead.service";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -35,6 +35,7 @@ const registrations = {
   doctorService: asClass(DoctorService).classic().singleton(),
   facilityService: asClass(FacilityService).classic().singleton(),
   blogService: asClass(BlogService).classic().singleton(),
+  leadService: asClass(LeadService).classic().singleton(),
 
   /**
    * Controllers
@@ -42,6 +43,7 @@ const registrations = {
   doctorController: asClass(DoctorController).classic().singleton(),
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
+  leadController: asClass(LeadController).classic().singleton(),
 
   /**
    * Helpers
@@ -53,13 +55,11 @@ const registrations = {
   /**
    * Exceptions
    */
-  notFound: asClass(NotFound).classic().singleton(),
 
   /**
    * Functions
    */
   // getImageUrl: asFunction(getImageUrl).classic().singleton(),
-  internalError: asFunction(internalError).classic().singleton(),
 };
 
 /**
