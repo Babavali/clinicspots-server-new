@@ -1,9 +1,11 @@
-import { Response } from "express";
-import { HttpException } from "../exceptions";
+import { NextFunction, Request, Response } from "express";
+import { sendExceptionResponse } from "../utils/responses.util";
 
-export default (err: HttpException, res: Response) => {
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message,
-  });
+export default (
+  err: any,
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+) => {
+  sendExceptionResponse(res, err);
 };

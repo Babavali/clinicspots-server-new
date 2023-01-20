@@ -1,13 +1,13 @@
 import { NotFound } from "../exceptions";
 import cls from "../plugins/cls";
-import errorHandler from "./errorHandler";
+// import errorHandler from "./errorHandler";
 
 export default async function (_req: any, res: any, next: any) {
   const Page = cls.get("page");
 
   if (typeof Page?.a !== "undefined" && !Page?.is_active) {
     // when page is deactivated
-    errorHandler(new NotFound(), res);
+    throw new NotFound({ message: "Page is Deactivated" });
   }
 
   if (Page?.redirect_url && Page?.type === "old_page") {
