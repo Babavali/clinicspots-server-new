@@ -24,10 +24,13 @@ export class CategoryFaq {
 
   @UpdateDateColumn()
   updated_at!: Date;
+
   @JoinColumn({ name: "category_id", referencedColumnName: "id" })
-  category!: Category;
+  category: Category;
+
   @JoinColumn({ name: "faq_id", referencedColumnName: "id" })
-  faq!: Faq;
+  faq: Faq;
+
   //   @OneToMany(() => Faq, (faq) => faq.category)
   //   faqs!: Faq[];
   // @ManyToOne(() => Faq, (faq) => faq.category)

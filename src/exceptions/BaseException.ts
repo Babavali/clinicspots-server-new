@@ -1,16 +1,23 @@
-import { Response } from 'express';
-export default abstract class BaseException extends Error {
-	public message: string;
-	constructor(message: string, public status: number, public code?: string) {
-		super(message);
-		this.message = message;
-	}
+export abstract class BaseException extends Error {
+  constructor(message: string, exceptionData = null) {
+    super(message);
+    this.exceptionData = exceptionData;
+  }
 
-	public async handle(res: Response) {
-		return res.status(this.status).json({
-			success: false,
-			message: this.message,
-			code: this.code,
-		});
-	}
+  protected exceptionData: any;
+
+  /**
+   * Data to be sent in reponse
+   */
+  public abstract getResponseData(): any;
+
+  /**
+   * return exception code/name
+   */
+  public abstract getExceptionCode(): string;
+
+  /**
+   * return the responce status code
+   */
+  public abstract getStatusCode(): number;
 }

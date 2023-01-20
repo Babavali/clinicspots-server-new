@@ -5,7 +5,12 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToOne,
 } from "typeorm";
+import { Blog } from "./blog.entity";
+import { Category } from "./category.entity";
 
 @Entity({ name: "categorizables" })
 export class Categorizable {
@@ -32,4 +37,12 @@ export class Categorizable {
   // @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
   // @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
   // doctor!: Doctor;
+
+  @ManyToOne(() => Blog, (blog) => blog.categorizable)
+  @JoinColumn({ name: "categorizable_id", referencedColumnName: "id" })
+  blog: Blog;
+
+  @OneToOne(() => Category, (category) => category.categorizable)
+  @JoinColumn({ name: "category_id" })
+  category: Category;
 }

@@ -1,5 +1,6 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
+import { NotFound } from "../exceptions";
 
 class ValidatePageTypeAndSlugs {
   protected isValid = false;
@@ -14,7 +15,6 @@ class ValidatePageTypeAndSlugs {
   protected validated: any;
 
   protected slugRepo = container.cradle.slugRepo;
-  protected notFound = container.cradle.notFound;
 
   public async execute(
     originalUrl: string,
@@ -43,7 +43,7 @@ class ValidatePageTypeAndSlugs {
     }
 
     if (!this?.isValid) {
-      throw this.notFound;
+      throw NotFound;
     }
 
     if (this.validated) {
@@ -54,12 +54,11 @@ class ValidatePageTypeAndSlugs {
         area: this.area,
       };
     } else {
-      throw this.notFound;
+      throw NotFound;
     }
   }
 
   protected async validateSlugs(slugs?: any) {
-    
     // if (!_.isEmpty(slugs)) {
     const sluggableTypes = _.map(slugs, "sluggable_type");
 

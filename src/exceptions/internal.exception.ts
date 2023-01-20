@@ -1,6 +1,26 @@
-import BaseException from "./BaseException";
-export default class InternalException extends BaseException {
-  constructor(message = "Something went wrong in server") {
-    super(message, 500, "E_INTERNAL_ERROR");
+import { ResponseStatus } from "../utils/responses.util";
+import { BaseException } from "./BaseException";
+
+const exceptionCode = "E_INTERNAL_ERROR";
+
+class InternalException extends BaseException {
+  protected exceptionData: any;
+
+  constructor(exceptionData: any) {
+    super(exceptionCode, exceptionData);
+  }
+
+  public getResponseData(): { data: any } {
+    return this.exceptionData;
+  }
+
+  public getExceptionCode(): string {
+    return exceptionCode;
+  }
+
+  public getStatusCode(): number {
+    return ResponseStatus.INTERNAL_SERVER_ERROR;
   }
 }
+
+export default InternalException;

@@ -1,6 +1,11 @@
 import { Request, Response } from "express";
 import { container } from "../loaders/container";
-import { internalError } from "../utils/responses.util";
+import Logger from "../loaders/logger";
+import {
+  ResponseStatus,
+  sendExceptionResponse,
+  sendResponse,
+} from "../utils/responses.util";
 class BlogController {
   protected blogService = container.cradle.blogService;
   constructor() {
@@ -11,9 +16,14 @@ class BlogController {
     try {
       const blog = req.params?.blog_slug;
       const result = await this.blogService.blogPage(blog);
-      res.status(200).json(result);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
     } catch (err: any) {
-      return err.handle?.(res) || internalError(res, err.message);
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
     }
   }
 }

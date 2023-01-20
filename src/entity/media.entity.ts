@@ -9,6 +9,8 @@ import {
   JoinColumn,
 } from "typeorm";
 import { Facility } from "./facility.entity";
+import { Blog } from "./blog.entity";
+import { Doctor } from "./doctor.entity";
 
 @Entity({ name: "media" })
 export class Media {
@@ -66,5 +68,13 @@ export class Media {
 
   @ManyToOne(() => Facility, (facility) => facility.media)
   @JoinColumn({ name: "entity_id" })
-  facility!: Facility;
+  facility: Facility;
+
+  @ManyToOne(() => Doctor, (doctor) => doctor.media)
+  @JoinColumn({ name: "entity_id", referencedColumnName: "id" })
+  doctor: Doctor;
+
+  @ManyToOne(() => Blog, (blog) => blog.media)
+  @JoinColumn({ name: "entity_id", referencedColumnName: "id" })
+  blog: Blog;
 }

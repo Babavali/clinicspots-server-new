@@ -1,18 +1,42 @@
 // import "express-async-errors";
+import { Request, Response } from "express";
+
 import cors from "cors";
 import { Application } from "express";
 import bodyParser from "body-parser";
 import { registerContainer } from "./container";
+import errorHandler from "../middlewares/errorHandler";
 /**
  * call this function before importing the router
  */
 registerContainer();
 import routes from "../routes";
 import cls from "../plugins/cls";
-// import errorHandler from "../middlewares/errorHandler";
-// import { HttpException } from "../exceptions";
-// import cls from "../plugins/cls";
-// import logRequest from "../middlewares/logRequest";
+import { NextFunction } from "connect";
+import { isCelebrateError } from "celebrate";
+import { ResponseStatus } from "../utils/responses.util";
+
+function errorHandling(
+  err: any,
+  _req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  const {
+    details: [errorDetails],
+  } = err.details.get("body");
+  if (isCelebrateError(err)) {
+    return res.status(ResponseStatus.BAD_REQUEST).json({
+      success: false,
+      data: { message: errorDetails?.message },
+      meta: {
+        errorCode: "E_VALIDATION",
+      },
+    });
+  }
+
+  return next(err);
+}
 
 export default ({ app }: { app: Application }) => {
   /*
@@ -55,16 +79,13 @@ export default ({ app }: { app: Application }) => {
   // Load all the routes
   app.use(routes);
 
-  // Catches 404 and forward to error handler
-  // app.use((_req, _res, next) => {
-  //   const err = new HttpException(404, "Not found.");
-  //   next(err);
-  // });
+  /** Celebrate Error handler */
+  app.use(errorHandling);
 
-  /*
+  /**
    * Triggered by the package "express-async-errors"
    * whenever, ANY exception occurs while handling the request.
    */
 
-  // app.use(errorHandler);
+  app.use(errorHandler);
 };
