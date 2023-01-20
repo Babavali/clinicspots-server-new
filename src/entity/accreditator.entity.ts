@@ -33,5 +33,5 @@ export class Accreditator {
     () => FacilityAccreditation,
     (facilityAccreditation) => facilityAccreditation.accreditator
   )
-  accreditations!: FacilityAccreditation;
+  accreditations: FacilityAccreditation;
 }

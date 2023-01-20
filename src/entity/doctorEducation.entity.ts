@@ -5,7 +5,10 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Doctor } from "./doctor.entity";
 
 @Entity({ name: "doctor_educations" })
 export class DoctorEducation {
@@ -35,4 +38,8 @@ export class DoctorEducation {
 
   @DeleteDateColumn()
   deleted_at: Date;
+
+  @ManyToOne(() => Doctor, (doctor) => doctor.doctorEducation)
+  @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
+  doctor: Doctor;
 }

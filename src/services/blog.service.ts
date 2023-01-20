@@ -9,20 +9,16 @@ import {
   City,
   Specialization,
   Question,
-  Answer,
-  Doctor,
-  QuestionCategory,
   Categorizable,
-  Category,
   Tag,
   Cost,
   Page,
   Service,
   Faq,
   Taggable,
-  Media,
   Blog,
 } from "../entity";
+import DbException from "../exceptions/Db.exception";
 
 class BlogService {
   protected page: Page;
@@ -50,7 +46,7 @@ class BlogService {
         };
       });
 
-      //Remove Duplicates new method
+      //Remove Duplicates set method
 
       blog.category_id = _.map(blog?.category_obj, "id");
 
@@ -99,9 +95,12 @@ class BlogService {
             ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
             : null,
           url: blog?.doctor?.website,
-          bio: blog?.doctor?.bio,
-          gender: blog?.doctor?.gender,
-          educations: blog?.doctor?.education ? [blog?.doctor?.education] : [],
+          educations:
+            blog?.doctor?.educations[0]?.course ||
+            blog?.doctor?.educations[0]?.college ||
+            blog?.doctor?.educations[0]?.year
+              ? [blog?.doctor?.educations]
+              : [],
           display_picture: blog?.doctor?.doctor_image?.name
             ? {
                 url: getImageUrl(
@@ -123,18 +122,19 @@ class BlogService {
 
       return {
         blog: result,
-        title: blog.title,
-        description: blog.description,
+        title: blog?.title,
+        description: blog?.description,
         breadcrumbs: {
           Home: "/",
           Blogs: "/blogs",
-          [blog.title]: this.page.url,
+          [blog?.title]: this?.page?.url,
         },
         canonical_url: await this.getCanonicalUrl(),
         keywords: !this?.page?.meta_data["keywords"]
           ? ""
           : this?.page?.meta_data["keywords"].join(),
-        leadTemplates: blog.body.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [],
+        leadTemplates:
+          blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [],
         lead_form_source: await this.getLeadFormSource(
           blog?.category_id,
           blog?.slug
@@ -164,8 +164,11 @@ class BlogService {
       throw e;
     }
   }
-
-  async getRelatedDoctorListing(category_id, tag) {
+  //TODO(work on the logic of relations in getRelatedDoctorListing function)
+  async getRelatedDoctorListing(
+    category_id: number[],
+    tag: [{ tag_id: number; tag: string; type: string; id: number }]
+  ) {
     try {
       let related_doctor_listing: any = {
         label: "Related Doctors",
@@ -219,11 +222,7 @@ class BlogService {
             //   "Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id",
             //   4
             // )
-            .leftJoin(
-              City,
-              "city",
-              "slug.sluggable_id = city.id and slug.sluggable_type = 'City'"
-            )
+            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
             .leftJoin(
               Slug,
               "specialization_slug",
@@ -381,12 +380,18 @@ class BlogService {
         }
       }
       return related_doctor_listing;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getRelatedQuestions(category_id, tag, category) {
+  async getRelatedQuestions(
+    category_id: number[],
+    tag: [{ tag_id: number; tag: string; type: string; id: number }],
+    category: [{ name: string; slug: string; id: number }]
+  ) {
     try {
       let related_questions: any = {
         label: "",
@@ -426,32 +431,28 @@ class BlogService {
           "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
           "qcategory.category_id",
         ])
-        .innerJoin(
-          Answer,
-          "answer",
-          "answer.question_id = question.id and answer.author_type = 'Doctor'"
-        )
+        .innerJoin("question.answer", "answer", "answer.author_type = 'Doctor'")
         .orderBy("answer.created_at", "DESC")
         .groupBy("answer.id")
         .groupBy("question.id")
-        .innerJoin(Doctor, "doctor", "answer.author_id = doctor.id ")
+        .innerJoin("answer.doctor", "doctor")
         .leftJoin(
-          Slug,
+          "doctor.slug",
           "slug",
           "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
         )
         .leftJoin(
-          Slug,
+          "question.slug",
           "question_slug",
           "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
         )
         .innerJoin(
-          QuestionCategory,
+          "question.questionCategory",
           "qcategory",
-          "qcategory.question_id = question.id and qcategory.category_id IN (:...category_id)",
+          "qcategory.category_id IN (:...category_id)",
           { category_id }
         )
-        .innerJoin(Category, "category", "category.id = qcategory.category_id")
+        .innerJoin("qcategory.category", "category")
         .leftJoin(
           Tag,
           "tag",
@@ -485,12 +486,14 @@ class BlogService {
       }
 
       return related_questions;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getRelatedCostPages(category_id) {
+  async getRelatedCostPages(category_id: number[]) {
     try {
       let related_cost_pages: any = {
         label: "Cost of Heart Treatment in India",
@@ -522,18 +525,24 @@ class BlogService {
         }
       }
       return related_cost_pages;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getRelatedFacilityListing(category_id, tag, category_obj) {
+  async getRelatedFacilityListing(
+    category_id: number[],
+    tag: [{ tag_id: number; tag: string; type: string; id: number }],
+    category_obj: [{ name: string; slug: string; id: number }]
+  ) {
     try {
       let related_facility_listing: any = {
         label: "Related Facility Listing",
         links: {},
       };
-      let facilities: any;
+      let facilities: any = [];
       // if (tag) {
       for (let i in tag) {
         if (tag[i].type === "City") {
@@ -549,22 +558,14 @@ class BlogService {
               name: tag[i].tag,
               id: tag[i].id,
             })
-            .leftJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = city.id and slug.sluggable_type = 'City'"
-            )
+            .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
             .leftJoin(
               Slug,
               "category_slug",
               "category_slug.sluggable_id IN (:...category_id) and category_slug.sluggable_type = 'Category'",
               { category_id }
             )
-            .leftJoin(
-              Category,
-              "category",
-              "category.id = category_slug.sluggable_id"
-            )
+            .leftJoin("slug.category", "category")
             .limit(8)
             .getRawMany();
         }
@@ -585,12 +586,14 @@ class BlogService {
       }
 
       return related_facility_listing;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getFaq(tag_id) {
+  async getFaq(tag_id: number[]) {
     try {
       const faqs = await getQueryManager()
         .createQueryBuilder(Taggable, "taggable")
@@ -613,12 +616,14 @@ class BlogService {
         };
       }
       return result;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getParentChildBlogs(category_id, id) {
+  async getParentChildBlogs(category_id: number[], id: number) {
     try {
       let ids: any = [
         {
@@ -632,7 +637,7 @@ class BlogService {
 
       let blogs: any = [];
       let limit = 8;
-      let a = await getQueryManager()
+      let parentBlog = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.id as id",
@@ -641,22 +646,18 @@ class BlogService {
           "slug.slug as slug",
           "media.name as banner",
         ])
+        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
         .leftJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
-        )
-        .leftJoin(
-          Media,
+          "blog.media",
           "media",
-          "media.entity_id = blog.id and media.entity_type = 'Blog' and media.purpose = 'banner'"
+          "media.entity_type = 'Blog' and media.purpose = 'banner'"
         )
         .where("blog.parent_id=:id", { id })
         .limit(limit)
         .getRawMany();
 
-      if (a.length < limit) {
-        let b = await getQueryManager()
+      if (parentBlog.length < limit) {
+        let childBlog = await getQueryManager()
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
             "blog.id as id",
@@ -672,24 +673,20 @@ class BlogService {
             { id: category_id }
           )
           .innerJoin(Blog, "blog", "blog.id=categorizable.categorizable_id")
+          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
           .leftJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
-          )
-          .leftJoin(
-            Media,
+            "blog.media",
             "media",
-            "media.entity_id = blog.id and media.entity_type = 'Blog' and media.purpose = 'banner'"
+            "media.entity_type = 'Blog' and media.purpose = 'banner'"
           )
 
           .andWhere("blog.parent_id is null and blog.status_id=1")
           .limit(limit)
           .getRawMany();
-        blogs = [...blogs, ...b];
+        blogs = [...blogs, ...childBlog];
       }
 
-      if (a.length > 0) blogs = [...blogs, ...a];
+      if (parentBlog.length > 0) blogs = [...blogs, ...parentBlog];
       blogs = blogs.slice(0, limit);
       for (let i = 0; i < blogs.length; i++) {
         ids[i] = {
@@ -705,12 +702,14 @@ class BlogService {
       }
 
       return ids;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
-  async getLeadFormSource(category_id, title) {
+  async getLeadFormSource(category_id: number[], title: string) {
     try {
       let lead_form_source = {
         source: "",
@@ -738,8 +737,10 @@ class BlogService {
       }
 
       return lead_form_source;
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
@@ -754,7 +755,7 @@ class BlogService {
     }
   }
 
-  getLastEditAttribute(updated_at: any, created_at: any) {
+  getLastEditAttribute(updated_at: Date, created_at: Date) {
     try {
       const monthNames = [
         "Jan",

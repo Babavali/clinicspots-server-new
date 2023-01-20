@@ -6,8 +6,14 @@ import {
   DeleteDateColumn,
   UpdateDateColumn,
   OneToMany,
+  OneToOne,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
+import { Blog } from "./blog.entity";
+import { DoctorEducation } from "./doctorEducation.entity";
+import { Media } from "./media.entity";
+import { Answer } from "./answer.entity";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "doctors" })
 export class Doctor {
@@ -75,5 +81,20 @@ export class Doctor {
   deleted_at!: Date;
 
   @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.doctor)
-  doctorVisits!: DoctorVisit[];
+  doctorVisits: DoctorVisit[];
+
+  @OneToOne(() => Blog, (blog) => blog.doctor)
+  blog: Blog;
+
+  @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
+  doctorEducation: DoctorEducation[];
+
+  @OneToMany(() => Media, (media) => media.doctor)
+  media: Media[];
+
+  @OneToMany(() => Answer, (answer) => answer.doctor)
+  answer: Answer[];
+
+  @OneToOne(() => Slug, (slug) => slug.doctor)
+  slug: Slug;
 }

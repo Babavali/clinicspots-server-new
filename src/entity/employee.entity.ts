@@ -1,53 +1,58 @@
 import {
-    Entity,
-    PrimaryColumn,
-    Column,
-    CreateDateColumn,
-    DeleteDateColumn,
-    UpdateDateColumn,
-  } from "typeorm";
+  Entity,
+  PrimaryColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  UpdateDateColumn,
+  OneToOne,
+} from "typeorm";
+import { Blog } from "./blog.entity";
 
-  @Entity({ name: "employees" })
-  export class Employee {
-    @PrimaryColumn()
-    id!: number;
+@Entity({ name: "employees" })
+export class Employee {
+  @PrimaryColumn()
+  id!: number;
 
-    @Column()
-    first_name!: string;
+  @Column()
+  first_name!: string;
 
-    @Column()
-    last_name!: string;
+  @Column()
+  last_name!: string;
 
-    @Column()
-    email!: string;
+  @Column()
+  email!: string;
 
-    @Column()
-    title!: string;
+  @Column()
+  title!: string;
 
-    @Column()
-    bio!: string;
+  @Column()
+  bio!: string;
 
-    @Column()
-    website!: string;
+  @Column()
+  website!: string;
 
-    @Column()
-    email_verified_at!: Date;
+  @Column()
+  email_verified_at!: Date;
 
-    @Column()
-    password!:string;
+  @Column()
+  password!: string;
 
-    @Column()
-    remember_token!:string;
+  @Column()
+  remember_token!: string;
 
-    @Column()
-    is_active!:number;
+  @Column()
+  is_active!: number;
 
-    @CreateDateColumn()
-    created_at!: Date;
+  @CreateDateColumn()
+  created_at!: Date;
 
-    @UpdateDateColumn()
-    updated_at!: Date;
+  @UpdateDateColumn()
+  updated_at!: Date;
 
-    @DeleteDateColumn()
-    deleted_at!: Date;
-  }
+  @DeleteDateColumn()
+  deleted_at!: Date;
+
+  @OneToOne(() => Blog, (blog) => blog.employee)
+  blog: Blog;
+}

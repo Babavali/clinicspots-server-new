@@ -5,7 +5,12 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToMany,
+  OneToOne,
 } from "typeorm";
+import { Answer } from "./answer.entity";
+import { Slug } from "./slug.entity";
+import { QuestionCategory } from "./questionCategory.entity";
 
 @Entity({ name: "questions" })
 export class Question {
@@ -41,4 +46,16 @@ export class Question {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @OneToMany(() => Answer, (answer) => answer.question)
+  answer: Answer[];
+
+  @OneToOne(() => Slug, (slug) => slug.question)
+  slug: Slug;
+
+  @OneToMany(
+    () => QuestionCategory,
+    (questionCategory) => questionCategory.question
+  )
+  questionCategory: QuestionCategory[];
 }

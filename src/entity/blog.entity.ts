@@ -5,7 +5,16 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
+  JoinColumn,
+  OneToMany,
 } from "typeorm";
+import { Slug } from "./slug.entity";
+import { Employee } from "./employee.entity";
+import { Doctor } from "./doctor.entity";
+import { Categorizable } from "./categorizable.entity";
+import { Taggable } from "./taggable.entity";
+import { Media } from "./media.entity";
 @Entity({ name: "blogs" })
 export class Blog {
   @PrimaryColumn()
@@ -51,4 +60,24 @@ export class Blog {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @OneToOne(() => Slug, (slug) => slug.blog)
+  slug: Slug;
+
+  @OneToOne(() => Employee, (employee) => employee.blog)
+  @JoinColumn({ name: "author_id" })
+  employee: Employee;
+
+  @OneToOne(() => Doctor, (doctor) => doctor.blog)
+  @JoinColumn({ name: "reviewed_by" })
+  doctor: Doctor;
+
+  @OneToMany(() => Categorizable, (categorizable) => categorizable.blog)
+  categorizable: Categorizable[];
+
+  @OneToMany(() => Taggable, (taggable) => taggable.blog)
+  taggable: Taggable[];
+
+  @OneToMany(() => Media, (media) => media.blog)
+  media: Media[];
 }
