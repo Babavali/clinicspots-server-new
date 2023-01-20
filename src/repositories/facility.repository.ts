@@ -1,13 +1,16 @@
 import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
-import { Facility } from "../entity/facility.entity";
-import { ServiceProvider } from "../entity/serviceProvider.entity";
-import { Slug } from "../entity/slug.entity";
-import { SpecializationOwner } from "../entity/specializationOwner.entity";
+import {
+  Facility,
+  ServiceProvider,
+  Slug,
+  SpecializationOwner,
+} from "../entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
 import { Page } from "../entity/page.entity";
+import DbException from "../exceptions/Db.exception";
 
 class FacilityRepository {
   protected facilities: any;
@@ -19,290 +22,302 @@ class FacilityRepository {
   protected serviceProvidersIds: any;
   protected categoryRepo = container.cradle.categoryRepo;
   async profile(facilitySlug: string) {
-    this.page = await cls.get("page");
-    this.facility = getQueryManager()
-      .createQueryBuilder(Slug, "slug")
-      .select([
-        "facility.id AS id",
-        "facility.type AS type",
-        "facility.name AS name",
-        "facility.status_id AS status_id",
-        "facility.established_in AS established_in",
-        "facility.website AS website",
-        "facility.beds AS beds",
-        "facility.ambulance AS ambulance",
-        "facility.city_id AS city_id",
-        "facility.area_id AS area_id",
-        "facility.address_line AS address_line",
-        "facility.additional_address_line AS additional_address_line",
-        "facility.landmark AS landmark",
-        "facility.surrounding AS surrounding",
-        "facility.main_content AS main_content",
-        "facility.emergency_number AS emergency_number",
-        "facility.latitude AS latitude",
-        "facility.longitude AS longitude",
-        "facility.about AS about",
-        "facility.meta_data AS meta_data",
-        "facility.country_id AS country_id",
-        "fphone.phone AS phone",
-        "facility.meta_data AS meta_data",
-        "slug.slug AS slug",
-        "city.name AS city_name",
-        "country.name AS country_name",
-        "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
-        "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
-        "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
-        "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
-        "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
-        "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
-      ])
-      .addSelect(
-        "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-        "doctors_count"
-      )
-      .innerJoin("slug.facility", "facility")
-      .leftJoin("facility.amenities", "faminity")
-      .leftJoin("facility.patientStories", "patientStories")
-      .leftJoin(
-        "patientStories.patientStories",
-        "pstory",
-        "patient_story_owner_type='Facility'"
-      )
-      .leftJoin(Page, "page", "page.id=pstory.page_id")
-      .leftJoin("facility.accreditations", "accreditations")
-      .leftJoin("accreditations.accreditator", "accreditator")
-      .leftJoin(
-        "facility.media",
-        "media",
-        "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-      )
-      .leftJoin("facility.phones", "fphone")
-      .leftJoin("facility.area", "area", "area.id = facility.area_id")
-      .leftJoin("facility.city", "city", "city.id = facility.city_id")
-      .leftJoin(
-        "facility.country",
-        "country",
-        "country.id = facility.country_id"
-      )
-      .leftJoin(
-        "facility.achievements",
-        "achievements",
-        "achievements.facility_id = facility.id"
-      )
-      .leftJoin(
-        "facility.paymentMethods",
-        "payment_method",
-        "payment_method.facility_id = facility.id"
-      )
-      .where("slug.slug = :facilitySlug", { facilitySlug })
-      .andWhere("facility.status_id = 1")
-      .andWhere("slug.sluggable_type = 'Facility'");
-    return this.facility.getRawOne();
+    try {
+      this.page = await cls.get("page");
+      this.facility = getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select([
+          "facility.id AS id",
+          "facility.type AS type",
+          "facility.name AS name",
+          "facility.status_id AS status_id",
+          "facility.established_in AS established_in",
+          "facility.website AS website",
+          "facility.beds AS beds",
+          "facility.ambulance AS ambulance",
+          "facility.city_id AS city_id",
+          "facility.area_id AS area_id",
+          "facility.address_line AS address_line",
+          "facility.additional_address_line AS additional_address_line",
+          "facility.landmark AS landmark",
+          "facility.surrounding AS surrounding",
+          "facility.main_content AS main_content",
+          "facility.emergency_number AS emergency_number",
+          "facility.latitude AS latitude",
+          "facility.longitude AS longitude",
+          "facility.about AS about",
+          "facility.meta_data AS meta_data",
+          "facility.country_id AS country_id",
+          "fphone.phone AS phone",
+          "facility.meta_data AS meta_data",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "country.name AS country_name",
+          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
+          "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+          "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
+          "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`)) AS accreditations",
+          "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+          "doctors_count"
+        )
+        .innerJoin("slug.facility", "facility")
+        .leftJoin("facility.amenities", "faminity")
+        .leftJoin("facility.patientStories", "patientStories")
+        .leftJoin(
+          "patientStories.patientStories",
+          "pstory",
+          "patient_story_owner_type='Facility'"
+        )
+        .leftJoin(Page, "page", "page.id=pstory.page_id")
+        .leftJoin("facility.accreditations", "accreditations")
+        .leftJoin("accreditations.accreditator", "accreditator")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+        )
+        .leftJoin("facility.phones", "fphone")
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .leftJoin(
+          "facility.country",
+          "country",
+          "country.id = facility.country_id"
+        )
+        .leftJoin(
+          "facility.achievements",
+          "achievements",
+          "achievements.facility_id = facility.id"
+        )
+        .leftJoin(
+          "facility.paymentMethods",
+          "payment_method",
+          "payment_method.facility_id = facility.id"
+        )
+        .where("slug.slug = :facilitySlug", { facilitySlug })
+        .andWhere("facility.status_id = 1")
+        .andWhere("slug.sluggable_type = 'Facility'");
+      return this.facility.getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   async listing(
     { pageType, category, city_state_country, area },
     pageOptionsDto: PageOptionsDto
   ) {
-    const queryBuilder = getQueryManager().createQueryBuilder(
-      Facility,
-      "facility"
-    );
-    this.page = await cls.get("page");
-    this.facilities = queryBuilder
-      .select(["facility.id AS id"])
-      .where("facility.status_id = 1");
+    try {
+      const queryBuilder = getQueryManager().createQueryBuilder(
+        Facility,
+        "facility"
+      );
+      this.page = await cls.get("page");
+      this.facilities = queryBuilder
+        .select(["facility.id AS id"])
+        .where("facility.status_id = 1");
 
-    if (pageType === "hospital_city_listing") {
-      // TODO
-      // $this->listingType == 'hospital_city_listing' ? ['area.slug', 'city.slug'] : ['area', 'city'],
-    }
+      if (pageType === "hospital_city_listing") {
+        // TODO
+        // $this->listingType == 'hospital_city_listing' ? ['area.slug', 'city.slug'] : ['area', 'city'],
+      }
 
-    /** Including (country/state/city/area) filter to query builder */
-    switch (true) {
-      case [
-        "hospital_category_india_listing",
-        "clinic_category_india_listing",
-        "hospital_category_city_listing",
-        "clinic_category_city_listing",
-      ].includes(pageType):
-        await this.prepareCategoryListingQuery({
-          pageType,
-          city_state_country,
+      /** Including (country/state/city/area) filter to query builder */
+      switch (true) {
+        case [
+          "hospital_category_india_listing",
+          "clinic_category_india_listing",
+          "hospital_category_city_listing",
+          "clinic_category_city_listing",
+        ].includes(pageType):
+          await this.prepareCategoryListingQuery({
+            pageType,
+            city_state_country,
+          });
+          break;
+        case [
+          "hospital_category_state_listing",
+          "clinic_category_state_listing",
+          "hospital_state_listing",
+          "clinic_state_listing",
+        ].includes(pageType):
+          this.prepareHospitalStateOrClinicStateListingQuery({
+            pageType,
+            city_state_country,
+          });
+          break;
+        case [
+          "hospital_city_listing",
+          "clinic_city_listing",
+          "hospital_area_listing",
+          "clinic_area_listing",
+        ].includes(pageType):
+          this.prepareCityAreaListingQuery({
+            pageType,
+            city_state_country,
+            area,
+          });
+          break;
+        case ["hospital_india", "clinic_india"].includes(pageType):
+          this.prepareHospitalIndiaOrClinicIndiaListingQuery({
+            pageType,
+          });
+          break;
+        case [
+          "hospital_country_listing",
+          "hospital_category_country_listing",
+          "clinic_country_listing",
+        ].includes(pageType):
+          await this.prepareHospitalOrClinicCountryListingQuery({
+            pageType,
+            city_state_country,
+          });
+          break;
+        default:
+          break;
+      }
+
+      const FacilitiesData = await this.facilities.getRawMany();
+      const CountryStateCityFacilityIds = _.map(FacilitiesData, "id");
+
+      /** Including (service/specialization) of specified category filter to query builder */
+
+      if (category) await this.addServicesSpecializationsQuery(category);
+
+      /** Fetching all facilities which belongs to either specified (country/state/city/area)
+       * or (service/specialization) of specified category
+       */
+      let facilitiesIds = [...CountryStateCityFacilityIds];
+      if (category) {
+        facilitiesIds = [
+          ...facilitiesIds,
+          ...this.specializationOwnersIds,
+          ...this.serviceProvidersIds,
+        ];
+      }
+      let resultedFacilityIds: any = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select(["facility.id AS id"])
+        .where("facility.id IN (:...facilitiesIds)", {
+          facilitiesIds,
         });
-        break;
-      case [
-        "hospital_category_state_listing",
-        "clinic_category_state_listing",
-        "hospital_state_listing",
-        "clinic_state_listing",
-      ].includes(pageType):
-        this.prepareHospitalStateOrClinicStateListingQuery({
-          pageType,
-          city_state_country,
-        });
-        break;
-      case [
-        "hospital_city_listing",
-        "clinic_city_listing",
-        "hospital_area_listing",
-        "clinic_area_listing",
-      ].includes(pageType):
-        this.prepareCityAreaListingQuery({
-          pageType,
-          city_state_country,
-          area,
-        });
-        break;
-      case ["hospital_india", "clinic_india"].includes(pageType):
-        this.prepareHospitalIndiaOrClinicIndiaListingQuery({
-          pageType,
-        });
-        break;
-      case [
-        "hospital_country_listing",
-        "hospital_category_country_listing",
-        "clinic_country_listing",
-      ].includes(pageType):
-        await this.prepareHospitalOrClinicCountryListingQuery({
-          pageType,
-          city_state_country,
-        });
-        break;
-      default:
-        break;
-    }
 
-    const FacilitiesData = await this.facilities.getRawMany();
-    const CountryStateCityFacilityIds = _.map(FacilitiesData, "id");
+      /** Fetching if there are custom facility listing provided in Custom Page */
+      let orderedFacilities: number[] = [];
+      let pageMeta = this.page?.meta_data?.ordered_facilities;
 
-    /** Including (service/specialization) of specified category filter to query builder */
+      if (pageMeta?.length > 0) {
+        orderedFacilities = _.map(pageMeta, "id");
+      }
+      orderedFacilities = orderedFacilities.reverse();
+      if (orderedFacilities?.length > 0) {
+        resultedFacilityIds = resultedFacilityIds
+          // .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+          .orWhere("facility.id IN (:...orderedFacilities)", {
+            orderedFacilities,
+          });
+      }
+      resultedFacilityIds = await resultedFacilityIds
+        .skip(pageOptionsDto?.skip)
+        .take(pageOptionsDto?.perPage)
+        .getRawMany();
 
-    if (category) await this.addServicesSpecializationsQuery(category);
-
-    /** Fetching all facilities which belongs to either specified (country/state/city/area)
-     * or (service/specialization) of specified category
-     */
-    let facilitiesIds = [...CountryStateCityFacilityIds];
-    if (category) {
-      facilitiesIds = [
-        ...facilitiesIds,
-        ...this.specializationOwnersIds,
-        ...this.serviceProvidersIds,
-      ];
-    }
-    let resultedFacilityIds: any = getQueryManager()
-      .createQueryBuilder(Facility, "facility")
-      .select(["facility.id AS id"])
-      .where("facility.id IN (:...facilitiesIds)", {
-        facilitiesIds,
+      resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
+        return obj.id;
       });
 
-    /** Fetching if there are custom facility listing provided in Custom Page */
-    let orderedFacilities: number[] = [];
-    let pageMeta = this.page?.meta_data?.ordered_facilities;
+      /** Fetching all the relations for very small number of facilities (default: 10) */
+      let result: any = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facility.type AS type",
+          "facility.name AS name",
+          "facility.status_id AS status_id",
+          "facility.established_in AS established_in",
+          "facility.website AS website",
+          "facility.beds AS beds",
+          "facility.ambulance AS ambulance",
+          "facility.address_line AS address_line",
+          "facility.additional_address_line AS additional_address_line",
+          "facility.landmark AS landmark",
+          "facility.emergency_number AS emergency_number",
+          "facility.latitude AS latitude",
+          "facility.longitude AS longitude",
+          "facility.about AS about",
+          "fphone.phone AS phone",
+          "facility.meta_data AS meta_data",
+          "media.name AS media",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "country.name AS country_name",
+          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+          "doctors_count"
+        )
+        .where("facility.id IN (:...resultedFacilityIds)", {
+          resultedFacilityIds,
+        })
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+        )
+        .innerJoin(
+          "facility.slug",
+          "slug",
+          "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
+        )
+        .leftJoin(
+          "facility.phones",
+          "fphone",
+          "fphone.facility_id = facility.id"
+        )
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .leftJoin(
+          "facility.country",
+          "country",
+          "country.id = facility.country_id"
+        )
+        .leftJoin(
+          "facility.amenities",
+          "faminity",
+          "faminity.facility_id = facility.id"
+        );
+      if (orderedFacilities.length > 0) {
+        result = result.orderBy(
+          `field(facility.id, ${orderedFacilities})`,
+          "DESC"
+        );
+      }
+      result = await result
+        // .orderBy('doctors_count', 'DESC')
+        .groupBy("facility.id")
+        .getRawMany();
 
-    if (pageMeta?.length > 0) {
-      orderedFacilities = _.map(pageMeta, "id");
+      result = result.map((facility) => {
+        return {
+          ...facility,
+          page_meta: _.find(pageMeta, (meta) => {
+            if (facility.id === meta?.id) return true;
+          }),
+        };
+      });
+      const total = await queryBuilder.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(result, pageMetaDto);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
-    orderedFacilities = orderedFacilities.reverse();
-    if (orderedFacilities?.length > 0) {
-      resultedFacilityIds = resultedFacilityIds
-        // .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
-        .orWhere("facility.id IN (:...orderedFacilities)", {
-          orderedFacilities,
-        });
-    }
-    resultedFacilityIds = await resultedFacilityIds
-      .skip(pageOptionsDto?.skip)
-      .take(pageOptionsDto?.perPage)
-      .getRawMany();
-
-    resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
-      return obj.id;
-    });
-
-    /** Fetching all the relations for very small number of facilities (default: 10) */
-    let result: any = getQueryManager()
-      .createQueryBuilder(Facility, "facility")
-      .select([
-        "facility.id AS id",
-        "facility.type AS type",
-        "facility.name AS name",
-        "facility.status_id AS status_id",
-        "facility.established_in AS established_in",
-        "facility.website AS website",
-        "facility.beds AS beds",
-        "facility.ambulance AS ambulance",
-        "facility.address_line AS address_line",
-        "facility.additional_address_line AS additional_address_line",
-        "facility.landmark AS landmark",
-        "facility.emergency_number AS emergency_number",
-        "facility.latitude AS latitude",
-        "facility.longitude AS longitude",
-        "facility.about AS about",
-        "fphone.phone AS phone",
-        "facility.meta_data AS meta_data",
-        "media.name AS media",
-        "slug.slug AS slug",
-        "city.name AS city_name",
-        "country.name AS country_name",
-        "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-        "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
-      ])
-      .addSelect(
-        "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-        "doctors_count"
-      )
-      .where("facility.id IN (:...resultedFacilityIds)", {
-        resultedFacilityIds,
-      })
-      .leftJoin(
-        "facility.media",
-        "media",
-        "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
-      )
-      .innerJoin(
-        "facility.slug",
-        "slug",
-        "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
-      )
-      .leftJoin("facility.phones", "fphone", "fphone.facility_id = facility.id")
-      .leftJoin("facility.area", "area", "area.id = facility.area_id")
-      .leftJoin("facility.city", "city", "city.id = facility.city_id")
-      .leftJoin(
-        "facility.country",
-        "country",
-        "country.id = facility.country_id"
-      )
-      .leftJoin(
-        "facility.amenities",
-        "faminity",
-        "faminity.facility_id = facility.id"
-      );
-    if (orderedFacilities.length > 0) {
-      result = result.orderBy(
-        `field(facility.id, ${orderedFacilities})`,
-        "DESC"
-      );
-    }
-    result = await result
-      // .orderBy('doctors_count', 'DESC')
-      .groupBy("facility.id")
-      .getRawMany();
-
-    result = result.map((facility) => {
-      return {
-        ...facility,
-        page_meta: _.find(pageMeta, (meta) => {
-          if (facility.id === meta?.id) return true;
-        }),
-      };
-    });
-    const total = await queryBuilder.getCount();
-    const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-    return new PageDto(result, pageMetaDto);
   }
 
   protected async prepareCategoryListingQuery({
@@ -506,8 +521,8 @@ class FacilityRepository {
           });
         }
       }
-    } catch (error) {
-      console.error("ERROR => ", error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

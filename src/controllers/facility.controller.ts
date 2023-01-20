@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { container } from "../loaders/container";
-import { internalError } from "../utils/responses.util";
+import {
+  ResponseStatus,
+  sendExceptionResponse,
+  sendResponse,
+} from "../utils/responses.util";
 import { PageOptionsDto } from "../dtos";
+import Logger from "../loaders/logger";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -388,9 +393,14 @@ class FacilityController {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(facilitySlug);
-      res.status(200).json(result);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
     } catch (err: any) {
-      return err.handle?.(res) || internalError(res, err.message);
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
     }
   }
 
@@ -415,10 +425,14 @@ class FacilityController {
         },
         pageOptionsDto
       );
-      res.status(200).json({ result });
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
     } catch (err: any) {
-      console.error("ERROR => ", err);
-      return err.handle?.(res) || internalError(res, err.message);
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
     }
   }
 }
