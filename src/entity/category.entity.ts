@@ -5,7 +5,11 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
 } from "typeorm";
+import { Categorizable } from "./categorizable.entity";
+import { Slug } from "./slug.entity";
+import { QuestionCategory } from "./questionCategory.entity";
 
 @Entity({ name: "categories" })
 export class Category {
@@ -29,4 +33,16 @@ export class Category {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @OneToOne(() => Categorizable, (categorizable) => categorizable.category)
+  categorizable: Categorizable;
+
+  @OneToOne(() => Slug, (slug) => slug.category)
+  slug: Slug;
+
+  @OneToOne(
+    () => QuestionCategory,
+    (questionCategory) => questionCategory.category
+  )
+  questionCategory: QuestionCategory;
 }

@@ -5,7 +5,11 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
+import { Question } from "./question.entity";
+import { Doctor } from "./doctor.entity";
 
 @Entity({ name: "answers" })
 export class Answer {
@@ -34,4 +38,12 @@ export class Answer {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @ManyToOne(() => Question, (question) => question.answer)
+  @JoinColumn({ name: "question_id", referencedColumnName: "id" })
+  question: Question;
+
+  @ManyToOne(() => Doctor, (doctor) => doctor.answer)
+  @JoinColumn({ name: "author_id", referencedColumnName: "id" })
+  doctor: Doctor;
 }
