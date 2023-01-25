@@ -780,7 +780,7 @@ class FacilityService {
       meta: this.facilities.meta,
       breadcrumbs,
       faqs,
-      leadFormSource,
+      lead_form_source: leadFormSource,
       bottomContent,
       topContent,
       pageHeading,
@@ -878,9 +878,10 @@ class FacilityService {
 
   async relatedCostPages(category, cityStateCountry, pageType) {
     try {
-      let costPage;
+      let costPage: any;
+
       cityStateCountry = cityStateCountry ? cityStateCountry : "India";
-      if (cityStateCountry) {
+      if (category) {
         let cityStateCountryName = await this.getSlugOfLocationType(
           pageType,
           cityStateCountry
@@ -893,7 +894,7 @@ class FacilityService {
         if (pageType.indexOf("country") > -1) {
           costPage = await getQueryManager()
             .createQueryBuilder(Cost, "cost")
-            .where("cost.costable_id=:id", { id: category.category_id })
+            .where("cost.costable_id = :id", { id: category?.category_id })
             .select("cost_page_id", "avg")
             .andWhere('costable_type="Service"')
             .andWhere('location_type="Country"')
@@ -903,10 +904,10 @@ class FacilityService {
           costPage = await getQueryManager()
             .createQueryBuilder(Cost, "cost")
             .select("cost_page_id", "avg")
-            .where("cost.costable_id=:id", { id: category.category_id })
-            .andWhere('costable_type="Service"')
-            .andWhere('location_type="City"')
-            .andWhere("location_id=:locid", { locid: cityStateCountry })
+            .where("cost.costable_id = :id", { id: category.category_id })
+            .andWhere('costable_type = "Service"')
+            .andWhere('location_type = "City"')
+            .andWhere("location_id = :locid", { locid: cityStateCountry })
             .getRawMany();
         }
         let page;
@@ -1421,54 +1422,56 @@ class FacilityService {
     return this.getLeadFormSource(metaData, listingType, categoryName);
   }
 
-  async getLeadFormSource(metaData, listingType: string, categoryName) {
+  async getLeadFormSource(metaData, listingType: string, category) {
     try {
-      let lead_form_source = {
+      let leadFormSource = {
         source: "",
         service: null,
         specialization: { id: null, name: "" },
       };
 
-      let category = _.capitalize(metaData.category);
+      let categoryName = _.capitalize(metaData.category);
       let type = _.capitalize(metaData.type);
       let location = _.capitalize(metaData.location);
-      let lfs1 = category ? category + "-" : "";
+      let lfs1 = categoryName ? categoryName + "-" : "";
       let lfs2 = `${type}s - `;
       let lfs3 = location ? "in-" + location : "";
       let lfs = lfs1 + lfs2 + lfs3;
-      lead_form_source["source"] = lfs;
-      let specializationIds =
-        await this.categoryRepo.getCategorySpecializationIds(
-          categoryName.category_id
-        );
-      const OwnerIds = await getQueryManager()
-        .createQueryBuilder(Specialization, "sp")
-        .select(["sp.id AS id,sp.adjective AS adjective"])
-        .where("id=:spec_id", {
-          spec_id: specializationIds[0],
-        })
-        .getRawMany();
-      let specializationOwnersIds = OwnerIds.map((obj) => {
-        return { id: obj.id, name: obj.adjective };
-      });
-      if (
-        [
-          "hospital_category_india_listing",
-          "clinic_category_india_listing",
-          "hospital_category_state_listing",
-          "clinic_category_state_listing",
-          "hospital_category_city_listing",
-          "clinic_category_city_listing",
-        ].includes(listingType)
-      ) {
-        if (specializationIds.length >= 1) {
-          lead_form_source.specialization = {
-            id: specializationOwnersIds[0].id,
-            name: specializationOwnersIds[0].name,
-          };
+      leadFormSource.source = lfs;
+      if (category) {
+        let specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            category?.category_id
+          );
+        const OwnerIds = await getQueryManager()
+          .createQueryBuilder(Specialization, "sp")
+          .select(["sp.id AS id,sp.adjective AS adjective"])
+          .where("id=:spec_id", {
+            spec_id: specializationIds[0],
+          })
+          .getRawMany();
+        let specializationOwnersIds = OwnerIds.map((obj) => {
+          return { id: obj.id, name: obj.adjective };
+        });
+        if (
+          [
+            "hospital_category_india_listing",
+            "clinic_category_india_listing",
+            "hospital_category_state_listing",
+            "clinic_category_state_listing",
+            "hospital_category_city_listing",
+            "clinic_category_city_listing",
+          ].includes(listingType)
+        ) {
+          if (specializationIds.length >= 1) {
+            leadFormSource.specialization = {
+              id: specializationOwnersIds[0].id,
+              name: specializationOwnersIds[0].name,
+            };
+          }
         }
       }
-      return lead_form_source || [];
+      return leadFormSource || [];
     } catch (err) {
       throw err;
     }
@@ -1551,6 +1554,8 @@ class FacilityService {
       ].includes(listingType)
     ) {
       breadcrumbs["Clinics"] = "/clinics";
+      console.log(cityStateCountry);
+
       breadcrumbs[
         "Clinics in " + _.capitalize(cityStateCountry.slug)
       ] = `/clinics/${cityStateCountry.slug}`;
