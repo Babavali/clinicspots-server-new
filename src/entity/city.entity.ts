@@ -9,6 +9,7 @@ import {
 } from "typeorm";
 import { Facility } from "./facility.entity";
 import { Slug } from "./slug.entity";
+import { Doctor } from "./doctor.entity";
 @Entity({ name: "cities" })
 export class City {
   @PrimaryColumn()
@@ -40,4 +41,7 @@ export class City {
 
   @OneToOne(() => Slug, (slug) => slug.city)
   slug: Slug;
+
+  @OneToOne(() => Doctor, (doctor) => doctor.city)
+  doctor: Doctor;
 }

@@ -29,7 +29,8 @@ import {
 
 import DbException from "../exceptions/Db.exception";
 class FacilityService {
-  protected facilityRepo = container.cradle.facitlityRepo;
+  protected doctorService = container.cradle.doctorService;
+  protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
@@ -489,120 +490,8 @@ class FacilityService {
     }
   }
 
-  convertTime12to24 = (time12h) => {
-    const [time, modifier] = time12h.split(" ");
-
-    let [hours, minutes] = time.split(":");
-
-    if (hours === "12") {
-      hours = "00";
-    }
-
-    if (modifier === "pm") {
-      hours = parseInt(hours, 10) + 12;
-    }
-
-    return `${hours}:${minutes}`;
-  };
-
-  find_available_now(times) {
-    let flag = false;
-    let now = new Date();
-    let last_leaving_time = 0;
-    let temp_array = {};
-    let text = now.toLocaleTimeString();
-    let currentTimeIn24hrs = this.convertTime12to24(text);
-    let currentTimeInMilliSeconds =
-      Number(currentTimeIn24hrs.split(":")[0]) * 60 * 60 * 1000 +
-      Number(currentTimeIn24hrs.split(":")[1]) * 60 * 1000;
-    times.forEach((time) => {
-      let vis = this.convertTime12to24(time.visiting_time);
-
-      let lea = this.convertTime12to24(time.leaving_time);
-      let visiting_time =
-        Number(vis.split(":")[0]) * 60 * 60 * 1000 +
-        Number(vis.split(":")[1]) * 60 * 1000;
-      let leaving_time =
-        Number(lea.split(":")[0]) * 60 * 60 * 1000 +
-        Number(lea.split(":")[1]) * 60 * 1000;
-
-      if (
-        visiting_time <= currentTimeInMilliSeconds &&
-        currentTimeInMilliSeconds <= leaving_time
-      ) {
-        if (leaving_time - currentTimeInMilliSeconds > 7200000) {
-          temp_array = { message: "Available Now" };
-        } else {
-          temp_array = {
-            message: `Available till ${time.leaving_time}`,
-          };
-        }
-        flag = true;
-      }
-      last_leaving_time =
-        leaving_time > last_leaving_time ? leaving_time : last_leaving_time;
-    });
-    if (!flag) {
-      if (currentTimeInMilliSeconds > last_leaving_time) {
-        temp_array = {
-          message: "Visits next on",
-        };
-      } else {
-        temp_array = {
-          message: "Available today",
-          time: times,
-        };
-      }
-    }
-
-    return temp_array;
-  }
-
-  getAvailabilityAttribute(visiting_hours) {
-    let result = {};
-    if (visiting_hours.available) {
-      let todayDate = new Date();
-      /** For sorting open hours in order */
-      let days: any = [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-      ]; // Defining the order of days in a week
-      let todayDay = days[todayDate.getDay()];
-      let flag = true;
-
-      if (visiting_hours.available[todayDay]) {
-        let result: any = this.find_available_now(
-          visiting_hours.available[todayDay]
-        );
-        if (result.message == "Visits next on") {
-          flag = false;
-        }
-      }
-      let daysNew = [];
-      if (!visiting_hours.available[todayDay] || flag == false) {
-        daysNew = daysNew.concat(
-          days.slice(todayDate.getDay() + 1, days.length),
-          days.slice(0, todayDate.getDay())
-        );
-
-        for (let i = 0; i < daysNew.length; i++) {
-          if (visiting_hours.available[daysNew[i]]) {
-            result = {
-              message: "Next available - " + daysNew[i],
-              time: visiting_hours.available[daysNew[i]],
-            };
-            break;
-          }
-        }
-      }
-    }
-
-    return result;
+  getAvailabilityAttribute(visitingHours: any) {
+    return this.doctorService.getAvailabilityAttribute(visitingHours);
   }
 
   leadFormSourceOfProfile({ facilityCity, facilitySlug }) {
@@ -1718,7 +1607,7 @@ class FacilityService {
     additional_address_line: string,
     landmark: string
   ) {
-    let fullAddress = "";
+    let fullAddress = " ";
     if (address_line) fullAddress = `${address_line}`;
 
     if (additional_address_line && fullAddress.length > 0)
