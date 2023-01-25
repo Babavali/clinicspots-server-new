@@ -225,7 +225,7 @@ class DoctorService {
     }[]
   ) {
     let years: number[] = [];
-    experience.forEach((exp: any) => {
+    experience.forEach((exp) => {
       let encodedYear = exp.started_at.slice(14);
 
       let b = Buffer.from(encodedYear, "base64");
