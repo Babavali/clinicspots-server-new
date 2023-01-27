@@ -6,9 +6,11 @@ import {
   DeleteDateColumn,
   UpdateDateColumn,
   OneToOne,
+  JoinColumn,
 } from "typeorm";
 import { Facility } from "./facility.entity";
 import { Slug } from "./slug.entity";
+import { State } from "./state.entity";
 @Entity({ name: "cities" })
 export class City {
   @PrimaryColumn()
@@ -35,8 +37,11 @@ export class City {
   @OneToOne(() => Facility, (facility) => facility.city)
   facility: Facility;
 
-  // @OneToOne(() => Country, (country) => country.city)
-  // country: Country;
+  @OneToOne(() => State, (state) => state.city)
+  @JoinColumn({
+    name: "state_id",
+  })
+  state: State;
 
   @OneToOne(() => Slug, (slug) => slug.city)
   slug: Slug;

@@ -426,6 +426,7 @@ class FacilityController {
           this.validationRules()
         );
       // console.log({ pageType, category, city_state_country, area });
+      console.log(city_state_country);
 
       const result = await this.facilityService.listing(
         {

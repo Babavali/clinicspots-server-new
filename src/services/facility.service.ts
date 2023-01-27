@@ -10,7 +10,6 @@ import config from "../config";
 import {
   Faq,
   CategoryFaq,
-  Taggable,
   Tag,
   Slug,
   Question,
@@ -743,7 +742,7 @@ class FacilityService {
       CategorySlug
     );
 
-    const faqs = await this.getFaq(pageType, category, city_state_country);
+    const faqs = await this.getFaq(pageType, category);
     const leadFormSource = this.leadFormSource(
       pageType,
       category,
@@ -773,24 +772,26 @@ class FacilityService {
     //   city_state_country,
     //   CityStateCountrySlug
     // );
-    const relatedQuestion = this.relatedQuestions(category);
+    const relatedQuestion = await this.relatedQuestions(category);
 
     return {
       facilities: result,
+      listing_type: pageType,
       meta: this.facilities.meta,
       breadcrumbs,
       faqs,
       lead_form_source: leadFormSource,
-      bottomContent,
-      topContent,
-      pageHeading,
+      bottom_content: bottomContent,
+      top_content: topContent,
+      page_heading: pageHeading,
       description,
-      Title,
-      contentSection,
-      customLinks,
-      leadTemplates,
-      relatedQuestion,
-      relatedCostPages,
+      title: Title,
+      content_sections: contentSection,
+      custom_links: customLinks,
+      lead_templates: leadTemplates,
+      related_questions: relatedQuestion,
+      related_cost_pages: relatedCostPages,
+      canonical_url: await this.canonical_url(),
       // relevantLinks,
       robots: this.robots(),
     };
@@ -842,7 +843,7 @@ class FacilityService {
     return "nofollow, noindex";
   }
 
-  async canonical_url(): Promise<string> {
+  async canonical_url() {
     const frontendHost = config.app.frontend_host;
     const frontendPath = await cls.get("X-PUBLIC-URL");
 
@@ -944,7 +945,7 @@ class FacilityService {
             "question.author_type AS author_type",
             "question.status_id AS status_id",
             "question.created_at AS created_at",
-            "JSON_OBJECT('answer', answer.id) AS answer",
+            "JSON_OBJECT('answer', answer.body) AS answer",
           ])
           .innerJoin(
             Slug,
@@ -969,6 +970,7 @@ class FacilityService {
             { categoryId: category.category_id }
           );
         }
+        const questions = await questionQuery.getRawMany();
 
         return {
           label: `Questions & Answers ${
@@ -977,7 +979,7 @@ class FacilityService {
           // TODO
           hub_page_link: "/questions",
           // questions_count: $questions_count,
-          questions: await questionQuery.getRawMany(),
+          questions: questions,
         };
       }
       return [];
@@ -1236,6 +1238,8 @@ class FacilityService {
         "clinic_category_india_listing",
         "hospital_category_country_listing",
         "clinic_category_country_listing",
+        "hospital_country_listing",
+        "clinic_country_listing",
         "hospital_india",
         "clinic_india",
       ].includes(pageType)
@@ -1259,9 +1263,12 @@ class FacilityService {
       ].includes(pageType)
     )
       return this.slugRepo.getSlugOfCity(cityStateCountry);
+
+    if (["hospital_area_listing", "clinic_area_listing"].includes(pageType))
+      return this.slugRepo.getSlugOfArea(cityStateCountry);
   }
 
-  async getFaq(pageType: string, category: any, cityStateCountry: number) {
+  async getFaq(pageType: string, category: any) {
     const Label = "Frequently Asked Questions";
     if (category?.category_id) {
       if (
@@ -1290,23 +1297,22 @@ class FacilityService {
           ].includes(pageType)
         ) {
           if (category?.category_id) {
-            faq = faq
-              .leftJoin(
-                CategoryFaq,
-                "catfaq",
-                "catfaq.category_id = :categoryId",
-                {
-                  categoryId: category.category_id,
-                }
-              )
+            faq = faq.leftJoin(
+              CategoryFaq,
+              "catfaq",
+              "catfaq.category_id = :categoryId",
+              {
+                categoryId: category.category_id,
+              }
+            );
 
-              .leftJoin(
-                Taggable,
-                "taggable",
-                "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-              )
-              .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
-              .where("tag.owner_type != 'City'");
+            // .leftJoin(
+            //   Taggable,
+            //   "taggable",
+            //   "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+            // )
+            // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+            // .where("tag.owner_type != 'City'");
           }
         } else if (
           [
@@ -1315,25 +1321,24 @@ class FacilityService {
           ].includes(pageType)
         ) {
           if (category?.category_id) {
-            faq = faq
-              .innerJoin(
-                CategoryFaq,
-                "catfaq",
-                "catfaq.category_id = :categoryId",
-                {
-                  categoryId: category.category_id,
-                }
-              )
-              .leftJoin(
-                Taggable,
-                "taggable",
-                "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-              )
-              .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
-              .where("tag.owner_type = 'City'")
-              .andWhere("tag.owner_id != :cityId", {
-                cityId: cityStateCountry,
-              });
+            faq = faq.innerJoin(
+              CategoryFaq,
+              "catfaq",
+              "catfaq.category_id = :categoryId",
+              {
+                categoryId: category.category_id,
+              }
+            );
+            // .leftJoin(
+            //   Taggable,
+            //   "taggable",
+            //   "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+            // )
+            // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+            // .where("tag.owner_type = 'City'")
+            // .andWhere("tag.owner_id != :cityId", {
+            //   cityId: cityStateCountry,
+            // });
           }
         } else if (pageType === "hospital_india") {
           faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Hospitals In India'");
@@ -1434,9 +1439,10 @@ class FacilityService {
       let type = _.capitalize(metaData.type);
       let location = _.capitalize(metaData.location);
       let lfs1 = categoryName ? categoryName + "-" : "";
-      let lfs2 = `${type}s - `;
+      let lfs2 = type ? `${type}s-` : "hospital-or-clinic-";
       let lfs3 = location ? "in-" + location : "";
       let lfs = lfs1 + lfs2 + lfs3;
+
       leadFormSource.source = lfs;
       if (category) {
         let specializationIds =
@@ -1495,6 +1501,8 @@ class FacilityService {
     cityStateCountry,
     categorySlug
   ) {
+    console.log("pageType", pageType);
+
     let listingType = pageType;
     let breadcrumbs = {};
     breadcrumbs["Home"] = "/";
@@ -1554,7 +1562,7 @@ class FacilityService {
       ].includes(listingType)
     ) {
       breadcrumbs["Clinics"] = "/clinics";
-      console.log(cityStateCountry);
+      // console.log(cityStateCountry);
 
       breadcrumbs[
         "Clinics in " + _.capitalize(cityStateCountry.slug)

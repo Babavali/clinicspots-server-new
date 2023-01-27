@@ -313,9 +313,11 @@ class FacilityRepository {
           "DESC"
         );
       }
+
       result = await result
         // .orderBy('doctors_count', 'DESC')
         .groupBy("facility.id")
+        .limit(10)
         .getRawMany();
 
       result = result.map((facility) => {
@@ -390,9 +392,11 @@ class FacilityRepository {
 
     this.facilities
       .andWhere("facility.type = :facilityType", { facilityType })
-      .innerJoin("facility.city", "fcity", "fcity.id = facility.city_id")
-      .innerJoin("facility.state", "state", "state.id = fcity.state_id")
-      .andWhere("state.id = :stateId", { stateId: city_state_country });
+      // .innerJoin("facility.city", "fcity", "fcity.id = facility.city_id")
+      .innerJoin("facility.city", "city", "city.state_id = :stateId", {
+        stateId: city_state_country,
+      });
+    // .innerJoin("city.state", "state")
   }
 
   protected async prepareHospitalOrClinicCountryListingQuery({
