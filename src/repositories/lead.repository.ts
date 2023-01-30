@@ -90,22 +90,32 @@ class LeadRepository {
       const { curly } = require("node-libcurl");
       const querystring = require("querystring");
 
-      const { statusCode, data } = await curly.post(
+      const data = await curly.post(
         "https://sales.clinicspots.com/new_system_insert_lead_api.php?",
         {
           postFields: querystring.stringify(payload),
           CONNECTTIMEOUT: 10,
-          httpHeader: [
-            "Content-Type: application/json",
-            "Accept: application/json",
-          ],
+          // httpHeader: [
+          //   "Content-Type: application/json",
+          //   "Accept: application/json",
+          // ],
           SSL_VERIFYHOST: false,
           SSL_VERIFYPEER: false,
         }
       );
-      console.log(statusCode, data);
-
-      return lead;
+      let result = {
+        success: false,
+        message: "Something went wrong",
+        data: {
+          legacy_system: data,
+          current_system: lead,
+        },
+      };
+      if (lead) {
+        result.success = true;
+        result.message = "Lead added successfully";
+      }
+      return result;
     } catch (error) {
       throw new DbException(error);
     }
