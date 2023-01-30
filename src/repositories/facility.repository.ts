@@ -128,7 +128,6 @@ class FacilityRepository {
 
       /** Fetching all facilities (service/specialization) belonging specified category */
       if (category) await this.addServicesSpecializationsQuery(category);
-      // console.log(this.specializationOwnersIds, this.serviceProvidersIds);
 
       const facilityIds = [
         ...this.specializationOwnersIds,
@@ -191,7 +190,6 @@ class FacilityRepository {
       }
 
       // const FacilitiesData = await this.facilities.getRawMany();
-      // console.log(FacilitiesData);
 
       /** Ids of facilities belongs to all categories */
       // const FacilityExcludingCategoryIds = _.map(FacilitiesData, "id");
@@ -217,7 +215,6 @@ class FacilityRepository {
             facilityIds,
           });
       }
-      // console.log(facilityIds);
 
       // .andWhere("facility.type = 'Clinic'");
 
@@ -231,7 +228,7 @@ class FacilityRepository {
       orderedFacilities = orderedFacilities.reverse();
       if (orderedFacilities?.length > 0) {
         this.facilities = this.facilities
-          // .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+          .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
           .orWhere("facility.id IN (:...orderedFacilities)", {
             orderedFacilities,
           });
@@ -271,6 +268,7 @@ class FacilityRepository {
           "city.name AS city_name",
           "country.name AS country_name",
           "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          // "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
           "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
         ])
         .addSelect(
@@ -302,11 +300,7 @@ class FacilityRepository {
           "country",
           "country.id = facility.country_id"
         )
-        .leftJoin(
-          "facility.amenities",
-          "faminity",
-          "faminity.facility_id = facility.id"
-        );
+        .leftJoin("facility.amenities", "faminity");
       if (orderedFacilities.length > 0) {
         result = result.orderBy(
           `field(facility.id, ${orderedFacilities})`,

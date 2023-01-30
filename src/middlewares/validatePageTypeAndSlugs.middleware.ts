@@ -53,6 +53,12 @@ class ValidatePageTypeAndSlugs {
     }
 
     if (!this.isValid) {
+      // return {
+      //   pageType: this.pageType,
+      //   category: this.category,
+      //   city_state_country: this.city_state_country,
+      //   area: this.area,
+      // };
       throw new NotFound({ message: "Not valid" });
     }
 

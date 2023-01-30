@@ -672,8 +672,30 @@ class FacilityService {
       },
       pageOptionsDto
     );
+
     const result = await Promise.all(
       this.facilities.data.map(async (facility) => {
+        // console.log(facility.amenities);
+
+        facility.amenities = facility?.amenities?.filter(
+          (obj: { category: string }) => {
+            return obj.category;
+          }
+        );
+
+        facility.amenities = _.mapValues(
+          _.groupBy(facility?.amenities, "category"),
+          (amenitiesArr) => {
+            let arr = _.uniqBy(
+              amenitiesArr,
+              function (obj: { category: string; service: string }) {
+                return obj.service;
+              }
+            );
+            return arr.map((amenity) => amenity?.service);
+          }
+        );
+
         return {
           type: facility?.type,
           name: facility?.name,
@@ -724,6 +746,7 @@ class FacilityService {
         };
       })
     );
+
     const relatedCostPages = await this.relatedCostPages(
       category,
       city_state_country,
@@ -733,7 +756,9 @@ class FacilityService {
       pageType,
       city_state_country
     );
-    const CategorySlug = this.slugRepo.getSlugOfCategory(category?.category_id);
+    const CategorySlug = await this.slugRepo.getSlugOfCategory(
+      category?.category_id
+    );
 
     const breadcrumbs = this.getBreadcrumbsOfListing(
       pageType,
@@ -772,7 +797,7 @@ class FacilityService {
     //   city_state_country,
     //   CityStateCountrySlug
     // );
-    const relatedQuestion = await this.relatedQuestions(category);
+    const relatedQuestion = await this.relatedQuestions(category, CategorySlug);
 
     return {
       facilities: result,
@@ -789,6 +814,7 @@ class FacilityService {
       content_sections: contentSection,
       custom_links: customLinks,
       lead_templates: leadTemplates,
+      state_and_city_links: await this.getStateCityLinks(),
       related_questions: relatedQuestion,
       related_cost_pages: relatedCostPages,
       canonical_url: await this.canonical_url(),
@@ -796,6 +822,8 @@ class FacilityService {
       robots: this.robots(),
     };
   }
+
+  async getStateCityLinks() {}
 
   // TODO: move to its own repo
   async getSpecializationOfCategory(id: number) {
@@ -929,8 +957,9 @@ class FacilityService {
     }
   }
 
-  async relatedQuestions(category) {
+  async relatedQuestions(category, categorySlug) {
     try {
+      // if(category && categorySlug)
       if (this.page?.meta_data?.show_qa_section) {
         let questionQuery = getQueryManager()
           .createQueryBuilder(Question, "question")
@@ -938,15 +967,23 @@ class FacilityService {
             "question.id AS id",
             "question.title AS title",
             "question.body AS body",
-            "question.anonymity AS anonymity",
             "question.patient_age AS patient_age",
             "question.patient_gender AS patient_gender",
-            "question.author_id AS author_id",
-            "question.author_type AS author_type",
-            "question.status_id AS status_id",
-            "question.created_at AS created_at",
-            "JSON_OBJECT('answer', answer.body) AS answer",
+            "slug.slug AS slug",
+            "doctor.first_name AS first_name",
+            "doctor.last_name AS last_name",
+            "docSlug.slug AS docSlug",
+            "doctor.title_name AS title_name",
+            "answer.body AS answer_body",
+            "answer.author_type AS answer_author_type",
+            "answer.author_id AS answer_author_id",
+            "docSlug.slug AS docSlug",
+            "media.name as media_name",
           ])
+          .addSelect(
+            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
+            "answers_count"
+          )
           .innerJoin(
             Slug,
             "slug",
@@ -959,10 +996,22 @@ class FacilityService {
         AND answer.author_type = 'Doctor' 
         AND answer.status_id = 1`
           )
+          .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
+          .leftJoin(
+            Slug,
+            "docSlug",
+            "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+
           .where("question.status_id = 1")
-          .orderBy("question.created_at", "DESC")
-          .limit(5);
-        if (category) {
+          .orderBy("question.created_at", "DESC");
+        // .limit(5);
+        if (category && categorySlug) {
           questionQuery = questionQuery.innerJoin(
             QuestionCategory,
             "qc",
@@ -970,17 +1019,41 @@ class FacilityService {
             { categoryId: category.category_id }
           );
         }
-        const questions = await questionQuery.getRawMany();
+        let questions = await questionQuery.getRawMany();
+        const length = questions.length;
+        questions = questions.slice(0, 5);
 
-        return {
+        let q1: any = [];
+        questions.forEach((question) => {
+          let q: any = {};
+          q.body = question.body;
+          q.answers_count = question.answers_count;
+          q.slug = question.slug;
+          q.meta_text = `${question?.patient_gender} | ${question?.patient_age}`;
+          q.top_answer = {
+            body: question.answer_body,
+            author: {
+              author_type: question.answer_author_type,
+              full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+              display_picture: {
+                url: getImageUrl(question?.media_name, "display_picture"),
+                alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+              },
+              slug: question.docSlug,
+              url: `/doctor/${question.docSlug}`,
+            },
+          };
+          q1.push(q);
+        });
+        const result = {
           label: `Questions & Answers ${
-            category ? "on" + category.category_name : null
-          }`,
-          // TODO
-          hub_page_link: "/questions",
-          // questions_count: $questions_count,
-          questions: questions,
+            category ? 'on "' + category?.category_name + '"' : ""
+          } (${length})`,
+          questions_count: length,
+          hub_page_link: `/questions/${categorySlug?.slug || ""}`,
+          questions: q1,
         };
+        return result;
       }
       return [];
     } catch (error: any) {
