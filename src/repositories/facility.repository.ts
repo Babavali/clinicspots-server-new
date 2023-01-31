@@ -268,8 +268,6 @@ class FacilityRepository {
           "city.name AS city_name",
           "country.name AS country_name",
           "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-          // "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
-          "JSON_ARRAYAGG(JSON_OBJECT('name', `faminity`.`name`, 'type', `faminity`.`type`)) AS amenities",
         ])
         .addSelect(
           "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
@@ -299,8 +297,13 @@ class FacilityRepository {
           "facility.country",
           "country",
           "country.id = facility.country_id"
-        )
-        .leftJoin("facility.amenities", "faminity");
+        );
+      //   .leftJoin(
+      //     FacilityAmenity,
+      //     "faminity",
+      //     "faminity.facility_id = facility.id"
+      //   );
+      // // .leftJoin("facility.amenities", "faminity");
       if (orderedFacilities.length > 0) {
         result = result.orderBy(
           `field(facility.id, ${orderedFacilities})`,
@@ -309,7 +312,7 @@ class FacilityRepository {
       }
 
       result = await result
-        // .orderBy('doctors_count', 'DESC')
+        .orderBy("doctors_count", "DESC")
         .groupBy("facility.id")
         .limit(10)
         .getRawMany();
@@ -377,7 +380,7 @@ class FacilityRepository {
   }) {
     let facilityType = "Hospital";
     if (
-      ["clinic_category_state_listing', 'clinic_state_listing"].includes(
+      ["clinic_category_state_listing", "clinic_state_listing"].includes(
         pageType
       )
     ) {
@@ -386,11 +389,9 @@ class FacilityRepository {
 
     this.facilities
       .andWhere("facility.type = :facilityType", { facilityType })
-      // .innerJoin("facility.city", "fcity", "fcity.id = facility.city_id")
       .innerJoin("facility.city", "city", "city.state_id = :stateId", {
         stateId: city_state_country,
       });
-    // .innerJoin("city.state", "state")
   }
 
   protected async prepareHospitalOrClinicCountryListingQuery({
@@ -399,7 +400,7 @@ class FacilityRepository {
   }) {
     let facilityType = "Hospital";
     if (
-      ["clinic_category_country_listing', 'clinic_country_listing"].includes(
+      ["clinic_category_country_listing", "clinic_country_listing"].includes(
         pageType
       )
     ) {

@@ -37,6 +37,7 @@ class ValidatePageTypeAndSlugs {
       for (const key in this.slugValues) {
         if (Object.prototype.hasOwnProperty.call(this.slugValues, key)) {
           const slug = this.slugValues[key];
+
           const SlugResponse = await this.slugRepo.getSlugBySlug(slug);
           if (SlugResponse) {
             slugs.push(SlugResponse);
@@ -45,6 +46,7 @@ class ValidatePageTypeAndSlugs {
           }
         }
       }
+
       const Validated = await this.validateSlugs(slugs);
       this.validated = Validated;
     } else {

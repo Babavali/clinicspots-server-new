@@ -170,11 +170,14 @@ class FacilityController {
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
-          _slugs: { slug: string }
+          slugs: { slug: string }
         ) => {
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
-          return IsUrlContainHospital;
+          return {
+            isValid: IsUrlContainHospital,
+            city_state_country: slugs[0],
+          };
         },
       },
       clinic_state_listing: {
@@ -182,11 +185,14 @@ class FacilityController {
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
-          _slugs: { slug: string }
+          slugs: { slug: string }
         ) => {
-          const IsUrlContainHospital =
+          const IsUrlContainClinic =
             originalUrl.indexOf("/clinics") > -1 ? true : false;
-          return IsUrlContainHospital;
+          return {
+            isValid: IsUrlContainClinic,
+            city_state_country: slugs[0],
+          };
         },
       },
       hospital_country_listing: {
@@ -425,7 +431,6 @@ class FacilityController {
           req.params,
           this.validationRules()
         );
-      // console.log({ pageType, category, city_state_country, area });
 
       const result = await this.facilityService.listing(
         {
