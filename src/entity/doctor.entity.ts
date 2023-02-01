@@ -7,6 +7,7 @@ import {
   UpdateDateColumn,
   OneToMany,
   OneToOne,
+  JoinColumn,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Blog } from "./blog.entity";
@@ -14,6 +15,14 @@ import { DoctorEducation } from "./doctorEducation.entity";
 import { Media } from "./media.entity";
 import { Answer } from "./answer.entity";
 import { Slug } from "./slug.entity";
+import { DoctorCitation } from "./doctorCitation.entity";
+import { DoctorEmail } from "./doctorEmail.entity";
+import { DoctorExperience } from "./doctorExperience.entity";
+import { DoctorMembership } from "./doctorMembership.entity";
+import { DoctorRegistration } from "./doctorRegistration.entity";
+import { DoctorAward } from "./doctorAward.entity";
+import { DoctorPhone } from "./doctorPhone.entity";
+import { City } from "./city.entity";
 
 @Entity({ name: "doctors" })
 export class Doctor {
@@ -89,12 +98,46 @@ export class Doctor {
   @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
   doctorEducation: DoctorEducation[];
 
+  @OneToMany(() => DoctorCitation, (doctorCitation) => doctorCitation.doctor)
+  doctorCitation: DoctorCitation[];
+
+  @OneToMany(() => DoctorEmail, (doctorEmail) => doctorEmail.doctor)
+  doctorEmail: DoctorEmail[];
+
+  @OneToMany(() => DoctorAward, (doctorAward) => doctorAward.doctor)
+  doctorAward: DoctorAward[];
+
+  @OneToMany(() => DoctorPhone, (doctorPhone) => doctorPhone.doctor)
+  doctorPhone: DoctorPhone[];
+
+  @OneToMany(
+    () => DoctorMembership,
+    (doctorMembership) => doctorMembership.doctor
+  )
+  doctorMembership: DoctorMembership[];
+
+  @OneToMany(
+    () => DoctorRegistration,
+    (doctorRegistration) => doctorRegistration.doctor
+  )
+  doctorRegistration: DoctorRegistration[];
+
+  @OneToMany(
+    () => DoctorExperience,
+    (doctorExperience) => doctorExperience.doctor
+  )
+  doctorExperience: DoctorExperience[];
+
   @OneToMany(() => Media, (media) => media.doctor)
   media: Media[];
 
   @OneToMany(() => Answer, (answer) => answer.doctor)
-  answer: Answer[];
+  answers: Answer[];
 
   @OneToOne(() => Slug, (slug) => slug.doctor)
   slug: Slug;
+
+  @OneToOne(() => City, (city) => city.doctor)
+  @JoinColumn({ name: "city_id" })
+  city: City;
 }

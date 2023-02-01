@@ -1,0 +1,40 @@
+import {
+  Entity,
+  PrimaryColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  UpdateDateColumn,
+  OneToOne,
+} from "typeorm";
+import { DoctorCitation } from "./doctorCitation.entity";
+
+@Entity({ name: "citations" })
+export class Citation {
+  @PrimaryColumn()
+  id: number;
+
+  @Column()
+  paper_name: string;
+
+  @Column()
+  paper_link: string;
+
+  @Column()
+  published_year: string;
+
+  @Column()
+  description: string;
+
+  @CreateDateColumn()
+  created_at: Date;
+
+  @UpdateDateColumn()
+  updated_at: Date;
+
+  @DeleteDateColumn()
+  deleted_at: Date;
+
+  @OneToOne(() => DoctorCitation, (doctorCitation) => doctorCitation.citation)
+  doctorCitation: DoctorCitation;
+}

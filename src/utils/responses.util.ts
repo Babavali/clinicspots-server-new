@@ -2,6 +2,10 @@ import { Response } from "express";
 import { BaseException } from "../exceptions/BaseException";
 import logger from "../loaders/logger";
 
+export function internalError(res: Response, message?: string) {
+  return res.status(500).json({ success: false, message });
+}
+
 export function sendResponse(
   res: Response,
   responseObj: { success: boolean; data?: any; errorCode?: string | null },
