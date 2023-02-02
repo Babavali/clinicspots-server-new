@@ -7,6 +7,7 @@ import blogPage from "./blogPage.route";
 // import addLead from "./lead.route";
 
 router.use("/doctor", doctor);
+router.use("/doctors", doctor);
 router.use("/hospitals", facility);
 router.use("/clinics", facility);
 router.use("/hospital", facilityProfile);

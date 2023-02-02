@@ -9,6 +9,8 @@ class ValidatePageTypeAndSlugs {
   public pageType: string;
   protected originalUrl: string | null;
   protected category: any;
+  protected service: any;
+  protected specialization: any;
   protected city_state_country: any;
   protected area: any;
   protected validated: Boolean | undefined;
@@ -66,6 +68,8 @@ class ValidatePageTypeAndSlugs {
 
     if (this.validated) {
       return {
+        service: this?.service,
+        specialization: this?.specialization,
         pageType: this.pageType,
         category: this.category,
         city_state_country: this.city_state_country,
@@ -120,6 +124,7 @@ class ValidatePageTypeAndSlugs {
   protected async validateCallback(slugs: any) {
     if (this.isValid) {
       const Closure = this.pageRulesObj[this.pageType]?.callback_validation;
+
       /**
        * sometimes we don't provide 'callback_validation' function
        * in 'pageRulesObj'
@@ -134,6 +139,8 @@ class ValidatePageTypeAndSlugs {
         delete this.pageRulesObj[this.pageType];
         await this.validateSlugs(slugs);
       } else {
+        this.specialization = Result?.specialization;
+        this.service = Result?.service;
         this.category = Result?.category;
         this.city_state_country = Result?.city_state_country?.sluggable_id;
         this.area = Result?.area;
