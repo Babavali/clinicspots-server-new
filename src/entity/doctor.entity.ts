@@ -11,6 +11,7 @@ import {
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Blog } from "./blog.entity";
 import { DoctorEducation } from "./doctorEducation.entity";
+import { DoctorExperience } from "./doctorExperience.entity";
 import { Media } from "./media.entity";
 import { Answer } from "./answer.entity";
 import { Slug } from "./slug.entity";
@@ -88,6 +89,10 @@ export class Doctor {
 
   @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
   doctorEducation: DoctorEducation[];
+
+
+  @OneToMany(() => DoctorExperience, (doctorExperience) => doctorExperience.doctor)
+  doctorExperience: DoctorExperience[];
 
   @OneToMany(() => Media, (media) => media.doctor)
   media: Media[];
