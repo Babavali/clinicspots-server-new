@@ -3,11 +3,19 @@ import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Answer,
+  Area,
+  City,
+  Country,
   DoctorVisit,
+  Faq,
   Service,
   ServiceProvider,
+  Slug,
   Specialization,
   SpecializationOwner,
+  State,
+  Tag,
+  Taggable,
 } from "../entity";
 import { getImageUrl } from "./image.service";
 import cls from "../plugins/cls";
@@ -50,14 +58,49 @@ class DoctorService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
+  protected serviceRepo = container.cradle.serviceRepo;
+  protected areaRepo = container.cradle.areaRepo;
+  protected specializationRepo = container.cradle.specializationRepo;
+  protected leadRepository = container.cradle.leadRepository;
+  protected specialization: any;
+  protected service: any;
   protected page: any;
+  protected entities: any = {};
   protected doctors: any;
+  protected citySlug: any;
+  protected countrySlug: any;
+  protected metaData = {
+    service: "",
+    specialization: "",
+    category: "",
+    city: "",
+    area: "",
+    type_text: "",
+    geo_text: "",
+  };
 
   async getDoctorListing(
     { specializationOrService, country_or_city, area, pageType },
     pageOptionsDto
   ) {
     this.page = await cls.get("page");
+
+    if (pageType.indexOf("specialization") > -1) {
+      this.specialization = await this.specializationRepo.getSpecialization(
+        specializationOrService.sluggable_id
+      );
+    }
+    if (pageType.indexOf("service") > -1) {
+      this.service = await this.serviceRepo.getService(
+        specializationOrService.sluggable_id
+      );
+    }
+    await this.setMetaData(
+      specializationOrService,
+      country_or_city,
+      area,
+      pageType
+    );
 
     this.doctors = await this.doctorRepo.getDoctorListing(
       { specializationOrService, country_or_city, area, pageType },
@@ -169,10 +212,450 @@ class DoctorService {
     );
 
     const listing = {
-      doctors: result,
-      meta: this.doctors.meta,
+      doctors: {
+        data: result,
+        meta: this.doctors.meta,
+      },
+      listing_type: pageType,
+      title: this.getListingPageTitle(),
+      description: this.getListingPageDescription(pageType),
+      robots: await this.robots(),
+      canonical_url: await this.canonical_url(),
+      lead_form_source: await this.getListingLeadFormSource(
+        specializationOrService,
+        country_or_city,
+        area,
+        pageType
+      ),
+      page_heading: this.getPageHeading(pageType),
+      doctor_label: {},
+      get_contact_number: {},
+      top_content: this.page?.meta_data?.top_content || null,
+      bottom_content: this.page?.meta_data?.bottom_content || null,
+      lead_templates: await this.getListingLeadTemplates(),
+      content_sections: {
+        heading: await `More about ${
+          this.service?.name || this.specialization?.adjective
+        }`,
+        sections: [],
+      },
+      breadcrumbs: await this.getBreadcrumbsOfListing(
+        pageType,
+        specializationOrService,
+        country_or_city,
+        area
+      ),
+      nearby_links: area
+        ? await this.getNearbyListing(specializationOrService, area)
+        : {
+            label: "Nearby Localities",
+            links: {},
+          },
+      related_cost_pages: {
+        label: "Cost of Treatment",
+        links: {},
+      },
+      location_based_links: await this.getListingLocationBasedLinks(
+        pageType,
+        specializationOrService,
+        country_or_city
+      ),
+      custom_links: await this.getCustomListingLinks(pageType),
+      faqs: await this.getListingFaqs(specializationOrService),
     };
     return listing;
+  }
+
+  async getListingFaqs(specializationOrService) {
+    if (specializationOrService.sluggable_type === "Specialization") {
+      const faqs = await getQueryManager()
+        .createQueryBuilder(Tag, "tag")
+        .select(["faq.question as question", "faq.answer as answer"])
+        .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+        .innerJoin(
+          Faq,
+          "faq",
+          "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+        )
+        .where("tag.owner_id = :specId AND tag.owner_type = 'Specialization'", {
+          specId: specializationOrService.sluggable_id,
+        })
+        .andWhere("faq.status_id = 1")
+        .limit(8)
+        .getRawMany();
+      return { label: "Frequently Asked Questions", data: faqs };
+    } else {
+      const faqs = await getQueryManager()
+        .createQueryBuilder(Tag, "tag")
+        .select(["faq.question as question", "faq.answer as answer"])
+        .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+        .innerJoin(
+          Faq,
+          "faq",
+          "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+        )
+        .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+          serviceId: specializationOrService.sluggable_id,
+        })
+        .andWhere("faq.status_id = 1")
+        .limit(8)
+        .getRawMany();
+      return { label: "Frequently Asked Questions", data: faqs };
+      //City code not needed as all the faqs will have one tag.
+      // $faqs = $faqs
+      // ->whereDoesnthave('tags', function ($query) use ($slugs) {
+      // 	if (isset($slugs[1])) {
+      // 		$query->where('tags.owner_type', 'City')->where('tags.owner_id', '<>', $slugs[1]->sluggable_id);
+      // 	}
+      // })
+    }
+  }
+
+  async getNearbyListing(specializationOrService, area) {
+    let nearByAreaIds = await this.areaRepo.nearByAreaIds(area?.sluggable_id);
+    let result = {
+      label: "Nearby Localities",
+      links: {},
+    };
+    nearByAreaIds = nearByAreaIds.filter((e) => e !== area.sluggable_id);
+
+    nearByAreaIds.forEach(async (nearByAreaId) => {
+      const areaName = await getQueryManager()
+        .createQueryBuilder(Area, "area")
+        .select(["area.name as name", "slug.slug as slug"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+        )
+        .where("area.id = :areaId", { areaId: nearByAreaId })
+        .getRawOne();
+      result.links[
+        areaName.name
+      ] = `/${specializationOrService.slug}/${areaName.slug}`;
+    });
+    return result;
+  }
+
+  async getCustomListingLinks(_pageType) {
+    let arr: { label: string; links: { [key: string]: string } } = {
+      label: this.page?.meta_data["side_links"]["label"] || "Relevant",
+      links: {},
+    };
+    let link: string;
+    let label: any;
+    if (this.page?.meta_data["side_links"]) {
+      for ([link, label] of Object.entries(
+        this.page.meta_data["side_links"]["links"]
+      )) {
+        arr.links[label] = link;
+      }
+    }
+    return arr;
+  }
+
+  async getListingLocationBasedLinks(
+    pageType,
+    specializationOrService,
+    country_or_city
+  ) {
+    const country = await getQueryManager()
+      .createQueryBuilder(Country, "country")
+      .select(["slug.slug AS slug", "country.name AS name"])
+      .innerJoin(State, "state", "state.country_id = country.id")
+      .innerJoin(City, "city", "city.state_id = state.id")
+      .innerJoin(
+        Slug,
+        "slug",
+        "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+      )
+
+      .where("city.id = :id", { id: country_or_city })
+      .getRawOne();
+
+    if (country.name === "India") {
+      if (pageType.indexOf("specialization") > -1) {
+        return {
+          label: "Other searched Cities",
+          links: {
+            [`${this.specialization.specialization_adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+            [`${this.specialization.specialization_adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
+            [`${this.specialization.specialization_adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+            [`${this.specialization.specialization_adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
+            [`${this.specialization.specialization_adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+            [`${this.specialization.specialization_adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
+            [`${this.specialization.specialization_adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+            [`${this.specialization.specialization_adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+          },
+        };
+      }
+    } else if (country.name === "Turkey") {
+      return {
+        label: "Other searched Cities",
+        links: {
+          [`${this.specialization.specialization_adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+          [`${this.specialization.specialization_adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+          [`${this.specialization.specialization_adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
+          [`${this.specialization.specialization_adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
+          [`${this.specialization.specialization_adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
+        },
+      };
+    } else {
+      return {
+        label: "Other searched Cities",
+        links: [],
+      };
+    }
+
+    /**$arr = [
+			'label' => 'Other searched Cities',
+			'links' => [],
+		];
+
+		$listingType = $this->listingType;
+
+		if (in_array($listingType, ['specialization_country', 'service_country'])) {
+			$service_specialization_slug = $this->slugs[0]->slug;
+			$serviceOrSpecializationModel = $this->slugs[0]->sluggable;
+
+			foreach ($this->topCities as $city) {
+				$serviceOrSpecializationCityPage = $serviceOrSpecializationModel::where('id', $serviceOrSpecializationModel->id)
+					->where('status_id', 1)
+					->withCount([
+						'doctors' => function ($query) use ($city) {
+							$query
+								->where('status_id', 1)
+								->whereHas('visits', function ($q) use ($city) {
+									$q->where('facilities.city_id', $city['id']);
+								});
+						},
+					])
+					->having('doctors_count', '>=', 4)
+					->first();
+
+				if ($serviceOrSpecializationCityPage) {
+					if ($this->entities['country']->name === 'Turkey') {
+						foreach ($this->topCitiesTurkey as $city_name => $city_slug) {
+							$arr['links']["{$this->metaData['type_text']} in {$city_name}"] = "/{$service_specialization_slug}/{$city_slug}";
+						}
+					} else {
+						foreach ($this->topCitiesIndia as $city_name => $city_slug) {
+							$arr['links']["{$this->metaData['type_text']} in {$city_name}"] = "/{$service_specialization_slug}/{$city_slug}";
+						}
+					}
+				}
+			}
+			$arr['label'] = 'Top Cities';
+		}
+
+		$arr = new SideLinkDTO($arr);
+		return $arr->toArray(); */
+  }
+
+  async getBreadcrumbsOfListing(
+    pageType,
+    specializationOrService,
+    country_or_city,
+    area
+  ) {
+    let breadcrumbs = {};
+    const slug = specializationOrService?.slug;
+
+    if (["specialization_country", "service_country"].includes(pageType)) {
+      breadcrumbs = {
+        Home: "/",
+        [this.metaData.type_text]: `/${slug}/${this.metaData.geo_text}`,
+      };
+    } else {
+      const country = await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select(["slug.slug AS slug", "citySlug.slug AS citySlug"])
+        .innerJoin(State, "state", "state.country_id = country.id")
+        .innerJoin(City, "city", "city.state_id = state.id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+        )
+        .innerJoin(
+          Slug,
+          "citySlug",
+          "citySlug.sluggable_id = city.id AND citySlug.sluggable_type = 'City'"
+        )
+        .where("city.id = :id", { id: country_or_city })
+        .getRawOne();
+      breadcrumbs = {
+        Home: "/",
+        [this.metaData.type_text]: `/${slug}/${country.slug}`,
+      };
+      if (pageType === "specialization_city" || pageType === "service_city") {
+        breadcrumbs[`${this.metaData.city}`] = `/${slug}/${country.citySlug}`;
+      }
+      if (pageType === "specialization_area" || pageType === "service_area") {
+        breadcrumbs[`${this.metaData.city}`] = `/${slug}/${country.citySlug}`;
+        breadcrumbs[
+          `${this.metaData.area}`
+        ] = `/${slug}/${country.citySlug}/${area.slug}`;
+      }
+    }
+    return breadcrumbs;
+  }
+
+  async getListingLeadTemplates() {
+    let idsArr = this.page?.meta_data?.lead_forms || [];
+    let result =
+      idsArr && Object.values(idsArr).length > 0
+        ? await this.leadRepository.getLeadTemplates(idsArr)
+        : [];
+    return { order: idsArr, data: result };
+  }
+
+  getPageHeading(pageType) {
+    if (this.page?.meta_data?.page_heading) {
+      return this.page?.meta_data?.page_heading;
+    } else {
+      let typeText = this.metaData["type_text"];
+      let geoText = this.metaData["geo_text"];
+      if (this.metaData?.area != null) {
+        geoText = `${this.metaData["area"]} & nearby areas in ${this.metaData["city"]}`;
+      }
+      if (
+        [
+          "specialization_country",
+          "category_country",
+          "service_country",
+        ].includes(pageType)
+      ) {
+        geoText = this.metaData["country"];
+      }
+      return `${typeText} in ${geoText}`;
+    }
+  }
+
+  async getListingLeadFormSource(
+    specializationOrService,
+    country_or_city,
+    area,
+    pageType
+  ) {
+    let slug = specializationOrService.slug;
+    if (pageType.indexOf("country") >= 0) {
+      const countrySlug = await this.slugRepo.getSlugOfCountry(country_or_city);
+      slug += "-" + countrySlug?.slug;
+    }
+    if (pageType.indexOf("city") >= 0) {
+      const citySlug = await this.slugRepo.getSlugOfCity(country_or_city);
+
+      slug += "-" + citySlug?.slug;
+    }
+    if (pageType.indexOf("area") >= 0) {
+      const citySlug = await this.slugRepo.getSlugOfCity(country_or_city);
+
+      slug += "-" + area.slug;
+      slug += "-" + citySlug?.slug;
+    }
+
+    // const { service, specialization } = this.metaData;
+
+    if (specializationOrService.sluggable_type === "Specialization") {
+      return {
+        source: slug,
+        specialization: {
+          id: specializationOrService.sluggable_id,
+          name: this.specialization.specialization_adjective,
+        },
+      };
+    }
+    if (specializationOrService.sluggable_type === "Service") {
+      return {
+        source: slug,
+        service: {
+          id: specializationOrService.sluggable_id,
+          name: this.service.service_name,
+        },
+      };
+    }
+  }
+
+  robots() {
+    if (process.env.NODE_ENV !== "production") {
+      return "nofollow, noindex";
+    }
+    if (this.page?.meta_data?.robots) {
+      return this.page.meta_data.robots;
+    }
+
+    if (this.doctors?.data?.length >= 4) {
+      return "follow, index";
+    }
+  }
+
+  getListingPageDescription(pageType) {
+    if (this.page && this.page.description) {
+      return this.page.description;
+    }
+    const { type_text, geo_text } = this.metaData;
+    if (["specialization_area", "service_area"].includes(pageType)) {
+      return `Find the best ${type_text} in ${geo_text} & make an appointment online instantly! View consultation cost & address of specialist in ${geo_text} & Nearby.`;
+    }
+    return `Find the best ${type_text} in ${geo_text} & make an appointment online instantly! View consultation cost & address of specialist in ${geo_text}.`;
+  }
+
+  getListingPageTitle() {
+    if (this.page && this.page.title) {
+      return this.page.title;
+    }
+    return `10 Best ${this.metaData.type_text} in ${
+      this.metaData.geo_text ? this.metaData.geo_text : "& Nearby"
+    } - Updated ${new Date().getFullYear()} | ClinicSpots`;
+  }
+
+  async setMetaData(specializationOrService, country_or_city, area, pageType) {
+    if (specializationOrService) {
+      if ((specializationOrService.sluggable_type = "Specialization")) {
+        this.metaData["specialization"] =
+          this.specialization?.specialization_adjective;
+        this.metaData[
+          "type_text"
+        ] = `${this.specialization?.specialization_adjective}s`;
+      } else if ((specializationOrService.sluggable_type = "Service")) {
+        this.metaData["service"] = this.service?.service_name;
+        this.metaData["type_text"] = `${this.service?.service_name} doctors`;
+      }
+    }
+    if (area) {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select("city.name")
+        .where("city.id = :id", { id: country_or_city })
+        .getRawOne();
+
+      this.metaData["geo_text"] = `${
+        (await this.areaRepo.getAreaName(area.sluggable_id)).area_name
+      }, ${city.city_name}`;
+      this.metaData["city"] = city.city_name;
+      this.metaData["area"] = (
+        await this.areaRepo.getAreaName(area.sluggable_id)
+      ).area_name;
+    }
+    if (country_or_city && pageType.indexOf("country") >= 0) {
+      const country = await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select("country.name")
+        .where("country.id = :id", { id: country_or_city })
+        .getRawOne();
+      this.metaData["geo_text"] = country.country_name;
+      this.metaData["country"] = country.country_name;
+    }
+    if (country_or_city && pageType.indexOf("city") >= 0) {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select("city.name")
+        .where("city.id = :id", { id: country_or_city })
+        .getRawOne();
+      this.metaData["geo_text"] = city.city_name;
+      this.metaData["city"] = city.city_name;
+    }
   }
 
   getAutoTextInfo(awards, experiences, memberships) {

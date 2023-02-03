@@ -1,4 +1,5 @@
 //todo(bio is left)
+
 import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
@@ -103,7 +104,14 @@ class DoctorRepository {
         "media",
         "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
       )
-      .innerJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'");
+      .innerJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
+      .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+      .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+      .leftJoin(
+        "facility.slug",
+        "facilitySlug",
+        "facilitySlug.sluggable_type = 'Facility'"
+      );
 
     if (
       pageType.indexOf("specialization") >= 0 &&
@@ -125,13 +133,7 @@ class DoctorRepository {
           "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
           { spec: specializationOrService.sluggable_id }
         )
-        .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-        .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-        .leftJoin(
-          "facility.slug",
-          "facilitySlug",
-          "facilitySlug.sluggable_type = 'Facility'"
-        )
+
         .where("doctor.city_id IN (:...cityIds)", {
           cityIds,
         });
@@ -270,13 +272,7 @@ class DoctorRepository {
         .orderBy("doctor.points", "DESC");
     }
     const result = await doctors
-      .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-      .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-      .leftJoin(
-        "facility.slug",
-        "facilitySlug",
-        "facilitySlug.sluggable_type = 'Facility'"
-      )
+
       .leftJoin(City, "city", "city.id = facility.city_id")
       // .leftJoin(
       //   "doctor.doctorAward",

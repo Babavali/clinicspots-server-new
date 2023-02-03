@@ -28,6 +28,15 @@ class AreaRepository {
     nearByAreaIds.push(areaId);
     return nearByAreaIds;
   }
+
+  async getAreaName(areaId: number) {
+    const areaName = await getQueryManager()
+      .createQueryBuilder(Area, "area")
+      .select("area.name")
+      .where("id = :areaId", { areaId })
+      .getRawOne();
+    return areaName;
+  }
 }
 
 export default AreaRepository;
