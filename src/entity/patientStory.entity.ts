@@ -8,16 +8,10 @@ import {
   OneToMany,
   OneToOne,
   JoinColumn,
-  // ManyToMany,
-  // JoinTable,
-  // JoinTable,
-  // ManyToMany,
+
 } from "typeorm";
 import { Categorizable } from "./categorizable.entity";
-import { City } from "./city.entity";
 import { Employee } from "./employee.entity";
-// import { Facility } from "./facility.entity";
-// import { Facility } from "./facility.entity";
 import { PatientStoryOwner } from "./patientStoryOwner.entity";
 import { Slug } from "./slug.entity";
 import { Taggable } from "./taggable.entity";
@@ -61,12 +55,6 @@ export class PatientStory {
   @OneToOne(() => Employee, (employee) => employee.patientStory)
   @JoinColumn({ name: "author_id" })
   employee: Employee;
-
-  // @ManyToMany(() => Facility, (facility) => facility.PatientStory)
-  // @JoinTable({name:'patient_story_owners', joinColumn:{name:'patient_story_id'}})
-  // facility: Facility[]
-
- 
 
   @OneToMany(() => Categorizable, (categorizable) => categorizable.blog)
   categorizable: Categorizable[];

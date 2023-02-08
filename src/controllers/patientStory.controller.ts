@@ -16,7 +16,6 @@ class PatientStoryController {
     try {
       const patientStory = req.params?.patient_story_slug;
       const result = await this.patientStoryService.patientStoryPage(patientStory);
-      console.log("controkker");
       
       return sendResponse(
         res,

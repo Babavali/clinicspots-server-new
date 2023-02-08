@@ -3,6 +3,8 @@ import _ from "lodash";
 import { City, Page, Question, Slug, Specialization, Tag } from "../entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
+import { getImageUrl } from "./image.service";
+
 import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
 // import { getImageUrl } from "./image.service";
@@ -22,16 +24,13 @@ class PatientStoryService {
         await this.patientStoryRepository.getPatientStoryBySlug(
           patientStorySlug
         );
-        // return patientStory
-      // console.log(patientStory);
-      
-      console.log( patientStory?.doctor);
-      //  console.log("service");
+
+      // console.log( patientStory?.doctor);
       patientStory.category_id = _.map(patientStory?.category_obj, "id");
 
       let result = {
         title: patientStory?.title,
-        // id: patientStory?.id, 
+        // id: patientStory?.id,
         slug: patientStory?.slug || null,
         description: patientStory?.description,
 
@@ -49,23 +48,36 @@ class PatientStoryService {
           full_name: patientStory?.doctor?.first_name
             ? `${patientStory?.doctor?.first_name} ${patientStory?.doctor?.last_name}`
             : null,
-          gender:patientStory?.doctor?.gender
+          gender: patientStory?.doctor?.gender,
+          display_picture: patientStory?.doctor?.doctor_image?.name
+            ? {
+                url: getImageUrl(
+                  patientStory.doctor.doctor_image.name,
+                  "display_picture"
+                ),
+                alt_text: `${patientStory?.doctor?.first_name}'s image`,
+              }
+            : null,
         },
-        facility:{
+        facility: {
           name: patientStory?.facility?.name,
           type: patientStory?.facility?.type,
           slug: patientStory?.facility?.slug,
           url: patientStory?.facility?.url,
           about: patientStory?.facility?.about,
-          full_address: patientStory?.facility?.address_line + ", " + patientStory?.facility?.additional_address_line + ", " +patientStory?.facility?.landmark,
+          full_address:
+            patientStory?.facility?.address_line +
+            ", " +
+            patientStory?.facility?.additional_address_line +
+            ", " +
+            patientStory?.facility?.landmark,
           established_in: patientStory?.facility?.established_in,
-          city: patientStory?.facility?.city
+          city: patientStory?.facility?.city,
+          area: patientStory?.facility?.area,
         },
         body: patientStory?.body,
       };
-      // console.log(patientStory?.title);
-      // console.log(this?.page);
-      // console.log(patientStory?.category_id);
+
       return {
         patientStory: result,
         title: patientStory?.title,
@@ -362,7 +374,7 @@ class PatientStoryService {
             .where(
               "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
             )
-        
+
             .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
             .leftJoin(
               Slug,
@@ -419,7 +431,7 @@ class PatientStoryService {
             if (result.length > 10) break;
           }
           // if (tag[i].type === "Service") {
-         
+
           // }
         }
       }
