@@ -16,6 +16,7 @@ import { Specialization } from "./specialization.entity";
 import { Doctor } from "./doctor.entity";
 import { Question } from "./question.entity";
 import { PatientStory } from "./patientStory.entity";
+import { Cost } from "./cost.entity";
 
 @Entity({ name: "slugs" })
 export class Slug {
@@ -52,6 +53,10 @@ export class Slug {
   @OneToOne(() => PatientStory, (patientStory) => patientStory.slug)
   @JoinColumn({ name: "sluggable_id" })
   patientStory: PatientStory;
+
+  @OneToOne(() => Cost, (cost) => cost.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  cost: Blog;
 
 
   @OneToOne(() => Category, (category) => category.slug)

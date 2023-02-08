@@ -16,6 +16,9 @@ import BlogRepository from "../repositories/blog.repository";
 import PatientStoryController from "../controllers/patientStory.controller";
 import PatientStoryService from "../services/patientStory.service";
 import PatientStoryRepository from "../repositories/patientStory.repository";
+import CostController from "../controllers/cost.controller";
+import CostService from "../services/cost.service";
+import CostRepository from "../repositories/cost.repository";
 // import { getImageUrl } from "../services/image.service";
 
 const registrations = {
@@ -30,6 +33,7 @@ const registrations = {
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),
  patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
+ costRepository: asClass(CostRepository).classic().singleton(),
 
   /**
    * Services
@@ -38,6 +42,7 @@ const registrations = {
   facilityService: asClass(FacilityService).classic().singleton(),
   blogService: asClass(BlogService).classic().singleton(),
   patientStoryService: asClass(PatientStoryService).classic().singleton(),
+  costService: asClass(CostService).classic().singleton(),
 
   /**
    * Controllers
@@ -46,6 +51,7 @@ const registrations = {
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
  patientStoryController: asClass(PatientStoryController).classic().singleton(),
+ costController: asClass(CostController).classic().singleton(),
   /**
    * Helpers
    */

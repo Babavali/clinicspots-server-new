@@ -4,7 +4,11 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToOne,
+  JoinColumn,
 } from "typeorm";
+import { Page } from "./page.entity";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "costs" })
 export class Cost {
@@ -40,4 +44,13 @@ export class Cost {
 
   @UpdateDateColumn()
   updated_at!: Date;
+
+  @OneToOne(() => Slug, (slug) => slug.cost)
+  slug: Slug;
+
+  @OneToOne(() => Page, (page) => page.cost)
+  @JoinColumn({ name: "cost_page_id" })
+  
+  page: Page;
+
 }

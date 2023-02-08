@@ -5,7 +5,9 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
 } from "typeorm";
+import { Cost } from "./cost.entity";
 
 @Entity({ name: "pages" })
 export class Page {
@@ -47,4 +49,7 @@ export class Page {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @OneToOne(() => Cost, (cost) => cost.page)
+  cost: Cost;
 }
