@@ -60,14 +60,6 @@ class DoctorRepository {
   ) {
     this.page = await cls.get("page");
 
-    console.log(
-      "PageType",
-      pageType,
-      country_or_city,
-      area,
-      specializationOrService
-    );
-
     /**
      * specialization_country listing
      */
