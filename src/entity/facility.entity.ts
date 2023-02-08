@@ -8,6 +8,8 @@ import {
   OneToMany,
   OneToOne,
   JoinColumn,
+  // ManyToMany,
+  // ManyToMany,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Slug } from "./slug.entity";
@@ -21,6 +23,8 @@ import { Country } from "./country.entity";
 import { FacilityAchievement } from "./facilityAchievement.entity";
 import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
 import { Media } from "./media.entity";
+// import { PatientStory } from "./patientStory.entity";
+// import { PatientStory } from "./patientStory.entity";
 @Entity({ name: "facilities" })
 export class Facility {
   @PrimaryColumn()
@@ -107,8 +111,7 @@ export class Facility {
   )
   amenities: FacilityAmenity[];
 
-  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.facility)
-  patientStories: PatientStoryOwner[];
+
 
   @OneToMany(
     () => FacilityAccreditation,
@@ -143,6 +146,12 @@ export class Facility {
   })
   country: Country;
 
+
+  // @ManyToMany(() => PatientStory, (PatientStory) => PatientStory.facility)
+  // PatientStory: PatientStory[]
+
+  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.facility)
+  patient_stories: PatientStoryOwner[];
   @OneToMany(
     () => FacilityAchievement,
     (facilityAchievements) => facilityAchievements.facility

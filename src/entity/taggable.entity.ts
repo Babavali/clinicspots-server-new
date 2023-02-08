@@ -9,6 +9,7 @@ import {
   OneToOne,
 } from "typeorm";
 import { Blog } from "./blog.entity";
+import { PatientStory } from "./patientStory.entity";
 import { Tag } from "./tag.entity";
 
 @Entity({ name: "taggables" })
@@ -34,6 +35,10 @@ export class Taggable {
   @ManyToOne(() => Blog, (blog) => blog.taggable)
   @JoinColumn({ name: "taggable_id", referencedColumnName: "id" })
   blog: Blog;
+
+  @ManyToOne(() => PatientStory, (patientStory) => patientStory.taggable)
+  @JoinColumn({ name: "taggable_id", referencedColumnName: "id" })
+  patientStory: PatientStory;
 
   @OneToOne(() => Tag, (tag) => tag.taggable)
   @JoinColumn({ name: "tag_id" })

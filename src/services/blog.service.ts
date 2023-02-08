@@ -160,8 +160,8 @@ class BlogService {
           blog?.tag
         ),
       };
-    } catch (e) {
-      throw e;
+    } catch (error) {
+      throw error;
     }
   }
   //TODO(work on the logic of relations in getRelatedDoctorListing function)

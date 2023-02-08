@@ -45,4 +45,8 @@ export class City {
 
   @OneToOne(() => Slug, (slug) => slug.city)
   slug: Slug;
+
+  // @OneToOne(() => PatientStory, (patient_story) => patient_story.city)
+  // patient_story: PatientStory;
 }
+
