@@ -4,7 +4,7 @@ import doctor from "./doctor.route";
 import facility from "./facility.route";
 import facilityProfile from "./facilityProfile.route";
 import blogPage from "./blogPage.route";
-import addLead from "./lead.route";
+import leads from "./lead.route";
 
 router.use("/doctor", doctor);
 router.use("/hospitals", facility);
@@ -12,5 +12,5 @@ router.use("/hospitals", facility);
 router.use("/hospital", facilityProfile);
 router.use("/clinic", facilityProfile);
 router.use("/blog", blogPage);
-router.use("/add-lead", addLead);
+router.use("/lead", leads);
 export default router;

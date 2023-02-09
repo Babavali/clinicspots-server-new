@@ -23,6 +23,33 @@ class LeadService {
       throw err;
     }
   }
+
+  async addDoctorLead(body) {
+    try {
+      let facility = await this.leadRepo.addDoctorLead(body);
+      return facility;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async addPartnerLead(body) {
+    try {
+      let facility = await this.leadRepo.addPartnerLead(body);
+      return facility;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async addContactUsLead(body) {
+    try {
+      let facility = await this.leadRepo.addContactUsLead(body);
+      return facility;
+    } catch (err) {
+      throw err;
+    }
+  }
 }
 
 export default LeadService;
