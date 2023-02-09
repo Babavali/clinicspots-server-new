@@ -16,7 +16,7 @@ class PatientStoryRepository {
           "doctor.id AS doctor_id",
           "patient_story.updated_at AS updated_at",
           "patient_story.created_at AS created_at",
-          //   "banner.name AS banner_name",
+          "banner.name AS banner_name",
 
           "patient_story.body AS body",
           "patient_story.author_type AS author_type",
@@ -38,6 +38,7 @@ class PatientStoryRepository {
           { patientStorySlug }
         )
         .leftJoin("patient_story.employee", "employee")
+        // .leftJoin("doctor.doctorEducation", "doceducation")
 
         .leftJoin(
           "patient_story.categorizable",
@@ -71,6 +72,11 @@ class PatientStoryRepository {
         .leftJoin("facility.city", "city")
         .leftJoin("facility.area", "area")
         .leftJoin(
+          "patient_story.media",
+          "banner",
+          "banner.entity_type = 'Patient Story' AND banner.purpose = 'patient_story_banner'"
+        )
+        .leftJoin(
           "doctor.media",
           "media",
           "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
@@ -92,7 +98,6 @@ class PatientStoryRepository {
           "slug.sluggable_id = patient_story.id and slug.sluggable_type = 'PatientStory'"
         )
         .getRawOne();
-      //  console.log(PATIENTSTORY);
 
       return PATIENTSTORY;
     } catch (error: any) {

@@ -4,10 +4,8 @@ import { City, Page, Question, Slug, Specialization, Tag } from "../entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
 import { getImageUrl } from "./image.service";
-
 import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
-// import { getImageUrl } from "./image.service";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -25,15 +23,22 @@ class PatientStoryService {
           patientStorySlug
         );
 
-      // console.log( patientStory?.doctor);
+      console.log(patientStory.doctor);
       patientStory.category_id = _.map(patientStory?.category_obj, "id");
 
       let result = {
         title: patientStory?.title,
-        // id: patientStory?.id,
         slug: patientStory?.slug || null,
         description: patientStory?.description,
-
+        banner: patientStory?.banner_name
+          ? {
+              url: getImageUrl(patientStory.banner_name) || null,
+              alt_text: `Patient Story Banner Image`,
+            }
+          : {
+              url: null,
+              alt_text: `Patient Story Banner Image`,
+            },
         url: `/patient-story/${patientStory?.slug}`,
         last_edit: this.getLastEditAttribute(
           patientStory?.updated_at,
@@ -48,6 +53,7 @@ class PatientStoryService {
           full_name: patientStory?.doctor?.first_name
             ? `${patientStory?.doctor?.first_name} ${patientStory?.doctor?.last_name}`
             : null,
+          slug: patientStory?.doctor?.slug,
           gender: patientStory?.doctor?.gender,
           display_picture: patientStory?.doctor?.doctor_image?.name
             ? {
@@ -58,6 +64,12 @@ class PatientStoryService {
                 alt_text: `${patientStory?.doctor?.first_name}'s image`,
               }
             : null,
+          // educations:
+          // patientStory?.doctor?.educations[0]?.course ||
+          // patientStory?.doctor?.educations[0]?.college ||
+          // patientStory?.doctor?.educations[0]?.year
+          //   ? [patientStory?.doctor?.educations]
+          //   : [],
         },
         facility: {
           name: patientStory?.facility?.name,
@@ -89,7 +101,10 @@ class PatientStoryService {
           [patientStory?.title]: this?.page?.url,
         },
         canonical_url: await this.getCanonicalUrl(),
-
+        lead_form_source: await this.getLeadFormSource(
+          patientStory?.category_id,
+          patientStory?.slug
+        ),
         related_questions: await this.getRelatedQuestions(
           patientStory?.category_id,
           patientStory?.tag,
@@ -320,7 +335,40 @@ class PatientStoryService {
       });
     }
   }
+  async getLeadFormSource(category_id: number[], title: string) {
+    try {
+      let lead_form_source = {
+        source: "",
+        service: null,
+        specialization: {
+          id: null,
+          name: "",
+        },
+      };
 
+      lead_form_source.source = title;
+      const specializations =
+        await this.categoryRepo.getCategorySpecializationIds(category_id[0]);
+      if (specializations.length > 0) {
+        lead_form_source.specialization.id = specializations[0];
+        const spec_name = await getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select(["specialization.name as name"])
+          .where("specialization.id=:id", {
+            id: specializations[0],
+          })
+          .getRawOne();
+
+        lead_form_source.specialization.name = `${spec_name.name}`;
+      }
+
+      return lead_form_source;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
   async getRelatedDoctorListing(
     category_id: number[],
     tag: [{ tag_id: number; tag: string; type: string; id: number }]
@@ -398,7 +446,6 @@ class PatientStoryService {
             .limit(4)
             .getRawMany();
 
-          // result = [...result, ...ser, ...spec];
           result = [...result, ...spec];
           if (result.length > 10) break;
           // }
@@ -430,9 +477,7 @@ class PatientStoryService {
             result = [...result, ...spec];
             if (result.length > 10) break;
           }
-          // if (tag[i].type === "Service") {
-
-          // }
+        
         }
       }
       result = [...new Set(result)];
