@@ -8,7 +8,6 @@ import {
   OneToMany,
   OneToOne,
   JoinColumn,
-
 } from "typeorm";
 import { Categorizable } from "./categorizable.entity";
 import { Employee } from "./employee.entity";
@@ -51,8 +50,6 @@ export class PatientStory {
   @DeleteDateColumn()
   deleted_at: Date;
 
-
-
   @OneToOne(() => Employee, (employee) => employee.patientStory)
   @JoinColumn({ name: "author_id" })
   employee: Employee;
@@ -65,7 +62,7 @@ export class PatientStory {
 
   @OneToOne(() => Slug, (slug) => slug.patientStory)
   slug: Slug;
-  
+
   @OneToMany(
     () => PatientStoryOwner,
     (patientStory) => patientStory.patient_stories
