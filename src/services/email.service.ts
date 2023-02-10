@@ -31,7 +31,7 @@ export default class EmailService {
     }
   }
 
-  async sendMail({ from, to, subject, html }) {
+  async sendMail(from, to, subject, html) {
     let mailOptions: {
       from: string;
       to: string;

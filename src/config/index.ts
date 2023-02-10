@@ -31,7 +31,7 @@ export default {
     api_secret: process.env.GALLABOX_API_SECRET,
     account_id: process.env.GALLABOX_ACCOUNT_ID,
     url: process.env.GALLABOX_URL,
-    whatsapp_channel_id: process.env.GALLABOX_WHATAPP_CHANNEL_ID,
+    whatsapp_channel_id: process.env.GALLABOX_WHATSAPP_CHANNEL_ID,
   },
 
   logs: {
