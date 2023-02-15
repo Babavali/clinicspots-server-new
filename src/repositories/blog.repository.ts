@@ -118,14 +118,13 @@ class BlogRepository {
       const result = await this.listing
         .where("blog.status_id = 1")
         .groupBy("blog.id")
-        .limit(10)
-        .skip(pageOptionsDto?.skip)
-        .take(pageOptionsDto?.perPage)
+        // .limit(10)
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
       const total = await this.listing.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-      console.log(new PageDto(result, pageMetaDto));
 
       return new PageDto(result, pageMetaDto);
     } catch (err: any) {

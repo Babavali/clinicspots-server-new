@@ -223,8 +223,8 @@ class FacilityRepository {
           });
       }
       resultedFacilityIds = await resultedFacilityIds
-        .skip(pageOptionsDto?.skip)
-        .take(pageOptionsDto?.perPage)
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
       resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
