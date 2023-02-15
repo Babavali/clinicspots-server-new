@@ -8,7 +8,6 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import Logger from "../loaders/logger";
-// import { internalError } from "../utils/responses.util";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;

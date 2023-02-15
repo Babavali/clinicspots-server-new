@@ -28,11 +28,11 @@ export class DoctorCitation {
   @UpdateDateColumn()
   updated_at: Date;
 
-  @ManyToOne(() => Doctor, (doctor) => doctor.doctorCitation)
+  @ManyToOne(() => Doctor, (doctor) => doctor.doctor_citation)
   @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
   doctor: Doctor;
 
-  @OneToOne(() => Citation, (citation) => citation.doctorCitation)
+  @OneToOne(() => Citation, (citation) => citation.doctor_citation)
   @JoinColumn({ name: "citation_id" })
   citation: Citation;
 }
