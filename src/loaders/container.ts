@@ -29,7 +29,7 @@ const registrations = {
   areaRepo: asClass(AreaRepository).classic().singleton(),
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),
- patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
+  patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
 
   /**
    * Services
@@ -45,7 +45,7 @@ const registrations = {
   doctorController: asClass(DoctorController).classic().singleton(),
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
- patientStoryController: asClass(PatientStoryController).classic().singleton(),
+  patientStoryController: asClass(PatientStoryController).classic().singleton(),
   /**
    * Helpers
    */

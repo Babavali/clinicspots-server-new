@@ -15,8 +15,9 @@ class PatientStoryController {
   async patientStoryPage(req: Request, res: Response) {
     try {
       const patientStory = req.params?.patient_story_slug;
-      const result = await this.patientStoryService.patientStoryPage(patientStory);
-      
+      const result = await this.patientStoryService.patientStoryPage(
+        patientStory
+      );
       return sendResponse(
         res,
         { success: true, data: result },
@@ -28,7 +29,4 @@ class PatientStoryController {
     }
   }
 }
-
-
-
 export default PatientStoryController;
