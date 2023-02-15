@@ -90,7 +90,7 @@ export class Doctor {
   deleted_at!: Date;
 
   @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
-  doctor_visit: DoctorVisit[];
+  doctor_visits: DoctorVisit[];
 
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;

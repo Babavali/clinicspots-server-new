@@ -39,18 +39,18 @@ class DoctorRepository {
       .innerJoin("doctor.slug", "slug", "slug.slug = :doctorSlug", {
         doctorSlug,
       })
-      .leftJoin("doctor.doctorEmail", "docEmail")
-      .leftJoin("doctor.doctorEducation", "docEducation")
-      .leftJoin("doctor.doctorExperience", "doctorExperience")
-      .leftJoin("doctor.doctorMembership", "doctorMembership")
-      .leftJoin("doctor.doctorAward", "docAward")
-      .leftJoin("doctor.doctorRegistration", "docRegistration")
-      .leftJoin("doctor.doctorPhone", "docPhone")
-      .leftJoin("doctor.doctorCitation", "docCitation")
+      .leftJoin("doctor.doctor_email", "docEmail")
+      .leftJoin("doctor.doctor_education", "docEducation")
+      .leftJoin("doctor.doctor_experience", "doctorExperience")
+      .leftJoin("doctor.doctor_membership", "doctorMembership")
+      .leftJoin("doctor.doctor_award", "docAward")
+      .leftJoin("doctor.doctor_registration", "docRegistration")
+      .leftJoin("doctor.doctor_phone", "docPhone")
+      .leftJoin("doctor.doctor_citation", "docCitation")
       .leftJoin("docCitation.citation", "citation")
       .leftJoin("doctor.city", "city")
       .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
-      .leftJoin("doctor.doctorVisits", "docVisits")
+      .leftJoin("doctor.doctor_visits", "docVisits")
       .leftJoin("docVisits.facility", "facility")
       .leftJoin(
         "facility.slug",
