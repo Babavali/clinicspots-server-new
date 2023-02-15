@@ -19,37 +19,10 @@ import cls from "../plugins/cls";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 class DoctorRepository {
   protected page: any;
-  // protected doctors: any;
 
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
-  // protected topCitiesIndia = {
-  //   Mumbai: "mumbai",
-  //   Delhi: "delhi",
-  //   Bangalore: "bangalore",
-  //   Chennai: "chennai",
-  //   Hyderabad: "hyderabad",
-  //   Pune: "pune",
-  //   Ahmedabad: "ahmedabad",
-  //   Kolkata: "kolkata",
-  // };
-  // protected topCitiesTurkey = {
-  //   Istanbul: "istanbul",
-  //   Ankara: "ankara",
-  //   Antalya: "antalya",
-  //   Bursa: "bursa",
-  //   Izmir: "izmir",
-  // };
-  // protected topCities = {
-  //   0: { id: "2707", name: "Mumbai", slug: "mumbai" },
-  //   1: { id: "706", name: "Delhi", slug: "delhi" },
-  //   2: { id: "1558", name: "Bangalore", slug: "bangalore" },
-  //   3: { id: "3659", name: "Chennai", slug: "chennai" },
-  //   4: { id: "4460", name: "Hyderabad", slug: "hyderabad" },
-  //   5: { id: "2763", name: "Pune", slug: "pune" },
-  //   6: { id: "783", name: "Ahmedabad", slug: "ahmedabad" },
-  //   7: { id: "5583", name: "Kolkata", slug: "kolkata" },
-  // };
+
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
 
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
@@ -271,15 +244,14 @@ class DoctorRepository {
       //   "docAward",
       //   "docAward.doctor_id = doctor.id"
       // )
-      .leftJoin("doctor.doctorEducation", "docEducation")
-      .leftJoin("doctor.doctorExperience", "doctorExperience")
+      .leftJoin("doctor.doctor_education", "docEducation")
+      .leftJoin("doctor.doctor_experience", "doctorExperience")
       // .leftJoin("doctor.doctorMembership", "doctorMembership")
 
       .andWhere("doctor.status_id = 1")
       .groupBy("doctor.id")
-      .limit(10)
-      .skip(pageOptionsDto?.skip)
-      .take(pageOptionsDto?.perPage)
+      .offset(pageOptionsDto?.skip)
+      .limit(pageOptionsDto?.perPage)
       .getRawMany();
 
     const total = await doctors.getCount();
@@ -318,22 +290,22 @@ class DoctorRepository {
       .innerJoin("doctor.slug", "slug", "slug.slug = :doctorSlug", {
         doctorSlug,
       })
-      .leftJoin("doctor.doctorEmail", "docEmail")
-      .leftJoin("doctor.doctorEducation", "docEducation")
-      .leftJoin("doctor.doctorExperience", "doctorExperience")
-      .leftJoin("doctor.doctorMembership", "doctorMembership")
+      .leftJoin("doctor.doctor_email", "docEmail")
+      .leftJoin("doctor.doctor_education", "docEducation")
+      .leftJoin("doctor.doctor_experience", "doctorExperience")
+      .leftJoin("doctor.doctor_membership", "doctorMembership")
       .leftJoin(
-        "doctor.doctorAward",
+        "doctor.doctor_award",
         "docAward",
         "docAward.doctor_id = doctor.id"
       )
-      .leftJoin("doctor.doctorRegistration", "docRegistration")
-      .leftJoin("doctor.doctorPhone", "docPhone")
-      .leftJoin("doctor.doctorCitation", "docCitation")
+      .leftJoin("doctor.doctor_registration", "docRegistration")
+      .leftJoin("doctor.doctor_phone", "docPhone")
+      .leftJoin("doctor.doctor_citation", "docCitation")
       .leftJoin("docCitation.citation", "citation")
       .leftJoin("doctor.city", "city")
       .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
-      .leftJoin("doctor.doctorVisits", "docVisits")
+      .leftJoin("doctor.doctor_visits", "docVisits")
       .leftJoin("docVisits.facility", "facility")
       .leftJoin(
         "facility.slug",

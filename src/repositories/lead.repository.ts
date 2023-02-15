@@ -2,17 +2,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Country, LeadRecord } from "../entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
 import DbException from "../exceptions/Db.exception";
-type AddLeadData = {
-  lead_name: string;
-  lead_email: string;
-  lead_contact_country: string;
-  lead_contact: string;
-  message: string;
-  lead_source: string;
-  lead_source_url: string;
-  service: number;
-  specialization: number;
-};
+
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
@@ -29,7 +19,13 @@ class LeadRepository {
     }
   }
 
-  async addLead(body: AddLeadData) {
+  async addLead(
+    body: LeadRecord & {
+      lead_contact_country: string;
+      service: number;
+      specialization: number;
+    }
+  ) {
     try {
       const countryCode = await getQueryManager()
         .createQueryBuilder(Country, "country")

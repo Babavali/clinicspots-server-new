@@ -105,6 +105,7 @@ class DoctorService {
           specializationOrService.sluggable_id
         );
       }
+
       if (pageType.indexOf("service") > -1) {
         this.service = await this.serviceRepo.getService(
           specializationOrService.sluggable_id
@@ -409,6 +410,7 @@ class DoctorService {
         },
         questions: q1,
       };
+
       return result;
     } catch (error: any) {
       throw new DbException(error?.message);
@@ -477,7 +479,6 @@ class DoctorService {
         label: "Nearby Localities",
         links: {},
       };
-      nearByAreaIds = nearByAreaIds.filter((e) => e !== area.sluggable_id);
 
       nearByAreaIds.forEach(async (nearByAreaId) => {
         const areaName = await getQueryManager()
@@ -767,14 +768,14 @@ class DoctorService {
   ) {
     try {
       if (specializationOrService) {
-        if ((specializationOrService.sluggable_type = "Specialization")) {
+        if (specializationOrService.sluggable_type === "Specialization") {
           this.metaData["specialization"] =
             this.specialization?.specialization_adjective;
           this.metaData[
             "type_text"
           ] = `${this.specialization?.specialization_adjective}s`;
         }
-        if ((specializationOrService.sluggable_type = "Service")) {
+        if (specializationOrService.sluggable_type === "Service") {
           this.metaData["service"] = this.service?.service_name;
           this.metaData["type_text"] = `${this.service?.service_name} doctors`;
         }

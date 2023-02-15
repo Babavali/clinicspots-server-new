@@ -89,44 +89,47 @@ export class Doctor {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.doctor)
-  doctorVisits: DoctorVisit[];
+  @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
+  doctor_visits: DoctorVisit[];
 
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;
 
-  @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
-  doctorEducation: DoctorEducation[];
+  @OneToMany(
+    () => DoctorEducation,
+    (doctor_education) => doctor_education.doctor
+  )
+  doctor_education: DoctorEducation[];
 
-  @OneToMany(() => DoctorCitation, (doctorCitation) => doctorCitation.doctor)
-  doctorCitation: DoctorCitation[];
+  @OneToMany(() => DoctorCitation, (doctor_citation) => doctor_citation.doctor)
+  doctor_citation: DoctorCitation[];
 
-  @OneToMany(() => DoctorEmail, (doctorEmail) => doctorEmail.doctor)
-  doctorEmail: DoctorEmail[];
+  @OneToMany(() => DoctorEmail, (doctor_email) => doctor_email.doctor)
+  doctor_email: DoctorEmail[];
 
-  @OneToMany(() => DoctorAward, (doctorAward) => doctorAward.doctor)
-  doctorAward: DoctorAward[];
+  @OneToMany(() => DoctorAward, (doctor_award) => doctor_award.doctor)
+  doctor_award: DoctorAward[];
 
-  @OneToMany(() => DoctorPhone, (doctorPhone) => doctorPhone.doctor)
-  doctorPhone: DoctorPhone[];
+  @OneToMany(() => DoctorPhone, (doctor_phone) => doctor_phone.doctor)
+  doctor_phone: DoctorPhone[];
 
   @OneToMany(
     () => DoctorMembership,
-    (doctorMembership) => doctorMembership.doctor
+    (doctor_membership) => doctor_membership.doctor
   )
-  doctorMembership: DoctorMembership[];
+  doctor_membership: DoctorMembership[];
 
   @OneToMany(
     () => DoctorRegistration,
-    (doctorRegistration) => doctorRegistration.doctor
+    (doctor_registration) => doctor_registration.doctor
   )
-  doctorRegistration: DoctorRegistration[];
+  doctor_registration: DoctorRegistration[];
 
   @OneToMany(
     () => DoctorExperience,
-    (doctorExperience) => doctorExperience.doctor
+    (doctor_experience) => doctor_experience.doctor
   )
-  doctorExperience: DoctorExperience[];
+  doctor_experience: DoctorExperience[];
 
   @OneToMany(() => Media, (media) => media.doctor)
   media: Media[];

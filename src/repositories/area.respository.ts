@@ -20,11 +20,13 @@ class AreaRepository {
       .select(["area.metadata"])
       .where("id = :areaId", { areaId })
       .getRawOne();
-    const nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
+    let nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
       (obj: { id: number }) => {
         return obj.id;
       }
     );
+    nearByAreaIds = nearByAreaIds.filter((e) => e !== areaId);
+
     nearByAreaIds.push(areaId);
     return nearByAreaIds;
   }

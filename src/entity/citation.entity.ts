@@ -35,6 +35,6 @@ export class Citation {
   @DeleteDateColumn()
   deleted_at: Date;
 
-  @OneToOne(() => DoctorCitation, (doctorCitation) => doctorCitation.citation)
-  doctorCitation: DoctorCitation;
+  @OneToOne(() => DoctorCitation, (doctor_citation) => doctor_citation.citation)
+  doctor_citation: DoctorCitation;
 }
