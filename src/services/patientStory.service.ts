@@ -25,7 +25,6 @@ class PatientStoryService {
           patientStorySlug
         );
 
-      // console.log( patientStory?.doctor);
       patientStory.category_id = _.map(patientStory?.category_obj, "id");
 
       let result = {
@@ -163,7 +162,6 @@ class PatientStoryService {
         questions: [],
       };
       let length = category.length > 4 ? 4 : category.length;
-      console.log(category.length);
 
       for (let i = 0; i < length; i++) {
         let category_name = category[i].name;
@@ -171,7 +169,6 @@ class PatientStoryService {
           `${category_name}`
         ] = `/questions/${category[i].slug}`;
       }
-      // console.log(category[0].slug);
 
       related_questions.hub_page_link = `/questions/${
         category[length - 1].slug
@@ -229,7 +226,6 @@ class PatientStoryService {
         .orderBy("question.created_at", "DESC")
         .where("question.status_id = 1 and answer.status_id = 1")
         .execute();
-      // console.log(questions[0].top_answer[0]);
 
       related_questions.questions_count = questions.length;
       related_questions.label = `Question and Answers (${questions.length})`;

@@ -137,6 +137,7 @@ class ValidatePageTypeAndSlugs {
         this.category = Result?.category;
         this.city_state_country = Result?.city_state_country?.sluggable_id;
         this.area = Result?.area;
+
         return true;
       }
     }

@@ -92,8 +92,6 @@ class PatientStoryRepository {
           "slug.sluggable_id = patient_story.id and slug.sluggable_type = 'PatientStory'"
         )
         .getRawOne();
-      //  console.log(PATIENTSTORY);
-
       return PATIENTSTORY;
     } catch (error: any) {
       throw new DbException({
