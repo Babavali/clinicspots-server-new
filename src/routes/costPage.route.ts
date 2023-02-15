@@ -3,8 +3,8 @@ import { container } from "../loaders/container";
 const router = Router();
 
 const costController = container.cradle.costController;
-// console.log("in rpouter");
 
-router.get("/:cost_slug/india/mumbai", costController.costPage);
+router.get("/:service_slug/:country/:city", costController.cityCostPage);
+router.get("/:service_slug/:country/", costController.countryCostPage);
 
 export default router;

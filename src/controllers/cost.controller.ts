@@ -9,15 +9,38 @@ import {
 class CostController {
   protected costService = container.cradle.costService;
   constructor() {
-    this.costPage = this.costPage.bind(this);
+    this.cityCostPage = this.cityCostPage.bind(this);
+    this.countryCostPage = this.countryCostPage.bind(this);
   }
 
-  async costPage(req: Request, res: Response) {
+  async cityCostPage(req: Request, res: Response) {
     try {
-        console.log("hello");
-        
-      const cost = req.params?.cost_slug;
-      const result = await this.costService.costPage(cost);
+      const service = req.params?.service_slug;
+      const country = req.params?.country;
+      const city = req.params?.city;
+
+      const result = await this.costService.cityCostPage(
+        service,
+        country,
+        city
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
+  }
+
+  async countryCostPage(req: Request, res: Response) {
+    try {
+      const service = req.params?.service_slug;
+      const country = req.params?.country;
+
+      const result = await this.costService.countryCostPage(service, country);
       return sendResponse(
         res,
         { success: true, data: result },
