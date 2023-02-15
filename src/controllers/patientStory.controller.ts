@@ -11,7 +11,7 @@ class PatientStoryController {
   constructor() {
     this.patientStoryPage = this.patientStoryPage.bind(this);
   }
-
+  
   async patientStoryPage(req: Request, res: Response) {
     try {
       const patientStory = req.params?.patient_story_slug;

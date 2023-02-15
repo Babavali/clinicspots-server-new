@@ -50,14 +50,14 @@ export class PatientStory {
   @DeleteDateColumn()
   deleted_at: Date;
 
-  @OneToOne(() => Employee, (employee) => employee.patientStory)
+  @OneToOne(() => Employee, (employee) => employee.patient_story)
   @JoinColumn({ name: "author_id" })
   employee: Employee;
 
-  @OneToMany(() => Categorizable, (categorizable) => categorizable.blog)
+  @OneToMany(() => Categorizable, (categorizable) => categorizable.patient_story)
   categorizable: Categorizable[];
 
-  @OneToMany(() => Taggable, (taggable) => taggable.blog)
+  @OneToMany(() => Taggable, (taggable) => taggable.patient_story)
   taggable: Taggable[];
 
   @OneToOne(() => Slug, (slug) => slug.patientStory)

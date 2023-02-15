@@ -57,6 +57,6 @@ export class Employee {
   @OneToOne(() => Blog, (blog) => blog.employee)
   blog: Blog;
 
-  @OneToOne(() => PatientStory, (patientStory) => patientStory.employee)
-  patientStory: PatientStory;
+  @OneToOne(() => PatientStory, (patient_story) => patient_story.employee)
+  patient_story: PatientStory;
 }

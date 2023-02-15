@@ -6,7 +6,7 @@ import DbException from "../exceptions/Db.exception";
 class PatientStoryRepository {
   async getPatientStoryBySlug(patientStorySlug: string) {
     try {
-      const PATIENTSTORY = await getQueryManager()
+      const patientStory = await getQueryManager()
         .createQueryBuilder(PatientStory, "patient_story")
         .select([
           "patient_story.title AS title",
@@ -17,7 +17,6 @@ class PatientStoryRepository {
           "patient_story.updated_at AS updated_at",
           "patient_story.created_at AS created_at",
           "banner.name AS banner_name",
-
           "patient_story.body AS body",
           "patient_story.author_type AS author_type",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
@@ -99,7 +98,7 @@ class PatientStoryRepository {
         )
         .getRawOne();
 
-      return PATIENTSTORY;
+      return patientStory;
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
