@@ -37,7 +37,7 @@ class BlogController {
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
       });
       const result = await this.blogService.blogListing(pageOptionsDto);
-      
+
       return sendResponse(
         res,
         { success: true, data: result },
@@ -47,9 +47,7 @@ class BlogController {
       Logger.error(err);
       return sendExceptionResponse(res, err);
     }
-    } 
-    }
-  
-
+  }
+}
 
 export default BlogController;

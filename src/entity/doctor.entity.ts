@@ -87,12 +87,12 @@ export class Doctor {
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;
 
-  @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
-  doctorEducation: DoctorEducation[];
+  @OneToMany(() => DoctorEducation, (doctor_education) => doctor_education.doctor)
+  doctor_education: DoctorEducation[];
 
 
-  @OneToMany(() => DoctorExperience, (doctorExperience) => doctorExperience.doctor)
-  doctorExperience: DoctorExperience[];
+  @OneToMany(() => DoctorExperience, (doctor_experience) => doctor_experience.doctor)
+  doctor_experience: DoctorExperience[];
 
   @OneToMany(() => Media, (media) => media.doctor)
   media: Media[];

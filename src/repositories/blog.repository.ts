@@ -8,7 +8,7 @@ class BlogRepository {
   protected listing: any;
   async getBlogBySlug(blogSlug: string) {
     try {
-      const BLOG = await getQueryManager()
+      const blog = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.id AS id",
@@ -64,7 +64,7 @@ class BlogRepository {
         )
         .getRawOne();
 
-      return BLOG;
+      return blog;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
@@ -90,10 +90,9 @@ class BlogRepository {
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
         ])
         .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
-
         .leftJoin("blog.employee", "employee")
         .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
-        .leftJoin("doctor.doctorExperience", "docexperience")
+        .leftJoin("doctor.doctor_experience", "docexperience")
         .leftJoin(
           "blog.categorizable",
           "categorizable",
@@ -118,14 +117,12 @@ class BlogRepository {
       const result = await this.listing
         .where("blog.status_id = 1")
         .groupBy("blog.id")
-        // .limit(10)
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
       const total = await this.listing.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-
       return new PageDto(result, pageMetaDto);
     } catch (err: any) {
       throw new DbException({
