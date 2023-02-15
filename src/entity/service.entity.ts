@@ -5,7 +5,9 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
 } from "typeorm";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "services" })
 export class Service {
@@ -50,11 +52,7 @@ export class Service {
 
   @Column()
   adjective!: string;
-  // @OneToMany(() => Categorizable, (categorizable) => categorizable.service)
-  // @JoinColumn({
-  //   name: "category_id",
-  //   referencedColumnName: "id",
-  //   name: "categorizable_type ",
-  // })
-  // doctor!: Doctor;
+
+  @OneToOne(() => Slug, (slug) => slug.specialization)
+  slug: Slug;
 }
