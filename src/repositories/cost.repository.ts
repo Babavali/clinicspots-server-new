@@ -6,14 +6,14 @@ import DbException from "../exceptions/Db.exception";
 class CostRepository {
   async getCountryCostPage(serviceSlug: string, _country: string) {
     try {
-      const COST = await getQueryManager()
+      const cost = await getQueryManager()
         .createQueryBuilder(Cost, "cost")
         .select([
           "cost.costable_id AS idd",
           "slug.slug AS slug",
-          "cost.min as min",
-          "cost.max as max",
-          "cost.avg as avg",
+          "cost.min AS min",
+          "cost.max AS max",
+          "cost.avg AS avg",
         ])
         .leftJoin("cost.slug", "slug", "slug.slug = :serviceSlug", {
           serviceSlug,
@@ -21,7 +21,7 @@ class CostRepository {
 
         .getRawOne();
 
-      return COST;
+      return cost;
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
@@ -31,7 +31,7 @@ class CostRepository {
 
   async cityCostPage(serviceSlug: string, _country: string, _city: string) {
     try {
-      const COST = await getQueryManager()
+      const cost = await getQueryManager()
         .createQueryBuilder(Cost, "cost")
         .select([
           "cost.costable_id AS idd",
@@ -45,7 +45,7 @@ class CostRepository {
         })
         .getRawOne();
 
-      return COST;
+      return cost;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,

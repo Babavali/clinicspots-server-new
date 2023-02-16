@@ -35,16 +35,14 @@ export class Categorizable {
 
   @DeleteDateColumn()
   deleted_at!: Date;
-  // @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
-  // @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
-  // doctor!: Doctor;
 
   @ManyToOne(() => Blog, (blog) => blog.categorizable)
   @JoinColumn({ name: "categorizable_id", referencedColumnName: "id" })
   blog: Blog;
-  @ManyToOne(() => PatientStory, (patientStory) => patientStory.categorizable)
+
+  @ManyToOne(() => PatientStory, (patient_story) => patient_story.categorizable)
   @JoinColumn({ name: "categorizable_id", referencedColumnName: "id" })
-  patientStory: PatientStory;
+  patient_story: PatientStory;
 
   @OneToOne(() => Category, (category) => category.categorizable)
   @JoinColumn({ name: "category_id" })

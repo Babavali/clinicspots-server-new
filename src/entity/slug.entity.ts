@@ -51,13 +51,13 @@ export class Slug {
   @JoinColumn({ name: "sluggable_id" })
   blog: Blog;
 
-  @OneToOne(() => PatientStory, (patientStory) => patientStory.slug)
+  @OneToOne(() => PatientStory, (patient_story) => patient_story.slug)
   @JoinColumn({ name: "sluggable_id" })
-  patientStory: PatientStory;
+  patient_story: PatientStory;
 
   @OneToOne(() => Cost, (cost) => cost.slug)
   @JoinColumn({ name: "sluggable_id" })
-  cost: Blog;
+  cost: Cost;
 
   @OneToOne(() => Category, (category) => category.slug)
   @JoinColumn({ name: "sluggable_id" })

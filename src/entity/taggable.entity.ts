@@ -36,9 +36,9 @@ export class Taggable {
   @JoinColumn({ name: "taggable_id", referencedColumnName: "id" })
   blog: Blog;
 
-  @ManyToOne(() => PatientStory, (patientStory) => patientStory.taggable)
+  @ManyToOne(() => PatientStory, (patient_story) => patient_story.taggable)
   @JoinColumn({ name: "taggable_id", referencedColumnName: "id" })
-  patientStory: PatientStory;
+  patient_story: PatientStory;
 
   @OneToOne(() => Tag, (tag) => tag.taggable)
   @JoinColumn({ name: "tag_id" })
