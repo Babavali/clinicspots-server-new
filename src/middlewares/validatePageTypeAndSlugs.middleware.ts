@@ -100,6 +100,7 @@ class ValidatePageTypeAndSlugs {
           this.isValid = match;
         }
       }
+
       if (this.isValid) {
         this.pageType = pageType;
         break;
@@ -120,6 +121,7 @@ class ValidatePageTypeAndSlugs {
   protected async validateCallback(slugs: any) {
     if (this.isValid) {
       const Closure = this.pageRulesObj[this.pageType]?.callback_validation;
+
       /**
        * sometimes we don't provide 'callback_validation' function
        * in 'pageRulesObj'
@@ -127,7 +129,7 @@ class ValidatePageTypeAndSlugs {
       const Result =
         Closure instanceof Function
           ? await Closure(this.originalUrl, slugs)
-          : true;
+          : { isValid: true };
 
       this.isValid = Result?.isValid;
       if (!this.isValid) {

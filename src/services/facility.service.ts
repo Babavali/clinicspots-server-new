@@ -2062,7 +2062,14 @@ class FacilityService {
         } else if (pageType === "clinic_india") {
           faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
         }
-        return { label: Label, data: await faq.limit(10).getRawMany() };
+
+        return {
+          label: Label,
+          data: await faq
+            .limit(10)
+            .orderBy("faq.created_at", "ASC")
+            .getRawMany(),
+        };
       } else return { label: Label, data: [] };
     } else return { label: Label, data: [] };
   }

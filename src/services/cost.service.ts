@@ -39,7 +39,7 @@ class CostService {
   protected citySlug: string;
   protected countrySlug: string;
 
-  async costCategoryListingPage(category, country, city) {
+  async costCategoryListingPage(pageType, category, country, city) {
     try {
       let citySlugObj: any;
       const categorySlugObj: any = await this.slugRepo.getSlugBySlug(category);
@@ -82,7 +82,7 @@ class CostService {
 
       return {
         cost_pages: res,
-        listing_type: "category_country",
+        listing_type: pageType,
         title: this.getCostCategoryListingTitle(),
         description: this.getCostCategoryListingDescription(),
         page_heading: `${this.categoryData.category_name} treatments in ${this.countryData.country_name}`,
@@ -272,11 +272,13 @@ class CostService {
     let faq = await getQueryManager()
       .createQueryBuilder(Faq, "faq")
       .select(["faq.question AS question", "faq.answer AS answer"])
-      .where("faq.id = catfaq.faq_id")
-      .andWhere("faq.status_id = 1")
-      .leftJoin(CategoryFaq, "catfaq", "catfaq.category_id = :categoryId", {
+
+      .innerJoin(CategoryFaq, "catfaq", "catfaq.category_id = :categoryId", {
         categoryId: this.categoryData.category_id,
       })
+      .where("faq.id = catfaq.faq_id")
+      .orderBy("faq.created_at", "ASC")
+      .andWhere("faq.status_id = 1")
       .limit(10)
       .getRawMany();
 

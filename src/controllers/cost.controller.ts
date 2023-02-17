@@ -60,14 +60,14 @@ class CostController {
       const category = req.params?.category;
       const country = req.params?.country;
       const city = req.params?.city;
-      // const state = await this.validatePageSlugs.execute(
-      //   req.originalUrl,
-      //   req.params,
-      //   this.validationRulesCategoryListing()
-      // );
-      // console.log(state);
+      const { pageType } = await this.validatePageSlugs.execute(
+        req.originalUrl,
+        req.params,
+        this.validationRulesCategoryListing()
+      );
 
       const result = await this.costService.costCategoryListingPage(
+        pageType,
         category,
         country,
         city
