@@ -11,6 +11,29 @@ class CostController {
   constructor() {
     this.cityCostPage = this.cityCostPage.bind(this);
     this.countryCostPage = this.countryCostPage.bind(this);
+    this.costCountryListingPage = this.costCountryListingPage.bind(this);
+  }
+  //todo(are validation rules required???????)
+  async costCountryListingPage(req: Request, res: Response) {
+    try {
+      const country = req.params?.country;
+      const result = await this.costService.costCountryListingPage(country);
+      if (result)
+        return sendResponse(
+          res,
+          { success: true, data: result },
+          { statusCode: ResponseStatus.OK }
+        );
+      else
+        return sendResponse(
+          res,
+          { success: false, data: "No data found" },
+          { statusCode: ResponseStatus.NOT_FOUND }
+        );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
   }
 
   async cityCostPage(req: Request, res: Response) {

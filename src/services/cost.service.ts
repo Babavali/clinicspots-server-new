@@ -1,5 +1,13 @@
 import { container } from "../loaders/container";
-import { Blog, Categorizable, Media, Page, Question, Slug } from "../entity";
+import {
+  Blog,
+  Categorizable,
+  Country,
+  Media,
+  Page,
+  Question,
+  Slug,
+} from "../entity";
 import cls from "../plugins/cls";
 import config from "../config";
 import { getQueryManager } from "../core/dataLayes/manager";
@@ -7,12 +15,13 @@ import DbException from "../exceptions/Db.exception";
 
 class CostService {
   protected page: Page;
-
+  protected country: any;
   protected costRepository = container.cradle.costRepository;
   protected serviceRepository = container.cradle.serviceRepository;
   protected cityRepsitory = container.cradle.cityRepository;
   protected countryRepsitory = container.cradle.countryRepository;
   protected categoryRepository = container.cradle.categoryRepo;
+  protected slugRepo = container.cradle.slugRepo;
   protected serviceData: any;
   protected cityData: any;
   protected countryData: any;
@@ -20,6 +29,62 @@ class CostService {
   protected serviceSlug: string;
   protected citySlug: string;
   protected countrySlug: string;
+
+  async costCountryListingPage(country: string) {
+    try {
+      const type = country;
+      country = country ? country : "india";
+      this.page = await cls.get("page");
+      const slugs: any = await this.slugRepo.getSlugBySlug(country);
+
+      this.country = await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select(["country"])
+        .where("country.id = :id", { id: slugs?.sluggable_id })
+        .getRawOne();
+
+      const listing = await this.costRepository.getCostCountryListingPage(
+        slugs
+      );
+
+      return {
+        cost_pages: listing,
+        listing_type: type ? "country" : "all",
+        title: this.getCostListingTitle(),
+        description: this.getListingDescription(),
+        page_heading: "Cost Page",
+        canonical_url: await this.getCanonicalUrl(),
+        breadcrumbs: {
+          Home: "/",
+          Cost: "/cost",
+        },
+        lead_form_source: {
+          source: "",
+          service: null,
+          specialization: null,
+        },
+        leadTemplates: {},
+      };
+    } catch (error) {
+      console.log("error", error);
+    }
+  }
+
+  getListingDescription() {
+    if (this.page?.description) return this.page?.description;
+    return "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?";
+  }
+
+  getCostListingTitle() {
+    if (this.page?.title) return this.page?.title;
+    if (this?.country) {
+      return (
+        "Medical treatment & surgery cost in " + this.country?.country_name
+      );
+    }
+    return "Medical treatment & surgery cost around the world";
+  }
+
   async countryCostPage(serviceSlug: string, country: string) {
     try {
       this.serviceSlug = serviceSlug;

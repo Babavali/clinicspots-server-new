@@ -6,5 +6,6 @@ const costController = container.cradle.costController;
 
 router.get("/:service_slug/:country/:city", costController.cityCostPage);
 router.get("/:service_slug/:country/", costController.countryCostPage);
+router.get("/:country?", costController.costCountryListingPage);
 
 export default router;
