@@ -24,7 +24,6 @@ class PatientStoryService {
         );
 
       patientStory.category_id = _.map(patientStory?.category_obj, "id");
-
       let result = {
         title: patientStory?.title,
         slug: patientStory?.slug || null,
@@ -53,7 +52,11 @@ class PatientStoryService {
             ? `${patientStory?.doctor?.first_name} ${patientStory?.doctor?.last_name}`
             : null,
           slug: patientStory?.doctor?.slug,
+          url: `/doctor/${patientStory?.doctor?.slug}`,
           gender: patientStory?.doctor?.gender,
+          experience: `${
+            new Date().getFullYear() - patientStory?.doctor?.start_year
+          } years of experience`,
           display_picture: patientStory?.doctor?.doctor_image?.name
             ? {
                 url: getImageUrl(
@@ -74,7 +77,7 @@ class PatientStoryService {
           name: patientStory?.facility?.name,
           type: patientStory?.facility?.type,
           slug: patientStory?.facility?.slug,
-          url: patientStory?.facility?.url,
+          url: `/hospital/${patientStory?.facility?.slug}`,
           about: patientStory?.facility?.about,
           full_address:
             patientStory?.facility?.address_line +
@@ -134,6 +137,7 @@ class PatientStoryService {
       throw error;
     }
   }
+
   getLastEditAttribute(updated_at: Date, created_at: Date) {
     try {
       const monthNames = [
@@ -473,7 +477,6 @@ class PatientStoryService {
             result = [...result, ...spec];
             if (result.length > 10) break;
           }
-        
         }
       }
       result = [...new Set(result)];
