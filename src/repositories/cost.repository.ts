@@ -41,7 +41,7 @@ class CostRepository {
         .getRawMany();
 
       let result: any = [];
-
+      const country: string = slugs?.slug;
       for (let i = 0; i < categories.length; i++) {
         let section: any = {
           category: {
@@ -51,7 +51,7 @@ class CostRepository {
           services: [],
         };
         section.category.name = categories[i].category_name;
-        section.category.url = `/cost-list/${categories[i].slug_slug}/india`;
+        section.category.url = `/cost-list/${categories[i].slug_slug}/${country}`;
         for (let j = 0; j < costPages.length; j++) {
           if (
             costPages[j].meta_data.category.id === categories[i].category_id &&

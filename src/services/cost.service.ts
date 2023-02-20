@@ -30,10 +30,10 @@ class CostService {
   protected citySlug: string;
   protected countrySlug: string;
 
-  async costCountryListingPage(country: string) {
+  async costCountryListingPage(pageType: string, country: string) {
     try {
-      const type = country;
-      country = country ? country : "india";
+      let type = country;
+      type = type ? type : "india";
       this.page = await cls.get("page");
       const slugs: any = await this.slugRepo.getSlugBySlug(country);
 
@@ -49,7 +49,7 @@ class CostService {
 
       return {
         cost_pages: listing,
-        listing_type: type ? "country" : "all",
+        listing_type: pageType,
         title: this.getCostListingTitle(),
         description: this.getListingDescription(),
         page_heading: "Cost Page",

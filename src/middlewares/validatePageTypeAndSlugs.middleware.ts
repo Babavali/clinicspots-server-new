@@ -127,7 +127,7 @@ class ValidatePageTypeAndSlugs {
       const Result =
         Closure instanceof Function
           ? await Closure(this.originalUrl, slugs)
-          : true;
+          : { isValid: true };
 
       this.isValid = Result?.isValid;
       if (!this.isValid) {
