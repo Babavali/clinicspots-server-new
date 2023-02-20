@@ -39,7 +39,12 @@ class CostService {
   protected citySlug: string;
   protected countrySlug: string;
 
-  async costCategoryListingPage(pageType, category, country, city) {
+  async costCategoryListingPage(
+    pageType: string,
+    category: string,
+    country: string,
+    city: string
+  ) {
     try {
       let citySlugObj: any;
       const categorySlugObj: any = await this.slugRepo.getSlugBySlug(category);

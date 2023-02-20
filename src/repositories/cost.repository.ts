@@ -4,7 +4,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 
 class CostRepository {
-  async costCategoryListingPage(category, country, _city) {
+  async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
       const allCostPages = await getQueryManager()
         .createQueryBuilder(Page, "page")
