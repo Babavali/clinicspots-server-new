@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { container } from "../loaders/container";
 import validateAddLeadDataMiddleware from "../middlewares/validateAddLead.middleware";
-import validateAddDoctorLeadDataMiddlewareMiddleware from "../middlewares/validateAddDoctorLeadDataMiddleware.middleware";
+import validateAddDoctorPartnerContactUsLeadDataMiddleware from "../middlewares/validateAddDoctorPartnerContactUsLeadDataMiddleware.middleware";
 
 const router = Router();
 
@@ -10,20 +10,18 @@ const leadController = container.cradle.leadController;
 router.post("/add-lead", validateAddLeadDataMiddleware, leadController.addLead);
 router.post(
   "/doctor-lead",
-  validateAddDoctorLeadDataMiddlewareMiddleware,
+  validateAddDoctorPartnerContactUsLeadDataMiddleware,
   leadController.addDoctorLead
 );
 router.post(
   "/partner-lead",
-  validateAddDoctorLeadDataMiddlewareMiddleware,
+  validateAddDoctorPartnerContactUsLeadDataMiddleware,
   leadController.addPartnerLead
 );
 router.post(
   "/contact-us",
-  validateAddDoctorLeadDataMiddlewareMiddleware,
+  validateAddDoctorPartnerContactUsLeadDataMiddleware,
   leadController.addContactUsLead
 );
-
-// router.post("/", leadController.addLead);
 
 export default router;

@@ -145,8 +145,6 @@ class LeadService {
         const email = emailService.sendMail(from, to, subject, html);
         promiseArr.push(email);
 
-        const res = await Promise.all(promiseArr);
-
         //TODO(Send email)whatsapp message and gallabox as well
         //TODO(Not working, might be due to lack of payment on the gallabox account.First make the payment then enable this module.)
 
@@ -200,9 +198,11 @@ class LeadService {
         //   console.log(response.data);
         // });
 
+        const res = await Promise.all(promiseArr);
+
         return {
-          legacy_system: res[0],
-          current_system: lead,
+          legacy_system: res[1],
+          current_system: res[0],
         };
       }
       return {

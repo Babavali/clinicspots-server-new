@@ -14,5 +14,4 @@ router.use("/hospital", facilityProfile);
 router.use("/clinic", facilityProfile);
 router.use("/blog", blogPage);
 router.use("/lead", leads);
-// router.use("/add-lead", addLead);
 export default router;
