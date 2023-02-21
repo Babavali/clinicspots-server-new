@@ -222,7 +222,6 @@ class CostService {
 
   async getRelatedQuestions() {
     try {
-      let category = [this.categoryData];
       let category_id = this.categoryData?.category_id;
 
       let related_questions: any = {
