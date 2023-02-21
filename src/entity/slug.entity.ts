@@ -9,6 +9,12 @@ import {
   JoinColumn,
 } from "typeorm";
 import { Facility } from "./facility.entity";
+import { Blog } from "./blog.entity";
+import { Category } from "./category.entity";
+import { City } from "./city.entity";
+import { Specialization } from "./specialization.entity";
+import { Doctor } from "./doctor.entity";
+import { Question } from "./question.entity";
 
 @Entity({ name: "slugs" })
 export class Slug {
@@ -37,4 +43,28 @@ export class Slug {
   @OneToOne(() => Facility, (facility) => facility.slug)
   @JoinColumn({ name: "sluggable_id" })
   facility: Facility;
+
+  @OneToOne(() => Blog, (blog) => blog.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  blog: Blog;
+
+  @OneToOne(() => Category, (category) => category.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  category: Category;
+
+  @OneToOne(() => City, (city) => city.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  city: City;
+
+  @OneToOne(() => Specialization, (specialization) => specialization.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  specialization: Specialization;
+
+  @OneToOne(() => Doctor, (doctor) => doctor.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  doctor: Doctor;
+
+  @OneToOne(() => Question, (question) => question.slug)
+  @JoinColumn({ name: "sluggable_id" })
+  question: Question;
 }

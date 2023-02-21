@@ -5,7 +5,9 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
+  OneToOne,
 } from "typeorm";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "specializations" })
 export class Specialization {
@@ -47,4 +49,7 @@ export class Specialization {
   // @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
   // @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
   // doctor!: Doctor;
+
+  @OneToOne(() => Slug, (slug) => slug.specialization)
+  slug: Slug;
 }

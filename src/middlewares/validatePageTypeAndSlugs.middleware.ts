@@ -1,18 +1,17 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { NotFound } from "../exceptions";
-
 class ValidatePageTypeAndSlugs {
   protected isValid = false;
   protected pageRulesObj: any;
   protected slugValues: any;
   public slugs: any;
-  public pageType: any;
-  protected originalUrl: any;
+  public pageType: string;
+  protected originalUrl: string | null;
   protected category: any;
   protected city_state_country: any;
   protected area: any;
-  protected validated: any;
+  protected validated: Boolean | undefined;
 
   protected slugRepo = container.cradle.slugRepo;
 
@@ -24,7 +23,6 @@ class ValidatePageTypeAndSlugs {
   ) {
     this.isValid = false;
     this.slugs = [];
-    this.pageType = null;
     this.originalUrl = null;
     this.pageRulesObj = {};
     if (!shouldRetry) {
@@ -32,18 +30,38 @@ class ValidatePageTypeAndSlugs {
       this.slugValues = slugValues;
       this.pageRulesObj = pageRules;
     }
+
     /* Fetch slugs from DB in order */
-    if (!_.isEmpty(this?.slugValues)) {
-      const SLUGS = await this.slugRepo.getSlugsBySlugs(this.slugValues);
-      const Validated = await this.validateSlugs(SLUGS);
+    if (!_.isEmpty(this.slugValues)) {
+      let slugs: any = [];
+      for (const key in this.slugValues) {
+        if (Object.prototype.hasOwnProperty.call(this.slugValues, key)) {
+          const slug = this.slugValues[key];
+
+          const SlugResponse = await this.slugRepo.getSlugBySlug(slug);
+          if (SlugResponse) {
+            slugs.push(SlugResponse);
+          } else {
+            throw new NotFound({ message: `${key} slug is wrong` });
+          }
+        }
+      }
+
+      const Validated = await this.validateSlugs(slugs);
       this.validated = Validated;
     } else {
       const Validated = await this.validateSlugs();
       this.validated = Validated;
     }
 
-    if (!this?.isValid) {
-      throw NotFound;
+    if (!this.isValid) {
+      // return {
+      //   pageType: this.pageType,
+      //   category: this.category,
+      //   city_state_country: this.city_state_country,
+      //   area: this.area,
+      // };
+      throw new NotFound({ message: "Not valid" });
     }
 
     if (this.validated) {
@@ -54,12 +72,11 @@ class ValidatePageTypeAndSlugs {
         area: this.area,
       };
     } else {
-      throw NotFound;
+      throw new NotFound();
     }
   }
 
   protected async validateSlugs(slugs?: any) {
-    // if (!_.isEmpty(slugs)) {
     const sluggableTypes = _.map(slugs, "sluggable_type");
 
     for (const pageType in this.pageRulesObj) {
@@ -76,7 +93,6 @@ class ValidatePageTypeAndSlugs {
         } else {
           let i = 0;
           let match = true;
-
           while (match && i < rules.sluggable_types.length) {
             match = rules.sluggable_types[i] === sluggableTypes[i];
             i++;
@@ -84,25 +100,25 @@ class ValidatePageTypeAndSlugs {
           this.isValid = match;
         }
       }
-      if (this?.isValid) {
+      if (this.isValid) {
         this.pageType = pageType;
         break;
       }
-      if (!this?.isValid && this.pageRulesObj.length === 0) {
-        return;
+      if (!this.isValid && this.pageRulesObj.length === 0) {
+        throw new NotFound();
       }
     }
-    if (this?.isValid) {
-      const Validated = await this.validateCallback(slugs);
-      return Validated;
+
+    if (this.isValid) {
+      await this.validateCallback(slugs);
+      return true;
     } else {
       return;
     }
-    // }
   }
 
   protected async validateCallback(slugs: any) {
-    if (this?.isValid) {
+    if (this.isValid) {
       const Closure = this.pageRulesObj[this.pageType]?.callback_validation;
       /**
        * sometimes we don't provide 'callback_validation' function
@@ -112,11 +128,11 @@ class ValidatePageTypeAndSlugs {
         Closure instanceof Function
           ? await Closure(this.originalUrl, slugs)
           : true;
-      this.isValid = Result?.isValid;
 
-      if (!this?.isValid) {
+      this.isValid = Result?.isValid;
+      if (!this.isValid) {
         delete this.pageRulesObj[this.pageType];
-        this.validateSlugs(slugs);
+        await this.validateSlugs(slugs);
       } else {
         this.category = Result?.category;
         this.city_state_country = Result?.city_state_country?.sluggable_id;
@@ -124,10 +140,6 @@ class ValidatePageTypeAndSlugs {
         return true;
       }
     }
-  }
-
-  public fails() {
-    return !this.isValid;
   }
 }
 

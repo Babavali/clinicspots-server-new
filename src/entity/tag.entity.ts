@@ -1,39 +1,43 @@
 import {
-    Entity,
-    PrimaryColumn,
-    Column,
-    CreateDateColumn,
-    DeleteDateColumn,
-    UpdateDateColumn,
-  } from "typeorm";
+  Entity,
+  PrimaryColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  UpdateDateColumn,
+  OneToOne,
+} from "typeorm";
+import { Taggable } from "./taggable.entity";
 
-  @Entity({ name: "tags" })
-  export class Tag {
-    @PrimaryColumn()
-    id!: number;
+@Entity({ name: "tags" })
+export class Tag {
+  @PrimaryColumn()
+  id!: number;
 
-    @Column()
-    tag!: string;
+  @Column()
+  tag!: string;
 
-    @Column()
-    description!: string;
+  @Column()
+  description!: string;
 
-    @Column()
-    owner_id!: number;
+  @Column()
+  owner_id!: number;
 
-    @Column()
-    owner_type!: string;
+  @Column()
+  owner_type!: string;
 
-    @Column()
-    status_id!: string;
+  @Column()
+  status_id!: string;
 
-    @CreateDateColumn()
-    created_at!: Date;
+  @CreateDateColumn()
+  created_at!: Date;
 
-    @UpdateDateColumn()
-    updated_at!: Date;
+  @UpdateDateColumn()
+  updated_at!: Date;
 
-    @DeleteDateColumn()
-    deleted_at!: Date;
+  @DeleteDateColumn()
+  deleted_at!: Date;
 
-  }
+  @OneToOne(() => Taggable, (taggable) => taggable.tag)
+  taggable: Taggable;
+}

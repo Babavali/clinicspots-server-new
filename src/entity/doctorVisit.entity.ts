@@ -45,9 +45,9 @@ export class DoctorVisit {
 
   @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
   @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
-  doctor!: Doctor;
+  doctor: Doctor;
 
   @ManyToOne(() => Facility, (facility) => facility.doctorVisits)
   @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
-  facility!: Facility;
+  facility: Facility;
 }

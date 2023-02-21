@@ -31,7 +31,7 @@ class LeadService {
         })
         .getOne();
 
-      const lead = this.leadRepo.addLead(body, country);
+      const lead = await this.leadRepo.addLead(body, country);
       promiseArr.push(lead);
 
       if (lead) {
@@ -66,13 +66,14 @@ class LeadService {
             SSL_VERIFYPEER: false,
           }
         );
+
         promiseArr.push(data);
 
-        await Promise.all(promiseArr);
+        const res = await Promise.all(promiseArr);
 
         return {
-          legacy_system: data,
-          current_system: lead,
+          legacy_system: res[1],
+          current_system: res[0],
         };
       }
 
