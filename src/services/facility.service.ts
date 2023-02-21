@@ -717,7 +717,7 @@ class FacilityService {
             facility?.additional_address_line,
             facility?.landmark
           ),
-          text_info: facility?.page_meta?.text_info,
+          text_info: facility?.page_meta?.text_info || null,
           url:
             facility?.type && facility?.slug && facility?.status_id == 1
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
@@ -1855,7 +1855,8 @@ class FacilityService {
       label: "Other Searched Cities",
       links: {},
     };
-    if (pageType.indexOf(facilityTypes.CLINIC) >= 0) {
+
+    if (pageType.indexOf(_.toLower(facilityTypes.CLINIC)) >= 0) {
       if (
         [
           "clinic_category_india_listing",
@@ -1901,7 +1902,7 @@ class FacilityService {
       }
     }
 
-    if (pageType.indexOf(facilityTypes.HOSPITAL) >= 0) {
+    if (pageType.indexOf(_.toLower(facilityTypes.HOSPITAL)) >= 0) {
       if (
         [
           "hospital_category_india_listing",
