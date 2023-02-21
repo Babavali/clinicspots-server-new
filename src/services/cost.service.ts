@@ -1,5 +1,15 @@
 import { container } from "../loaders/container";
-import { Blog, Categorizable, Media, Page, Question, Slug } from "../entity";
+import {
+  Blog,
+  Categorizable,
+  Faq,
+  Media,
+  Page,
+  Question,
+  Slug,
+  Tag,
+  Taggable,
+} from "../entity";
 import cls from "../plugins/cls";
 import config from "../config";
 import { getQueryManager } from "../core/dataLayes/manager";
@@ -66,6 +76,7 @@ class CostService {
         doctor_listing_page_link: await this.getDoctorListingPageLink(),
         hospital_listing_page_link: await this.getHospitalListingPageink(),
         doctors_section: await this.getDoctorsSection(),
+        faqs: await this.getFaqs(),
       };
 
       return result;
@@ -151,7 +162,7 @@ class CostService {
       } else {
         return {
           title: `Top ${this.serviceData.service_name}  Doctors in ${this.countryData.country_name}`,
-          view_more_link: `/ ${this.serviceSlug}/${this.countrySlug}`,
+          view_more_link: `/${this.serviceSlug}/${this.countrySlug}`,
         };
       }
 
@@ -169,9 +180,28 @@ class CostService {
   }
   async getFaqs() {
     try {
-      label: "Frequently Asked Questions";
-      service_id: this.page.meta_data.path_params.service_id;
-      city_id: this.page.meta_data.path_params.city_id;
+      const label = "Frequently Asked Questions";
+      const service_id = this.page.meta_data?.path_params?.service_id;
+
+      const data = await getQueryManager()
+        .createQueryBuilder(Faq, "faq")
+        .select(["faq.question, faq.answer"])
+        .where("faq.status_id = 1")
+        .innerJoin(
+          Tag,
+          "tags",
+          "tags.owner_id = :service_id AND tags.owner_type = 'Service'",
+          { service_id }
+        )
+        .innerJoin(
+          Taggable,
+          "taggable",
+          "taggable.tag_id = tags.id AND taggable.taggable_type = 'Faq'"
+        )
+        .where("faq.id = taggable.taggable_id")
+        .limit(8)
+        .getRawMany();
+      return { label, data };
     } catch (error) {
       throw error;
     }
@@ -194,7 +224,6 @@ class CostService {
     try {
       let category = [this.categoryData];
       let category_id = this.categoryData?.category_id;
-      console.log(category, category_id);
 
       let related_questions: any = {
         label: "",
