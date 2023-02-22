@@ -108,7 +108,12 @@ class FacilityService {
 
       facility.accreditations = _.uniqBy(
         facility?.accreditations,
-        function (obj: { name: string; url: string; abbreviation: string }) {
+        function (obj: {
+          name: string;
+          url: string;
+          abbreviation: string;
+          media: string;
+        }) {
           return obj.name;
         }
       ).map((accreditations) => {
@@ -116,6 +121,7 @@ class FacilityService {
           url: accreditations.url,
           abbreviation: accreditations.abbreviation,
           name: accreditations.name,
+          media: accreditations.media,
         };
       });
 
