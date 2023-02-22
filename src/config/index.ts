@@ -18,6 +18,22 @@ export default {
     frontend_host: process.env.FRONTEND_HOST,
   },
 
+  email: {
+    driver: process.env.MAIL_DRIVER,
+    host: process.env.MAIL_HOST,
+    port: process.env.MAIL_PORT,
+    username: process.env.MAIL_USERNAME,
+    password: process.env.MAIL_PASSWORD,
+  },
+
+  gallabox: {
+    api_key: process.env.GALLABOX_API_KEY,
+    api_secret: process.env.GALLABOX_API_SECRET,
+    account_id: process.env.GALLABOX_ACCOUNT_ID,
+    url: process.env.GALLABOX_URL,
+    whatsapp_channel_id: process.env.GALLABOX_WHATSAPP_CHANNEL_ID,
+  },
+
   logs: {
     level: process.env.LOG_LEVEL || 0,
   },
