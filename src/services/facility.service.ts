@@ -59,13 +59,6 @@ class FacilityService {
       this.page = await cls.get("page");
 
       let facility = await this.facilityRepo.profile(facilitySlug);
-      // return facility;
-
-      // facility.amenities = facility?.amenities?.filter(
-      //   (obj: { category: string }) => {
-      //     return obj.category;
-      //   }
-      // );
 
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
@@ -86,25 +79,6 @@ class FacilityService {
           return obj.name;
         }
       );
-
-      // facility.achievements = facility.achievements.filter(
-      // (obj: { name: string }) => {
-      //     return obj.name;
-      // }
-      // );
-
-      // facility.amenities = _.mapValues(
-      //   _.groupBy(facility?.amenities, "category"),
-      //   (amenitiesArr) => {
-      //     let arr = _.uniqBy(
-      //       amenitiesArr,
-      //       function (obj: { category: string; service: string }) {
-      //         return obj.service;
-      //       }
-      //     );
-      //     return arr.map((amenity) => amenity?.service);
-      //   }
-      // );
 
       facility.accreditations = _.uniqBy(
         facility?.accreditations,
@@ -138,19 +112,6 @@ class FacilityService {
             description: stories.description,
           };
       });
-
-      // facility.achievements = _.uniqBy(
-      // facility?.achievements,
-      // function (obj: { name: string; year: number }) {
-      //     return obj.name;
-      // }
-      // ).map((achievements) => {
-      // if (achievements.name || achievements.year)
-      //     return {
-      //       year: achievements.year,
-      //       name: achievements.name,
-      //     };
-      // });
 
       const Logo = _.uniqBy(
         facility?.media,
