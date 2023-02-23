@@ -1,8 +1,8 @@
+import "reflect-metadata";
 import config from "./config";
 import express from "express";
 import loader from "./loaders";
 import Logger from "./loaders/logger";
-import "reflect-metadata"
 async function startServer() {
   const app = express();
 

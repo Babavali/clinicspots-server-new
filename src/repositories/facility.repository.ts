@@ -80,9 +80,9 @@ class FacilityRepository {
         )
         .innerJoin("slug.facility", "facility")
         .leftJoin("facility.amenities", "faminity")
-        .leftJoin("facility.patientStories", "patientStories")
+        .leftJoin("facility.patient_stories", "patientStories")
         .leftJoin(
-          "patientStories.patientStories",
+          "patientStories.patient_stories",
           "pstory",
           "patient_story_owner_type='Facility'"
         )
@@ -108,7 +108,7 @@ class FacilityRepository {
           "achievements.facility_id = facility.id"
         )
         .leftJoin(
-          "facility.paymentMethods",
+          "facility.payment_methods",
           "payment_method",
           "payment_method.facility_id = facility.id"
         )
@@ -248,8 +248,8 @@ class FacilityRepository {
           });
       }
       let resultedFacilityIds = await this.facilities
-        .skip(pageOptionsDto?.skip)
-        .take(pageOptionsDto?.perPage)
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
       resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {

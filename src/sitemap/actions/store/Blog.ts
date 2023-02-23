@@ -24,8 +24,8 @@ export default class Blog {
           "blog.page_id = page.id AND blog.status_id = 1"
         )
         .where("type = 'simple_blog' AND is_active = 1")
-        .take(1000)
-        .skip(this.offset)
+        .limit(1000)
+        .offset(this.offset)
         .getRawMany();
       if (blogs) {
         let sitemaps: {
