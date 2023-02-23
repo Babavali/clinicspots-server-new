@@ -34,14 +34,14 @@ export class PatientStoryOwner {
   @DeleteDateColumn()
   deleted_at: Date;
 
-  @ManyToOne(() => PatientStory, (patientStory) => patientStory.story)
+  @ManyToOne(() => PatientStory, (patient_story) => patient_story.story)
   @JoinColumn({
     name: "patient_story_id",
     referencedColumnName: "id",
   })
-  patientStories: PatientStory;
+  patient_stories: PatientStory;
 
-  @ManyToOne(() => Facility, (facility) => facility.patientStories)
+  @ManyToOne(() => Facility, (facility) => facility.patient_stories)
   @JoinColumn({
     name: "patient_story_owner_id",
     referencedColumnName: "id",

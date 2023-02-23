@@ -30,7 +30,7 @@ export class FacilityPaymentMethod {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @ManyToOne(() => Facility, (facility) => facility.paymentMethods)
+  @ManyToOne(() => Facility, (facility) => facility.payment_methods)
   @JoinColumn({
     name: "facility_id",
     referencedColumnName: "id",

@@ -10,8 +10,8 @@ import {
 } from "typeorm";
 import { Facility } from "./facility.entity";
 import { Slug } from "./slug.entity";
-import { Doctor } from "./doctor.entity";
 import { State } from "./state.entity";
+import { Doctor } from "./doctor.entity";
 @Entity({ name: "cities" })
 export class City {
   @PrimaryColumn()

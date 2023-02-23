@@ -1281,7 +1281,8 @@ class FacilityService {
     if (this?.page?.meta_data?.robots) {
       return this.page.meta_data.robots;
     }
-    if (this.facilities?.length >= 4) {
+
+    if (this.facilities?.data?.length >= 4) {
       return "follow, index";
     }
     return "nofollow, noindex";
@@ -1485,7 +1486,7 @@ class FacilityService {
     let title = "";
 
     let category1 = _.capitalize(category?.category_name);
-    let type = _.capitalize(this.facilities.data[0]?.type);
+    let type = _.capitalize(this.facilities?.data[0]?.type);
     let location = _.capitalize(cityStateCountrySlug?.slug);
 
     if (
@@ -1861,7 +1862,7 @@ class FacilityService {
       return this.page.description;
     }
     let category1 = _.capitalize(category?.category_name);
-    let type = _.capitalize(this.facilities[0]?.type);
+    let type = _.capitalize(this.facilities?.data[0]?.type);
     let location = _.capitalize(cityStateCountrySlug?.slug);
     let description = "Well researched list of best ";
     description += category1 ? category1 + " " : "";
