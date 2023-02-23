@@ -61,7 +61,7 @@ class FacilityService {
   protected page: any;
   protected facilities: any;
 
-  async addReview(facilitySlug: string, rating: number) {
+  async addRating(facilitySlug: string, rating: number) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       let review: any;
@@ -72,7 +72,7 @@ class FacilityService {
         rating === Rating.FOUR ||
         rating === Rating.FIVE
       ) {
-        review = await this.facilityRepo.addReview(
+        review = await this.facilityRepo.addRating(
           facility.sluggable_id,
           rating
         );

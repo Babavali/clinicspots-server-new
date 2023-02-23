@@ -15,7 +15,7 @@ class FacilityController {
   constructor() {
     this.listing = this.listing.bind(this);
     this.profile = this.profile.bind(this);
-    this.addReview = this.addReview.bind(this);
+    this.addRating = this.addRating.bind(this);
   }
 
   protected validationRules() {
@@ -404,11 +404,11 @@ class FacilityController {
     };
   }
 
-  async addReview(req: Request, res: Response) {
+  async addRating(req: Request, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
       const rating = req.body.rating;
-      const result = await this.facilityService.addReview(facilitySlug, rating);
+      const result = await this.facilityService.addRating(facilitySlug, rating);
       return sendResponse(
         res,
         { success: true, data: result },

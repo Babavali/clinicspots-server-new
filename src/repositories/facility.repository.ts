@@ -21,7 +21,7 @@ class FacilityRepository {
   protected serviceProvidersIds: number[] = [];
   protected categoryRepo = container.cradle.categoryRepo;
 
-  async addReview(facilityId: number, rating: number) {
+  async addRating(facilityId: number, rating: number) {
     return await getQueryManager()
       .createQueryBuilder()
       .insert()
