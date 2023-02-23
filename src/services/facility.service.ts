@@ -322,13 +322,17 @@ class FacilityService {
       answer: string;
     }[]
   ) {
-    const mappedFaqs = faqs.map((faq) => {
-      return {
-        question: faq.question,
-        answer: faq.answer,
-      };
-    });
-    return mappedFaqs;
+    try {
+      const mappedFaqs = faqs.map((faq) => {
+        return {
+          question: faq.question,
+          answer: faq.answer,
+        };
+      });
+      return { label: "Frequently Asked Questions", data: mappedFaqs };
+    } catch (error) {
+      console.log("Error =>", error);
+    }
   }
 
   async getDoctorCategoryLinks(facilityId: number, facilitySlug: string) {
