@@ -60,13 +60,6 @@ class FacilityService {
       this.page = await cls.get("page");
 
       let facility = await this.facilityRepo.profile(facilitySlug);
-      // return facility;
-
-      // facility.amenities = facility?.amenities?.filter(
-      //   (obj: { category: string }) => {
-      //     return obj.category;
-      //   }
-      // );
 
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
@@ -88,28 +81,14 @@ class FacilityService {
         }
       );
 
-      // facility.achievements = facility.achievements.filter(
-      // (obj: { name: string }) => {
-      //     return obj.name;
-      // }
-      // );
-
-      // facility.amenities = _.mapValues(
-      //   _.groupBy(facility?.amenities, "category"),
-      //   (amenitiesArr) => {
-      //     let arr = _.uniqBy(
-      //       amenitiesArr,
-      //       function (obj: { category: string; service: string }) {
-      //         return obj.service;
-      //       }
-      //     );
-      //     return arr.map((amenity) => amenity?.service);
-      //   }
-      // );
-
       facility.accreditations = _.uniqBy(
         facility?.accreditations,
-        function (obj: { name: string; url: string; abbreviation: string }) {
+        function (obj: {
+          name: string;
+          url: string;
+          abbreviation: string;
+          media: string;
+        }) {
           return obj.name;
         }
       ).map((accreditations) => {
@@ -117,6 +96,7 @@ class FacilityService {
           url: accreditations.url,
           abbreviation: accreditations.abbreviation,
           name: accreditations.name,
+          media: accreditations.media,
         };
       });
 
@@ -133,19 +113,6 @@ class FacilityService {
             description: stories.description,
           };
       });
-
-      // facility.achievements = _.uniqBy(
-      // facility?.achievements,
-      // function (obj: { name: string; year: number }) {
-      //     return obj.name;
-      // }
-      // ).map((achievements) => {
-      // if (achievements.name || achievements.year)
-      //     return {
-      //       year: achievements.year,
-      //       name: achievements.name,
-      //     };
-      // });
 
       const Logo = _.uniqBy(
         facility?.media,
@@ -196,7 +163,7 @@ class FacilityService {
             : null,
         about: facility?.about || "",
         logo: facility.logo,
-        facility_images: facility.media,
+        facility_images: facility?.media || [],
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
         website: facility?.website,
@@ -286,6 +253,9 @@ class FacilityService {
 
       return {
         facility: result,
+        faqs: facility?.meta_data?.faqs
+          ? this.getRelatedFaqs(facility?.meta_data?.faqs)
+          : [],
         breadcrumbs,
         title,
         description,
@@ -296,6 +266,21 @@ class FacilityService {
       // TODO
       console.log("Error =>", error);
     }
+  }
+
+  getRelatedFaqs(
+    faqs: {
+      question: string;
+      answer: string;
+    }[]
+  ) {
+    const mappedFaqs = faqs.map((faq) => {
+      return {
+        question: faq.question,
+        answer: faq.answer,
+      };
+    });
+    return mappedFaqs;
   }
 
   async getDoctorCategoryLinks(facilityId: number, facilitySlug: string) {
@@ -718,16 +703,21 @@ class FacilityService {
             facility?.additional_address_line,
             facility?.landmark
           ),
-          text_info: facility?.page_meta?.text_info,
+          text_info: facility?.page_meta?.text_info || null,
           url:
             facility?.type && facility?.slug && facility?.status_id == 1
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
               : null,
           doctors_count: facility?.doctors_count,
-          logo: {
-            url: getImageUrl(facility?.media, "facility_profile_desktop"),
-            alt_text: `${facility?.name}'s logo`,
-          },
+          logo: facility?.media
+            ? {
+                url: getImageUrl(facility?.media, "facility_profile_desktop"),
+                alt_text: `${facility?.name}'s logo`,
+              }
+            : {
+                url: null,
+                alt_text: `${facility?.name}'s logo`,
+              },
           map_link:
             facility?.latitude && facility?.longitude
               ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
@@ -1411,10 +1401,15 @@ class FacilityService {
           author: {
             author_type: question.answer_author_type,
             full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: {
-              url: getImageUrl(question?.media_name, "display_picture"),
-              alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-            },
+            display_picture: question?.media_name
+              ? {
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                }
+              : {
+                  url: null,
+                  alt_text: "Doctor's profile picture",
+                },
             slug: question.docSlug,
             url: `/doctor/${question.docSlug}`,
           },
@@ -1445,6 +1440,7 @@ class FacilityService {
     let category1 = _.capitalize(category?.category_name);
     let type = _.capitalize(this.facilities?.data[0]?.type);
     let location = _.capitalize(cityStateCountrySlug?.slug);
+
     if (
       this.page?.meta_data?.top_content &&
       [
@@ -1458,10 +1454,11 @@ class FacilityService {
     } else {
       title = "10 Best ";
       title += category1 ? category1 + " " : "";
-      title += type === "Both" ? "Hospitals" : `${type}s`;
-      title += location ? " in " + location + " " : "";
+      title += type === "Both " ? "Hospitals " : `${type}s `;
+      title += location ? "in " + location + " " : "";
       title += "- Updated " + new Date().getFullYear() + " | ClinicSpots";
     }
+
     return title;
   }
 
@@ -1857,7 +1854,8 @@ class FacilityService {
       label: "Other Searched Cities",
       links: {},
     };
-    if (pageType.indexOf(facilityTypes.CLINIC) >= 0) {
+
+    if (pageType.indexOf(_.toLower(facilityTypes.CLINIC)) >= 0) {
       if (
         [
           "clinic_category_india_listing",
@@ -1903,7 +1901,7 @@ class FacilityService {
       }
     }
 
-    if (pageType.indexOf(facilityTypes.HOSPITAL) >= 0) {
+    if (pageType.indexOf(_.toLower(facilityTypes.HOSPITAL)) >= 0) {
       if (
         [
           "hospital_category_india_listing",
