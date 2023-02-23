@@ -252,6 +252,9 @@ class FacilityService {
 
       return {
         facility: result,
+        faqs: facility?.meta_data?.faqs
+          ? this.getRelatedFaqs(facility?.meta_data?.faqs)
+          : [],
         breadcrumbs,
         title,
         description,
@@ -262,6 +265,21 @@ class FacilityService {
       // TODO
       console.log("Error =>", error);
     }
+  }
+
+  getRelatedFaqs(
+    faqs: {
+      question: string;
+      answer: string;
+    }[]
+  ) {
+    const mappedFaqs = faqs.map((faq) => {
+      return {
+        question: faq.question,
+        answer: faq.answer,
+      };
+    });
+    return mappedFaqs;
   }
 
   async getDoctorCategoryLinks(facilityId: number, facilitySlug: string) {
