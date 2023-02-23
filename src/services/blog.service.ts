@@ -22,10 +22,96 @@ import DbException from "../exceptions/Db.exception";
 
 class BlogService {
   protected page: Page;
-
+  protected blogs: any;
   protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
+
+  async blogListing(pageOptionsDto) {
+    try {
+      this.page = await cls.get("page");
+
+      this.blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
+
+      const result = await Promise.all(
+        this.blogs.data.map(async (blog) => {
+          blog.category_obj = _.uniqBy(
+            blog.category_obj,
+            function (obj: { name: string; slug: string; id: number }) {
+              return obj.name;
+            }
+          ).map((category) => {
+            return {
+              name: category.name,
+              slug: category.slug,
+              id: category.id,
+            };
+          });
+          return {
+            type: blog?.type,
+            slug: blog?.slug || null,
+            url: `/blog/${blog?.slug}`,
+            title: blog?.title,
+            description: blog?.description,
+            banner: blog?.banner_name
+              ? {
+                  url: getImageUrl(blog?.banner_name) || null,
+                  alt_text: `Blog Banner Image`,
+                }
+              : {
+                  url: null,
+                  alt_text: `Blog Banner Image`,
+                },
+            author: {
+              full_name: `${blog?.author.first_name} ${blog?.author.last_name}`,
+              title: blog?.author.title,
+              type: blog?.author_type,
+            },
+            medical_reviewer: {
+              full_name: blog?.doctor?.first_name
+                ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
+                : null,
+              url: blog?.doctor?.url,
+              gender: blog?.doctor?.gender,
+              experiences: null,
+
+              display_picture: blog?.doctor?.doctor_image
+                ? {
+                    url: getImageUrl(
+                      blog.doctor.doctor_image,
+                      "display_picture"
+                    ),
+                    alt_text: `${blog?.doctor?.first_name}'s image`,
+                  }
+                : null,
+            },
+
+            categories: _.map(blog?.category_obj, "name"),
+            created_at: (blog?.created_at).toDateString(),
+          };
+        })
+      );
+      return {
+        blogs: result,
+        title:
+          "ClinicSpots Blogs - Read Medical Related Services, Treatments & know the Costs",
+        description:
+          "Find articles related to medical surgeries around the world, descriptions of treatments and services, statistics and costs.",
+        page_heading:
+          "ClinicSpots Blogs - Read Medical Related Services, Treatments & know the Costs",
+        page_description:
+          "Find articles related to medical surgeries in India, descriptions of treatments and services, statistics and costs.",
+        breadcrumbs: {
+          Home: "/",
+          Blogs: "/blogs",
+        },
+        canonical_url: await this.getCanonicalUrl(),
+        meta_data: this.blogs.meta,
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
 
   async blogPage(blogSlug: string) {
     try {
@@ -246,48 +332,6 @@ class BlogService {
             .limit(4)
             .getRawMany();
 
-          // let ser = await getQueryManager()
-          //   .createQueryBuilder(Slug, "slug")
-          //   .select([
-          //     "city.id as id",
-          //     "city.name as name",
-          //     "slug.slug as city_slug",
-          //     "service_slug.slug as service_slug",
-          //     "service.name as service_name",
-          //   ])
-          //   .where(
-          //     "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
-          //   )
-          //   // .having(
-          //   //   "Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id",
-          //   //   4
-          //   // )
-          //   .leftJoin(
-          //     City,
-          //     "city",
-          //     "slug.sluggable_id = city.id and slug.sluggable_type = 'City'"
-          //   )
-          //   .leftJoin(
-          //     Slug,
-          //     "service_slug",
-          //     "service_slug.sluggable_id IN (:...service_id) and service_slug.sluggable_type = 'Service'",
-          //     { service_id }
-          //   )
-          //   .leftJoin(
-          //     Service,
-          //     "service",
-          //     "service.id = service_slug.sluggable_id"
-          //   )
-
-          //   .where("city.name=:name and city.id=:id", {
-          //     name: tag[i].tag,
-          //     id: tag[i].id,
-          //   })
-          //   .andWhere("service.status_id = 1 AND service.has_city_page = 1")
-          //   .limit(4)
-          //   .getRawMany();
-
-          // result = [...result, ...ser, ...spec];
           result = [...result, ...spec];
           if (result.length > 10) break;
           // }
@@ -299,11 +343,6 @@ class BlogService {
                 "specialization_slug.slug as specialization_slug",
                 "specialization.name as specialization_name",
               ])
-
-              // .having(
-              //   "Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id",
-              //   4
-              // )
 
               .leftJoin(
                 Slug,
@@ -324,36 +363,6 @@ class BlogService {
             result = [...result, ...spec];
             if (result.length > 10) break;
           }
-          // if (tag[i].type === "Service") {
-          //   let ser = await getQueryManager()
-          //     .createQueryBuilder(Slug, "slug")
-          //     .select([
-          //       "service_slug.slug as service_slug",
-          //       "service.name as service_name",
-          //     ])
-
-          //     // .having(
-          //     //   "Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id",
-          //     //
-          //     // )
-          //     .leftJoin(
-          //       Slug,
-          //       "service_slug",
-          //       "service_slug.sluggable_id IN (:...service_id) and service_slug.sluggable_type = 'Service'",
-          //       { service_id }
-          //     )
-          //     .leftJoin(
-          //       Service,
-          //       "service",
-          //       "service.id = service_slug.sluggable_id"
-          //     )
-          //     .andWhere("service.status_id = 1")
-          //     // .groupBy("service.name")
-          //     .limit(4)
-          //     .getRawMany();
-          //   result = [...result, ...ser];
-          //   if (result.length > 10) break;
-          // }
         }
       }
       result = [...new Set(result)];
