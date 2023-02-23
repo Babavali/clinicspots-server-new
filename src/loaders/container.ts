@@ -26,7 +26,7 @@ const registrations = {
   doctorRepo: asClass(DoctorRepository).classic().singleton(),
   slugRepo: asClass(SlugRepository).classic().singleton(),
   categoryRepo: asClass(CategoryRepository).classic().singleton(),
-  facitlityRepo: asClass(FacilityRepository).classic().singleton(),
+  facilityRepo: asClass(FacilityRepository).classic().singleton(),
   areaRepo: asClass(AreaRepository).classic().singleton(),
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),

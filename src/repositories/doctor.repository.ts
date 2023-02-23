@@ -1,12 +1,67 @@
+//todo(bio is left)
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Area } from "../entity/area.entity";
-// import { Doctor } from "../entity/doctor.entity";
-import { DoctorVisit } from "../entity/doctorVisit.entity";
-import { Facility } from "../entity/facility.entity";
-import { Service } from "../entity/service.entity";
-import { ServiceProvider } from "../entity/serviceProvider.entity";
-// import { SpecializationOwner } from "../entity/specializationOwner.entity";
+import {
+  Doctor,
+  Area,
+  DoctorVisit,
+  Facility,
+  Service,
+  ServiceProvider,
+} from "../entity";
 class DoctorRepository {
+  async getDoctorBySlug(doctorSlug: string) {
+    const doctor = await getQueryManager()
+      .createQueryBuilder(Doctor, "doctor")
+      .select([
+        "doctor.id as id",
+        "doctor.title_name AS title_name",
+        "doctor.first_name AS first_name",
+        "doctor.middle_name AS middle_name",
+        "doctor.last_name AS last_name",
+        "doctor.gender AS gender",
+        "doctor.phone AS phone",
+        "doctor.city_id AS city_id",
+        "doctor.website AS website",
+        "doctor.bio AS bio",
+        "doctor.promotion AS promotion",
+        "city.name AS city_name",
+        "citySlug.slug AS city_slug",
+        "JSON_ARRAYAGG(facilitySlug.slug) as facilitySlug",
+        "JSON_ARRAYAGG(docEmail.email) AS emails",
+        "JSON_ARRAYAGG(docPhone.phone) AS phones",
+        "JSON_ARRAYAGG(doctorMembership.name)as memberships",
+        "COALESCE(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
+        "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
+        "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
+        "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) as experience",
+        "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
+      ])
+      .innerJoin("doctor.slug", "slug", "slug.slug = :doctorSlug", {
+        doctorSlug,
+      })
+      .leftJoin("doctor.doctor_email", "docEmail")
+      .leftJoin("doctor.doctor_education", "docEducation")
+      .leftJoin("doctor.doctor_experience", "doctorExperience")
+      .leftJoin("doctor.doctor_membership", "doctorMembership")
+      .leftJoin("doctor.doctor_award", "docAward")
+      .leftJoin("doctor.doctor_registration", "docRegistration")
+      .leftJoin("doctor.doctor_phone", "docPhone")
+      .leftJoin("doctor.doctor_citation", "docCitation")
+      .leftJoin("docCitation.citation", "citation")
+      .leftJoin("doctor.city", "city")
+      .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
+      .leftJoin("doctor.doctor_visits", "docVisits")
+      .leftJoin("docVisits.facility", "facility")
+      .leftJoin(
+        "facility.slug",
+        "facilitySlug",
+        "facilitySlug.sluggable_type = 'Facility' "
+      )
+      .where("slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id")
+      .getRawOne();
+    return doctor;
+  }
+
   async nearByAreaIds(areaId: number) {
     const metadata = await getQueryManager()
       .createQueryBuilder(Area, "area")
@@ -21,6 +76,7 @@ class DoctorRepository {
     nearByAreaIds.push(areaId);
     return nearByAreaIds;
   }
+
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
     try {
       const areaIds = await this.nearByAreaIds(areaId);

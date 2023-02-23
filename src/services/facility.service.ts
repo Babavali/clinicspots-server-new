@@ -54,7 +54,8 @@ enum Rating {
 import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
 class FacilityService {
-  protected facilityRepo = container.cradle.facitlityRepo;
+  protected doctorService = container.cradle.doctorService;
+  protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
@@ -2501,7 +2502,7 @@ class FacilityService {
     additional_address_line: string,
     landmark: string
   ) {
-    let fullAddress = "";
+    let fullAddress = " ";
     if (address_line) fullAddress = `${address_line}`;
 
     if (additional_address_line && fullAddress.length > 0)

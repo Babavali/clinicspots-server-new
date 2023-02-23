@@ -65,6 +65,7 @@ class FacilityRepository {
           "slug.slug AS slug",
           "city.name AS city_name",
           "country.name AS country_name",
+          "facility.status_id AS status_id",
           "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
           "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
           "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",

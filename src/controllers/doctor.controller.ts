@@ -2,7 +2,12 @@ import { AppDataSource } from "../loaders/dataSource";
 import { Request, Response } from "express";
 import { Specialization } from "../entity/specialization.entity";
 import { container } from "../loaders/container";
-// import { internalError } from "../utils/responses.util";
+import {
+  ResponseStatus,
+  sendExceptionResponse,
+  sendResponse,
+} from "../utils/responses.util";
+import Logger from "../loaders/logger";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -11,6 +16,7 @@ class DoctorController {
     // this.listing = this.listing.bind(this);
     this.getListingPages = this.getListingPages.bind(this);
     this.getAreaDoctorIds = this.getAreaDoctorIds.bind(this);
+    this.getDoctorBySlug = this.getDoctorBySlug.bind(this);
   }
 
   protected validationRules() {
@@ -75,6 +81,23 @@ class DoctorController {
       parseInt(req?.query?.doctorId as string, 10)
     );
     res.status(200).json(doctorIds);
+  }
+
+  async getDoctorBySlug(req: Request, res: Response) {
+    try {
+      const result = await this.doctorService.getDoctorBySlug(
+        req?.params?.doctorSlug
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
   }
 }
 
