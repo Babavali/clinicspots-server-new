@@ -43,8 +43,16 @@ enum facilityTypes {
 //   COUNTRY = "country",
 //   AREA = "area",
 // }
+enum Rating {
+  ONE = 1,
+  TWO = 2,
+  THREE = 3,
+  FOUR = 4,
+  FIVE = 5,
+}
 
 import DbException from "../exceptions/Db.exception";
+import { FacilityRating } from "../entity/facilityRating.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -53,6 +61,30 @@ class FacilityService {
   protected leadRepository = container.cradle.leadRepository;
   protected page: any;
   protected facilities: any;
+
+  async addRating(facilitySlug: string, rating: number) {
+    try {
+      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
+      let review: any;
+      if (
+        rating === Rating.ONE ||
+        rating === Rating.TWO ||
+        rating === Rating.THREE ||
+        rating === Rating.FOUR ||
+        rating === Rating.FIVE
+      ) {
+        review = await this.facilityRepo.addRating(
+          facility.sluggable_id,
+          rating
+        );
+      } else {
+        throw new Error("Invalid Rating");
+      }
+      return review;
+    } catch (error) {
+      throw error;
+    }
+  }
 
   /** Profile */
   async profile(facilitySlug: string) {
@@ -223,6 +255,7 @@ class FacilityService {
           facility?.id,
           facility?.slug
         ),
+        ratings: await this.getFacilityRatings(facility?.id),
       };
 
       const breadcrumbs = this.getBreadcrumbsOfProfile({
@@ -266,6 +299,21 @@ class FacilityService {
       // TODO
       console.log("Error =>", error);
     }
+  }
+
+  async getFacilityRatings(facilityId: number) {
+    let ratings = await getQueryManager()
+      .createQueryBuilder(FacilityRating, "rating")
+      .select([
+        "AVG(rating.rating) AS average_rating",
+        "COUNT(rating.id) AS rating_count",
+      ])
+      .where("rating.facility_id = :facilityId", { facilityId })
+      .getRawOne();
+
+    ratings.average_rating = parseFloat(ratings.average_rating);
+    ratings.rating_count = parseInt(ratings.rating_count);
+    return ratings;
   }
 
   getRelatedFaqs(

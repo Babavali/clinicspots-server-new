@@ -294,11 +294,7 @@ class DoctorRepository {
       .leftJoin("doctor.doctor_education", "docEducation")
       .leftJoin("doctor.doctor_experience", "doctorExperience")
       .leftJoin("doctor.doctor_membership", "doctorMembership")
-      .leftJoin(
-        "doctor.doctor_award",
-        "docAward",
-        "docAward.doctor_id = doctor.id"
-      )
+      .leftJoin("doctor.doctor_award", "docAward")
       .leftJoin("doctor.doctor_registration", "docRegistration")
       .leftJoin("doctor.doctor_phone", "docPhone")
       .leftJoin("doctor.doctor_citation", "docCitation")

@@ -1128,6 +1128,8 @@ class DoctorService {
             doctorId: doctorId,
           }
         )
+        .orderBy("answer.created_at", "DESC")
+        .limit(10)
         .getRawMany();
 
       let arr: {
