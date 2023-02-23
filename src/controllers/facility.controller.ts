@@ -139,7 +139,6 @@ class FacilityController {
           slugs: { slug: string }
         ) => {
           const area = await this.areaRepo.getAreaBySlug(slugs?.[1]?.slug);
-
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           return {
@@ -171,11 +170,14 @@ class FacilityController {
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
-          _slugs: { slug: string }
+          slugs: { slug: string }
         ) => {
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
-          return IsUrlContainHospital;
+          return {
+            isValid: IsUrlContainHospital,
+            city_state_country: slugs[0],
+          };
         },
       },
       clinic_state_listing: {
@@ -183,11 +185,14 @@ class FacilityController {
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
-          _slugs: { slug: string }
+          slugs: { slug: string }
         ) => {
-          const IsUrlContainHospital =
+          const IsUrlContainClinic =
             originalUrl.indexOf("/clinics") > -1 ? true : false;
-          return IsUrlContainHospital;
+          return {
+            isValid: IsUrlContainClinic,
+            city_state_country: slugs[0],
+          };
         },
       },
       hospital_country_listing: {
@@ -221,7 +226,7 @@ class FacilityController {
         },
       },
       hospital_category_city_listing: {
-        sluggable_types: ["City", "Category"],
+        sluggable_types: ["Category", "City"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
@@ -229,10 +234,10 @@ class FacilityController {
         ) => {
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
-          if (slugs[1]?.sluggable_type === "Category") {
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[1]?.slug
+              slugs?.[0]?.slug
             );
             const IsCategoryHasListingType =
               category?.category_facility_listing_type === "Hospital" ||
@@ -241,7 +246,7 @@ class FacilityController {
                 : false;
             return {
               isValid: IsUrlContainHospital && IsCategoryHasListingType,
-              city_state_country: slugs[0],
+              city_state_country: slugs[1],
               category,
             };
           }
@@ -249,31 +254,36 @@ class FacilityController {
         },
       },
       clinic_category_city_listing: {
-        sluggable_types: ["City", "Category"],
+        sluggable_types: ["Category", "City"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
           slugs: { slug: string }
         ) => {
-          const IsUrlContainHospital =
-            originalUrl.indexOf("/clincs") > -1 ? true : false;
-          if (slugs[1]?.sluggable_type === "Category") {
+          const IsUrlContainClinic =
+            originalUrl.indexOf("/clinics") > -1 ? true : false;
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[1]?.slug
+              slugs?.[0]?.slug
             );
             const IsCategoryHasListingType =
               category?.category_facility_listing_type === "Clinic" ||
               category?.category_facility_listing_type === "Both"
                 ? true
                 : false;
-            return IsUrlContainHospital && IsCategoryHasListingType;
+
+            return {
+              isValid: IsUrlContainClinic && IsCategoryHasListingType,
+              city_state_country: slugs[1],
+              category,
+            };
           }
           return;
         },
       },
       hospital_category_state_listing: {
-        sluggable_types: ["State", "Category"],
+        sluggable_types: ["Category", "State"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
@@ -281,10 +291,10 @@ class FacilityController {
         ) => {
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
-          if (slugs[1]?.sluggable_type === "Category") {
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[1]?.slug
+              slugs?.[0]?.slug
             );
             const IsCategoryHasListingType =
               category?.category_facility_listing_type === "Hospital" ||
@@ -293,7 +303,7 @@ class FacilityController {
                 : false;
             return {
               isValid: IsUrlContainHospital && IsCategoryHasListingType,
-              city_state_country: slugs[0],
+              city_state_country: slugs[1],
               category,
             };
           }
@@ -303,7 +313,7 @@ class FacilityController {
         },
       },
       clinic_category_state_listing: {
-        sluggable_types: ["State", "Category"],
+        sluggable_types: ["Category", "State"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
@@ -311,10 +321,10 @@ class FacilityController {
         ) => {
           const IsUrlContainHospital =
             originalUrl.indexOf("/clincs") > -1 ? true : false;
-          if (slugs[1]?.sluggable_type === "Category") {
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[1]?.slug
+              slugs?.[0]?.slug
             );
             const IsCategoryHasListingType =
               category?.category_facility_listing_type === "Clinic" ||
@@ -323,7 +333,7 @@ class FacilityController {
                 : false;
             return {
               isValid: IsUrlContainHospital && IsCategoryHasListingType,
-              city_state_country: slugs[0],
+              city_state_country: slugs[1],
               category,
             };
           }
@@ -333,7 +343,7 @@ class FacilityController {
         },
       },
       hospital_category_country_listing: {
-        sluggable_types: ["Country", "Category"],
+        sluggable_types: ["Category", "Country"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
@@ -342,10 +352,10 @@ class FacilityController {
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
 
-          if (slugs[1]?.sluggable_type === "Category") {
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs[1]?.slug
+              slugs[0]?.slug
             );
 
             const IsCategoryHasListingType =
@@ -355,7 +365,7 @@ class FacilityController {
                 : false;
             return {
               isValid: IsUrlContainHospital && IsCategoryHasListingType,
-              city_state_country: slugs[0],
+              city_state_country: slugs[1],
               category,
             };
           }
@@ -363,25 +373,29 @@ class FacilityController {
         },
       },
       clinic_category_country_listing: {
-        sluggable_types: ["Country", "Category"],
+        sluggable_types: ["Category", "Country"],
         with_sluggable: true,
         callback_validation: async (
           originalUrl: string,
           slugs: { slug: string }
         ) => {
-          const IsUrlContainHospital =
+          const IsUrlContainClinic =
             originalUrl.indexOf("/clincs") > -1 ? true : false;
-          if (slugs[1]?.sluggable_type === "Category") {
+          if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
-              slugs[1]?.slug
+              slugs[0]?.slug
             );
             const IsCategoryHasListingType =
               category?.category_facility_listing_type === "Clinic" ||
               category?.category_facility_listing_type === "Both"
                 ? true
                 : false;
-            return IsUrlContainHospital && IsCategoryHasListingType;
+            return {
+              isValid: IsUrlContainClinic && IsCategoryHasListingType,
+              city_state_country: slugs[1],
+              category,
+            };
           }
           throw new Error("Second Element in array should be of type Category");
         },
@@ -410,12 +424,14 @@ class FacilityController {
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
       });
+
       const { pageType, category, city_state_country, area } =
         await this.validatePageSlugs.execute(
           req.originalUrl,
           req.params,
           this.validationRules()
         );
+
       const result = await this.facilityService.listing(
         {
           pageType,

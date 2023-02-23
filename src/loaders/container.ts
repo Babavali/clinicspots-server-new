@@ -15,6 +15,7 @@ import BlogService from "../services/blog.service";
 import BlogRepository from "../repositories/blog.repository";
 import LeadController from "../controllers/lead.controller";
 import LeadService from "../services/lead.service";
+import EmailService from "../services/email.service";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -36,6 +37,7 @@ const registrations = {
   facilityService: asClass(FacilityService).classic().singleton(),
   blogService: asClass(BlogService).classic().singleton(),
   leadService: asClass(LeadService).classic().singleton(),
+  emailService: asClass(EmailService).classic().singleton(),
 
   /**
    * Controllers
