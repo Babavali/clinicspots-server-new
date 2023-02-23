@@ -221,7 +221,7 @@ class DoctorService {
             emails: doctor?.email || null,
             educations: doctor?.educations ? doctor?.educations : [],
             experience: this.getDoctorExperience(doctor?.start_year),
-            specialization: await this.fetchDoctorSpecializations(doctor?.id),
+            specializations: await this.fetchDoctorSpecializations(doctor?.id),
             services: await this.fetchDoctorServices(doctor?.id),
             facilities: await this.getFacilitiesVisited(doctor?.facilities),
           };
