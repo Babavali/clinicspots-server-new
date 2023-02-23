@@ -1,19 +1,11 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Country, LeadRecord } from "../entity";
+import { LeadRecord } from "../entity";
+import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
+import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
+import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import DbException from "../exceptions/Db.exception";
 
-type AddLeadData = {
-  lead_name: string;
-  lead_email: string;
-  lead_contact_country: string;
-  lead_contact: string;
-  message: string;
-  lead_source: string;
-  lead_source_url: string;
-  service: number;
-  specialization: number;
-};
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
@@ -30,23 +22,24 @@ class LeadRepository {
     }
   }
 
-  async addLead(body: AddLeadData) {
+  async addLead(
+    body: LeadRecord & {
+      lead_contact_country: string;
+      service: number;
+      specialization: number;
+    },
+    country: { id: number; name: string } | null
+  ) {
     try {
-      const countryCode = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select(["country.id"])
-        .where("country.code = :code", {
-          code: body?.lead_contact_country,
-        })
-        .getOne();
-      const lead = await getQueryManager()
+      return await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(LeadRecord)
         .values({
           lead_name: body?.lead_name,
           lead_email: body?.lead_email,
-          country_id: countryCode?.id,
+          country_id: country?.id,
+          lead_country: country?.name,
           lead_contact: body?.lead_contact,
           lead_source: body?.lead_source,
           message: body?.message,
@@ -54,12 +47,77 @@ class LeadRepository {
           service_id: body?.service,
           specialization_id: body?.specialization,
           created_at: new Date(),
+          updated_at: new Date(),
         })
-
         .updateEntity(false)
         .execute();
+    } catch (error) {
+      throw new DbException(error);
+    }
+  }
 
-      return lead;
+  async addDoctorLead(body: DoctorLeadRecord) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(DoctorLeadRecord)
+        .values({
+          name: body?.name,
+          email: body?.email,
+          phone: body?.phone,
+          message: body?.message,
+          source: body?.source,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .updateEntity(false)
+        .execute();
+    } catch (error) {
+      console.log(error);
+
+      throw new DbException(error);
+    }
+  }
+
+  async addPartnerLead(body: PartnerLeadRecord) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(PartnerLeadRecord)
+        .values({
+          name: body?.name,
+          email: body?.email,
+          phone: body?.phone,
+          message: body?.message,
+          source: body?.source,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .updateEntity(false)
+        .execute();
+    } catch (error) {
+      throw new DbException(error);
+    }
+  }
+
+  async addContactUsLead(body: ContactUsLeadRecord) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(ContactUsLeadRecord)
+        .values({
+          name: body?.name,
+          email: body?.email,
+          phone: body?.phone,
+          message: body?.message,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .updateEntity(false)
+        .execute();
     } catch (error) {
       throw new DbException(error);
     }

@@ -133,6 +133,7 @@ class BlogService {
       });
 
       //Remove Duplicates set method
+      // service_id = [...new Set(service_id)];
 
       blog.category_id = _.map(blog?.category_obj, "id");
 

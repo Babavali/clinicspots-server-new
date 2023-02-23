@@ -5,5 +5,6 @@ const router = Router();
 const facilityController = container.cradle.facilityController;
 
 router.get("/:facility_slug", facilityController.profile);
+router.post("/:facility_slug/rating", facilityController.addRating);
 
 export default router;

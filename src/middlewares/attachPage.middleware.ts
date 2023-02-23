@@ -46,6 +46,8 @@ export default async function (req: any, _res: any, next: any) {
 
         await cls.set("page", page);
       }
+    } else {
+      console.error("X-PUBLIC-URL not provided, please provide it in header");
     }
     next();
   } catch (error) {

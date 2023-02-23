@@ -25,10 +25,10 @@ export class DoctorExperience {
   organisation: string;
 
   @Column()
- started_at: number;
+  started_at: string;
 
   @Column()
-  ended_at: number;
+  ended_at: string;
 
   @CreateDateColumn()
   created_at: Date;

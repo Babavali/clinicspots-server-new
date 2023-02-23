@@ -17,7 +17,7 @@ class BlogController {
 
   async blogPage(req: Request, res: Response) {
     try {
-      const blog = req?.params?.blog_slug;
+      const blog = req.params?.blog_slug;
       const result = await this.blogService.blogPage(blog);
       return sendResponse(
         res,
