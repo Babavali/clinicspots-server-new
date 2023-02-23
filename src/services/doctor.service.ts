@@ -913,7 +913,10 @@ class DoctorService {
           slug: (await this.slugRepo.getSlugOfCity(facility?.city_id))?.slug,
         };
         obj.area = {};
-        obj.area.name = facility?.area?.name;
+        obj.area.name = (
+          await this.areaRepo.getAreaName(facility?.area_id)
+        ).area_name;
+
         obj.area.slug = (
           await this.slugRepo.getSlugOfArea(facility?.area_id)
         )?.slug;
