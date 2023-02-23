@@ -43,8 +43,16 @@ enum facilityTypes {
 //   COUNTRY = "country",
 //   AREA = "area",
 // }
+enum Rating {
+  ONE = 1,
+  TWO = 2,
+  THREE = 3,
+  FOUR = 4,
+  FIVE = 5,
+}
 
 import DbException from "../exceptions/Db.exception";
+import { FacilityRating } from "../entity/facilityRating.entity";
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -52,6 +60,30 @@ class FacilityService {
   protected leadRepository = container.cradle.leadRepository;
   protected page: any;
   protected facilities: any;
+
+  async addReview(facilitySlug: string, rating: number) {
+    try {
+      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
+      let review: any;
+      if (
+        rating === Rating.ONE ||
+        rating === Rating.TWO ||
+        rating === Rating.THREE ||
+        rating === Rating.FOUR ||
+        rating === Rating.FIVE
+      ) {
+        review = await this.facilityRepo.addReview(
+          facility.sluggable_id,
+          rating
+        );
+      } else {
+        throw new Error("Invalid Rating");
+      }
+      return review;
+    } catch (error) {
+      throw error;
+    }
+  }
 
   /** Profile */
   async profile(facilitySlug: string) {
@@ -162,7 +194,7 @@ class FacilityService {
             : null,
         about: facility?.about || "",
         logo: facility.logo,
-        facility_images: facility.media,
+        facility_images: facility?.media || [],
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
         website: facility?.website,
@@ -222,6 +254,7 @@ class FacilityService {
           facility?.id,
           facility?.slug
         ),
+        ratings: await this.getFacilityRatings(facility?.id),
       };
 
       const breadcrumbs = this.getBreadcrumbsOfProfile({
@@ -265,6 +298,21 @@ class FacilityService {
       // TODO
       console.log("Error =>", error);
     }
+  }
+
+  async getFacilityRatings(facilityId: number) {
+    let ratings = await getQueryManager()
+      .createQueryBuilder(FacilityRating, "rating")
+      .select([
+        "AVG(rating.rating) AS average_rating",
+        "COUNT(rating.id) AS rating_count",
+      ])
+      .where("rating.facility_id = :facilityId", { facilityId })
+      .getRawOne();
+
+    ratings.average_rating = parseFloat(ratings.average_rating);
+    ratings.rating_count = parseInt(ratings.rating_count);
+    return ratings;
   }
 
   getRelatedFaqs(
@@ -708,10 +756,15 @@ class FacilityService {
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
               : null,
           doctors_count: facility?.doctors_count,
-          logo: {
-            url: getImageUrl(facility?.media, "facility_profile_desktop"),
-            alt_text: `${facility?.name}'s logo`,
-          },
+          logo: facility?.media
+            ? {
+                url: getImageUrl(facility?.media, "facility_profile_desktop"),
+                alt_text: `${facility?.name}'s logo`,
+              }
+            : {
+                url: null,
+                alt_text: `${facility?.name}'s logo`,
+              },
           map_link:
             facility?.latitude && facility?.longitude
               ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
@@ -1394,10 +1447,15 @@ class FacilityService {
           author: {
             author_type: question.answer_author_type,
             full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: {
-              url: getImageUrl(question?.media_name, "display_picture"),
-              alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-            },
+            display_picture: question?.media_name
+              ? {
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                }
+              : {
+                  url: null,
+                  alt_text: "Doctor's profile picture",
+                },
             slug: question.docSlug,
             url: `/doctor/${question.docSlug}`,
           },

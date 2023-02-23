@@ -20,6 +20,19 @@ class FacilityRepository {
   protected specializationOwnersIds: number[] = [];
   protected serviceProvidersIds: number[] = [];
   protected categoryRepo = container.cradle.categoryRepo;
+
+  async addReview(facilityId: number, rating: number) {
+    return await getQueryManager()
+      .createQueryBuilder()
+      .insert()
+      .into("facility_ratings")
+      .values({
+        facility_id: facilityId,
+        rating: rating,
+      })
+      .execute();
+  }
+
   async profile(facilitySlug: string) {
     try {
       this.page = await cls.get("page");

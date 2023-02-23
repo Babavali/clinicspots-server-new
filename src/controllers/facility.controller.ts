@@ -15,6 +15,7 @@ class FacilityController {
   constructor() {
     this.listing = this.listing.bind(this);
     this.profile = this.profile.bind(this);
+    this.addReview = this.addReview.bind(this);
   }
 
   protected validationRules() {
@@ -401,6 +402,22 @@ class FacilityController {
         },
       },
     };
+  }
+
+  async addReview(req: Request, res: Response) {
+    try {
+      const facilitySlug = req.params.facility_slug;
+      const rating = req.body.rating;
+      const result = await this.facilityService.addReview(facilitySlug, rating);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
   }
 
   async profile(req: Request, res: Response) {
