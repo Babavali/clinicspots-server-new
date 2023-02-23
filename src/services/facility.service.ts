@@ -162,7 +162,7 @@ class FacilityService {
             : null,
         about: facility?.about || "",
         logo: facility.logo,
-        facility_images: facility.media,
+        facility_images: facility?.media || [],
         established_in: facility?.established_in,
         calling_number: facility?.phone || null,
         website: facility?.website,
@@ -708,10 +708,15 @@ class FacilityService {
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
               : null,
           doctors_count: facility?.doctors_count,
-          logo: {
-            url: getImageUrl(facility?.media, "facility_profile_desktop"),
-            alt_text: `${facility?.name}'s logo`,
-          },
+          logo: facility?.media
+            ? {
+                url: getImageUrl(facility?.media, "facility_profile_desktop"),
+                alt_text: `${facility?.name}'s logo`,
+              }
+            : {
+                url: null,
+                alt_text: `${facility?.name}'s logo`,
+              },
           map_link:
             facility?.latitude && facility?.longitude
               ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
@@ -1394,10 +1399,15 @@ class FacilityService {
           author: {
             author_type: question.answer_author_type,
             full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: {
-              url: getImageUrl(question?.media_name, "display_picture"),
-              alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-            },
+            display_picture: question?.media_name
+              ? {
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                }
+              : {
+                  url: null,
+                  alt_text: "Doctor's profile picture",
+                },
             slug: question.docSlug,
             url: `/doctor/${question.docSlug}`,
           },
@@ -1426,8 +1436,9 @@ class FacilityService {
     let title = "";
 
     let category1 = _.capitalize(category?.category_name);
-    let type = _.capitalize(this.facilities[0]?.type);
+    let type = _.capitalize(this.facilities.data[0]?.type);
     let location = _.capitalize(cityStateCountrySlug?.slug);
+
     if (
       this.page?.meta_data?.top_content &&
       [
@@ -1441,10 +1452,11 @@ class FacilityService {
     } else {
       title = "10 Best ";
       title += category1 ? category1 + " " : "";
-      title += type === "Both" ? "Hospitals" : `${type}s`;
+      title += type === "Both " ? "Hospitals " : `${type}s `;
       title += location ? "in " + location + " " : "";
       title += "- Updated " + new Date().getFullYear() + " | ClinicSpots";
     }
+
     return title;
   }
 
