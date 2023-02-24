@@ -441,7 +441,11 @@ class BlogService {
           "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
           "qcategory.category_id",
         ])
-        .innerJoin("question.answer", "answer", "answer.author_type = 'Doctor'")
+        .innerJoin(
+          "question.answers",
+          "answer",
+          "answer.author_type = 'Doctor'"
+        )
         .orderBy("answer.created_at", "DESC")
         .groupBy("answer.id")
         .groupBy("question.id")
