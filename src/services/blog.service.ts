@@ -4,6 +4,7 @@ import { getImageUrl } from "./image.service";
 import config from "../config";
 import cls from "../plugins/cls";
 import { getQueryManager } from "../core/dataLayes/manager";
+const slugify = require("slugify");
 import {
   Slug,
   City,
@@ -106,6 +107,7 @@ class BlogService {
           Blogs: "/blogs",
         },
         canonical_url: await this.getCanonicalUrl(),
+        lead_form_source: await this.BlogListingLeadFormSource(),
         meta_data: this.blogs.meta,
       };
     } catch (error) {
@@ -716,6 +718,23 @@ class BlogService {
       }
 
       return ids;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async BlogListingLeadFormSource() {
+    try {
+      let lead_form_source = {
+        source: "",
+        service: null,
+        specialization: null,
+      };
+      let lfs = "blogs";
+      lead_form_source.source = slugify(lfs);
+      return lead_form_source;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
