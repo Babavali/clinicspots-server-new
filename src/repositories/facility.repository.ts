@@ -2,15 +2,21 @@ import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
+  Doctor,
+  DoctorEducation,
+  DoctorVisit,
   Facility,
+  Media,
   ServiceProvider,
   Slug,
+  Specialization,
   SpecializationOwner,
 } from "../entity";
 import { container } from "../loaders/container";
 import cls from "../plugins/cls";
 import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
+import { getImageUrl } from "../services/image.service";
 class FacilityRepository {
   protected facilities: any;
   protected category: any;
@@ -31,6 +37,272 @@ class FacilityRepository {
         rating: rating,
       })
       .execute();
+  }
+
+  async getProfileForDoctorsListing(facilitySlug: string) {
+    try {
+      this.page = await cls.get("page");
+      this.facility = getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select([
+          "facility.id AS id",
+          "facility.type AS type",
+          "facility.name AS name",
+          "facility.status_id AS status_id",
+          "facility.beds AS beds",
+          "facility.ambulance AS ambulance",
+          "facility.city_id AS city_id",
+          "facility.area_id AS area_id",
+          "facility.emergency_number AS emergency_number",
+          "facility.meta_data AS meta_data",
+          "fphone.phone AS phone",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+          "doctors_count"
+        )
+        .innerJoin("slug.facility", "facility")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+        )
+        .leftJoin("facility.phones", "fphone")
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .where("slug.slug = :facilitySlug", { facilitySlug })
+        .andWhere("facility.status_id = 1")
+        .andWhere("slug.sluggable_type = 'Facility'");
+      return this.facility.getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorsOfProfile(facilityId: number, categoryObj, pageOptionsDto) {
+    try {
+      let doctors = await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "dv")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.last_name AS last_name",
+          "doctor.website AS url",
+          "doctor.gender AS gender",
+          "doctor.phone AS calling_number",
+          "doctor.start_year AS start_year",
+          "dv.fee AS fee",
+          "dv.on_call AS on_call",
+          "dv.visiting_hours AS visiting_hours",
+          "slug.slug AS slug",
+          "media.name AS media",
+          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+          "JSON_ARRAYAGG(docedu.course) AS educations",
+        ])
+        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+        )
+        .leftJoin("doctor.doctor_experience", "doctorExperience")
+
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
+        )
+        .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+      if (categoryObj?.category_id) {
+        const specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            categoryObj?.slug?.sluggable_id
+          );
+
+        doctors = doctors
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
+            { specializationIds }
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id");
+      }
+      doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
+
+      let result = await doctors
+        .groupBy("doctor.id")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .getRawMany();
+
+      result = result.map((obj) => {
+        return {
+          ..._.omit(obj, [
+            "id",
+            "first_name",
+            "last_name",
+            "specializations",
+            "educations",
+            "on_call",
+            "visiting_hours",
+            "availability",
+          ]),
+          specializations: _.uniq(obj.specializations).join(),
+          educations: _.uniq(obj.educations).join(),
+          on_call: obj.on_call === 1 ? true : false,
+          visiting_hours: obj.visiting_hours.display,
+          availability: this.getAvailabilityAttribute(obj.visiting_hours),
+          full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
+          url: `/doctor/${obj?.slug}`,
+          display_picture: obj.media
+            ? {
+                url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                alt_text: `${obj?.first_name}'s profile picture`,
+              }
+            : {},
+        };
+      });
+      const total = await doctors.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(result, pageMetaDto);
+    } catch (error) {
+      console.log("error =>", error);
+    }
+  }
+
+  convertTime12to24 = (time12h) => {
+    try {
+      const [time, modifier] = time12h.split(" ");
+
+      let [hours, minutes] = time.split(":");
+
+      if (hours === "12") {
+        hours = "00";
+      }
+
+      if (modifier === "pm") {
+        hours = parseInt(hours, 10) + 12;
+      }
+
+      return `${hours}:${minutes}`;
+    } catch (error) {
+      console.log("error =>", error);
+    }
+  };
+
+  find_available_now(times) {
+    try {
+      let flag = false;
+      let now = new Date();
+      let last_leaving_time = 0;
+      let temp_array = {};
+      let text = now.toLocaleTimeString();
+      let currentTimeIn24hrs: any = this.convertTime12to24(text);
+      let currentTimeInMilliSeconds =
+        Number(currentTimeIn24hrs.split(":")[0]) * 60 * 60 * 1000 +
+        Number(currentTimeIn24hrs.split(":")[1]) * 60 * 1000;
+      times.forEach((time) => {
+        let vis: any = this.convertTime12to24(time.visiting_time);
+
+        let lea: any = this.convertTime12to24(time.leaving_time);
+        let visiting_time =
+          Number(vis.split(":")[0]) * 60 * 60 * 1000 +
+          Number(vis.split(":")[1]) * 60 * 1000;
+        let leaving_time =
+          Number(lea.split(":")[0]) * 60 * 60 * 1000 +
+          Number(lea.split(":")[1]) * 60 * 1000;
+
+        if (
+          visiting_time <= currentTimeInMilliSeconds &&
+          currentTimeInMilliSeconds <= leaving_time
+        ) {
+          if (leaving_time - currentTimeInMilliSeconds > 7200000) {
+            temp_array = {
+              message: "Available Now",
+            };
+          } else {
+            temp_array = {
+              message: `Available till ${time.leaving_time}`,
+            };
+          }
+          flag = true;
+        }
+        last_leaving_time =
+          leaving_time > last_leaving_time ? leaving_time : last_leaving_time;
+      });
+      if (!flag) {
+        if (currentTimeInMilliSeconds > last_leaving_time) {
+          temp_array = {
+            message: "Visits next on",
+          };
+        } else {
+          temp_array = {
+            message: "Available today",
+            time: times,
+          };
+        }
+      }
+
+      return temp_array;
+    } catch (error) {
+      console.log("error =>", error);
+    }
+  }
+
+  getAvailabilityAttribute(visiting_hours) {
+    try {
+      let result = {};
+      if (visiting_hours.available) {
+        let todayDate = new Date();
+        /** For sorting open hours in order */
+        let days: any = [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+        ]; // Defining the order of days in a week
+        let todayDay = days[todayDate.getDay()];
+        let flag = true;
+
+        if (visiting_hours.available[todayDay]) {
+          let result: any = this.find_available_now(
+            visiting_hours.available[todayDay]
+          );
+          if (result.message == "Visits next on") {
+            flag = false;
+          }
+        }
+        let daysNew = [];
+        if (!visiting_hours.available[todayDay] || flag == false) {
+          daysNew = daysNew.concat(
+            days.slice(todayDate.getDay() + 1, days.length),
+            days.slice(0, todayDate.getDay())
+          );
+
+          for (let i = 0; i < daysNew.length; i++) {
+            if (visiting_hours.available[daysNew[i]]) {
+              result = {
+                message: "Next available - " + daysNew[i],
+                time: visiting_hours.available[daysNew[i]],
+              };
+              break;
+            }
+          }
+        }
+      }
+
+      return result;
+    } catch (error) {
+      console.log("error =>", error);
+    }
   }
 
   async profile(facilitySlug: string) {

@@ -3,6 +3,7 @@ const router = Router({ mergeParams: true });
 import doctor from "./doctor.route";
 import facility from "./facility.route";
 import facilityProfile from "./facilityProfile.route";
+import doctorLisitng from "./doctorListing.route";
 import blogPage from "./blogPage.route";
 import addLead from "./lead.route";
 import blog from "./blog.route";
@@ -10,7 +11,7 @@ import leads from "./lead.route";
 // import addLead from "./lead.route";
 
 router.use("/doctor", doctor);
-router.use("/doctors", doctor);
+router.use("/doctors", doctorLisitng);
 router.use("/hospitals", facility);
 router.use("/clinics", facility);
 router.use("/hospital", facilityProfile);
