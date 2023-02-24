@@ -119,6 +119,7 @@ class BlogRepository {
         .groupBy("blog.id")
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
+        .orderBy("blog.created_at", "DESC")
         .getRawMany();
 
       const total = await this.listing.getCount();
