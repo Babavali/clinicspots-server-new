@@ -199,10 +199,11 @@ class LeadService {
         // });
 
         const res = await Promise.all(promiseArr);
+        console.log(res);
 
         return {
           legacy_system: Boolean(res[1]),
-          current_system: Boolean(res[0]?.raw?.affectedRows),
+          current_system: Boolean(res[0]),
         };
       }
       return {
