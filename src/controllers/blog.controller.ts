@@ -34,7 +34,7 @@ class BlogController {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+        perPage: parseInt(req.query?.per_page as string, 10) || 9,
       });
       const result = await this.blogService.blogListing(pageOptionsDto);
 
