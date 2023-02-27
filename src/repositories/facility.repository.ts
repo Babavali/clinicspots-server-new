@@ -2,9 +2,14 @@ import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
+  Doctor,
+  DoctorEducation,
+  DoctorVisit,
   Facility,
+  Media,
   ServiceProvider,
   Slug,
+  Specialization,
   SpecializationOwner,
 } from "../entity";
 import { container } from "../loaders/container";
@@ -31,6 +36,114 @@ class FacilityRepository {
         rating: rating,
       })
       .execute();
+  }
+
+  async getProfileForDoctorsListing(facilitySlug: string) {
+    try {
+      this.page = await cls.get("page");
+      this.facility = getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select([
+          "facility.id AS id",
+          "facility.type AS type",
+          "facility.name AS name",
+          "facility.status_id AS status_id",
+          "facility.beds AS beds",
+          "facility.ambulance AS ambulance",
+          "facility.city_id AS city_id",
+          "facility.area_id AS area_id",
+          "facility.emergency_number AS emergency_number",
+          "facility.meta_data AS meta_data",
+          "fphone.phone AS phone",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+          "doctors_count"
+        )
+        .innerJoin("slug.facility", "facility")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+        )
+        .leftJoin("facility.phones", "fphone")
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .where("slug.slug = :facilitySlug", { facilitySlug })
+        .andWhere("facility.status_id = 1")
+        .andWhere("slug.sluggable_type = 'Facility'");
+      return this.facility.getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorsOfProfile(facilityId: number, categoryObj, pageOptionsDto) {
+    try {
+      let doctors = await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "dv")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.last_name AS last_name",
+          "doctor.website AS url",
+          "doctor.gender AS gender",
+          "doctor.phone AS calling_number",
+          "doctor.start_year AS start_year",
+          "dv.fee AS fee",
+          "dv.on_call AS on_call",
+          "dv.visiting_hours AS visiting_hours",
+          "slug.slug AS slug",
+          "media.name AS media",
+          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+          "JSON_ARRAYAGG(docedu.course) AS educations",
+        ])
+        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+        )
+        .leftJoin("doctor.doctor_experience", "doctorExperience")
+
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
+        )
+        .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+      if (categoryObj?.category_id) {
+        const specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            categoryObj?.slug?.sluggable_id
+          );
+
+        doctors = doctors
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
+            { specializationIds }
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id");
+      }
+      doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
+
+      let result = await doctors
+        .groupBy("doctor.id")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .getRawMany();
+      const total = await doctors.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(result, pageMetaDto);
+    } catch (error) {
+      console.log("error =>", error);
+    }
   }
 
   async profile(facilitySlug: string) {

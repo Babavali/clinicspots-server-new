@@ -72,8 +72,8 @@ class LeadService {
         const res = await Promise.all(promiseArr);
 
         return {
-          legacy_system: res[1],
-          current_system: res[0],
+          legacy_system: Boolean(res[1]),
+          current_system: Boolean(res[0]?.raw?.affectedRows),
         };
       }
 
@@ -199,10 +199,11 @@ class LeadService {
         // });
 
         const res = await Promise.all(promiseArr);
+        console.log(res);
 
         return {
-          legacy_system: res[1],
-          current_system: res[0],
+          legacy_system: Boolean(res[1]),
+          current_system: Boolean(res[0]),
         };
       }
       return {

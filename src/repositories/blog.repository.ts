@@ -34,7 +34,7 @@ class BlogRepository {
         .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", { blogSlug })
         .leftJoin("blog.employee", "employee")
         .leftJoin("blog.doctor", "doctor")
-        .leftJoin("doctor.doctorEducation", "doceducation")
+        .leftJoin("doctor.doctor_education", "doceducation")
         .leftJoin(
           "blog.categorizable",
           "categorizable",
