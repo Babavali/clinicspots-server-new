@@ -7,7 +7,7 @@ import blogPage from "./blogPage.route";
 import addLead from "./lead.route";
 import blog from "./blog.route";
 import leads from "./lead.route";
-// import addLead from "./lead.route";
+import search from "./search.route";
 
 router.use("/doctor", doctor);
 router.use("/doctors", doctor);
@@ -19,4 +19,6 @@ router.use("/blog", blogPage);
 router.use("/blogs", blog);
 router.use("/add-lead", addLead);
 router.use("/lead", leads);
+router.use("/search", search);
+
 export default router;

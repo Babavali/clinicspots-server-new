@@ -19,6 +19,8 @@ import ServiceRepository from "../repositories/service.repository";
 import LeadController from "../controllers/lead.controller";
 import LeadService from "../services/lead.service";
 import EmailService from "../services/email.service";
+import SearchService from "../services/search.service";
+import SearchController from "../controllers/search.controller";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -44,6 +46,7 @@ const registrations = {
   blogService: asClass(BlogService).classic().singleton(),
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
+  searchService: asClass(SearchService).classic().singleton(),
 
   /**
    * Controllers
@@ -52,6 +55,7 @@ const registrations = {
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
   leadController: asClass(LeadController).classic().singleton(),
+  searchController: asClass(SearchController).classic().singleton(),
 
   /**
    * Helpers

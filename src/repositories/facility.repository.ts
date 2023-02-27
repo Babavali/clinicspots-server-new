@@ -258,7 +258,6 @@ class FacilityRepository {
       resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
         return obj.id;
       });
-      console.log(resultedFacilityIds, "resultedFacilityIds");
 
       /** Fetching all the relations for very small number of facilities (default: 10) */
       let result: any = getQueryManager()

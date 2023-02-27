@@ -50,4 +50,9 @@ export default {
     username: process.env.MYSQL_USERNAME,
     password: process.env.MYSQL_PASSWORD,
   },
+
+  algolia: {
+    appId: process.env.ALGOLIA_APP_ID,
+    searchKey: process.env.ALGOLIA_SEARCH_API
+  }
 };
