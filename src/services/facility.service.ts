@@ -61,7 +61,9 @@ class FacilityService {
   protected leadRepository = container.cradle.leadRepository;
   protected page: any;
   protected facilities: any;
+  protected metaData = { doctor_text: "", facility_text: "" };
 
+  /** Profile */
   async addRating(facilitySlug: string, rating: number) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
@@ -86,7 +88,296 @@ class FacilityService {
     }
   }
 
-  /** Profile */
+  async facilityDoctorsListing(
+    facilitySlug: string,
+    category: string,
+    pageOptionsDto
+  ) {
+    try {
+      let categoryObj: any = {};
+      if (category) {
+        categoryObj = await this.categoryRepo.getCategoryBySlug(category);
+        categoryObj.slug = await this.slugRepo.getSlugBySlug(category);
+      }
+
+      this.page = await cls.get("page");
+      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
+      let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
+        facility.sluggable_id,
+        categoryObj,
+        pageOptionsDto
+      );
+
+      doctors.data = doctors.data.map((obj) => {
+        return {
+          ..._.omit(obj, [
+            "id",
+            "first_name",
+            "last_name",
+            "specializations",
+            "educations",
+            "on_call",
+            "visiting_hours",
+            "availability",
+          ]),
+          specializations: _.uniq(obj.specializations).join(),
+          educations: _.uniq(obj.educations).join(),
+          on_call: obj.on_call === 1 ? true : false,
+          visiting_hours: obj.visiting_hours.display,
+          availability: this.getAvailabilityAttribute(obj.visiting_hours),
+          full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
+          url: `/doctor/${obj?.slug}`,
+          display_picture: obj.media
+            ? {
+                url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                alt_text: `${obj?.first_name}'s profile picture`,
+              }
+            : {},
+        };
+      });
+
+      const facilityData = await this.getProfileForDoctorsListing(facilitySlug);
+
+      doctors?.data.map((doctor: any) => {
+        doctor.experience = _.uniqBy(
+          doctor?.experience,
+          function (obj: {
+            role: string;
+            organization: string;
+            started_at: string;
+            ended_at: string;
+          }) {
+            return obj.organization;
+          }
+        ).map((experience) => {
+          return {
+            role: experience.role,
+            organization: experience.organization,
+            started_at: experience.started_at,
+            ended_at: experience.ended_at,
+          };
+        });
+        doctor.specializations = doctor.specializations.split(",");
+        doctor.educations = doctor.educations.split(",");
+        doctor.experience = this.getDoctorExperience(doctor?.start_year);
+      });
+
+      this.metaData.doctor_text = category ? `${category} Doctor` : `Doctor`;
+      this.metaData.facility_text = facilityData?.area
+        ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
+        : `${facilityData?.name}, ${facilityData?.city?.name}`;
+      let doctorsNameArray: any = [];
+      doctors?.data.forEach((doctor: any) => {
+        doctorsNameArray.push(doctor.full_name);
+      });
+
+      const result = {
+        facility: facilityData,
+        doctors: doctors,
+        title: this.getTitleOfFacilityDoctorListing(),
+        description:
+          this.getDescriptionOfFacilityDoctorListing(doctorsNameArray),
+        robots: this.getRobotsOfFacilityDoctorListing(),
+        canonical_url: await this.getCanonicalOfFacilityDoctorListing(),
+        page_heading: `${this.metaData.doctor_text} List of ${this.metaData.facility_text}`,
+        breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
+          facilityData,
+          categoryObj
+        ),
+        categories: await this.getCategoriesOfFacility(
+          facilityData.id,
+          facilitySlug
+        ),
+        location_based_links: { label: "Relevant", links: [] },
+        lead_form_source: {
+          source: `${this.metaData.doctor_text} ${this.metaData.facility_text}`,
+          service: null,
+          specialization: null,
+        },
+      };
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getCategoriesOfFacility(facilityId: number, facilitySlug: string) {
+    try {
+      const categories = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["slug.slug AS slug", "category.name AS name"])
+        .innerJoin(
+          DoctorVisit,
+          "docVisit",
+          "docVisit.doctor_id = doctor.id AND docVisit.facility_id = :facilityId",
+          { facilityId }
+        )
+        .innerJoin(
+          SpecializationOwner,
+          "specOwner",
+          "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
+        )
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.categorizable_id = specOwner.specialization_id AND categorizable.categorizable_type = 'Specialization'"
+        )
+        .innerJoin(
+          Category,
+          "category",
+          "category.id = categorizable.category_id AND category.parent_id IS NULL"
+        )
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("doctor.status_id=1")
+        .getRawMany();
+
+      let categoriesArray: any = {};
+      categoriesArray["All"] = `/hospital/${facilitySlug}/doctors`;
+      categories.map((category) => {
+        categoriesArray[
+          category.name
+        ] = `/hospital/${facilitySlug}/doctors/${category.slug}`;
+      });
+      return categoriesArray;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getBreadCrumbsOfFacilityDoctorListing(
+    facility,
+    category: Slug & { category_name: string; slug: Slug }
+  ) {
+    try {
+      const facility_type_slug =
+        facility.type === "Hospital" ? "/hospital" : "/clinic";
+      const breadcrumbs = {
+        Home: "/",
+        [`${facility.type}s`]: `${facility_type_slug}s`,
+        [facility.city.name]: `${facility_type_slug}s/${facility.city.slug}`,
+        [facility.name]: `${facility_type_slug}/${facility.slug}`,
+      };
+      if (!category) {
+        breadcrumbs[
+          "Doctors"
+        ] = `${facility_type_slug}/${facility.slug}/doctors`;
+      }
+      if (category.category_name) {
+        breadcrumbs[
+          "Doctors"
+        ] = `${facility_type_slug}/${facility.slug}/doctors`;
+        breadcrumbs[
+          category.category_name
+        ] = `${facility_type_slug}/${facility.slug}/doctors/${category.slug.slug}`;
+      }
+      return breadcrumbs;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getCanonicalOfFacilityDoctorListing() {
+    try {
+      const frontendHost = config.app.frontend_host;
+      const frontendPath = await cls.get("X-PUBLIC-URL");
+
+      return `${frontendHost}${frontendPath}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  getRobotsOfFacilityDoctorListing() {
+    if (process.env.NODE_ENV !== "production") {
+      return "nofollow, noindex";
+    }
+    if (this.page?.meta_data?.robots) {
+      return this.page.meta_data.robots;
+    }
+
+    return "follow, index";
+  }
+
+  getDescriptionOfFacilityDoctorListing(doctors) {
+    if (this?.page?.description) return this.page.description;
+    const doctorsNameString = doctors.join(", ");
+    return `${this.metaData.doctor_text} List of ${this.metaData.facility_text} - ${doctorsNameString}`;
+  }
+
+  getTitleOfFacilityDoctorListing() {
+    if (this?.page?.title) return this.page.title;
+    return `${this.metaData.doctor_text} List of ${this.metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
+  }
+
+  async getProfileForDoctorsListing(facilitySlug: string) {
+    try {
+      const facility = await this.facilityRepo.getProfileForDoctorsListing(
+        facilitySlug
+      );
+      const Logo = _.uniqBy(
+        facility?.media,
+        function (obj: { name: string; purpose: string }) {
+          return obj.name;
+        }
+      ).filter((obj) => {
+        return obj.purpose === "logo";
+      });
+
+      facility.logo =
+        Logo.length > 0
+          ? {
+              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              alt_text: `${facility.name}'s logo`,
+            }
+          : {};
+      let citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
+      let areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
+      let result = {
+        id: facility?.id,
+        name: facility?.name,
+        type: facility?.type,
+        slug: facility?.slug || null,
+        url:
+          facility?.type && facility?.slug && facility?.status_id == 1
+            ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
+            : null,
+        logo: facility.logo,
+        calling_number: facility?.phone || null,
+        beds: facility?.beds,
+        ambulance: facility?.ambulance,
+        doctors_count: parseInt(facility?.doctors_count, 10),
+        open_status: facility?.meta_data?.["24x7"] ? "Open 24x7" : "Closed",
+        city: facility?.city_name
+          ? {
+              name: facility?.city_name,
+              slug: citySlug?.slug,
+            }
+          : null,
+        area: facility?.area?.name
+          ? {
+              name: facility?.area?.name,
+              slug: areaSlug?.slug,
+              nearby_localities: facility?.area?.meta_data?.nearby_localities,
+            }
+          : null,
+      };
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  getDoctorExperience(start_year: number) {
+    const experienceYear = new Date().getFullYear() - start_year;
+    return experienceYear > 1
+      ? `${experienceYear} years of experience`
+      : `${experienceYear} year of experience`;
+  }
+
   async profile(facilitySlug: string) {
     try {
       this.page = await cls.get("page");
