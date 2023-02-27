@@ -239,7 +239,9 @@ class FacilityRepository {
       if (pageMeta?.length > 0) {
         orderedFacilities = _.map(pageMeta, "id");
       }
+
       orderedFacilities = orderedFacilities.reverse();
+
       if (orderedFacilities?.length > 0) {
         this.facilities = this.facilities
           .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
@@ -247,6 +249,7 @@ class FacilityRepository {
             orderedFacilities,
           });
       }
+      
       let resultedFacilityIds = await this.facilities
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
@@ -255,6 +258,7 @@ class FacilityRepository {
       resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
         return obj.id;
       });
+      console.log(resultedFacilityIds, "resultedFacilityIds");
 
       /** Fetching all the relations for very small number of facilities (default: 10) */
       let result: any = getQueryManager()
@@ -312,6 +316,7 @@ class FacilityRepository {
           "country",
           "country.id = facility.country_id"
         );
+      // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
       //   .leftJoin(
       //     FacilityAmenity,
       //     "faminity",
@@ -319,14 +324,13 @@ class FacilityRepository {
       //   );
       // // .leftJoin("facility.amenities", "faminity");
       if (orderedFacilities.length > 0) {
-        result = result.orderBy(
-          `field(facility.id, ${orderedFacilities})`,
-          "DESC"
-        );
+        result = result.orderBy(`field(facility.id, ${resultedFacilityIds})`);
+      } else {
+        result = result.orderBy("doctors_count", "DESC");
       }
 
       result = await result
-        .orderBy("doctors_count", "DESC")
+        // .orderBy("doctors_count", "DESC")
         .groupBy("facility.id")
         .limit(10)
         .getRawMany();
