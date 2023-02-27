@@ -141,7 +141,6 @@ class FacilityRepository {
       const total = await doctors.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
-      return result;
     } catch (error) {
       console.log("error =>", error);
     }
