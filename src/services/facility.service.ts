@@ -102,11 +102,40 @@ class FacilityService {
 
       this.page = await cls.get("page");
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      const doctors = await this.facilityRepo.getDoctorsOfProfile(
+      let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
         facility.sluggable_id,
         categoryObj,
         pageOptionsDto
       );
+
+      doctors.data = doctors.data.map((obj) => {
+        return {
+          ..._.omit(obj, [
+            "id",
+            "first_name",
+            "last_name",
+            "specializations",
+            "educations",
+            "on_call",
+            "visiting_hours",
+            "availability",
+          ]),
+          specializations: _.uniq(obj.specializations).join(),
+          educations: _.uniq(obj.educations).join(),
+          on_call: obj.on_call === 1 ? true : false,
+          visiting_hours: obj.visiting_hours.display,
+          availability: this.getAvailabilityAttribute(obj.visiting_hours),
+          full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
+          url: `/doctor/${obj?.slug}`,
+          display_picture: obj.media
+            ? {
+                url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                alt_text: `${obj?.first_name}'s profile picture`,
+              }
+            : {},
+        };
+      });
+
       const facilityData = await this.getProfileForDoctorsListing(facilitySlug);
 
       doctors?.data.map((doctor: any) => {
