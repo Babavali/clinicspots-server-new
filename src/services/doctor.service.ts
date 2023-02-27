@@ -1086,7 +1086,6 @@ class DoctorService {
         (education_data ? bioAttribute.education : "") +
         (facilities_data ? bioAttribute.facilities : "") +
         (membership_data ? bioAttribute.memberships : "");
-      console.log(bio, "\n");
       return bio;
     } catch (error) {
       console.log(error);
