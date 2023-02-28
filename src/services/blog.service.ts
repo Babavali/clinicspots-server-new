@@ -235,7 +235,7 @@ class BlogService {
           blog?.category_id,
           blog?.id
         ),
-        faq: await this.getFaq(_.map(blog?.tag, "id")),
+        faqs: await this.getFaq(_.map(blog?.tag, "id")),
         related_facility_listing: await this.getRelatedFacilityListing(
           blog?.category_id,
           blog?.tag,
@@ -488,18 +488,18 @@ class BlogService {
 
       for (let i = 0; i < 5; i++) {
         related_questions.questions.push({
-          body: questions[i].question_body,
-          slug: questions[i].question_slug,
-          meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
+          body: questions[i]?.question_body,
+          slug: questions[i]?.question_slug,
+          meta_text: `${questions[i]?.patient_gender} | ${questions[i]?.patient_age}`,
           top_answer: {
-            body: questions[i].top_answer[0].body,
+            body: questions[i]?.top_answer[0]?.body,
             author: {
-              author_type: questions[i].top_answer[0].author_type,
-              full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
+              author_type: questions[i]?.top_answer[0]?.author_type,
+              full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
               display_picture: "",
             },
-            url: `/doctor/${questions[i].top_answer[0].slug}`,
-            slug: questions[i].top_answer[0].slug,
+            url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
+            slug: questions[i]?.top_answer[0]?.slug,
           },
         });
       }
@@ -614,16 +614,19 @@ class BlogService {
 
   async getFaq(tag_id: number[]) {
     try {
-      const faqs = await getQueryManager()
-        .createQueryBuilder(Taggable, "taggable")
-        .select(["faq.question as question", "faq.answer as answer"])
-        .where(
-          "taggable.tag_id IN (:...tag_id) and taggable.taggable_type = 'Faq'",
-          { tag_id }
-        )
-        .leftJoin(Faq, "faq", "faq.id = taggable.taggable_id")
-        .limit(8)
-        .getRawMany();
+      let faqs: any = [];
+      if (tag_id.length > 0) {
+        faqs = await getQueryManager()
+          .createQueryBuilder(Taggable, "taggable")
+          .select(["faq.question as question", "faq.answer as answer"])
+          .where(
+            "taggable.tag_id IN (:...tag_id) and taggable.taggable_type = 'Faq'",
+            { tag_id }
+          )
+          .leftJoin(Faq, "faq", "faq.id = taggable.taggable_id")
+          .limit(8)
+          .getRawMany();
+      }
       let result: any = {
         label: "Frequently Asked Questions",
         data: [],
@@ -634,7 +637,7 @@ class BlogService {
           answer: faqs[i].answer,
         };
       }
-      return result;
+      return result.data;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
@@ -675,7 +678,7 @@ class BlogService {
         .limit(limit)
         .getRawMany();
 
-      if (parentBlog.length < limit) {
+      if (parentBlog.length < limit && category_id.length > 0) {
         let childBlog = await getQueryManager()
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
@@ -687,19 +690,18 @@ class BlogService {
             "slug.slug as slug",
             "media.name as banner",
           ])
-          .where(
-            "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
-            { id: category_id }
-          )
-          .innerJoin(Blog, "blog", "blog.id=categorizable.categorizable_id")
+          .innerJoin(Blog, "blog", "blog.id = categorizable.categorizable_id")
           .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
           .leftJoin(
             "blog.media",
             "media",
             "media.entity_type = 'Blog' and media.purpose = 'banner'"
           )
-
-          .andWhere("blog.parent_id is null and blog.status_id=1")
+          .where(
+            "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
+            { id: category_id }
+          )
+          .andWhere("blog.parent_id IS null and blog.status_id = 1")
           .limit(limit)
           .getRawMany();
         blogs = [...blogs, ...childBlog];
@@ -713,7 +715,7 @@ class BlogService {
           description: blogs[i].description,
           url: `/blog/${blogs[i].slug}`,
           banner: {
-            url: getImageUrl(blogs[i].banner),
+            url: blogs[i]?.banner ? getImageUrl(blogs[i].banner) : null,
             alt_text: "Blog Banner Image",
           },
           slug: blogs[i].slug,
@@ -791,14 +793,14 @@ class BlogService {
         "Dec",
       ];
 
-      if (updated_at.valueOf() > created_at.valueOf())
+      if (updated_at?.valueOf() > created_at?.valueOf())
         return `Updated on ${updated_at.getDate()}th, ${
           monthNames[updated_at.getMonth()]
         }'${updated_at.getFullYear() % 100}`;
       else
-        return `Created on ${created_at.getDate()}th, ${
-          monthNames[created_at.getMonth()]
-        }'${created_at.getFullYear() % 100}`;
+        return `Created on ${created_at?.getDate()}th, ${
+          monthNames[created_at?.getMonth()]
+        }'${created_at?.getFullYear() % 100}`;
     } catch (error) {
       throw error;
     }

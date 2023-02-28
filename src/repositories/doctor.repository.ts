@@ -36,7 +36,7 @@ class DoctorRepository {
     /**
      * specialization_country listing
      */
-    const doctors = await getQueryManager()
+    const doctors = getQueryManager()
       .createQueryBuilder(Doctor, "doctor")
       .select([
         "doctor.id AS id",
@@ -66,6 +66,7 @@ class DoctorRepository {
         "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
       )
       .innerJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
+      //TODO (Should be through relationships in entity)
       .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
       .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
       .leftJoin(
