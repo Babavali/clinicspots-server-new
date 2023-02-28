@@ -76,7 +76,6 @@ class DoctorRepository {
         "facilitySlug",
         "facilitySlug.sluggable_type = 'Facility'"
       );
-console.log(pageType.indexOf("specialization"));
 
     if (
       pageType.indexOf("specialization") >= 0 &&
