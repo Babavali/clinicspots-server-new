@@ -12,7 +12,7 @@ const bodySchema = Joi.object().keys({
     .regex(/^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/)
     .messages({ "string.pattern.base": `Enquirer phone number not valid` })
     .required(),
-  message: Joi.string().max(5000).trim().allow(null),
+  message: Joi.string().min(0).max(5000).trim().allow(null),
   source: Joi.string().max(1000).allow(null),
 });
 

@@ -435,7 +435,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return { label: "Frequently Asked Questions", data: faqs };
+        return faqs;
       } else {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -452,7 +452,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return { label: "Frequently Asked Questions", data: faqs };
+        return faqs;
         //City code not needed as all the faqs will have one tag.
         // $faqs = $faqs
         // ->whereDoesnthave('tags', function ($query) use ($slugs) {
