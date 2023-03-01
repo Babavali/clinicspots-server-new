@@ -181,26 +181,16 @@ class DoctorController {
           req.params,
           this.validationRules()
         );
+      // console.log({ pageType, city_state_country, specialization, service, area });
 
       let result: any;
       const country_or_city = city_state_country;
-      if (specialization?.sluggable_id) {
-        const specializationOrService = specialization;
+      const specializationOrService = specialization || service;
 
-        result = await this.doctorService.getDoctorListing(
-          { specializationOrService, country_or_city, area, pageType },
-          pageOptionsDto
-        );
-      }
-      if (service?.sluggable_id) {
-        const specializationOrService = service;
-
-        result = await this.doctorService.getDoctorListing(
-          { specializationOrService, country_or_city, area, pageType },
-          pageOptionsDto
-        );
-      }
-
+      result = await this.doctorService.getDoctorListing(
+        { specializationOrService, country_or_city, area, pageType },
+        pageOptionsDto
+      );
       return sendResponse(
         res,
         { success: true, data: result },

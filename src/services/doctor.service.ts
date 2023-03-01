@@ -99,6 +99,7 @@ class DoctorService {
   ) {
     try {
       this.page = await cls.get("page");
+      console.log(pageType);
 
       if (pageType.indexOf("specialization") > -1) {
         this.specialization = await this.specializationRepo.getSpecialization(
