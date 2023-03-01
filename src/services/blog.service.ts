@@ -19,7 +19,6 @@ import {
   Blog,
 } from "../entity";
 import DbException from "../exceptions/Db.exception";
-import DoctorService from "./doctor.service";
 
 class BlogService {
   protected page: Page;
