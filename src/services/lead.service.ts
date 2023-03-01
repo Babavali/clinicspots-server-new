@@ -124,7 +124,7 @@ class LeadService {
           Name: ${body.name}<br>
           Phone No: ${body.phone}<br>
           Email: ${body.email}<br>
-          Message: ${body.message}<br>
+          Message: ${body?.message}<br>
           Thank You.`;
 
         const email1 = emailService1.sendMail(from1, to1, subject1, html1);
@@ -139,7 +139,7 @@ class LeadService {
           Name: ${body.name}<br>
           Phone No: ${body.phone}<br>
           Email: ${body.email}<br>
-          Message: ${body.message}<br>
+          Message: ${body?.message}<br>
           Thank You.`;
 
         const email = emailService.sendMail(from, to, subject, html);
@@ -199,7 +199,6 @@ class LeadService {
         // });
 
         const res = await Promise.all(promiseArr);
-        console.log(res);
 
         return {
           legacy_system: Boolean(res[1]),
@@ -230,7 +229,7 @@ class LeadService {
         Name: ${body.name}<br>
         Phone No: ${body.phone}<br>
         Email: ${body.email}<br>
-        Message: ${body.message}<br>
+        Message: ${body?.message}<br>
         Thank You.`;
 
       const email = emailService1.sendMail(from1, to1, subject1, html1);
@@ -245,7 +244,7 @@ class LeadService {
         Name: ${body.name}<br>
         Phone No: ${body.phone}<br>
         Email: ${body.email}<br>
-        Message: ${body.message}<br>
+        Message: ${body?.message}<br>
         Thank You.`;
 
       const email1 = emailService.sendMail(from, to, subject, html);
@@ -271,7 +270,7 @@ class LeadService {
       Name: ${body.name}<br>
       Phone No: ${body.phone}<br>
       Email: ${body.email}<br>
-      Message: ${body.message}<br>
+      Message: ${body?.message}<br>
       Thank You.`;
 
       const email = emailService1.sendMail(from1, to1, subject1, html1);
@@ -286,7 +285,7 @@ class LeadService {
       Name: ${body.name}<br>
       Phone No: ${body.phone}<br>
       Email: ${body.email}<br>
-      Message: ${body.message}<br>
+      Message: ${body?.message}<br>
       Thank You.`;
 
       const email1 = emailService.sendMail(from, to, subject, html);
