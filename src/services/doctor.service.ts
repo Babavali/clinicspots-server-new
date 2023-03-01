@@ -416,6 +416,7 @@ class DoctorService {
 
   async getListingFaqs(specializationOrService: SpecializationOrService) {
     try {
+      const Label = "Frequently Asked Questions";
       if (specializationOrService.sluggable_type === "Specialization") {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -435,7 +436,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return faqs;
+        return { label: Label, data: faqs };
       } else {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -452,7 +453,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return faqs;
+        return { label: Label, data: faqs };
         //City code not needed as all the faqs will have one tag.
         // $faqs = $faqs
         // ->whereDoesnthave('tags', function ($query) use ($slugs) {
@@ -462,7 +463,7 @@ class DoctorService {
         // })
       }
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -494,7 +495,7 @@ class DoctorService {
       });
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -515,7 +516,7 @@ class DoctorService {
       }
       return arr;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -573,7 +574,7 @@ class DoctorService {
         };
       }
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -626,7 +627,7 @@ class DoctorService {
       }
       return breadcrumbs;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -665,7 +666,7 @@ class DoctorService {
         return `${typeText} in ${geoText}`;
       }
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -716,7 +717,7 @@ class DoctorService {
         };
       }
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 

@@ -587,8 +587,7 @@ class FacilityService {
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
-      // TODO
-      console.log("Error =>", error);
+      throw error;
     }
   }
 
@@ -607,7 +606,7 @@ class FacilityService {
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
     } catch (error) {
-      console.log("Error =>", error);
+      throw error;
     }
   }
 
@@ -626,7 +625,7 @@ class FacilityService {
       });
       return { label: "Frequently Asked Questions", data: mappedFaqs };
     } catch (error) {
-      console.log("Error =>", error);
+      throw error;
     }
   }
 
@@ -706,7 +705,7 @@ class FacilityService {
       });
       return links;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -744,7 +743,7 @@ class FacilityService {
       }
       return [];
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -765,7 +764,7 @@ class FacilityService {
       });
       return result;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -840,7 +839,7 @@ class FacilityService {
       });
       return doctors;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -860,7 +859,7 @@ class FacilityService {
 
       return `${hours}:${minutes}`;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   };
 
@@ -919,7 +918,7 @@ class FacilityService {
 
       return temp_array;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -970,7 +969,7 @@ class FacilityService {
 
       return result;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -986,7 +985,7 @@ class FacilityService {
 
       return lead_form_source;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -1025,7 +1024,7 @@ class FacilityService {
       }
       return breadcrumbs;
     } catch (error) {
-      console.log("error =>", error);
+      throw error;
     }
   }
 
@@ -2352,8 +2351,8 @@ class FacilityService {
       }
 
       return result;
-    } catch (e) {
-      console.log(e);
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -2396,8 +2395,7 @@ class FacilityService {
       if (["hospital_area_listing", "clinic_area_listing"].includes(pageType))
         return this.slugRepo.getSlugOfArea(cityStateCountry);
     } catch (error) {
-      console.log(error);
-      throw new DbException(error);
+      throw error;
     }
   }
 
@@ -2479,8 +2477,7 @@ class FacilityService {
         } else return { label: Label, data: [] };
       } else return { label: Label, data: [] };
     } catch (error) {
-      console.log(error);
-      throw new DbException(error);
+      throw error;
     }
   }
 
