@@ -614,6 +614,7 @@ class BlogService {
 
   async getFaq(tag_id: number[]) {
     try {
+      const Label = "Frequently Asked Questions";
       let faqs: any = [];
       if (tag_id.length > 0) {
         faqs = await getQueryManager()
@@ -628,7 +629,6 @@ class BlogService {
           .getRawMany();
       }
       let result: any = {
-        label: "Frequently Asked Questions",
         data: [],
       };
       for (let i = 0; i < faqs.length; i++) {
@@ -637,11 +637,9 @@ class BlogService {
           answer: faqs[i].answer,
         };
       }
-      return result.data;
+      return { label: Label, data: result.data };
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
