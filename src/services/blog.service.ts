@@ -193,12 +193,9 @@ class BlogService {
             blog?.doctor?.educations[0]?.year
               ? blog?.doctor?.educations
               : [],
-          display_picture: blog?.doctor?.doctor_image?.name
+          display_picture: blog?.doctor?.doctor_image
             ? {
-                url: getImageUrl(
-                  blog.doctor.doctor_image.name,
-                  "display_picture"
-                ),
+                url: getImageUrl(blog.doctor.doctor_image, "display_picture"),
                 alt_text: `${blog?.doctor?.first_name}'s image`,
               }
             : null,
@@ -226,7 +223,7 @@ class BlogService {
           ? ""
           : this?.page?.meta_data["keywords"].join(),
         leadTemplates:
-          blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [],
+          blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [], //TODO: work on the regex
         lead_form_source: await this.getLeadFormSource(
           blog?.category_id,
           blog?.slug
@@ -455,11 +452,7 @@ class BlogService {
         .groupBy("answer.id")
         .groupBy("question.id")
         .innerJoin("answer.doctor", "doctor")
-        .leftJoin(
-          "doctor.slug",
-          "slug",
-          "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
-        )
+        .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
         .leftJoin(
           "question.slug",
           "question_slug",
@@ -670,7 +663,7 @@ class BlogService {
         .leftJoin(
           "blog.media",
           "media",
-          "media.entity_type = 'Blog' and media.purpose = 'banner'"
+          "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
         )
         .where("blog.parent_id=:id", { id })
         .limit(limit)
@@ -693,7 +686,7 @@ class BlogService {
           .leftJoin(
             "blog.media",
             "media",
-            "media.entity_type = 'Blog' and media.purpose = 'banner'"
+            "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
           )
           .where(
             "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
