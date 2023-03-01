@@ -237,7 +237,7 @@ class FacilityRepository {
           "payment_method.facility_id = facility.id"
         )
         .where("slug.slug = :facilitySlug", { facilitySlug })
-        .andWhere("facility.status_id = 1")
+        // .andWhere("facility.status_id = 1")
         .andWhere("slug.sluggable_type = 'Facility'");
       return this.facility.getRawOne();
     } catch (error: any) {
