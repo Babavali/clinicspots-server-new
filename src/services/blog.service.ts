@@ -19,6 +19,7 @@ import {
   Blog,
 } from "../entity";
 import DbException from "../exceptions/Db.exception";
+import DoctorService from "./doctor.service";
 
 class BlogService {
   protected page: Page;
@@ -26,6 +27,7 @@ class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected docService = container.cradle.doctorService;
 
   async blogListing(pageOptionsDto) {
     try {
@@ -199,6 +201,7 @@ class BlogService {
                 alt_text: `${blog?.doctor?.first_name}'s image`,
               }
             : null,
+          bio: await this.docService.getDoctorBio(blog?.doctor_id),
         },
         last_edit: this.getLastEditAttribute(
           blog?.updated_at,
