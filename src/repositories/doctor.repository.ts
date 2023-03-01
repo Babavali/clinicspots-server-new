@@ -210,7 +210,6 @@ class DoctorRepository {
         "doctor.city_id AS city_id",
         "doctor.start_year AS start_year",
         "media.name AS media",
-        "doctor.start_year AS start_year",
         "docSlug.slug AS doctorSlug",
         "JSON_ARRAYAGG(JSON_OBJECT('name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
         "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
@@ -239,11 +238,9 @@ class DoctorRepository {
       })
       .andWhere("doctor.status_id = 1");
     if (orderedDoctorIds.length > 0) {
-      console.log(orderedDoctorIds);
       result = result.orderBy(`field(doctor.id, ${resultedDoctorIds})`);
-      // } else {
-      // TODO according to experience
-      // result = result.orderBy("doctors_count", "DESC");
+    } else {
+      result = result.orderBy("doctor.start_year", "DESC");
     }
 
     result = await result.groupBy("doctor.id").limit(10).getRawMany();

@@ -181,8 +181,6 @@ class DoctorController {
           req.params,
           this.validationRules()
         );
-      // console.log({ pageType, city_state_country, specialization, service, area });
-
       let result: any;
       const country_or_city = city_state_country;
       const specializationOrService = specialization || service;
