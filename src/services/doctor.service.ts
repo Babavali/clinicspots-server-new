@@ -1124,50 +1124,50 @@ class DoctorService {
 
           if (value?.name)
             arr.push(
-              `${value?.name.charAt(0).toUpperCase()}${value.name.slice(
+              `${value?.name.charAt(0).toUpperCase()}${value?.name.slice(
                 1
               )} - ${year}${lastWord}`
             );
           break;
 
         case "education":
-          year = await this.convertYearToNumber(value.graduation_year);
+          year = await this.convertYearToNumber(value?.graduation_year);
           arr.push(
-            `${value.course.charAt(0).toUpperCase()}${value.course.slice(
+            `${value?.course.charAt(0).toUpperCase()}${value?.course.slice(
               1
-            )} from ${value.college} in ${year}`
+            )} from ${value?.college} in ${year}`
           );
           break;
 
         case "specialization":
           arr.push(
-            value.adjective.charAt(0).toUpperCase() + value.adjective.slice(1)
+            value?.adjective.charAt(0).toUpperCase() + value?.adjective.slice(1)
           );
           break;
 
         case "facilities":
-          if (value.area_name) {
+          if (value?.area_name) {
             arr.push(
-              `${value.facility_name
+              `${value?.facility_name
                 .charAt(0)
-                .toUpperCase()}${value.facility_name.slice(1)} in ${
-                value.area_name.charAt(0).toUpperCase() +
-                value.area_name.slice(1)
+                .toUpperCase()}${value?.facility_name.slice(1)} in ${
+                value?.area_name.charAt(0).toUpperCase() +
+                value?.area_name.slice(1)
               }(${
-                value.city_name.charAt(0).toUpperCase() +
-                value.city_name.slice(1)
+                value?.city_name.charAt(0).toUpperCase() +
+                value?.city_name.slice(1)
               })`
             );
           } else {
             arr.push(
-              value.facility_name.charAt(0).toUpperCase() +
-                value.facility_name.slice(1)
+              value?.facility_name.charAt(0).toUpperCase() +
+                value?.facility_name.slice(1)
             );
           }
           break;
 
         case "memberships":
-          arr.push(value.charAt(0).toUpperCase() + value.slice(1));
+          arr.push(value?.charAt(0).toUpperCase() + value?.slice(1));
           break;
       }
     }
