@@ -191,7 +191,7 @@ class BlogService {
             blog?.doctor?.educations[0]?.course ||
             blog?.doctor?.educations[0]?.college ||
             blog?.doctor?.educations[0]?.year
-              ? [blog?.doctor?.educations]
+              ? blog?.doctor?.educations
               : [],
           display_picture: blog?.doctor?.doctor_image?.name
             ? {

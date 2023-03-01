@@ -116,6 +116,7 @@ class FacilityRepository {
           "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
         )
         .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+
       if (categoryObj?.category_id) {
         const specializationIds =
           await this.categoryRepo.getCategorySpecializationIds(
@@ -129,7 +130,17 @@ class FacilityRepository {
             "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
             { specializationIds }
           )
-          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id");
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
+          .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
+      } else {
+        doctors
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
+          .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
       }
       doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
 
@@ -362,7 +373,7 @@ class FacilityRepository {
             orderedFacilities,
           });
       }
-      
+
       let resultedFacilityIds = await this.facilities
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
