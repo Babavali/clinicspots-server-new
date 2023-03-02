@@ -1322,45 +1322,38 @@ class DoctorService {
     return subject;
   }
 
-  async getFacilitiesVisited(facilities) {
+  async getFacilitiesVisited(facilities: { [key: string]: any }[]) {
     try {
-      let result: Facility[] = [];
-
-      for (let facility of facilities) {
-        let obj: any = {};
-
-        obj.id = facility?.id;
-        obj.name = facility?.name;
-        obj.slug = facility?.slug;
-        obj.url =
-          facility?.type && facility?.slug
-            ? `/${lowerCase(facility?.type)}/${facility?.slug}`
-            : null;
-        obj.fee = facility.fee;
-        obj.map_link =
-          facility?.latitude && facility?.longitude
-            ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-            : null;
-
-        obj.city = {
-          name: facility?.city_name,
-          slug: (await this.slugRepo.getSlugOfCity(facility?.city_id))?.slug,
+      let result: any = facilities.map(async (facility) => {
+        return {
+          id: facility?.id,
+          name: facility?.name,
+          slug: facility?.slug,
+          url:
+            facility?.type && facility?.slug
+              ? `/${lowerCase(facility?.type)}/${facility?.slug}`
+              : null,
+          fee: facility.fee,
+          map_link:
+            facility?.latitude && facility?.longitude
+              ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
+              : null,
+          city: {
+            name: facility?.city_name,
+            slug: (await this.slugRepo.getSlugOfCity(facility?.city_id))?.slug,
+          },
+          area: {
+            name: (await this.areaRepo.getAreaName(facility?.area_id))
+              ?.area_name,
+            slug: (await this.slugRepo.getSlugOfArea(facility?.area_id))?.slug,
+          },
+          on_call: facility.on_call,
+          availability:
+            this.getAvailabilityAttribute(facility.visiting_hours) || null,
         };
-        obj.area = {};
-        obj.area.name = (
-          await this.areaRepo.getAreaName(facility?.area_id)
-        )?.area_name;
+      });
 
-        obj.area.slug = (
-          await this.slugRepo.getSlugOfArea(facility?.area_id)
-        )?.slug;
-        obj.area.city = {};
-        obj.area.city["name"] = facility?.city_name;
-        obj.on_call = facility.on_call;
-        obj.availability =
-          this.getAvailabilityAttribute(obj.visiting_hours) || null;
-        result.push(obj);
-      }
+      result = await Promise.all(result);
 
       return result;
     } catch (error: any) {

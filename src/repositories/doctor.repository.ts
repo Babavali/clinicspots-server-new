@@ -98,7 +98,9 @@ class DoctorRepository {
               "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
               { spec: specializationOrService.sluggable_id }
             )
-            .where("facility.area_id IN (:...areaIds)", { areaIds });
+            .leftJoin("doctor.doctor_visits", "docVisits")
+            .leftJoin("docVisits.facility", "docFacility")
+            .where("docFacility.area_id IN (:...areaIds)", { areaIds });
           break;
         case ["service_country"].includes(pageType):
           {
@@ -163,7 +165,9 @@ class DoctorRepository {
                 "service.id = serviceProvider.service_id AND service.id = :service",
                 { service: specializationOrService.sluggable_id }
               )
-              .where("facility.area_id IN (:...areaIds)", { areaIds });
+              .leftJoin("doctor.doctor_visits", "docVisits")
+              .leftJoin("docVisits.facility", "docFacility")
+              .where("docFacility.area_id IN (:...areaIds)", { areaIds });
           }
           break;
         default:
