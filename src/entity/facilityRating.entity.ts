@@ -1,24 +1,24 @@
 import {
   Entity,
-  PrimaryColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  PrimaryGeneratedColumn,
 } from "typeorm";
 import { Facility } from "./facility.entity";
 
 @Entity({ name: "facility_ratings" })
 export class FacilityRating {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()
   facility_id!: number;
 
   @Column()
-  rating!: string;
+  rating!: number;
 
   @CreateDateColumn()
   created_at!: Date;

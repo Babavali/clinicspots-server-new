@@ -11,8 +11,8 @@ class SpecializationRepository {
         .getRawOne();
 
       return specialization;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -42,8 +42,8 @@ class SpecializationRepository {
         .getRawOne();
 
       return specialization;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

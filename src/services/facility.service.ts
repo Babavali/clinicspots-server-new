@@ -58,7 +58,6 @@ class FacilityService {
   async addRating(facilitySlug: string, rating: number) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      let review: any;
       if (
         rating === Rating.ONE ||
         rating === Rating.TWO ||
@@ -66,14 +65,11 @@ class FacilityService {
         rating === Rating.FOUR ||
         rating === Rating.FIVE
       ) {
-        review = await this.facilityRepo.addRating(
-          facility.sluggable_id,
-          rating
-        );
+        await this.facilityRepo.addRating(facility.sluggable_id, rating);
       } else {
         throw new BadRequestException({ message: "Invalid Rating" });
       }
-      return review;
+      return true;
     } catch (error) {
       throw error;
     }

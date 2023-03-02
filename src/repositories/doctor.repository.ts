@@ -264,8 +264,8 @@ class DoctorRepository {
       const total = await queryBuilder.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
-    } catch (err) {
-      throw new DbException(err);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -333,8 +333,8 @@ class DoctorRepository {
         )
         .getRawOne();
       return doctor;
-    } catch (err) {
-      throw new DbException(err);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -373,8 +373,8 @@ class DoctorRepository {
       });
       const MyPosition = doctorIds.indexOf(doctorId) + 1;
       return { doctorIds, myPosition: MyPosition };
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -398,8 +398,8 @@ class DoctorRepository {
         .innerJoin(Service, "service", "service.id = sp.service_id")
         .getRawMany();
       return result;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

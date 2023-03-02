@@ -51,8 +51,8 @@ class LeadRepository {
         })
         .updateEntity(false)
         .execute();
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -73,8 +73,8 @@ class LeadRepository {
         })
         .updateEntity(false)
         .execute();
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -95,8 +95,8 @@ class LeadRepository {
         })
         .updateEntity(false)
         .execute();
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -116,8 +116,8 @@ class LeadRepository {
         })
         .updateEntity(false)
         .execute();
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

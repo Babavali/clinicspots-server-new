@@ -14,8 +14,8 @@ class AreaRepository {
         .andWhere("sluggable_type = 'Area'")
         .getRawOne();
       return AREA;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -35,8 +35,8 @@ class AreaRepository {
 
       nearByAreaIds.push(areaId);
       return nearByAreaIds;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -48,8 +48,8 @@ class AreaRepository {
         .where("id = :areaId", { areaId })
         .getRawOne();
       return areaName;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

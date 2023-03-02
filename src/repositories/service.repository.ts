@@ -11,8 +11,8 @@ class ServiceRepository {
         .getRawOne();
 
       return service;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
   async getServiceCategory(serId: number) {
@@ -41,8 +41,8 @@ class ServiceRepository {
         .getRawOne();
 
       return service;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }

@@ -18,8 +18,8 @@ class LocationRepository {
         ids.push(city.id);
       });
       return ids;
-    } catch (error) {
-      throw new DbException(error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 }
