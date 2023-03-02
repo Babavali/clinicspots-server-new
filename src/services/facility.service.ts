@@ -53,6 +53,7 @@ enum Rating {
 
 import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
+import BadRequestException from "../exceptions/badRequest.exception";
 class FacilityService {
   protected facilityRepo = container.cradle.facitlityRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -77,7 +78,7 @@ class FacilityService {
           rating
         );
       } else {
-        throw new Error("Invalid Rating");
+        throw new BadRequestException({ message: "Invalid Rating" });
       }
       return review;
     } catch (error) {

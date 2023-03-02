@@ -22,15 +22,19 @@ class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
   async addRating(facilityId: number, rating: number) {
-    return await getQueryManager()
-      .createQueryBuilder()
-      .insert()
-      .into("facility_ratings")
-      .values({
-        facility_id: facilityId,
-        rating: rating,
-      })
-      .execute();
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into("facility_ratings")
+        .values({
+          facility_id: facilityId,
+          rating: rating,
+        })
+        .execute();
+    } catch (e: any) {
+      throw new DbException({ message: e.message });
+    }
   }
 
   async profile(facilitySlug: string) {
