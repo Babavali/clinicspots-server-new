@@ -74,8 +74,6 @@ class LeadRepository {
         .updateEntity(false)
         .execute();
     } catch (error) {
-      console.log(error);
-
       throw new DbException(error);
     }
   }

@@ -33,16 +33,6 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 
-// enum sluggableTypes {
-//   FACILITY = "facility",
-//   DOCTOR = "doctor",
-//   SPECIALIZATION = "specialization",
-//   CATEGORY = "category",
-//   CITY = "city",
-//   STATE = "state",
-//   COUNTRY = "country",
-//   AREA = "area",
-// }
 enum Rating {
   ONE = 1,
   TWO = 2,
@@ -51,8 +41,8 @@ enum Rating {
   FIVE = 5,
 }
 
-import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
+import Logger from "../loaders/logger";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -577,9 +567,7 @@ class FacilityService {
 
       return {
         facility: result,
-        faqs: facility?.meta_data?.faqs
-          ? this.getRelatedFaqs(facility?.meta_data?.faqs)
-          : [],
+        faqs: this.getRelatedFaqs(facility?.meta_data?.faqs),
         breadcrumbs,
         title,
         description,
@@ -623,7 +611,10 @@ class FacilityService {
           answer: faq.answer,
         };
       });
-      return { label: "Frequently Asked Questions", data: mappedFaqs };
+      return {
+        label: "Frequently Asked Questions",
+        data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+      };
     } catch (error) {
       throw error;
     }
@@ -1196,7 +1187,7 @@ class FacilityService {
         robots: this.robots(),
       };
     } catch (error) {
-      console.log(error);
+      Logger.log(error);
     }
   }
 
@@ -1225,8 +1216,8 @@ class FacilityService {
       );
       return amenities;
     } catch (error) {
-      console.log(error);
-      throw new DbException(error);
+      Logger.log(error);
+      throw error;
     }
   }
 
@@ -1595,8 +1586,8 @@ class FacilityService {
 
       return result;
     } catch (error) {
-      console.log(error);
-      throw new DbException(error);
+      Logger.log(error);
+      throw error;
     }
   }
 
@@ -1614,7 +1605,7 @@ class FacilityService {
       }
       return arr;
     } catch (error) {
-      console.log(error);
+      Logger.log(error);
     }
   }
 
@@ -1713,7 +1704,7 @@ class FacilityService {
       }
       return { label: "Cost of Treatment", links: [] };
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1818,7 +1809,7 @@ class FacilityService {
       };
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1855,7 +1846,7 @@ class FacilityService {
 
       return title;
     } catch (error: any) {
-      console.log(error);
+      Logger.log(error);
     }
   }
 
@@ -2206,8 +2197,8 @@ class FacilityService {
       arr.links = Object.fromEntries(Object.entries(arr.links).slice(0, 8));
       return arr;
     } catch (error) {
-      console.log(error);
-      throw new DbException(error);
+      Logger.log(error);
+      throw error;
     }
   }
 
@@ -2569,7 +2560,7 @@ class FacilityService {
 
       return await this.getLeadFormSource(metaData, listingType, categoryName);
     } catch (error) {
-      console.log(error);
+      Logger.log(error);
     }
   }
 
@@ -2763,7 +2754,7 @@ class FacilityService {
       }
       return breadcrumbs;
     } catch (err) {
-      console.log(err);
+      Logger.log(err);
     }
   }
 

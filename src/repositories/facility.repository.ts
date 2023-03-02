@@ -27,15 +27,19 @@ class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
   async addRating(facilityId: number, rating: number) {
-    return await getQueryManager()
-      .createQueryBuilder()
-      .insert()
-      .into("facility_ratings")
-      .values({
-        facility_id: facilityId,
-        rating: rating,
-      })
-      .execute();
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into("facility_ratings")
+        .values({
+          facility_id: facilityId,
+          rating: rating,
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   async getProfileForDoctorsListing(facilitySlug: string) {
@@ -152,8 +156,8 @@ class FacilityRepository {
       const total = await doctors.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
-    } catch (error) {
-      console.log("error =>", error);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -478,40 +482,44 @@ class FacilityRepository {
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    let listingType = "Country";
-    if (
-      [
-        "clinic_category_india_listing",
-        "clinic_category_city_listing",
-      ].includes(pageType)
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      let listingType = "Country";
+      if (
+        [
+          "clinic_category_india_listing",
+          "clinic_category_city_listing",
+        ].includes(pageType)
+      ) {
+        facilityType = "Clinic";
+      }
 
-    if (
-      [
-        "hospital_category_city_listing",
-        "clinic_category_city_listing",
-      ].includes(pageType)
-    ) {
-      listingType = "City";
-    }
+      if (
+        [
+          "hospital_category_city_listing",
+          "clinic_category_city_listing",
+        ].includes(pageType)
+      ) {
+        listingType = "City";
+      }
 
-    this.facilities.andWhere("facility.type = :facilityType", {
-      facilityType,
-    });
-
-    if (listingType === "Country") {
-      this.facilities.andWhere("facility.country_id = :countryId", {
-        countryId: 101, // for India
+      this.facilities.andWhere("facility.type = :facilityType", {
+        facilityType,
       });
-    }
 
-    if (listingType === "City") {
-      this.facilities.andWhere("facility.city_id = :cityId", {
-        cityId: city_state_country,
-      });
+      if (listingType === "Country") {
+        this.facilities.andWhere("facility.country_id = :countryId", {
+          countryId: 101, // for India
+        });
+      }
+
+      if (listingType === "City") {
+        this.facilities.andWhere("facility.city_id = :cityId", {
+          cityId: city_state_country,
+        });
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -519,40 +527,48 @@ class FacilityRepository {
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    if (
-      ["clinic_category_state_listing", "clinic_state_listing"].includes(
-        pageType
-      )
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      if (
+        ["clinic_category_state_listing", "clinic_state_listing"].includes(
+          pageType
+        )
+      ) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .innerJoin("facility.city", "city", "city.state_id = :stateId", {
-        stateId: city_state_country,
-      });
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .innerJoin("facility.city", "city", "city.state_id = :stateId", {
+          stateId: city_state_country,
+        });
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   protected async prepareHospitalOrClinicCountryListingQuery({
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    if (
-      ["clinic_category_country_listing", "clinic_country_listing"].includes(
-        pageType
-      )
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      if (
+        ["clinic_category_country_listing", "clinic_country_listing"].includes(
+          pageType
+        )
+      ) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .andWhere("facility.country_id = :countryId", {
-        countryId: city_state_country,
-      });
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .andWhere("facility.country_id = :countryId", {
+          countryId: city_state_country,
+        });
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   protected async prepareCityAreaListingQuery({
@@ -560,49 +576,59 @@ class FacilityRepository {
     city_state_country,
     area,
   }) {
-    let cityId = city_state_country;
-    let facilityType = "Hospital";
-    if (["clinic_city_listing", "clinic_area_listing"].includes(pageType)) {
-      facilityType = "Clinic";
-    }
+    try {
+      let cityId = city_state_country;
+      let facilityType = "Hospital";
+      if (["clinic_city_listing", "clinic_area_listing"].includes(pageType)) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities.andWhere("facility.type = :facilityType", { facilityType });
-    if (cityId && !area) {
-      this.facilities.andWhere("facility.city_id = :cityId", { cityId });
-    } else if (cityId && area) {
-      if (area?.area_metadata?.nearby_localities?.length > 0) {
-        // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
-        const LevelOneNearByAreaIds = area.area_metadata.nearby_localities
-          .sort((a: string, b: string) => {
-            //sorting in ascending order
-            return parseFloat(a) - parseFloat(b);
-          })
-          .map((obj: { id: number }) => {
-            return obj.id;
+      this.facilities.andWhere("facility.type = :facilityType", {
+        facilityType,
+      });
+      if (cityId && !area) {
+        this.facilities.andWhere("facility.city_id = :cityId", { cityId });
+      } else if (cityId && area) {
+        if (area?.area_metadata?.nearby_localities?.length > 0) {
+          // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
+          const LevelOneNearByAreaIds = area.area_metadata.nearby_localities
+            .sort((a: string, b: string) => {
+              //sorting in ascending order
+              return parseFloat(a) - parseFloat(b);
+            })
+            .map((obj: { id: number }) => {
+              return obj.id;
+            });
+          let areaIds = [area.area_id, ...LevelOneNearByAreaIds];
+
+          this.facilities.andWhere("facility.area_id In (:...areaIds)", {
+            areaIds,
           });
-        let areaIds = [area.area_id, ...LevelOneNearByAreaIds];
-
-        this.facilities.andWhere("facility.area_id In (:...areaIds)", {
-          areaIds,
-        });
+        }
+        //in case the meta tag is absent then the else part will be used to display the hospitals only in the area given in the slug
+        else {
+          this.facilities.andWhere("facility.area_id = :areaId", {
+            areaId: area.area_id,
+          });
+        }
       }
-      //in case the meta tag is absent then the else part will be used to display the hospitals only in the area given in the slug
-      else {
-        this.facilities.andWhere("facility.area_id = :areaId", {
-          areaId: area.area_id,
-        });
-      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
   protected async prepareHospitalIndiaOrClinicIndiaListingQuery({ pageType }) {
-    let facilityType = "Hospital";
-    if (["clinic_india"].includes(pageType)) {
-      facilityType = "Clinic";
+    try {
+      let facilityType = "Hospital";
+      if (["clinic_india"].includes(pageType)) {
+        facilityType = "Clinic";
+      }
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .andWhere("facility.country_id = 101"); // for India
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .andWhere("facility.country_id = 101"); // for India
   }
 
   protected async addServicesSpecializationsQuery(category: {

@@ -18,7 +18,6 @@ import {
   Taggable,
   Blog,
 } from "../entity";
-import DbException from "../exceptions/Db.exception";
 
 class BlogService {
   protected page: Page;
@@ -162,6 +161,23 @@ class BlogService {
         };
       });
 
+      blog.doctor.educations = _.uniqBy(
+        blog?.doctor?.educations,
+        function (obj: {
+          field_of_study: string;
+          course: string;
+          college: string;
+          graduation_year: string;
+        }) {
+          return obj.course;
+        }
+      );
+      for (const education of blog?.doctor?.educations) {
+        education.graduation_year = education?.graduation_year
+          ? await this.convertYearToNumber(education?.graduation_year)
+          : null;
+      }
+
       let result = {
         id: blog?.id,
         name: blog?.name,
@@ -255,6 +271,17 @@ class BlogService {
       throw e;
     }
   }
+
+  async convertYearToNumber(year: string) {
+    if (year) {
+      const base64Year = year.substring(14);
+      const numberYear = Buffer.from(base64Year, "base64").toString("ascii");
+      return numberYear;
+    } else {
+      return "";
+    }
+  }
+
   //TODO(work on the logic of relations in getRelatedDoctorListing function)
   async getRelatedDoctorListing(
     category_id: number[],
@@ -395,21 +422,18 @@ class BlogService {
       }
       return related_doctor_listing;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
   async getRelatedQuestions(
-    category_id: number[],
-    tag: [{ tag_id: number; tag: string; type: string; id: number }],
-    category: [{ name: string; slug: string; id: number }]
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    category: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_questions: any = {
-        label: "",
-        questions_count: "",
+        label: "Question and Answers",
         hub_page_links: {},
         hub_page_link: "",
         questions: [],
@@ -426,23 +450,21 @@ class BlogService {
         category[length - 1].slug
       }`;
 
-      let tag_id: any = [];
-      for (let i = 0; i < tag.length; i++) {
-        tag_id.push(tag[i].id);
-      }
-      const questions = await getQueryManager()
+      let tag_ids: number[] = _.map(tags, "id");
+
+      const Questions = await getQueryManager()
         .createQueryBuilder(Question, "question")
         .select([
-          "question.id as id",
-          "question.title as title",
-          "question.body as question_body",
-          "question_slug.slug as question_slug",
-          "question.patient_age as patient_age",
-          "question.patient_gender as patient_gender",
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS question_body",
+          "question_slug.slug AS question_slug",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
           "question.author_id",
           "question.author_type",
           "question.created_at",
-          "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+          "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
           "qcategory.category_id",
         ])
         .innerJoin(
@@ -463,8 +485,8 @@ class BlogService {
         .innerJoin(
           "question.questionCategory",
           "qcategory",
-          "qcategory.category_id IN (:...category_id)",
-          { category_id }
+          "qcategory.category_id IN (:...category_ids)",
+          { category_ids }
         )
         .innerJoin("qcategory.category", "category")
         .leftJoin(
@@ -472,38 +494,35 @@ class BlogService {
           "tag",
           "tag.owner_type = 'City' and tag.id in (:...tag)",
           {
-            tag: tag_id,
+            tag: tag_ids,
           }
         )
         .orderBy("question.created_at", "DESC")
         .where("question.status_id = 1 and answer.status_id = 1")
+        .limit(5)
         .execute();
-      related_questions.questions_count = questions.length;
-      related_questions.label = `Question and Answers (${questions.length})`;
 
-      for (let i = 0; i < 5; i++) {
-        related_questions.questions.push({
-          body: questions[i]?.question_body,
-          slug: questions[i]?.question_slug,
-          meta_text: `${questions[i]?.patient_gender} | ${questions[i]?.patient_age}`,
+      related_questions.questions = Questions.map((question) => {
+        return {
+          body: question?.question_body,
+          slug: question?.question_slug,
+          meta_text: `${question?.patient_gender} | ${question?.patient_age}`,
           top_answer: {
-            body: questions[i]?.top_answer[0]?.body,
+            body: question?.top_answer[0]?.body,
             author: {
-              author_type: questions[i]?.top_answer[0]?.author_type,
-              full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
+              author_type: question?.top_answer[0]?.author_type,
+              full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
               display_picture: "",
             },
-            url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
-            slug: questions[i]?.top_answer[0]?.slug,
+            url: `/doctor/${question?.top_answer[0]?.slug}`,
+            slug: question?.top_answer[0]?.slug,
           },
-        });
-      }
+        };
+      });
 
       return related_questions;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
@@ -540,9 +559,7 @@ class BlogService {
       }
       return related_cost_pages;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
@@ -601,15 +618,14 @@ class BlogService {
 
       return related_facility_listing;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
   async getFaq(tag_id: number[]) {
     try {
       const Label = "Frequently Asked Questions";
+
       let faqs: any = [];
       if (tag_id.length > 0) {
         faqs = await getQueryManager()
@@ -619,19 +635,20 @@ class BlogService {
             "taggable.tag_id IN (:...tag_id) and taggable.taggable_type = 'Faq'",
             { tag_id }
           )
-          .leftJoin(Faq, "faq", "faq.id = taggable.taggable_id")
+          .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
           .limit(8)
           .getRawMany();
       }
+
       let result: any = {
         data: [],
       };
-      for (let i = 0; i < faqs.length; i++) {
-        result.data[i] = {
-          question: faqs[i].question,
-          answer: faqs[i].answer,
+      result.data = faqs.map((faq) => {
+        return {
+          question: faq.question,
+          answer: faq.answer,
         };
-      }
+      });
       return { label: Label, data: result.data };
     } catch (err: any) {
       throw err;
@@ -717,9 +734,7 @@ class BlogService {
 
       return ids;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
@@ -752,9 +767,7 @@ class BlogService {
 
       return lead_form_source;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 

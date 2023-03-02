@@ -23,7 +23,6 @@ import {
 import { getImageUrl } from "./image.service";
 import cls from "../plugins/cls";
 import config from "../config";
-import DbException from "../exceptions/Db.exception";
 
 type SpecializationOrService = {
   id: number;
@@ -203,6 +202,7 @@ class DoctorService {
             city_id: doctor?.city_id,
             url: `/doctor/${doctor?.doctorSlug}`,
             bio: await this.getDoctorBio(doctor?.id),
+            auto_text_info: await this.getDoctorTextInfo(doctor?.id),
             gender: doctor?.gender,
             promotion: doctor?.promotion ? true : false,
             website: doctor?.website,
@@ -214,9 +214,9 @@ class DoctorService {
               : {},
 
             calling_number: doctor?.phone || null,
+            memberships: doctor?.memberships[0] ? doctor?.memberships : [],
             emails: doctor?.email || null,
-            educations: doctor?.educations ? doctor?.educations : [],
-            memberships: doctor?.memberships ? doctor?.memberships : [],
+            educations: doctor?.educations[0]?.course ? doctor?.educations : [],
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor?.id),
             services: await this.fetchDoctorServices(doctor?.id),
@@ -282,7 +282,108 @@ class DoctorService {
       };
       return listing;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
+    }
+  }
+
+  async getDoctorTextInfo(doctorId: number) {
+    try {
+      let highlights: string[] = [];
+      let requiredNumOHighlights: number = 3;
+      const doctor = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('name',doctorMembership.name ))as memberships",
+          "(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
+          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+        ])
+        .leftJoin("doctor.doctor_award", "docAward")
+        .leftJoin("doctor.doctor_membership", "doctorMembership")
+        .leftJoin("doctor.doctor_experience", "doctorExperience")
+        .where("doctor.id = :doctorId", { doctorId })
+        .getRawOne();
+      doctor.memberships = [...new Set(doctor.memberships)];
+
+      doctor.memberships = _.uniqBy(
+        doctor?.memberships,
+        function (obj: { name: string }) {
+          return obj.name;
+        }
+      ).map((membership) => {
+        return {
+          name: membership.name,
+        };
+      });
+
+      doctor.experience = _.uniqBy(
+        doctor?.experience,
+        function (obj: {
+          role: string;
+          organization: string;
+          started_at: string;
+          ended_at: string;
+        }) {
+          return obj.organization;
+        }
+      ).map((experience) => {
+        return {
+          role: experience.role,
+          organization: experience.organization,
+          started_at: experience.started_at,
+          ended_at: experience.ended_at,
+        };
+      });
+
+      doctor.awards = _.uniqBy(
+        doctor?.awards,
+        function (obj: { name: string; year: string }) {
+          return obj.name;
+        }
+      ).map((award) => {
+        return {
+          name: award.name,
+          year: award.year,
+        };
+      });
+
+      for (let index = 0; index < doctor?.awards.length; index++) {
+        const award = doctor?.awards[index];
+        if (highlights.length < requiredNumOHighlights && award.name) {
+          let awardText: string = award?.name + ".";
+          if (award.year) {
+            const year = await this.convertYearToNumber(award.year);
+            awardText = award.name + " in " + year + ".";
+          }
+          highlights.push(awardText);
+
+          doctor?.experience?.forEach((experience) => {
+            if (
+              highlights.length < requiredNumOHighlights &&
+              experience?.role &&
+              experience?.organization
+            ) {
+              const experienceText: string =
+                experience.role + " at " + experience.organization + ".";
+              highlights.push(experienceText);
+
+              doctor?.memberships?.forEach((membership) => {
+                if (
+                  highlights.length < requiredNumOHighlights &&
+                  membership?.name
+                ) {
+                  const membershipText: string =
+                    "Member of " + membership.name + ".";
+                  highlights.push(membershipText);
+                }
+              });
+            }
+          });
+        }
+      }
+
+      return highlights.length > 0 ? highlights : null;
+    } catch (error: any) {
+      throw error;
     }
   }
 
@@ -410,7 +511,7 @@ class DoctorService {
 
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -640,7 +741,7 @@ class DoctorService {
           : [];
       return { order: idsArr, data: result };
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -745,7 +846,7 @@ class DoctorService {
       }
       return `Find the best ${type_text} in ${geo_text} & make an appointment online instantly! View consultation cost & address of specialist in ${geo_text}.`;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -813,7 +914,7 @@ class DoctorService {
       }
       return this.metaData;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -826,7 +927,7 @@ class DoctorService {
       });
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -839,7 +940,7 @@ class DoctorService {
       });
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -975,8 +1076,6 @@ class DoctorService {
         };
       });
 
-      // // console.log(facilities);
-
       doctorObj.visits = _.uniqBy(
         doctorObj?.visits,
         function (obj: {
@@ -1081,15 +1180,16 @@ class DoctorService {
       let bio: any = [];
       const bioAttribute = Modules[doctorObj.bio];
 
-      bio =
-        bioAttribute.intro +
-        (awards_data ? bioAttribute.awards : "") +
-        (education_data ? bioAttribute.education : "") +
-        (facilities_data ? bioAttribute.facilities : "") +
-        (membership_data ? bioAttribute.memberships : "");
+      bio = bioAttribute?.intro
+        ? bioAttribute.intro
+        : "" +
+          (awards_data ? bioAttribute.awards : "") +
+          (education_data ? bioAttribute.education : "") +
+          (facilities_data ? bioAttribute.facilities : "") +
+          (membership_data ? bioAttribute.memberships : "");
       return bio;
     } catch (error) {
-      console.log(error);
+      throw error;
     }
   }
 
@@ -1104,80 +1204,91 @@ class DoctorService {
   }
 
   async stringifyArray(array, type: string) {
-    if (!array) {
-      return "";
-    }
-
-    const arr: any = [];
-    let year: any;
-    for (const value of array) {
-      switch (type) {
-        case "awards":
-          const AWD = value?.name?.split(" ");
-          const lastWord = AWD
-            ? AWD[AWD?.length - 1].indexOf("award") > -1
-              ? ""
-              : " award"
-            : "";
-
-          year = await this.convertYearToNumber(value?.year);
-
-          if (value?.name)
-            arr.push(
-              `${value?.name.charAt(0).toUpperCase()}${value?.name.slice(
-                1
-              )} - ${year}${lastWord}`
-            );
-          break;
-
-        case "education":
-          year = await this.convertYearToNumber(value?.graduation_year);
-          arr.push(
-            `${value?.course.charAt(0).toUpperCase()}${value?.course.slice(
-              1
-            )} from ${value?.college} in ${year}`
-          );
-          break;
-
-        case "specialization":
-          arr.push(
-            value?.adjective.charAt(0).toUpperCase() + value?.adjective.slice(1)
-          );
-          break;
-
-        case "facilities":
-          if (value?.area_name) {
-            arr.push(
-              `${value?.facility_name
-                .charAt(0)
-                .toUpperCase()}${value?.facility_name.slice(1)} in ${
-                value?.area_name.charAt(0).toUpperCase() +
-                value?.area_name.slice(1)
-              }(${
-                value?.city_name.charAt(0).toUpperCase() +
-                value?.city_name.slice(1)
-              })`
-            );
-          } else {
-            arr.push(
-              value?.facility_name.charAt(0).toUpperCase() +
-                value?.facility_name.slice(1)
-            );
-          }
-          break;
-
-        case "memberships":
-          arr.push(value?.charAt(0).toUpperCase() + value?.slice(1));
-          break;
+    try {
+      if (!array) {
+        return "";
       }
-    }
 
-    if (arr.length > 2) {
-      let str = arr.join(", ");
-      str = this.strLReplace(", ", " and ", arr);
-      return str;
-    } else {
-      return arr.join(" and ");
+      const arr: any = [];
+      let year: any;
+      for (const value of array) {
+        switch (type) {
+          case "awards":
+            const AWD = value?.name?.split(" ");
+            const lastWord = AWD
+              ? AWD[AWD?.length - 1].indexOf("award") > -1
+                ? ""
+                : " award"
+              : "";
+
+            year = await this.convertYearToNumber(value?.year);
+
+            if (value?.name)
+              arr.push(
+                `${value?.name?.charAt(0).toUpperCase()}${value?.name?.slice(
+                  1
+                )} - ${year}${lastWord}`
+              );
+            break;
+
+          case "education":
+            if (value?.course && value?.college && value?.graduation_year) {
+              year = await this.convertYearToNumber(value?.graduation_year);
+              arr.push(
+                `${value?.course
+                  ?.charAt(0)
+                  .toUpperCase()}${value?.course?.slice(1)} from ${
+                  value?.college
+                } in ${year}`
+              );
+            }
+            break;
+
+          case "specialization":
+            if (value?.adjective)
+              arr.push(
+                value?.adjective?.charAt(0).toUpperCase() +
+                  value?.adjective?.slice(1)
+              );
+            break;
+
+          case "facilities":
+            if (value?.area_name) {
+              arr.push(
+                `${value?.facility_name
+                  .charAt(0)
+                  .toUpperCase()}${value?.facility_name.slice(1)} in ${
+                  value?.area_name?.charAt(0).toUpperCase() +
+                  value?.area_name?.slice(1)
+                }(${
+                  value?.city_name?.charAt(0).toUpperCase() +
+                  value?.city_name?.slice(1)
+                })`
+              );
+            } else {
+              arr.push(
+                value?.facility_name?.charAt(0).toUpperCase() +
+                  value?.facility_name?.slice(1)
+              );
+            }
+            break;
+
+          case "memberships":
+            if (value?.name)
+              arr.push(value?.charAt(0).toUpperCase() + value?.slice(1));
+            break;
+        }
+      }
+
+      if (arr.length > 2) {
+        let str = arr.join(", ");
+        str = this.strLReplace(", ", " and ", arr);
+        return str;
+      } else {
+        return arr.join(" and ");
+      }
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -1234,7 +1345,7 @@ class DoctorService {
 
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
   //Profile
@@ -1252,12 +1363,12 @@ class DoctorService {
         function (obj: { name: string; year: string }) {
           return obj.name;
         }
-      ).map((award) => {
-        return {
-          name: award.name,
-          year: award.year,
-        };
-      });
+      );
+      for (const award of doctor?.awards) {
+        award.year = award?.year
+          ? await this.convertYearToNumber(award?.year)
+          : null;
+      }
 
       doctor.registrations = _.uniqBy(
         doctor?.registrations,
@@ -1268,13 +1379,12 @@ class DoctorService {
         }) {
           return obj.registration_number;
         }
-      ).map((registration) => {
-        return {
-          council_name: registration.council_name,
-          year_registered: registration.year_registered,
-          registration_number: registration.registration_number,
-        };
-      });
+      );
+      for (const registration of doctor?.registrations) {
+        registration.year_registered = registration?.year_registered
+          ? await this.convertYearToNumber(registration?.year_registered)
+          : null;
+      }
 
       doctor.citations = _.uniqBy(
         doctor?.citations,
@@ -1285,13 +1395,12 @@ class DoctorService {
         }) {
           return obj.paper_name;
         }
-      ).map((citation) => {
-        return {
-          paper_name: citation.paper_name,
-          paper_link: citation.paper_link,
-          published_year: citation.published_year,
-        };
-      });
+      );
+      for (const citation of doctor?.citations) {
+        citation.published_year = citation?.published_year
+          ? await this.convertYearToNumber(citation?.published_year)
+          : null;
+      }
 
       doctor.educations = _.uniqBy(
         doctor?.educations,
@@ -1301,16 +1410,14 @@ class DoctorService {
           college: string;
           graduation_year: string;
         }) {
-          return obj.field_of_study;
+          return obj.course;
         }
-      ).map((education) => {
-        return {
-          field_of_study: education.field_of_study,
-          course: education.course,
-          college: education.college,
-          graduation_year: education.graduation_year,
-        };
-      });
+      );
+      for (const education of doctor?.educations) {
+        education.graduation_year = education?.graduation_year
+          ? await this.convertYearToNumber(education?.graduation_year)
+          : null;
+      }
 
       doctor.experience = _.uniqBy(
         doctor?.experience,
@@ -1322,14 +1429,15 @@ class DoctorService {
         }) {
           return obj.organization;
         }
-      ).map((experience) => {
-        return {
-          role: experience.role,
-          organization: experience.organization,
-          started_at: experience.started_at,
-          ended_at: experience.ended_at,
-        };
-      });
+      );
+      for (const experience of doctor?.experience) {
+        experience.started_at = experience?.started_at
+          ? await this.convertYearToNumber(experience?.started_at)
+          : null;
+        experience.ended_at = experience?.ended_at
+          ? await this.convertYearToNumber(experience?.ended_at)
+          : null;
+      }
 
       let result: any = {
         id: doctor?.id,
@@ -1342,17 +1450,26 @@ class DoctorService {
         bio: await this.getDoctorBio(doctor?.id),
         promotion: doctor?.promotion ? true : false,
         website: doctor?.website,
+        display_picture: doctor?.media
+          ? {
+              url: getImageUrl(doctor.media, "facility_profile_desktop"),
+              alt_text: `${doctor.first_name}'s logo`,
+            }
+          : {},
         calling_number: doctor?.phones[0] || null,
         emails: doctor?.emails[0] || null,
         phones: doctor?.phones[0] || null,
         answers: await this.getAnswersOfDoctor(doctor?.id),
-        memberships: doctor?.memberships || [],
-        awards: doctor?.awards?.name ? doctor?.awards : [],
-        registrations: doctor?.registrations ? doctor?.registrations : [],
-        citations: doctor?.citations?.paper_name ? doctor?.citations : [],
+        memberships: doctor?.memberships[0] ? doctor?.memberships : [],
+        awards: doctor?.awards[0]?.name ? doctor?.awards : [],
+        registrations: doctor?.registrations[0].registration_number
+          ? doctor?.registrations
+          : [],
+        citations: doctor?.citations[0]?.paper_name ? doctor?.citations : [],
         city: { name: doctor?.city_name, slug: doctor?.city_slug },
-        educations: doctor?.educations ? doctor?.educations : [],
+        educations: doctor?.educations[0]?.course ? doctor?.educations : [],
         experience: this.getDoctorExperience(doctor?.start_year),
+        experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
         specializations: await this.getDoctorSpecializations(doctor?.id),
         services: await this.getDoctorServices(doctor?.id),
       };
@@ -1403,7 +1520,7 @@ class DoctorService {
         ),
       };
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1472,7 +1589,7 @@ class DoctorService {
       }
       return arr;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1530,7 +1647,7 @@ class DoctorService {
 
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1557,7 +1674,7 @@ class DoctorService {
       });
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1588,7 +1705,7 @@ class DoctorService {
       }
       return breadcrumbs;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1621,7 +1738,7 @@ class DoctorService {
 
       return lead_form_source;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1666,7 +1783,7 @@ class DoctorService {
       // }
       // return "{$doctor->full_name} - {$doctor->specializations[0]->adjective} in {$doctor->city->name}. View education, awards, and specialities for {$doctor->full_name}";
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1767,7 +1884,7 @@ class DoctorService {
 
       return result;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
   //todo(type of time12 variable)
@@ -1840,7 +1957,7 @@ class DoctorService {
 
       return temp_array;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1891,7 +2008,7 @@ class DoctorService {
 
       return Object.keys(result).length > 0 ? result : null;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1921,7 +2038,7 @@ class DoctorService {
         .getRawMany();
       return specializations;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
@@ -1938,7 +2055,7 @@ class DoctorService {
         .getRawMany();
       return specializations;
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
