@@ -678,27 +678,33 @@ class FacilityService {
       let catIds: number[] = categories.map((obj) => {
         return obj.id;
       });
+      if (catIds.length > 0) {
+        let slugs = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select([
+            "JSON_ARRAYAGG(JSON_OBJECT('catId', slug.sluggable_id, 'slug', slug.slug)) AS slugs",
+          ])
+          .where(
+            "slug.sluggable_id IN (:...catIds) AND slug.sluggable_type = 'Category'",
+            { catIds }
+          )
+          .getRawMany();
 
-      let slugs = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('catId', sluggable_id, 'slug', slug.slug)) AS slugs",
-        ])
-        .where(
-          "slug.sluggable_id IN (:...catIds) AND slug.sluggable_type = 'Category'",
-          { catIds }
-        )
-        .getRawMany();
+        slugs = slugs?.[0]?.slugs;
 
-      slugs = slugs?.[0]?.slugs;
-      let links = {
-        All: `/hospital/${facilitySlug}/doctors`,
-      };
-      categories.forEach((obj) => {
-        const slug = slugs?.find((sobj) => sobj.catId === obj.id);
-        links[obj.name] = `/hospital/${facilitySlug}/doctors/${slug.slug}`;
-      });
-      return links;
+        let links = {
+          All: `/hospital/${facilitySlug}/doctors`,
+        };
+        categories.forEach((obj) => {
+          const slug = slugs?.find((sobj) => sobj.catId === obj.id);
+          links[obj.name] = `/hospital/${facilitySlug}/doctors/${slug.slug}`;
+        });
+        return links;
+      } else {
+        return {
+          All: `/hospital/${facilitySlug}/doctors`,
+        };
+      }
     } catch (error) {
       throw error;
     }
