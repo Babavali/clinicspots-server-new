@@ -1197,7 +1197,7 @@ class FacilityService {
         robots: this.robots(),
       };
     } catch (error) {
-      Logger.log(error);
+      throw error;
     }
   }
 

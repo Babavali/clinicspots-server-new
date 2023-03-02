@@ -420,9 +420,6 @@ class FacilityRepository {
           "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
           "doctors_count"
         )
-        .where("facility.id IN (:...resultedFacilityIds)", {
-          resultedFacilityIds,
-        })
         .leftJoin(
           "facility.media",
           "media",
@@ -460,6 +457,10 @@ class FacilityRepository {
 
       result = await result
         // .orderBy("doctors_count", "DESC")
+        .where("facility.id IN (:...resultedFacilityIds)", {
+          resultedFacilityIds,
+        })
+        .andWhere("facility.status_id = 1")
         .groupBy("facility.id")
         .limit(10)
         .getRawMany();
