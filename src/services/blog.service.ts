@@ -160,22 +160,23 @@ class BlogService {
           id: tags.id,
         };
       });
-
-      blog.doctor.educations = _.uniqBy(
-        blog?.doctor?.educations,
-        function (obj: {
-          field_of_study: string;
-          course: string;
-          college: string;
-          graduation_year: string;
-        }) {
-          return obj.course;
+      if (blog?.doctor) {
+        blog.doctor.educations = _.uniqBy(
+          blog?.doctor?.educations,
+          function (obj: {
+            field_of_study: string;
+            course: string;
+            college: string;
+            graduation_year: string;
+          }) {
+            return obj.course;
+          }
+        );
+        for (const education of blog?.doctor?.educations) {
+          education.graduation_year = education?.graduation_year
+            ? await this.convertYearToNumber(education?.graduation_year)
+            : null;
         }
-      );
-      for (const education of blog?.doctor?.educations) {
-        education.graduation_year = education?.graduation_year
-          ? await this.convertYearToNumber(education?.graduation_year)
-          : null;
       }
 
       let result = {
@@ -435,95 +436,99 @@ class BlogService {
       let related_questions: any = {
         label: "Question and Answers",
         hub_page_links: {},
-        hub_page_link: "",
+        hub_page_link: "/questions/",
         questions: [],
       };
+
       let length = category.length > 4 ? 4 : category.length;
+      if (category.length > 0) {
+        for (let i = 0; i < length; i++) {
+          let category_name = category[i].name;
+          related_questions.hub_page_links[
+            `${category_name}`
+          ] = `/questions/${category[i].slug}`;
+        }
+        related_questions.hub_page_link = `/questions/${
+          category[length - 1]?.slug
+        }`;
 
-      for (let i = 0; i < length; i++) {
-        let category_name = category[i].name;
-        related_questions.hub_page_links[
-          `${category_name}`
-        ] = `/questions/${category[i].slug}`;
-      }
-      related_questions.hub_page_link = `/questions/${
-        category[length - 1].slug
-      }`;
+        let tag_ids: number[] = _.map(tags, "id");
 
-      let tag_ids: number[] = _.map(tags, "id");
+        const Questions = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS question_body",
+            "question_slug.slug AS question_slug",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
+            "question.author_id",
+            "question.author_type",
+            "question.created_at",
+            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+            "qcategory.category_id",
+          ])
+          .innerJoin(
+            "question.answers",
+            "answer",
+            "answer.author_type = 'Doctor'"
+          )
+          .orderBy("answer.created_at", "DESC")
+          .groupBy("answer.id")
+          .groupBy("question.id")
+          .innerJoin("answer.doctor", "doctor")
+          .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+          .leftJoin(
+            "question.slug",
+            "question_slug",
+            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+          )
+          .innerJoin(
+            "question.questionCategory",
+            "qcategory",
+            "qcategory.category_id IN (:...category_ids)",
+            { category_ids }
+          )
+          .innerJoin("qcategory.category", "category")
+          .leftJoin(
+            Tag,
+            "tag",
+            "tag.owner_type = 'City' and tag.id in (:...tag)",
+            {
+              tag: tag_ids,
+            }
+          )
+          .orderBy("question.created_at", "DESC")
+          .where("question.status_id = 1 and answer.status_id = 1")
+          .limit(5)
+          .execute();
 
-      const Questions = await getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id AS id",
-          "question.title AS title",
-          "question.body AS question_body",
-          "question_slug.slug AS question_slug",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "question.author_id",
-          "question.author_type",
-          "question.created_at",
-          "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
-          "qcategory.category_id",
-        ])
-        .innerJoin(
-          "question.answers",
-          "answer",
-          "answer.author_type = 'Doctor'"
-        )
-        .orderBy("answer.created_at", "DESC")
-        .groupBy("answer.id")
-        .groupBy("question.id")
-        .innerJoin("answer.doctor", "doctor")
-        .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
-        .leftJoin(
-          "question.slug",
-          "question_slug",
-          "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-        )
-        .innerJoin(
-          "question.questionCategory",
-          "qcategory",
-          "qcategory.category_id IN (:...category_ids)",
-          { category_ids }
-        )
-        .innerJoin("qcategory.category", "category")
-        .leftJoin(
-          Tag,
-          "tag",
-          "tag.owner_type = 'City' and tag.id in (:...tag)",
-          {
-            tag: tag_ids,
-          }
-        )
-        .orderBy("question.created_at", "DESC")
-        .where("question.status_id = 1 and answer.status_id = 1")
-        .limit(5)
-        .execute();
-
-      related_questions.questions = Questions.map((question) => {
-        return {
-          body: question?.question_body,
-          slug: question?.question_slug,
-          meta_text:
-            question?.patient_age && question.patient_gender
-              ? `${question?.patient_gender} | ${question?.patient_age}`
-              : null,
-          top_answer: {
-            body: question?.top_answer[0]?.body,
-            author: {
-              author_type: question?.top_answer[0]?.author_type,
-              full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
-              display_picture: "",
+        related_questions.questions = Questions.map((question) => {
+          return {
+            body: question?.question_body,
+            slug: question?.question_slug,
+            meta_text:
+              question?.patient_age && question.patient_gender
+                ? `${question?.patient_gender} | ${question?.patient_age}`
+                : null,
+            top_answer: {
+              body: question?.top_answer[0]?.body,
+              author: {
+                author_type: question?.top_answer[0]?.author_type,
+                full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
+                display_picture: "",
+              },
+              url: `/doctor/${question?.top_answer[0]?.slug}`,
+              slug: question?.top_answer[0]?.slug,
             },
-            url: `/doctor/${question?.top_answer[0]?.slug}`,
-            slug: question?.top_answer[0]?.slug,
-          },
-        };
-      });
+          };
+        });
 
-      return related_questions;
+        return related_questions;
+      } else {
+        return related_questions;
+      }
     } catch (err: any) {
       throw err;
     }
@@ -531,36 +536,40 @@ class BlogService {
 
   async getRelatedCostPages(category_id: number[]) {
     try {
-      let related_cost_pages: any = {
-        label: "Cost of Heart Treatment in India",
-        links: {},
-      };
-      let service_id: any;
-      if (category_id)
-        service_id = await this.categoryRepo.getCategoryServiceIds(
-          category_id[0]
-        );
+      if (category_id.length > 0) {
+        let related_cost_pages: any = {
+          label: "Cost of Heart Treatment in India",
+          links: {},
+        };
+        let service_id: any;
+        if (category_id)
+          service_id = await this.categoryRepo.getCategoryServiceIds(
+            category_id[0]
+          );
 
-      const costPages = await getQueryManager()
-        .createQueryBuilder(Cost, "cost")
-        .select(["cost_page_id", "avg", "page.url", "service.name"])
-        .where("cost.costable_id IN (:...service_id)", { service_id })
-        .andWhere("costable_type = 'Service'")
-        .andWhere("location_type = 'Country' and location_id = 101")
-        .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-        .innerJoin(Service, "service", "service.id = cost.costable_id", {
-          service_id,
-        })
-        .limit(10)
-        .getRawMany();
-      if (costPages.length > 2) {
-        for (let i = 0; i < costPages.length; i++) {
-          related_cost_pages.links[
-            `${costPages[i].service_name} - $${costPages[i].avg}`
-          ] = costPages[i].page_url;
+        const costPages = await getQueryManager()
+          .createQueryBuilder(Cost, "cost")
+          .select(["cost_page_id", "avg", "page.url", "service.name"])
+          .where("cost.costable_id IN (:...service_id)", { service_id })
+          .andWhere("costable_type = 'Service'")
+          .andWhere("location_type = 'Country' and location_id = 101")
+          .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+          .innerJoin(Service, "service", "service.id = cost.costable_id", {
+            service_id,
+          })
+          .limit(10)
+          .getRawMany();
+        if (costPages.length > 2) {
+          for (let i = 0; i < costPages.length; i++) {
+            related_cost_pages.links[
+              `${costPages[i].service_name} - $${costPages[i].avg}`
+            ] = costPages[i].page_url;
+          }
         }
+        return related_cost_pages;
+      } else {
+        return null;
       }
-      return related_cost_pages;
     } catch (err: any) {
       throw err;
     }
