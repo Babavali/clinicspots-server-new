@@ -16,6 +16,7 @@ import { container } from "../loaders/container";
 import cls from "../plugins/cls";
 import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
+import { FacilityRating } from "../entity/facilityRating.entity";
 class FacilityRepository {
   protected facilities: any;
   protected category: any;
@@ -26,15 +27,16 @@ class FacilityRepository {
   protected serviceProvidersIds: number[] = [];
   protected categoryRepo = container.cradle.categoryRepo;
 
-  async addRating(facilityId: number, rating: number) {
+  async addRating(facilityId: number, _rating: number) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
-        .into("facility_ratings")
+        .into(FacilityRating)
         .values({
           facility_id: facilityId,
-          rating: rating,
+          rating: _rating,
+          created_at: new Date(),
         })
         .execute();
     } catch (error: any) {

@@ -42,6 +42,7 @@ enum Rating {
 }
 
 import { FacilityRating } from "../entity/facilityRating.entity";
+import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
@@ -57,7 +58,6 @@ class FacilityService {
   async addRating(facilitySlug: string, rating: number) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      let review: any;
       if (
         rating === Rating.ONE ||
         rating === Rating.TWO ||
@@ -65,14 +65,11 @@ class FacilityService {
         rating === Rating.FOUR ||
         rating === Rating.FIVE
       ) {
-        review = await this.facilityRepo.addRating(
-          facility.sluggable_id,
-          rating
-        );
+        await this.facilityRepo.addRating(facility.sluggable_id, rating);
       } else {
-        throw new Error("Invalid Rating");
+        throw new BadRequestException({ message: "Invalid Rating" });
       }
-      return review;
+      return true;
     } catch (error) {
       throw error;
     }
@@ -605,15 +602,22 @@ class FacilityService {
     }[]
   ) {
     try {
-      const mappedFaqs = faqs.map((faq) => {
+      if (faqs) {
+        const mappedFaqs = faqs.map((faq) => {
+          return {
+            question: faq.question,
+            answer: faq.answer,
+          };
+        });
+
         return {
-          question: faq.question,
-          answer: faq.answer,
+          label: "Frequently Asked Questions",
+          data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
         };
-      });
+      }
       return {
         label: "Frequently Asked Questions",
-        data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+        data: [],
       };
     } catch (error) {
       throw error;
@@ -1778,7 +1782,10 @@ class FacilityService {
         q.body = question.body;
         q.answers_count = question.answers_count;
         q.slug = question.slug;
-        q.meta_text = `${question?.patient_gender} | ${question?.patient_age}`;
+        q.meta_text =
+          question?.patient_age && question.patient_gender
+            ? `${question?.patient_gender} | ${question?.patient_age}`
+            : null;
         q.top_answer = {
           body: question.answer_body,
           author: {
