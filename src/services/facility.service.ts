@@ -1339,17 +1339,17 @@ class FacilityService {
         states.forEach((state) => {
           if (facilityType === facilityTypes.HOSPITAL) {
             result.links[state.name] = categorySlug
-              ? `/${facilityType.toLowerCase()}/${categorySlug.slug}/${
+              ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
                   state.slug
                 }`
-              : `/${facilityType.toLowerCase()}/${state.slug}`;
+              : `/${facilityType.toLowerCase()}s/${state.slug}`;
           }
           if (facilityType === facilityTypes.CLINIC) {
             result.links[state.name] = categorySlug
-              ? `/${facilityType.toLowerCase()}/${categorySlug.slug}/${
+              ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
                   state.slug
                 }`
-              : `/${facilityType.toLowerCase()}/${state.slug}`;
+              : `/${facilityType.toLowerCase()}s/${state.slug}`;
           }
         });
       }
@@ -1376,12 +1376,12 @@ class FacilityService {
           .getRawMany();
         cities.forEach((city) => {
           if (facilityType === facilityTypes.HOSPITAL) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               city.slug
             }`;
           }
           if (facilityType === facilityTypes.CLINIC) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               city.slug
             }`;
           }
@@ -1454,12 +1454,12 @@ class FacilityService {
 
         cities.forEach((city) => {
           if (facilityType === facilityTypes.HOSPITAL) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               categorySlug.slug
             }/${city.slug}`;
           }
           if (facilityType === facilityTypes.CLINIC) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               categorySlug.slug
             }/${city.slug}`;
           }
@@ -1495,12 +1495,12 @@ class FacilityService {
           .getRawMany();
         cities.forEach((city) => {
           if (facilityType === facilityTypes.HOSPITAL) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               city.slug
             }`;
           }
           if (facilityType === facilityTypes.CLINIC) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               city.slug
             }`;
           }
@@ -1582,12 +1582,12 @@ class FacilityService {
 
         cities.forEach((city) => {
           if (facilityType === facilityTypes.HOSPITAL) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               categorySlug.slug
             }/${city.slug}`;
           }
           if (facilityType === facilityTypes.CLINIC) {
-            result.links[city.name] = `/${facilityType.toLowerCase()}/${
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
               categorySlug.slug
             }/${city.slug}`;
           }

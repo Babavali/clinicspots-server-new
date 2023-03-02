@@ -248,7 +248,7 @@ class DoctorService {
         bottom_content: this.page?.meta_data?.bottom_content || null,
         lead_templates: await this.getListingLeadTemplates(),
         content_sections: {
-          heading: await `More about ${
+          heading: `More about ${
             this.service?.name || this.specialization?.adjective
           }`,
           sections: [],
@@ -601,17 +601,26 @@ class DoctorService {
       nearByAreaIds.forEach(async (nearByAreaId) => {
         const areaName = await getQueryManager()
           .createQueryBuilder(Area, "area")
-          .select(["area.name as name", "slug.slug as slug"])
+          .select([
+            "area.name as name",
+            "slug.slug as slug",
+            "citySlug.slug as city_slug",
+          ])
           .innerJoin(
             Slug,
             "slug",
             "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
           )
+          .innerJoin(
+            Slug,
+            "citySlug",
+            "citySlug.sluggable_id = area.city_id AND citySlug.sluggable_type = 'City'"
+          )
           .where("area.id = :areaId", { areaId: nearByAreaId })
           .getRawOne();
         result.links[
           areaName.name
-        ] = `/${specializationOrService.slug}/${areaName.slug}`;
+        ] = `/${specializationOrService.slug}/${areaName.city_slug}/${areaName.slug}`;
       });
       return result;
     } catch (error: any) {
