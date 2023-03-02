@@ -1,0 +1,50 @@
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Categorizable, Category, Service, Slug } from "../entity";
+import DbException from "../exceptions/Db.exception";
+
+class ServiceRepository {
+  async getService(serviceId: number) {
+    try {
+      const service = await getQueryManager()
+        .createQueryBuilder(Service, "service")
+        .where("service.id = :serviceId", { serviceId })
+        .getRawOne();
+
+      return service;
+    } catch (error) {
+      throw new DbException(error);
+    }
+  }
+  async getServiceCategory(serId: number) {
+    try {
+      const service = await getQueryManager()
+        .createQueryBuilder(Categorizable, "categorizable")
+        .select([
+          "slug.slug as slug",
+          "categorizable.category_id as category_id",
+          "category.name as category_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
+        )
+        .leftJoin(
+          Category,
+          "category",
+          "category.id = categorizable.category_id"
+        )
+        .where(
+          "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
+          { serId }
+        )
+        .getRawOne();
+
+      return service;
+    } catch (error) {
+      throw new DbException(error);
+    }
+  }
+}
+
+export default ServiceRepository;

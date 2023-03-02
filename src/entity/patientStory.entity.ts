@@ -45,7 +45,7 @@ export class PatientStory {
 
   @OneToMany(
     () => PatientStoryOwner,
-    (patientStory) => patientStory.patientStories
+    (patientStory) => patientStory.patient_stories
   )
   story: PatientStoryOwner;
 }

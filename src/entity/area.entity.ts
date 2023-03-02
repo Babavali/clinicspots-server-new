@@ -8,6 +8,7 @@ import {
   OneToOne,
 } from "typeorm";
 import { Facility } from "./facility.entity";
+import { Slug } from "./slug.entity";
 @Entity({ name: "areas" })
 export class Area {
   @PrimaryColumn()
@@ -42,6 +43,9 @@ export class Area {
 
   // @ManyToOne(() => City, (city) => city.area)
   // city: City;
+
+  @OneToOne(() => Slug, (slug) => slug.area)
+  slug: Slug;
 
   @OneToOne(() => Facility, (facility) => facility.area)
   facility: Facility;

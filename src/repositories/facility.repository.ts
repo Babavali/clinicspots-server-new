@@ -2,9 +2,14 @@ import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
+  Doctor,
+  DoctorEducation,
+  DoctorVisit,
   Facility,
+  Media,
   ServiceProvider,
   Slug,
+  Specialization,
   SpecializationOwner,
 } from "../entity";
 import { container } from "../loaders/container";
@@ -32,8 +37,127 @@ class FacilityRepository {
           rating: rating,
         })
         .execute();
-    } catch (e: any) {
-      throw new DbException({ message: e.message });
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getProfileForDoctorsListing(facilitySlug: string) {
+    try {
+      this.page = await cls.get("page");
+      this.facility = getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select([
+          "facility.id AS id",
+          "facility.type AS type",
+          "facility.name AS name",
+          "facility.status_id AS status_id",
+          "facility.beds AS beds",
+          "facility.ambulance AS ambulance",
+          "facility.city_id AS city_id",
+          "facility.area_id AS area_id",
+          "facility.emergency_number AS emergency_number",
+          "facility.meta_data AS meta_data",
+          "fphone.phone AS phone",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+          "doctors_count"
+        )
+        .innerJoin("slug.facility", "facility")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+        )
+        .leftJoin("facility.phones", "fphone")
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .where("slug.slug = :facilitySlug", { facilitySlug })
+        .andWhere("facility.status_id = 1")
+        .andWhere("slug.sluggable_type = 'Facility'");
+      return this.facility.getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorsOfProfile(facilityId: number, categoryObj, pageOptionsDto) {
+    try {
+      let doctors = await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "dv")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.last_name AS last_name",
+          "doctor.website AS url",
+          "doctor.gender AS gender",
+          "doctor.phone AS calling_number",
+          "doctor.start_year AS start_year",
+          "dv.fee AS fee",
+          "dv.on_call AS on_call",
+          "dv.visiting_hours AS visiting_hours",
+          "slug.slug AS slug",
+          "media.name AS media",
+          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+          "JSON_ARRAYAGG(docedu.course) AS educations",
+        ])
+        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+        )
+        .leftJoin("doctor.doctor_experience", "doctorExperience")
+
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
+        )
+        .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+
+      if (categoryObj?.category_id) {
+        const specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            categoryObj?.slug?.sluggable_id
+          );
+
+        doctors = doctors
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
+            { specializationIds }
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
+          .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
+      } else {
+        doctors
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
+          .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
+      }
+      doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
+
+      let result = await doctors
+        .groupBy("doctor.id")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .getRawMany();
+      const total = await doctors.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(result, pageMetaDto);
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -69,6 +193,7 @@ class FacilityRepository {
           "slug.slug AS slug",
           "city.name AS city_name",
           "country.name AS country_name",
+          "facility.status_id AS status_id",
           "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
           "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
           "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
@@ -83,9 +208,9 @@ class FacilityRepository {
         )
         .innerJoin("slug.facility", "facility")
         .leftJoin("facility.amenities", "faminity")
-        .leftJoin("facility.patientStories", "patientStories")
+        .leftJoin("facility.patient_stories", "patientStories")
         .leftJoin(
-          "patientStories.patientStories",
+          "patientStories.patient_stories",
           "pstory",
           "patient_story_owner_type='Facility'"
         )
@@ -111,12 +236,12 @@ class FacilityRepository {
           "achievements.facility_id = facility.id"
         )
         .leftJoin(
-          "facility.paymentMethods",
+          "facility.payment_methods",
           "payment_method",
           "payment_method.facility_id = facility.id"
         )
         .where("slug.slug = :facilitySlug", { facilitySlug })
-        .andWhere("facility.status_id = 1")
+        // .andWhere("facility.status_id = 1")
         .andWhere("slug.sluggable_type = 'Facility'");
       return this.facility.getRawOne();
     } catch (error: any) {
@@ -242,7 +367,9 @@ class FacilityRepository {
       if (pageMeta?.length > 0) {
         orderedFacilities = _.map(pageMeta, "id");
       }
+
       orderedFacilities = orderedFacilities.reverse();
+
       if (orderedFacilities?.length > 0) {
         this.facilities = this.facilities
           .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
@@ -250,9 +377,10 @@ class FacilityRepository {
             orderedFacilities,
           });
       }
+
       let resultedFacilityIds = await this.facilities
-        .skip(pageOptionsDto?.skip)
-        .take(pageOptionsDto?.perPage)
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
       resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
@@ -315,6 +443,7 @@ class FacilityRepository {
           "country",
           "country.id = facility.country_id"
         );
+      // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
       //   .leftJoin(
       //     FacilityAmenity,
       //     "faminity",
@@ -322,14 +451,13 @@ class FacilityRepository {
       //   );
       // // .leftJoin("facility.amenities", "faminity");
       if (orderedFacilities.length > 0) {
-        result = result.orderBy(
-          `field(facility.id, ${orderedFacilities})`,
-          "DESC"
-        );
+        result = result.orderBy(`field(facility.id, ${resultedFacilityIds})`);
+      } else {
+        result = result.orderBy("doctors_count", "DESC");
       }
 
       result = await result
-        .orderBy("doctors_count", "DESC")
+        // .orderBy("doctors_count", "DESC")
         .groupBy("facility.id")
         .limit(10)
         .getRawMany();
@@ -354,40 +482,44 @@ class FacilityRepository {
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    let listingType = "Country";
-    if (
-      [
-        "clinic_category_india_listing",
-        "clinic_category_city_listing",
-      ].includes(pageType)
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      let listingType = "Country";
+      if (
+        [
+          "clinic_category_india_listing",
+          "clinic_category_city_listing",
+        ].includes(pageType)
+      ) {
+        facilityType = "Clinic";
+      }
 
-    if (
-      [
-        "hospital_category_city_listing",
-        "clinic_category_city_listing",
-      ].includes(pageType)
-    ) {
-      listingType = "City";
-    }
+      if (
+        [
+          "hospital_category_city_listing",
+          "clinic_category_city_listing",
+        ].includes(pageType)
+      ) {
+        listingType = "City";
+      }
 
-    this.facilities.andWhere("facility.type = :facilityType", {
-      facilityType,
-    });
-
-    if (listingType === "Country") {
-      this.facilities.andWhere("facility.country_id = :countryId", {
-        countryId: 101, // for India
+      this.facilities.andWhere("facility.type = :facilityType", {
+        facilityType,
       });
-    }
 
-    if (listingType === "City") {
-      this.facilities.andWhere("facility.city_id = :cityId", {
-        cityId: city_state_country,
-      });
+      if (listingType === "Country") {
+        this.facilities.andWhere("facility.country_id = :countryId", {
+          countryId: 101, // for India
+        });
+      }
+
+      if (listingType === "City") {
+        this.facilities.andWhere("facility.city_id = :cityId", {
+          cityId: city_state_country,
+        });
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
@@ -395,40 +527,48 @@ class FacilityRepository {
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    if (
-      ["clinic_category_state_listing", "clinic_state_listing"].includes(
-        pageType
-      )
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      if (
+        ["clinic_category_state_listing", "clinic_state_listing"].includes(
+          pageType
+        )
+      ) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .innerJoin("facility.city", "city", "city.state_id = :stateId", {
-        stateId: city_state_country,
-      });
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .innerJoin("facility.city", "city", "city.state_id = :stateId", {
+          stateId: city_state_country,
+        });
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   protected async prepareHospitalOrClinicCountryListingQuery({
     pageType,
     city_state_country,
   }) {
-    let facilityType = "Hospital";
-    if (
-      ["clinic_category_country_listing", "clinic_country_listing"].includes(
-        pageType
-      )
-    ) {
-      facilityType = "Clinic";
-    }
+    try {
+      let facilityType = "Hospital";
+      if (
+        ["clinic_category_country_listing", "clinic_country_listing"].includes(
+          pageType
+        )
+      ) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .andWhere("facility.country_id = :countryId", {
-        countryId: city_state_country,
-      });
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .andWhere("facility.country_id = :countryId", {
+          countryId: city_state_country,
+        });
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
   }
 
   protected async prepareCityAreaListingQuery({
@@ -436,49 +576,59 @@ class FacilityRepository {
     city_state_country,
     area,
   }) {
-    let cityId = city_state_country;
-    let facilityType = "Hospital";
-    if (["clinic_city_listing", "clinic_area_listing"].includes(pageType)) {
-      facilityType = "Clinic";
-    }
+    try {
+      let cityId = city_state_country;
+      let facilityType = "Hospital";
+      if (["clinic_city_listing", "clinic_area_listing"].includes(pageType)) {
+        facilityType = "Clinic";
+      }
 
-    this.facilities.andWhere("facility.type = :facilityType", { facilityType });
-    if (cityId && !area) {
-      this.facilities.andWhere("facility.city_id = :cityId", { cityId });
-    } else if (cityId && area) {
-      if (area?.area_metadata?.nearby_localities?.length > 0) {
-        // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
-        const LevelOneNearByAreaIds = area.area_metadata.nearby_localities
-          .sort((a: string, b: string) => {
-            //sorting in ascending order
-            return parseFloat(a) - parseFloat(b);
-          })
-          .map((obj: { id: number }) => {
-            return obj.id;
+      this.facilities.andWhere("facility.type = :facilityType", {
+        facilityType,
+      });
+      if (cityId && !area) {
+        this.facilities.andWhere("facility.city_id = :cityId", { cityId });
+      } else if (cityId && area) {
+        if (area?.area_metadata?.nearby_localities?.length > 0) {
+          // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
+          const LevelOneNearByAreaIds = area.area_metadata.nearby_localities
+            .sort((a: string, b: string) => {
+              //sorting in ascending order
+              return parseFloat(a) - parseFloat(b);
+            })
+            .map((obj: { id: number }) => {
+              return obj.id;
+            });
+          let areaIds = [area.area_id, ...LevelOneNearByAreaIds];
+
+          this.facilities.andWhere("facility.area_id In (:...areaIds)", {
+            areaIds,
           });
-        let areaIds = [area.area_id, ...LevelOneNearByAreaIds];
-
-        this.facilities.andWhere("facility.area_id In (:...areaIds)", {
-          areaIds,
-        });
+        }
+        //in case the meta tag is absent then the else part will be used to display the hospitals only in the area given in the slug
+        else {
+          this.facilities.andWhere("facility.area_id = :areaId", {
+            areaId: area.area_id,
+          });
+        }
       }
-      //in case the meta tag is absent then the else part will be used to display the hospitals only in the area given in the slug
-      else {
-        this.facilities.andWhere("facility.area_id = :areaId", {
-          areaId: area.area_id,
-        });
-      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
   }
 
   protected async prepareHospitalIndiaOrClinicIndiaListingQuery({ pageType }) {
-    let facilityType = "Hospital";
-    if (["clinic_india"].includes(pageType)) {
-      facilityType = "Clinic";
+    try {
+      let facilityType = "Hospital";
+      if (["clinic_india"].includes(pageType)) {
+        facilityType = "Clinic";
+      }
+      this.facilities
+        .andWhere("facility.type = :facilityType", { facilityType })
+        .andWhere("facility.country_id = 101"); // for India
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
     }
-    this.facilities
-      .andWhere("facility.type = :facilityType", { facilityType })
-      .andWhere("facility.country_id = 101"); // for India
   }
 
   protected async addServicesSpecializationsQuery(category: {

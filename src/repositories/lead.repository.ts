@@ -74,8 +74,6 @@ class LeadRepository {
         .updateEntity(false)
         .execute();
     } catch (error) {
-      console.log(error);
-
       throw new DbException(error);
     }
   }
@@ -90,7 +88,7 @@ class LeadRepository {
           name: body?.name,
           email: body?.email,
           phone: body?.phone,
-          message: body?.message,
+          message: body?.message.length > 0 ? body?.message : "",
           source: body?.source,
           created_at: new Date(),
           updated_at: new Date(),

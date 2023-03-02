@@ -13,9 +13,14 @@ import LeadRepository from "../repositories/lead.repository";
 import BlogController from "../controllers/blog.controller";
 import BlogService from "../services/blog.service";
 import BlogRepository from "../repositories/blog.repository";
+import LocationRepository from "../repositories/location.repository";
+import SpecializationRepository from "../repositories/specialization.repository";
+import ServiceRepository from "../repositories/service.repository";
 import LeadController from "../controllers/lead.controller";
 import LeadService from "../services/lead.service";
 import EmailService from "../services/email.service";
+import SearchService from "../services/search.service";
+import SearchController from "../controllers/search.controller";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -26,10 +31,13 @@ const registrations = {
   doctorRepo: asClass(DoctorRepository).classic().singleton(),
   slugRepo: asClass(SlugRepository).classic().singleton(),
   categoryRepo: asClass(CategoryRepository).classic().singleton(),
-  facitlityRepo: asClass(FacilityRepository).classic().singleton(),
+  facilityRepo: asClass(FacilityRepository).classic().singleton(),
   areaRepo: asClass(AreaRepository).classic().singleton(),
+  locationRepo: asClass(LocationRepository).classic().singleton(),
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),
+  specializationRepo: asClass(SpecializationRepository).classic().singleton(),
+  serviceRepo: asClass(ServiceRepository).classic().singleton(),
   /**
    * Services
    */
@@ -38,6 +46,7 @@ const registrations = {
   blogService: asClass(BlogService).classic().singleton(),
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
+  searchService: asClass(SearchService).classic().singleton(),
 
   /**
    * Controllers
@@ -46,6 +55,7 @@ const registrations = {
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
   leadController: asClass(LeadController).classic().singleton(),
+  searchController: asClass(SearchController).classic().singleton(),
 
   /**
    * Helpers
