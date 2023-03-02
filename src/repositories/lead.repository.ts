@@ -44,8 +44,8 @@ class LeadRepository {
           lead_source: body?.lead_source,
           message: body?.message,
           lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
-          service_id: body?.service,
-          specialization_id: body?.specialization,
+          service_id: body?.service_id,
+          specialization_id: body?.specialization_id,
           created_at: new Date(),
           updated_at: new Date(),
         })
