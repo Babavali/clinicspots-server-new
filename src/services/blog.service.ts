@@ -506,7 +506,10 @@ class BlogService {
         return {
           body: question?.question_body,
           slug: question?.question_slug,
-          meta_text: `${question?.patient_gender} | ${question?.patient_age}`,
+          meta_text:
+            question?.patient_age && question.patient_gender
+              ? `${question?.patient_gender} | ${question?.patient_age}`
+              : null,
           top_answer: {
             body: question?.top_answer[0]?.body,
             author: {

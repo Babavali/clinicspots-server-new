@@ -609,7 +609,6 @@ class FacilityService {
             answer: faq.answer,
           };
         });
-        console.log(mappedFaqs);
 
         return {
           label: "Frequently Asked Questions",
@@ -1783,7 +1782,10 @@ class FacilityService {
         q.body = question.body;
         q.answers_count = question.answers_count;
         q.slug = question.slug;
-        q.meta_text = `${question?.patient_gender} | ${question?.patient_age}`;
+        q.meta_text =
+          question?.patient_age && question.patient_gender
+            ? `${question?.patient_gender} | ${question?.patient_age}`
+            : null;
         q.top_answer = {
           body: question.answer_body,
           author: {
