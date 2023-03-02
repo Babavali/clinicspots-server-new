@@ -605,15 +605,23 @@ class FacilityService {
     }[]
   ) {
     try {
-      const mappedFaqs = faqs.map((faq) => {
+      if (faqs) {
+        const mappedFaqs = faqs.map((faq) => {
+          return {
+            question: faq.question,
+            answer: faq.answer,
+          };
+        });
+        console.log(mappedFaqs);
+
         return {
-          question: faq.question,
-          answer: faq.answer,
+          label: "Frequently Asked Questions",
+          data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
         };
-      });
+      }
       return {
         label: "Frequently Asked Questions",
-        data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+        data: [],
       };
     } catch (error) {
       throw error;
