@@ -19,6 +19,7 @@ router.get("/api/doctor/listing/pages", docController.getListingPages);
 router.use(
   config.api.prefix,
   attachPageMiddleware,
+  //@ts-ignore
   abortOrRedirectPageIfNeededMiddleware,
   api
 );

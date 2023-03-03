@@ -1,11 +1,17 @@
+import { NextFunction, Request, Response } from "express";
 import { NotFound } from "../exceptions";
-import cls from "../plugins/cls";
+import { Page } from "../entity";
+// import cls from "../plugins/cls";
 // import errorHandler from "./errorHandler";
 
-export default async function (_req: any, res: any, next: any) {
-  const Page = cls.get("page");
+export default async function (
+  req: Request & { page: Page },
+  res: Response,
+  next: NextFunction
+) {
+  const Page = req.page;
 
-  if (typeof Page?.a !== "undefined" && !Page?.is_active) {
+  if (typeof Page !== "undefined" && !Page?.is_active) {
     // when page is deactivated
     throw new NotFound({ message: "Page is Deactivated" });
   }
