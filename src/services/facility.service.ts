@@ -1051,64 +1051,69 @@ class FacilityService {
         },
         pageOptionsDto
       );
-
-      const result = await Promise.all(
-        this.facilities.data.map(async (facility) => {
-          return {
-            type: facility?.type,
-            name: facility?.name,
-            established_in: facility?.established_in,
-            website: facility?.website,
-            beds: facility?.beds,
-            ambulance: facility?.ambulance,
-            slug: facility?.slug,
-            calling_number: facility?.phone || null,
-            emergency_number: facility?.emergency_number,
-            address_line: facility?.address_line,
-            additional_address_line: facility?.additional_address_line,
-            landmark: facility?.landmark,
-            full_address_line: this.getFullAddressLine(
-              facility?.address_line,
-              facility?.additional_address_line,
-              facility?.landmark
-            ),
-            text_info: facility?.page_meta?.text_info || null,
-            url:
-              facility?.type && facility?.slug && facility?.status_id == 1
-                ? `/${lowerCase(facility?.type)}/${facility?.slug}`
-                : null,
-            doctors_count: facility?.doctors_count,
-            logo: facility?.media
-              ? {
-                  url: getImageUrl(facility?.media, "facility_profile_desktop"),
-                  alt_text: `${facility?.name}'s logo`,
-                }
-              : {
-                  url: null,
-                  alt_text: `${facility?.name}'s logo`,
-                },
-            map_link:
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                : null,
-            // open_status: this.getOpenStatus(facility?.meta_data),
-            "24x7": facility?.meta_data?.["24x7"] || false,
-            // TODO (function logic half done)
-            open_hours: {},
-            city: {
-              name: facility?.city_name,
-            },
-            area: {
-              name: facility?.area?.name,
-              nearby_localities: facility?.area?.meta_data?.nearby_localities,
-            },
-            country: {
-              name: facility?.country_name,
-            },
-            amenities: await this.getFacilityAmenity(facility?.id),
-          };
-        })
-      );
+      let result: any = [];
+      if (this.facilities.data.length > 0) {
+        result = await Promise.all(
+          this.facilities.data.map(async (facility) => {
+            return {
+              type: facility?.type,
+              name: facility?.name,
+              established_in: facility?.established_in,
+              website: facility?.website,
+              beds: facility?.beds,
+              ambulance: facility?.ambulance,
+              slug: facility?.slug,
+              calling_number: facility?.phone || null,
+              emergency_number: facility?.emergency_number,
+              address_line: facility?.address_line,
+              additional_address_line: facility?.additional_address_line,
+              landmark: facility?.landmark,
+              full_address_line: this.getFullAddressLine(
+                facility?.address_line,
+                facility?.additional_address_line,
+                facility?.landmark
+              ),
+              text_info: facility?.page_meta?.text_info || null,
+              url:
+                facility?.type && facility?.slug && facility?.status_id == 1
+                  ? `/${lowerCase(facility?.type)}/${facility?.slug}`
+                  : null,
+              doctors_count: facility?.doctors_count,
+              logo: facility?.media
+                ? {
+                    url: getImageUrl(
+                      facility?.media,
+                      "facility_profile_desktop"
+                    ),
+                    alt_text: `${facility?.name}'s logo`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${facility?.name}'s logo`,
+                  },
+              map_link:
+                facility?.latitude && facility?.longitude
+                  ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                  : null,
+              // open_status: this.getOpenStatus(facility?.meta_data),
+              "24x7": facility?.meta_data?.["24x7"] || false,
+              // TODO (function logic half done)
+              open_hours: {},
+              city: {
+                name: facility?.city_name,
+              },
+              area: {
+                name: facility?.area?.name,
+                nearby_localities: facility?.area?.meta_data?.nearby_localities,
+              },
+              country: {
+                name: facility?.country_name,
+              },
+              amenities: await this.getFacilityAmenity(facility?.id),
+            };
+          })
+        );
+      }
 
       const relatedCostPages = await this.relatedCostPages(
         category,
@@ -2249,7 +2254,7 @@ class FacilityService {
     const location = _.capitalize(cityStateCountrySlug?.slug);
     let heading = "Best ";
     heading += Category ? `${Category} ` : "";
-    heading += `${this.facilities.data[0].type}s `;
+    heading += `${this.facilities.data[0]?.type}s `;
     heading += location ? `in ${location}` : "";
 
     return heading;

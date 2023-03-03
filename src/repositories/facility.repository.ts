@@ -345,6 +345,7 @@ class FacilityRepository {
        * or (service/specialization) of specified category
        */
       // let facilitiesIds: number[] = [];
+
       if (category) {
         // facilitiesIds = [
         //   ...FacilityExcludingCategoryIds,
@@ -389,90 +390,93 @@ class FacilityRepository {
         return obj.id;
       });
 
+      let result: any = [];
       /** Fetching all the relations for very small number of facilities (default: 10) */
-      let result: any = getQueryManager()
-        .createQueryBuilder(Facility, "facility")
-        .select([
-          "facility.id AS id",
-          "facility.type AS type",
-          "facility.name AS name",
-          "facility.status_id AS status_id",
-          "facility.established_in AS established_in",
-          "facility.website AS website",
-          "facility.beds AS beds",
-          "facility.ambulance AS ambulance",
-          "facility.address_line AS address_line",
-          "facility.additional_address_line AS additional_address_line",
-          "facility.landmark AS landmark",
-          "facility.emergency_number AS emergency_number",
-          "facility.latitude AS latitude",
-          "facility.longitude AS longitude",
-          "facility.about AS about",
-          "fphone.phone AS phone",
-          "facility.meta_data AS meta_data",
-          "media.name AS media",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "country.name AS country_name",
-          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-        ])
-        .addSelect(
-          "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-          "doctors_count"
-        )
-        .leftJoin(
-          "facility.media",
-          "media",
-          "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
-        )
-        .innerJoin(
-          "facility.slug",
-          "slug",
-          "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
-        )
-        .leftJoin(
-          "facility.phones",
-          "fphone",
-          "fphone.facility_id = facility.id"
-        )
-        .leftJoin("facility.area", "area", "area.id = facility.area_id")
-        .leftJoin("facility.city", "city", "city.id = facility.city_id")
-        .leftJoin(
-          "facility.country",
-          "country",
-          "country.id = facility.country_id"
-        );
-      // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
-      //   .leftJoin(
-      //     FacilityAmenity,
-      //     "faminity",
-      //     "faminity.facility_id = facility.id"
-      //   );
-      // // .leftJoin("facility.amenities", "faminity");
-      if (orderedFacilities.length > 0) {
-        result = result.orderBy(`field(facility.id, ${resultedFacilityIds})`);
-      } else {
-        result = result.orderBy("doctors_count", "DESC");
+      if (resultedFacilityIds.length > 0) {
+        result = getQueryManager()
+          .createQueryBuilder(Facility, "facility")
+          .select([
+            "facility.id AS id",
+            "facility.type AS type",
+            "facility.name AS name",
+            "facility.status_id AS status_id",
+            "facility.established_in AS established_in",
+            "facility.website AS website",
+            "facility.beds AS beds",
+            "facility.ambulance AS ambulance",
+            "facility.address_line AS address_line",
+            "facility.additional_address_line AS additional_address_line",
+            "facility.landmark AS landmark",
+            "facility.emergency_number AS emergency_number",
+            "facility.latitude AS latitude",
+            "facility.longitude AS longitude",
+            "facility.about AS about",
+            "fphone.phone AS phone",
+            "facility.meta_data AS meta_data",
+            "media.name AS media",
+            "slug.slug AS slug",
+            "city.name AS city_name",
+            "country.name AS country_name",
+            "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+          ])
+          .addSelect(
+            "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+            "doctors_count"
+          )
+          .leftJoin(
+            "facility.media",
+            "media",
+            "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+          )
+          .innerJoin(
+            "facility.slug",
+            "slug",
+            "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
+          )
+          .leftJoin(
+            "facility.phones",
+            "fphone",
+            "fphone.facility_id = facility.id"
+          )
+          .leftJoin("facility.area", "area", "area.id = facility.area_id")
+          .leftJoin("facility.city", "city", "city.id = facility.city_id")
+          .leftJoin(
+            "facility.country",
+            "country",
+            "country.id = facility.country_id"
+          );
+        // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
+        //   .leftJoin(
+        //     FacilityAmenity,
+        //     "faminity",
+        //     "faminity.facility_id = facility.id"
+        //   );
+        // // .leftJoin("facility.amenities", "faminity");
+        if (orderedFacilities.length > 0) {
+          result = result.orderBy(`field(facility.id, ${resultedFacilityIds})`);
+        } else {
+          result = result.orderBy("doctors_count", "DESC");
+        }
+
+        result = await result
+          // .orderBy("doctors_count", "DESC")
+          .where("facility.id IN (:...resultedFacilityIds)", {
+            resultedFacilityIds,
+          })
+          .andWhere("facility.status_id = 1")
+          .groupBy("facility.id")
+          .limit(10)
+          .getRawMany();
+
+        result = result.map((facility) => {
+          return {
+            ...facility,
+            page_meta: _.find(pageMeta, (meta) => {
+              if (facility.id === meta?.id) return true;
+            }),
+          };
+        });
       }
-
-      result = await result
-        // .orderBy("doctors_count", "DESC")
-        .where("facility.id IN (:...resultedFacilityIds)", {
-          resultedFacilityIds,
-        })
-        .andWhere("facility.status_id = 1")
-        .groupBy("facility.id")
-        .limit(10)
-        .getRawMany();
-
-      result = result.map((facility) => {
-        return {
-          ...facility,
-          page_meta: _.find(pageMeta, (meta) => {
-            if (facility.id === meta?.id) return true;
-          }),
-        };
-      });
       const total = await queryBuilder.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
