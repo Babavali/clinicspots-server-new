@@ -149,7 +149,9 @@ class FacilityService {
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
       });
 
-      this.metaData.doctor_text = category ? `${category} Doctor` : `Doctor`;
+      this.metaData.doctor_text = category
+        ? `${categoryObj.category_name} Doctor`
+        : `Doctor`;
       this.metaData.facility_text = facilityData?.area
         ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
         : `${facilityData?.name}, ${facilityData?.city?.name}`;
@@ -2581,6 +2583,7 @@ class FacilityService {
       Logger.log(error);
     }
   }
+  l;
 
   async getLeadFormSource(metaData, listingType: string, category) {
     try {
