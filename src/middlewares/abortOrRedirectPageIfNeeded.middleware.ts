@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { NotFound } from "../exceptions";
 import { Page } from "../entity";
+import Logger from "../loaders/logger";
 // import cls from "../plugins/cls";
 // import errorHandler from "./errorHandler";
 
@@ -11,6 +12,8 @@ export default async function (
 ) {
   const Page = req.page;
 
+  //@ts-ignore
+  Logger.log(Page, typeof Page, typeof Page?.a);
   if (typeof Page !== "undefined" && !Page?.is_active) {
     // when page is deactivated
     throw new NotFound({ message: "Page is Deactivated" });
