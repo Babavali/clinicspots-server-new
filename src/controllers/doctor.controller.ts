@@ -8,7 +8,7 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import Logger from "../loaders/logger";
-import { Area, Service } from "../entity";
+import { Area, Page, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 // import { internalError } from "../utils/responses.util";
@@ -169,7 +169,7 @@ class DoctorController {
     };
   }
 
-  async listing(req: Request, res: Response) {
+  async listing(req: Request & { page: Page }, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -181,11 +181,13 @@ class DoctorController {
           req.params,
           this.validationRules()
         );
+      const page = req.page;
       let result: any;
       const country_or_city = city_state_country;
       const specializationOrService = specialization || service;
 
       result = await this.doctorService.getDoctorListing(
+        page,
         { specializationOrService, country_or_city, area, pageType },
         pageOptionsDto
       );
@@ -203,9 +205,10 @@ class DoctorController {
   /**
    *
    */
-  async getDoctorBySlug(req: Request, res: Response) {
+  async getDoctorBySlug(req: Request & { page: Page }, res: Response) {
     try {
       const result = await this.doctorService.getDoctorBySlug(
+        req.page,
         req?.params?.doctorSlug
       );
 

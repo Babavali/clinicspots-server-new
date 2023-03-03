@@ -7,6 +7,7 @@ import {
 } from "../utils/responses.util";
 import { PageOptionsDto } from "../dtos";
 import Logger from "../loaders/logger";
+import { Page } from "../entity";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -406,7 +407,7 @@ class FacilityController {
     };
   }
 
-  async facilityDoctorsListing(req: Request, res: Response) {
+  async facilityDoctorsListing(req: Request & { page: Page }, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -417,6 +418,7 @@ class FacilityController {
       const categorySlug = req.params.category;
 
       const result = await this.facilityService.facilityDoctorsListing(
+        req.page,
         facilitySlug,
         categorySlug,
         pageOptionsDto
@@ -448,10 +450,10 @@ class FacilityController {
     }
   }
 
-  async profile(req: Request, res: Response) {
+  async profile(req: Request & { page: Page }, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
-      const result = await this.facilityService.profile(facilitySlug);
+      const result = await this.facilityService.profile(req.page, facilitySlug);
       return sendResponse(
         res,
         { success: true, data: result },
@@ -463,7 +465,7 @@ class FacilityController {
     }
   }
 
-  async listing(req: Request, res: Response) {
+  async listing(req: Request & { page: Page }, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -478,6 +480,7 @@ class FacilityController {
         );
 
       const result = await this.facilityService.listing(
+        req.page,
         {
           pageType,
           category,

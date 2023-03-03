@@ -13,7 +13,6 @@ import {
   SpecializationOwner,
 } from "../entity";
 import { container } from "../loaders/container";
-import cls from "../plugins/cls";
 import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
@@ -44,9 +43,9 @@ class FacilityRepository {
     }
   }
 
-  async getProfileForDoctorsListing(facilitySlug: string) {
+  async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
       this.facility = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
@@ -163,9 +162,9 @@ class FacilityRepository {
     }
   }
 
-  async profile(facilitySlug: string) {
+  async profile(page: Page, facilitySlug: string) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
       this.facility = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
@@ -251,12 +250,12 @@ class FacilityRepository {
     }
   }
 
-  async listing(
+  async listing(page: Page,
     { pageType, category, city_state_country, area },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
       const queryBuilder = getQueryManager().createQueryBuilder(
         Facility,
         "facility"

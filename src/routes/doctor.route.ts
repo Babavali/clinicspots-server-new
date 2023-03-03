@@ -4,6 +4,7 @@ const router = Router();
 
 const docController = container.cradle.doctorController;
 
+//@ts-ignore
 router.get("/:doctorSlug", docController.getDoctorBySlug); // For India Listing
 
 export default router;

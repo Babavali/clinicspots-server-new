@@ -44,7 +44,9 @@ export default async function (req: any, _res: any, next: any) {
           })
           .getOne();
 
-        await cls.set("page", page);
+        //@ts-ignore
+        req.page = page;
+        // await cls.set("page", page);
       }
     } else {
       console.error("X-PUBLIC-URL not provided, please provide it in header");

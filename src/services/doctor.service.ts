@@ -9,6 +9,7 @@ import {
   Doctor,
   DoctorVisit,
   Faq,
+  Page,
   Question,
   QuestionCategory,
   Service,
@@ -93,11 +94,12 @@ class DoctorService {
   };
 
   async getDoctorListing(
+    page,
     { specializationOrService, country_or_city, area, pageType },
     pageOptionsDto
   ) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
 
       if (pageType.indexOf("specialization") > -1) {
         this.specialization = await this.specializationRepo.getSpecialization(
@@ -119,6 +121,7 @@ class DoctorService {
       );
 
       this.doctors = await this.doctorRepo.getDoctorListing(
+        page,
         { specializationOrService, country_or_city, area, pageType },
         pageOptionsDto
       );
@@ -1370,9 +1373,9 @@ class DoctorService {
     }
   }
   //Profile
-  async getDoctorBySlug(doctorSlug: string) {
+  async getDoctorBySlug(page: Page, doctorSlug: string) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];
@@ -1496,6 +1499,7 @@ class DoctorService {
       };
 
       const facilities = await this.getFacility(
+        page,
         doctor?.facilitySlug,
         doctorSlug
       );
@@ -1808,13 +1812,13 @@ class DoctorService {
     }
   }
 
-  async getFacility(facilitySlugs: string[], doctorSlug: string) {
+  async getFacility(page: Page, facilitySlugs: string[], doctorSlug: string) {
     try {
       let result: Facility[] = [];
 
       for (let facilitySlug of facilitySlugs) {
         let obj: any = {};
-        const facility = await this.facilityRepo.profile(facilitySlug);
+        const facility = await this.facilityRepo.profile(page, facilitySlug);
 
         const Logo = _.uniqBy(
           facility?.media,

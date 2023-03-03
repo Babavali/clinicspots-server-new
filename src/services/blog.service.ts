@@ -27,9 +27,9 @@ class BlogService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected docService = container.cradle.doctorService;
 
-  async blogListing(pageOptionsDto) {
+  async blogListing(page: Page, pageOptionsDto) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
 
       this.blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
@@ -118,9 +118,9 @@ class BlogService {
     }
   }
 
-  async blogPage(blogSlug: string) {
+  async blogPage(page: Page, blogSlug: string) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
 
       const blog = await this.blogRepo.getBlogBySlug(blogSlug);
 

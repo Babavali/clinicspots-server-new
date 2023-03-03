@@ -14,7 +14,6 @@ import {
   Page,
 } from "../entity";
 import { container } from "../loaders/container";
-import cls from "../plugins/cls";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 class DoctorRepository {
@@ -26,11 +25,12 @@ class DoctorRepository {
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
   async getDoctorListing(
+    page: Page,
     { specializationOrService, country_or_city, area, pageType },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
       const queryBuilder = getQueryManager().createQueryBuilder(
         Doctor,
         "doctor"

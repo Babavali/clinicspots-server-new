@@ -8,6 +8,7 @@ import {
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
+import { Page } from "../entity";
 class BlogController {
   protected blogService = container.cradle.blogService;
   constructor() {
@@ -15,10 +16,10 @@ class BlogController {
     this.blogListing = this.blogListing.bind(this);
   }
 
-  async blogPage(req: Request, res: Response) {
+  async blogPage(req: Request & { page: Page }, res: Response) {
     try {
       const blog = req.params?.blog_slug;
-      const result = await this.blogService.blogPage(blog);
+      const result = await this.blogService.blogPage(req.page, blog);
       return sendResponse(
         res,
         { success: true, data: result },
@@ -30,13 +31,16 @@ class BlogController {
     }
   }
 
-  async blogListing(req: Request, res: Response) {
+  async blogListing(req: Request & { page: Page }, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 9,
       });
-      const result = await this.blogService.blogListing(pageOptionsDto);
+      const result = await this.blogService.blogListing(
+        req.page,
+        pageOptionsDto
+      );
 
       return sendResponse(
         res,

@@ -76,6 +76,7 @@ class FacilityService {
   }
 
   async facilityDoctorsListing(
+    page: Page,
     facilitySlug: string,
     category: string,
     pageOptionsDto
@@ -87,7 +88,7 @@ class FacilityService {
         categoryObj.slug = await this.slugRepo.getSlugBySlug(category);
       }
 
-      this.page = await cls.get("page");
+      this.page = page;
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
         facility.sluggable_id,
@@ -123,7 +124,10 @@ class FacilityService {
         };
       });
 
-      const facilityData = await this.getProfileForDoctorsListing(facilitySlug);
+      const facilityData = await this.getProfileForDoctorsListing(
+        page,
+        facilitySlug
+      );
 
       doctors?.data.map((doctor: any) => {
         doctor.experience = _.uniqBy(
@@ -302,9 +306,10 @@ class FacilityService {
     return `${this.metaData.doctor_text} List of ${this.metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
   }
 
-  async getProfileForDoctorsListing(facilitySlug: string) {
+  async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
     try {
       const facility = await this.facilityRepo.getProfileForDoctorsListing(
+        page,
         facilitySlug
       );
       const Logo = _.uniqBy(
@@ -367,11 +372,11 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(facilitySlug: string) {
+  async profile(page: Page, facilitySlug: string) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
 
-      let facility = await this.facilityRepo.profile(facilitySlug);
+      let facility = await this.facilityRepo.profile(page, facilitySlug);
 
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
@@ -1038,13 +1043,15 @@ class FacilityService {
    */
 
   async listing(
+    page: Page,
     { pageType, category, city_state_country, area },
     pageOptionsDto
   ) {
     try {
-      this.page = await cls.get("page");
+      this.page = page;
 
       this.facilities = await this.facilityRepo.listing(
+        page,
         {
           category,
           pageType,
