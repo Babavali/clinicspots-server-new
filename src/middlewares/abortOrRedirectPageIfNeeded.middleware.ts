@@ -14,7 +14,7 @@ export default async function (
 
   //@ts-ignore
   Logger.log(Page, typeof Page, typeof Page?.a);
-  if (typeof Page !== "undefined" && !Page?.is_active) {
+  if (Page && !Page.is_active) {
     // when page is deactivated
     throw new NotFound({ message: "Page is Deactivated" });
   }
