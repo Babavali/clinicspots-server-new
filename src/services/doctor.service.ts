@@ -237,7 +237,7 @@ class DoctorService {
         listing_type: pageType,
         title: this.getListingPageTitle(),
         description: this.getListingPageDescription(pageType),
-        robots: await this.robots(),
+        robots: this.robots(),
         canonical_url: await this.canonical_url(x_public_url),
         lead_form_source: await this.getListingLeadFormSource(
           specializationOrService,
@@ -1840,8 +1840,8 @@ class DoctorService {
 
         obj.id = facility?.id;
         obj.name = facility?.name;
+        obj.url = `/${_.toLower(facility.type)}/${facility?.slug}`;
         obj.slug = facility?.slug;
-        obj.url = facility?.url;
         let fullAddress = " ";
         if (facility?.address_line) fullAddress = `${facility?.address_line}`;
 
