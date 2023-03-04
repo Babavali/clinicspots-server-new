@@ -169,7 +169,10 @@ class DoctorController {
     };
   }
 
-  async listing(req: Request & { page: Page }, res: Response) {
+  async listing(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -188,6 +191,7 @@ class DoctorController {
 
       result = await this.doctorService.getDoctorListing(
         page,
+        req.x_public_url,
         { specializationOrService, country_or_city, area, pageType },
         pageOptionsDto
       );
@@ -205,10 +209,14 @@ class DoctorController {
   /**
    *
    */
-  async getDoctorBySlug(req: Request & { page: Page }, res: Response) {
+  async getDoctorBySlug(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const result = await this.doctorService.getDoctorBySlug(
         req.page,
+        req.x_public_url,
         req?.params?.doctorSlug
       );
 

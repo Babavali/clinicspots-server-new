@@ -16,10 +16,17 @@ class BlogController {
     this.blogListing = this.blogListing.bind(this);
   }
 
-  async blogPage(req: Request & { page: Page }, res: Response) {
+  async blogPage(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const blog = req.params?.blog_slug;
-      const result = await this.blogService.blogPage(req.page, blog);
+      const result = await this.blogService.blogPage(
+        req.page,
+        req.x_public_url,
+        blog
+      );
       return sendResponse(
         res,
         { success: true, data: result },
@@ -31,7 +38,10 @@ class BlogController {
     }
   }
 
-  async blogListing(req: Request & { page: Page }, res: Response) {
+  async blogListing(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -39,6 +49,7 @@ class BlogController {
       });
       const result = await this.blogService.blogListing(
         req.page,
+        req.x_public_url,
         pageOptionsDto
       );
 

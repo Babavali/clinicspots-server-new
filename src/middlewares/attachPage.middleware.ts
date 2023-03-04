@@ -1,21 +1,25 @@
 import { Page } from "../entity/page.entity";
-import cls from "../plugins/cls";
 import { AppDataSource } from "../loaders/dataSource";
+import Logger from "../loaders/logger";
 
 export default async function (req: any, _res: any, next: any) {
   try {
     if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
-
-      await cls.set(
-        "X-PUBLIC-URL",
-        /** Fetching only page query parameter */
-        `${urlComponents?.pathname}${
-          urlComponents.searchParams.get("page")
-            ? `?page=${urlComponents.searchParams.get("page")}`
-            : "" || ""
-        }`
-      );
+      /** Fetching only page query parameter */
+      req.x_public_url = `${urlComponents?.pathname}${
+        urlComponents.searchParams.get("page")
+          ? `?page=${urlComponents.searchParams.get("page")}`
+          : "" || ""
+      }`;
+      // await cls.set(
+      //   "X-PUBLIC-URL",
+      //   `${urlComponents?.pathname}${
+      //     urlComponents.searchParams.get("page")
+      //       ? `?page=${urlComponents.searchParams.get("page")}`
+      //       : "" || ""
+      //   }`
+      // );
 
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
@@ -49,10 +53,10 @@ export default async function (req: any, _res: any, next: any) {
         // await cls.set("page", page);
       }
     } else {
-      console.error("X-PUBLIC-URL not provided, please provide it in header");
+      Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
     }
     next();
   } catch (error) {
-    console.error(error);
+    Logger.error(error);
   }
 }

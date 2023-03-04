@@ -2,7 +2,6 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
 import config from "../config";
-import cls from "../plugins/cls";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Slug,
@@ -18,6 +17,7 @@ import {
   Taggable,
   Blog,
 } from "../entity";
+import { PageOptionsDto } from "../dtos";
 
 class BlogService {
   protected page: Page;
@@ -27,7 +27,11 @@ class BlogService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected docService = container.cradle.doctorService;
 
-  async blogListing(page: Page, pageOptionsDto) {
+  async blogListing(
+    page: Page,
+    x_public_url: string,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
       this.page = page;
 
@@ -105,7 +109,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: await this.getCanonicalUrl(),
+        canonical_url: await this.getCanonicalUrl(x_public_url),
         lead_form_source: {
           source: "blogs",
           service: null,
@@ -118,7 +122,7 @@ class BlogService {
     }
   }
 
-  async blogPage(page: Page, blogSlug: string) {
+  async blogPage(page: Page, x_public_url: string, blogSlug: string) {
     try {
       this.page = page;
 
@@ -237,7 +241,7 @@ class BlogService {
           Blogs: "/blogs",
           [blog?.title]: this?.page?.url,
         },
-        canonical_url: await this.getCanonicalUrl(),
+        canonical_url: await this.getCanonicalUrl(x_public_url),
         keywords: !this?.page?.meta_data["keywords"]
           ? ""
           : this?.page?.meta_data["keywords"].join(),
@@ -783,10 +787,10 @@ class BlogService {
     }
   }
 
-  async getCanonicalUrl() {
+  async getCanonicalUrl(x_public_url: string) {
     try {
       const frontendHost = config.app.frontend_host;
-      const frontendPath = await cls.get("X-PUBLIC-URL");
+      const frontendPath = x_public_url;
 
       return this.page?.canonical || `${frontendHost}${frontendPath || ""}`;
     } catch (error) {

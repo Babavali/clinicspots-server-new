@@ -22,8 +22,8 @@ import {
   Taggable,
 } from "../entity";
 import { getImageUrl } from "./image.service";
-import cls from "../plugins/cls";
 import config from "../config";
+import { PageOptionsDto } from "../dtos";
 
 type SpecializationOrService = {
   id: number;
@@ -94,9 +94,10 @@ class DoctorService {
   };
 
   async getDoctorListing(
-    page,
+    page: Page,
+    x_public_url: string,
     { specializationOrService, country_or_city, area, pageType },
-    pageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
       this.page = page;
@@ -237,7 +238,7 @@ class DoctorService {
         title: this.getListingPageTitle(),
         description: this.getListingPageDescription(pageType),
         robots: await this.robots(),
-        canonical_url: await this.canonical_url(),
+        canonical_url: await this.canonical_url(x_public_url),
         lead_form_source: await this.getListingLeadFormSource(
           specializationOrService,
           country_or_city,
@@ -1373,7 +1374,7 @@ class DoctorService {
     }
   }
   //Profile
-  async getDoctorBySlug(page: Page, doctorSlug: string) {
+  async getDoctorBySlug(page: Page, x_public_url: string, doctorSlug: string) {
     try {
       this.page = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
@@ -1518,7 +1519,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0].name
         ),
-        canonical_url: await this.canonical_url(),
+        canonical_url: await this.canonical_url(x_public_url),
         keyword: !this?.page?.meta_data["keywords"]
           ? "demo"
           : this?.page?.meta_data["keywords"].join(),
@@ -1767,9 +1768,9 @@ class DoctorService {
     }
   }
 
-  async canonical_url() {
+  async canonical_url(x_public_url: string) {
     const frontendHost = config.app.frontend_host;
-    const frontendPath = await cls.get("X-PUBLIC-URL");
+    const frontendPath = x_public_url;
 
     return this?.page?.canonical_url || `${frontendHost}${frontendPath || ""}`;
   }

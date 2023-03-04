@@ -1,8 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { NotFound } from "../exceptions";
 import { Page } from "../entity";
-// import cls from "../plugins/cls";
-// import errorHandler from "./errorHandler";
 
 export default async function (
   req: Request & { page: Page },
@@ -11,7 +9,7 @@ export default async function (
 ) {
   const Page = req.page;
 
-  if (typeof Page !== "undefined" && !Page?.is_active) {
+  if (Page && !Page.is_active) {
     // when page is deactivated
     throw new NotFound({ message: "Page is Deactivated" });
   }

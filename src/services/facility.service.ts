@@ -3,7 +3,6 @@ import _, { lowerCase, toLower } from "lodash";
 import { DoctorVisit } from "../entity/doctorVisit.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
-import cls from "../plugins/cls";
 import { Specialization } from "../entity/specialization.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import config from "../config";
@@ -44,6 +43,7 @@ enum Rating {
 import { FacilityRating } from "../entity/facilityRating.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
+import { PageOptionsDto } from "../dtos";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -77,6 +77,7 @@ class FacilityService {
 
   async facilityDoctorsListing(
     page: Page,
+    x_public_url: string,
     facilitySlug: string,
     category: string,
     pageOptionsDto
@@ -171,7 +172,9 @@ class FacilityService {
         description:
           this.getDescriptionOfFacilityDoctorListing(doctorsNameArray),
         robots: this.getRobotsOfFacilityDoctorListing(),
-        canonical_url: await this.getCanonicalOfFacilityDoctorListing(),
+        canonical_url: await this.getCanonicalOfFacilityDoctorListing(
+          x_public_url
+        ),
         page_heading: `${this.metaData.doctor_text} List of ${this.metaData.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
@@ -273,10 +276,10 @@ class FacilityService {
     }
   }
 
-  async getCanonicalOfFacilityDoctorListing() {
+  async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
     try {
       const frontendHost = config.app.frontend_host;
-      const frontendPath = await cls.get("X-PUBLIC-URL");
+      const frontendPath = x_public_url;
 
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
@@ -372,7 +375,7 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(page: Page, facilitySlug: string) {
+  async profile(page: Page, x_public_url: string, facilitySlug: string) {
     try {
       this.page = page;
 
@@ -575,7 +578,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: await this.canonical_url(),
+        canonical_url: await this.canonical_url(x_public_url),
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
@@ -1044,8 +1047,9 @@ class FacilityService {
 
   async listing(
     page: Page,
+    x_public_url: string,
     { pageType, category, city_state_country, area },
-    pageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
       this.page = page;
@@ -1207,7 +1211,7 @@ class FacilityService {
         relevant_links: relevantLinks,
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
-        canonical_url: await this.canonical_url(),
+        canonical_url: await this.canonical_url(x_public_url),
         robots: this.robots(),
       };
     } catch (error) {
@@ -1647,9 +1651,9 @@ class FacilityService {
     return "nofollow, noindex";
   }
 
-  async canonical_url() {
+  async canonical_url(x_public_url: string) {
     const frontendHost = config.app.frontend_host;
-    const frontendPath = await cls.get("X-PUBLIC-URL");
+    const frontendPath = x_public_url;
 
     return this?.page?.canonical_url || `${frontendHost}${frontendPath || ""}`;
   }
