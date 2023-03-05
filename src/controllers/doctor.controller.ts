@@ -170,7 +170,7 @@ class DoctorController {
   }
 
   async listing(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
@@ -184,15 +184,17 @@ class DoctorController {
           req.params,
           this.validationRules()
         );
-      const page = req.page;
-      let result: any;
-      const country_or_city = city_state_country;
+
       const specializationOrService = specialization || service;
 
-      result = await this.doctorService.getDoctorListing(
-        page,
-        req.x_public_url,
-        { specializationOrService, country_or_city, area, pageType },
+      const result = await this.doctorService.getDoctorListing(
+        {
+          specializationOrService,
+          countryOrCity: city_state_country,
+          area,
+          pageType,
+        },
+        { customPage: req.page, xPublicUrl: req.xPublicUrl },
         pageOptionsDto
       );
       return sendResponse(

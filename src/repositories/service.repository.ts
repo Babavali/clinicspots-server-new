@@ -1,15 +1,13 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Categorizable, Category, Service, Slug } from "../entity";
 import DbException from "../exceptions/Db.exception";
-
 class ServiceRepository {
-  async getService(serviceId: number) {
+  async getServiceById(serviceId: number) {
     try {
       const service = await getQueryManager()
         .createQueryBuilder(Service, "service")
         .where("service.id = :serviceId", { serviceId })
-        .getRawOne();
-
+        .getOne();
       return service;
     } catch (error: any) {
       throw new DbException({ message: error?.message });

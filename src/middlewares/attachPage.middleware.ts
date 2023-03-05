@@ -7,7 +7,7 @@ export default async function (req: any, _res: any, next: any) {
     if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
       /** Fetching only page query parameter */
-      req.x_public_url = `${urlComponents?.pathname}${
+      req.xPublicUrl = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
           ? `?page=${urlComponents.searchParams.get("page")}`
           : "" || ""
