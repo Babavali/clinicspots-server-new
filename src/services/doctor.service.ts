@@ -35,11 +35,11 @@ class DoctorService {
   protected leadRepository = container.cradle.leadRepository;
   protected specialization: Specialization | null;
   protected service: Service | null;
-  protected customPage: Page;
+  protected customPage: Page | null;
   protected entities: any = {};
   protected doctors: any;
-  protected citySlug: string;
-  protected countrySlug: string;
+  protected citySlug: string | null;
+  protected countrySlug: string | null;
   protected metaData: {
     service: string | undefined;
     specialization: string | undefined;
@@ -253,6 +253,7 @@ class DoctorService {
               label: "Nearby Localities",
               links: {},
             },
+        // TODO
         related_cost_pages: {
           label: "Cost of Treatment",
           links: {},
@@ -269,6 +270,25 @@ class DoctorService {
         ),
       };
 
+      // Clear all instance data
+      //TODO (💩have to clean this code)
+      this.specialization = null;
+      this.service = null;
+      this.customPage = null;
+      this.entities = {};
+      this.doctors = null;
+      this.citySlug = null;
+      this.countrySlug = null;
+      this.metaData = {
+        service: "",
+        specialization: "",
+        category: "",
+        city: "",
+        country: "",
+        area: "",
+        type_text: "",
+        geo_text: "",
+      };
       return listing;
     } catch (error: any) {
       throw error;
@@ -1640,8 +1660,8 @@ class DoctorService {
         //TODO (fix this)
         //@ts-ignore
         if (facility?.area?.nearby_localities) {
-        //TODO (fix this)
-        //@ts-ignore
+          //TODO (fix this)
+          //@ts-ignore
           facility.area.nearby_localities.forEach((nearbyArea) => {
             if (
               nearbyArea?.slug &&
