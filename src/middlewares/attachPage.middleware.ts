@@ -12,14 +12,6 @@ export default async function (req: any, _res: any, next: any) {
           ? `?page=${urlComponents.searchParams.get("page")}`
           : "" || ""
       }`;
-      // await cls.set(
-      //   "X-PUBLIC-URL",
-      //   `${urlComponents?.pathname}${
-      //     urlComponents.searchParams.get("page")
-      //       ? `?page=${urlComponents.searchParams.get("page")}`
-      //       : "" || ""
-      //   }`
-      // );
 
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
@@ -50,7 +42,6 @@ export default async function (req: any, _res: any, next: any) {
 
         //@ts-ignore
         req.page = page;
-        // await cls.set("page", page);
       }
     } else {
       Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
