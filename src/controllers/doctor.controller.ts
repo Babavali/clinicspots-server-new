@@ -11,6 +11,7 @@ import Logger from "../loaders/logger";
 import { Area, Page, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
+import { NotFound } from "../exceptions";
 // import { internalError } from "../utils/responses.util";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
@@ -203,7 +204,7 @@ class DoctorController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
@@ -228,7 +229,7 @@ class DoctorController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }

@@ -8,6 +8,7 @@ import {
 import { PageOptionsDto } from "../dtos";
 import Logger from "../loaders/logger";
 import { Page } from "../entity";
+import { NotFound } from "../exceptions";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -433,7 +434,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
@@ -449,7 +450,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
@@ -471,7 +472,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
@@ -510,7 +511,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
