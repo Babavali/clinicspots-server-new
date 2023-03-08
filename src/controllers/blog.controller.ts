@@ -21,11 +21,10 @@ class BlogController {
     res: Response
   ) {
     try {
-      const blog = req.params?.blog_slug;
       const result = await this.blogService.blogPage(
         req.page,
         req.x_public_url,
-        blog
+        req.params?.blog_slug
       );
       return sendResponse(
         res,

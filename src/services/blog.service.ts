@@ -18,9 +18,8 @@ import {
   Blog,
 } from "../entity";
 import { PageOptionsDto } from "../dtos";
-
+import { NotFound } from "../exceptions";
 class BlogService {
-  protected page: Page;
   protected blogs: any;
   protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -28,13 +27,11 @@ class BlogService {
   protected docService = container.cradle.doctorService;
 
   async blogListing(
-    page: Page,
+    customPage: Page,
     x_public_url: string,
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      this.page = page;
-
       this.blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
       const result = await Promise.all(
@@ -109,7 +106,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: await this.getCanonicalUrl(x_public_url),
+        canonical_url: await this.getCanonicalUrl(customPage, x_public_url),
         lead_form_source: {
           source: "blogs",
           service: null,
@@ -122,12 +119,12 @@ class BlogService {
     }
   }
 
-  async blogPage(page: Page, x_public_url: string, blogSlug: string) {
+  async blogPage(customPage: Page, x_public_url: string, blogSlug: string) {
     try {
-      this.page = page;
-
       const blog = await this.blogRepo.getBlogBySlug(blogSlug);
-
+      if (!blog) {
+        throw new NotFound({ message: "Page not found" });
+      }
       blog.category_obj = _.uniqBy(
         blog?.category_obj,
         function (obj: { name: string; slug: string; id: number }) {
@@ -239,12 +236,12 @@ class BlogService {
         breadcrumbs: {
           Home: "/",
           Blogs: "/blogs",
-          [blog?.title]: this?.page?.url,
+          [blog?.title]: customPage?.url,
         },
-        canonical_url: await this.getCanonicalUrl(x_public_url),
-        keywords: !this?.page?.meta_data["keywords"]
+        canonical_url: await this.getCanonicalUrl(customPage, x_public_url),
+        keywords: !customPage?.meta_data["keywords"]
           ? ""
-          : this?.page?.meta_data["keywords"].join(),
+          : customPage?.meta_data["keywords"].join(),
         leadTemplates:
           blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [], //TODO: work on the regex
         lead_form_source: await this.getLeadFormSource(
@@ -272,8 +269,8 @@ class BlogService {
           blog?.tag
         ),
       };
-    } catch (e) {
-      throw e;
+    } catch (err) {
+      throw err;
     }
   }
 
@@ -787,12 +784,12 @@ class BlogService {
     }
   }
 
-  async getCanonicalUrl(x_public_url: string) {
+  async getCanonicalUrl(customPage: Page, x_public_url: string) {
     try {
       const frontendHost = config.app.frontend_host;
       const frontendPath = x_public_url;
 
-      return this.page?.canonical || `${frontendHost}${frontendPath || ""}`;
+      return customPage?.canonical || `${frontendHost}${frontendPath || ""}`;
     } catch (error) {
       throw error;
     }
