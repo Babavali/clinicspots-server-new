@@ -1511,11 +1511,11 @@ class DoctorService {
           result?.full_name,
           result?.specializations[0],
           doctor?.city_name,
-          facilities[0].name
+          facilities[0]?.name
         ),
         canonical_url: await this.canonical_url(customPage, x_public_url),
         keyword: !customPage?.meta_data["keywords"]
-          ? "demo"
+          ? ""
           : customPage?.meta_data["keywords"].join(),
         lead_form_source: this.getLeadFormSource(
           doctor.city_slug,
@@ -1814,11 +1814,13 @@ class DoctorService {
 
   async getFacility(page: Page, facilitySlugs: string[], doctorSlug: string) {
     try {
+      const facSlugs = _.without(facilitySlugs, null);
+
       let result: Facility[] = [];
 
-      for (let facilitySlug of facilitySlugs) {
+      for (let facilitySlug of facSlugs) {
         let obj: any = {};
-        const facility = await this.facilityRepo.profile(page, facilitySlug);
+        const facility = await this.facilityRepo.profile(page, facilitySlug!);
 
         const Logo = _.uniqBy(
           facility?.media,
