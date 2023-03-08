@@ -228,7 +228,8 @@ class DoctorRepository {
         )
         //TODO (Should be through relationships in entity)
         .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-        .innerJoin(
+        // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
+        .leftJoin(
           Facility,
           "facility",
           "docVisit.facility_id = facility.id AND facility.status_id = 1"
