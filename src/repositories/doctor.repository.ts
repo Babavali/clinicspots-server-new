@@ -34,7 +34,7 @@ class DoctorRepository {
         "doctor"
       );
       this.doctors = QueryBuilder.select(["doctor.id AS id"]).where(
-        "facility.status_id = 1"
+        "doctor.status_id = 1"
       );
 
       switch (true) {
@@ -54,7 +54,7 @@ class DoctorRepository {
               "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
               { spec: specializationOrService.sluggable_id }
             )
-            .where("doctor.city_id IN (:...cityIds)", {
+            .andWhere("doctor.city_id IN (:...cityIds)", {
               cityIds,
             });
           break;
@@ -71,7 +71,7 @@ class DoctorRepository {
               "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
               { spec: specializationOrService.sluggable_id }
             )
-            .where("doctor.city_id = :cityId", { cityId: countryOrCity });
+            .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
           break;
         case ["specialization_area"].includes(pageType):
           let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
@@ -98,7 +98,7 @@ class DoctorRepository {
             )
             .leftJoin("doctor.doctor_visits", "docVisits")
             .leftJoin("docVisits.facility", "docFacility")
-            .where("docFacility.area_id IN (:...areaIds)", { areaIds });
+            .andWhere("docFacility.area_id IN (:...areaIds)", { areaIds });
           break;
         case ["service_country"].includes(pageType):
           {
@@ -117,7 +117,7 @@ class DoctorRepository {
                 "service.id = serviceProvider.service_id AND service.id = :service",
                 { service: specializationOrService.sluggable_id }
               )
-              .where("doctor.city_id IN (:...cityIds)", {
+              .andWhere("doctor.city_id IN (:...cityIds)", {
                 cityIds,
               });
           }
@@ -136,7 +136,7 @@ class DoctorRepository {
                 "service.id = serviceProvider.service_id AND service.id = :service",
                 { service: specializationOrService.sluggable_id }
               )
-              .where("doctor.city_id = :city", { city: countryOrCity });
+              .andWhere("doctor.city_id = :city", { city: countryOrCity });
           }
           break;
         case ["service_area"].includes(pageType):
@@ -165,7 +165,7 @@ class DoctorRepository {
               )
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility")
-              .where("docFacility.area_id IN (:...areaIds)", { areaIds });
+              .andWhere("docFacility.area_id IN (:...areaIds)", { areaIds });
           }
           break;
         default:
@@ -186,6 +186,7 @@ class DoctorRepository {
       }
 
       const ResultedDoctors = await this.doctors
+        .groupBy("doctor.id")
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
         .getRawMany();
@@ -227,7 +228,11 @@ class DoctorRepository {
         )
         //TODO (Should be through relationships in entity)
         .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-        .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+        .innerJoin(
+          Facility,
+          "facility",
+          "docVisit.facility_id = facility.id AND facility.status_id = 1"
+        )
         .leftJoin(
           "facility.slug",
           "facilitySlug",
@@ -247,7 +252,8 @@ class DoctorRepository {
         result = result.orderBy("doctor.start_year", "DESC");
       }
 
-      result = await result.groupBy("doctor.id").limit(10).getRawMany();
+      result = await result.groupBy("doctor.id").getRawMany();
+
       result = result.map((doctor: Doctor) => {
         return {
           ...doctor,
