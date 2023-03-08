@@ -848,6 +848,7 @@ class DoctorService {
     if (doctors?.data?.length >= 4) {
       return "follow, index";
     }
+    return "nofollow, noindex";
   }
 
   getListingPageDescription(customPage: Page, metaData: any, pageType: string) {
