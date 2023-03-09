@@ -450,6 +450,7 @@ class DoctorService {
           .groupBy("question.id")
           .orderBy("question.created_at", "DESC");
         // .limit(5);
+
         if (category && categorySlug) {
           questionQuery = questionQuery.innerJoin(
             QuestionCategory,
@@ -496,9 +497,11 @@ class DoctorService {
             '"'
           } (${length})`,
           questions_count: length,
-          hub_page_link: {
-            [category.category_name]: `/questions/${categorySlug || ""}`,
-          },
+          // TODO (fix this one to include hub page and hub pages also in object form refer to old api)
+          hub_page_link: `/questions/${categorySlug || ""}`,
+          // hub_page_link: {
+          //   [category.category_name]: `/questions/${categorySlug || ""}`,
+          // },
           questions: q1,
         };
 
