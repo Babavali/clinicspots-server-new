@@ -1,13 +1,11 @@
-// import "express-async-errors";
 import { Request, Response } from "express";
-
 import cors from "cors";
 import { Application } from "express";
 import bodyParser from "body-parser";
 import { registerContainer } from "./container";
 import errorHandler from "../middlewares/errorHandler";
 /**
- * call this function before importing the router
+ * !call this function before importing the router
  */
 registerContainer();
 import routes from "../routes";
@@ -22,19 +20,21 @@ function errorHandling(
   res: Response,
   next: NextFunction
 ) {
-  const {
-    details: [errorDetails],
-  } = err.details.get("body");
-  if (isCelebrateError(err)) {
-    return res.status(ResponseStatus.BAD_REQUEST).json({
-      success: false,
-      data: { message: errorDetails?.message },
-      meta: {
-        errorCode: "E_VALIDATION",
-      },
-    });
+  if (err?.details?.get("body")) {
+    const {
+      details: [errorDetails],
+    } = err?.details?.get("body");
+    if (isCelebrateError(err)) {
+      return res.status(ResponseStatus.BAD_REQUEST).json({
+        success: false,
+        data: { message: errorDetails?.message },
+        meta: {
+          errorCode: "E_VALIDATION",
+        },
+      });
+    }
+    return next(err);
   }
-
   return next(err);
 }
 

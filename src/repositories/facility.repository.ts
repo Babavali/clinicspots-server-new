@@ -46,7 +46,7 @@ class FacilityRepository {
   async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
     try {
       this.page = page;
-      this.facility = getQueryManager()
+      let facility = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -80,8 +80,10 @@ class FacilityRepository {
         .leftJoin("facility.city", "city", "city.id = facility.city_id")
         .where("slug.slug = :facilitySlug", { facilitySlug })
         .andWhere("facility.status_id = 1")
-        .andWhere("slug.sluggable_type = 'Facility'");
-      return this.facility.getRawOne();
+        .andWhere("slug.sluggable_type = 'Facility'")
+        .getRawOne();
+      this.resetValues();
+      return facility;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -156,6 +158,7 @@ class FacilityRepository {
         .getRawMany();
       const total = await doctors.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      this.resetValues();
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
@@ -165,7 +168,7 @@ class FacilityRepository {
   async profile(page: Page, facilitySlug: string) {
     try {
       this.page = page;
-      this.facility = getQueryManager()
+      let facility = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -243,14 +246,17 @@ class FacilityRepository {
         )
         .where("slug.slug = :facilitySlug", { facilitySlug })
         // .andWhere("facility.status_id = 1")
-        .andWhere("slug.sluggable_type = 'Facility'");
-      return this.facility.getRawOne();
+        .andWhere("slug.sluggable_type = 'Facility'")
+        .getRawOne();
+      this.resetValues();
+      return facility;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  async listing(page: Page,
+  async listing(
+    page: Page,
     { pageType, category, city_state_country, area },
     pageOptionsDto: PageOptionsDto
   ) {
@@ -478,6 +484,7 @@ class FacilityRepository {
       }
       const total = await queryBuilder.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      this.resetValues();
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
@@ -692,6 +699,16 @@ class FacilityRepository {
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
+  }
+
+  resetValues() {
+    this.facilities = null;
+    this.category = null;
+    this.page = null;
+    this.facility = null;
+    this.resultedFacilityIds = [];
+    this.specializationOwnersIds = [];
+    this.serviceProvidersIds = [];
   }
 }
 

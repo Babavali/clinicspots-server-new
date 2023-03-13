@@ -3,7 +3,6 @@ import _, { lowerCase, toLower } from "lodash";
 import { DoctorVisit } from "../entity/doctorVisit.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
-import cls from "../plugins/cls";
 import { Specialization } from "../entity/specialization.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
 import config from "../config";
@@ -44,15 +43,16 @@ enum Rating {
 import { FacilityRating } from "../entity/facilityRating.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
+import { PageOptionsDto } from "../dtos";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
-  protected page: any;
-  protected facilities: any;
-  protected metaData = { doctor_text: "", facility_text: "" };
+  // protected page: any;
+  // protected facilities: any;
+  // protected metaData = { doctor_text: "", facility_text: "" };
 
   /** Profile */
   async addRating(facilitySlug: string, rating: number) {
@@ -76,19 +76,20 @@ class FacilityService {
   }
 
   async facilityDoctorsListing(
-    page: Page,
+    customPage: Page,
+    x_public_url: string,
     facilitySlug: string,
     category: string,
     pageOptionsDto
   ) {
     try {
+      let metaData = { doctor_text: "", facility_text: "" };
       let categoryObj: any = {};
       if (category) {
         categoryObj = await this.categoryRepo.getCategoryBySlug(category);
         categoryObj.slug = await this.slugRepo.getSlugBySlug(category);
       }
 
-      this.page = page;
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
         facility.sluggable_id,
@@ -125,7 +126,7 @@ class FacilityService {
       });
 
       const facilityData = await this.getProfileForDoctorsListing(
-        page,
+        customPage,
         facilitySlug
       );
 
@@ -153,10 +154,10 @@ class FacilityService {
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
       });
 
-      this.metaData.doctor_text = category
+      metaData.doctor_text = category
         ? `${categoryObj.category_name} Doctor`
         : `Doctor`;
-      this.metaData.facility_text = facilityData?.area
+      metaData.facility_text = facilityData?.area
         ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
         : `${facilityData?.name}, ${facilityData?.city?.name}`;
       let doctorsNameArray: any = [];
@@ -167,12 +168,17 @@ class FacilityService {
       const result = {
         facility: facilityData,
         doctors: doctors,
-        title: this.getTitleOfFacilityDoctorListing(),
-        description:
-          this.getDescriptionOfFacilityDoctorListing(doctorsNameArray),
-        robots: this.getRobotsOfFacilityDoctorListing(),
-        canonical_url: await this.getCanonicalOfFacilityDoctorListing(),
-        page_heading: `${this.metaData.doctor_text} List of ${this.metaData.facility_text}`,
+        title: this.getTitleOfFacilityDoctorListing(customPage, metaData),
+        description: this.getDescriptionOfFacilityDoctorListing(
+          customPage,
+          metaData,
+          doctorsNameArray
+        ),
+        robots: this.getRobotsOfFacilityDoctorListing(customPage),
+        canonical_url: await this.getCanonicalOfFacilityDoctorListing(
+          x_public_url
+        ),
+        page_heading: `${metaData.doctor_text} List of ${metaData.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
           categoryObj
@@ -183,7 +189,7 @@ class FacilityService {
         ),
         location_based_links: { label: "Relevant", links: [] },
         lead_form_source: {
-          source: `${this.metaData.doctor_text} ${this.metaData.facility_text}`,
+          source: `${metaData.doctor_text} ${metaData.facility_text}`,
           service: null,
           specialization: null,
         },
@@ -273,10 +279,10 @@ class FacilityService {
     }
   }
 
-  async getCanonicalOfFacilityDoctorListing() {
+  async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
     try {
       const frontendHost = config.app.frontend_host;
-      const frontendPath = await cls.get("X-PUBLIC-URL");
+      const frontendPath = x_public_url;
 
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
@@ -284,26 +290,26 @@ class FacilityService {
     }
   }
 
-  getRobotsOfFacilityDoctorListing() {
+  getRobotsOfFacilityDoctorListing(customPage: Page) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }
-    if (this.page?.meta_data?.robots) {
-      return this.page.meta_data.robots;
+    if (customPage?.meta_data?.robots) {
+      return customPage.meta_data.robots;
     }
 
     return "follow, index";
   }
 
-  getDescriptionOfFacilityDoctorListing(doctors) {
-    if (this?.page?.description) return this.page.description;
+  getDescriptionOfFacilityDoctorListing(customPage: Page, metaData, doctors) {
+    if (customPage?.description) return customPage.description;
     const doctorsNameString = doctors.join(", ");
-    return `${this.metaData.doctor_text} List of ${this.metaData.facility_text} - ${doctorsNameString}`;
+    return `${metaData.doctor_text} List of ${metaData.facility_text} - ${doctorsNameString}`;
   }
 
-  getTitleOfFacilityDoctorListing() {
-    if (this?.page?.title) return this.page.title;
-    return `${this.metaData.doctor_text} List of ${this.metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
+  getTitleOfFacilityDoctorListing(customPage: Page, metaData) {
+    if (customPage?.title) return customPage.title;
+    return `${metaData.doctor_text} List of ${metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
   }
 
   async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
@@ -372,11 +378,9 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(page: Page, facilitySlug: string) {
+  async profile(customPage: Page, x_public_url: string, facilitySlug: string) {
     try {
-      this.page = page;
-
-      let facility = await this.facilityRepo.profile(page, facilitySlug);
+      let facility = await this.facilityRepo.profile(customPage, facilitySlug);
 
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
@@ -552,14 +556,14 @@ class FacilityService {
         facilitySlug: facility?.slug,
       });
 
-      const title = this?.page?.title
-        ? this.page?.title
+      const title = customPage?.title
+        ? customPage?.title
         : areaName
         ? `${facility?.name} in ${areaName}, ${cityName} | ClinicSpots`
         : `${facility?.name} in ${cityName} | ClinicSpots`;
 
-      const description = this?.page?.description
-        ? this.page?.description
+      const description = customPage?.description
+        ? customPage?.description
         : areaName
         ? `${facility?.name}, ${areaName}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`
         : `${facility?.name}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`;
@@ -575,7 +579,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: await this.canonical_url(),
+        canonical_url: await this.canonical_url(customPage, x_public_url),
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
@@ -1043,15 +1047,14 @@ class FacilityService {
    */
 
   async listing(
-    page: Page,
+    customPage: Page,
+    x_public_url: string,
     { pageType, category, city_state_country, area },
-    pageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
-      this.page = page;
-
-      this.facilities = await this.facilityRepo.listing(
-        page,
+      let facilities: any = await this.facilityRepo.listing(
+        customPage,
         {
           category,
           pageType,
@@ -1061,9 +1064,9 @@ class FacilityService {
         pageOptionsDto
       );
       let result: any = [];
-      if (this.facilities.data.length > 0) {
+      if (facilities.data.length > 0) {
         result = await Promise.all(
-          this.facilities.data.map(async (facility) => {
+          facilities.data.map(async (facility) => {
             return {
               type: facility?.type,
               name: facility?.name,
@@ -1151,23 +1154,39 @@ class FacilityService {
         CityStateCountrySlug
       );
 
-      const leadTemplates = await this.leadTemplatesofListing();
+      const leadTemplates = await this.leadTemplatesofListing(customPage);
 
       const bottomContent = {
-        content: this.page?.meta_data?.bottom_content || null,
-        button_text: this.page?.meta_data?.bottom_content_button_text || null,
+        content: customPage?.meta_data?.bottom_content || null,
+        button_text: customPage?.meta_data?.bottom_content_button_text || null,
       };
 
       const topContent = {
-        content: this.page?.meta_data?.top_content || null,
-        button_text: this.page?.meta_data?.top_content_button_text || null,
+        content: customPage?.meta_data?.top_content || null,
+        button_text: customPage?.meta_data?.top_content_button_text || null,
       };
 
-      const pageHeading = this.pageHeading(category, CityStateCountrySlug);
-      const description = this.description(category, CityStateCountrySlug);
-      const Title = this.title(category, CityStateCountrySlug, pageType);
+      const pageHeading = this.pageHeading(
+        customPage,
+        category,
+        CityStateCountrySlug,
+        facilities
+      );
+      const description = this.description(
+        customPage,
+        category,
+        CityStateCountrySlug,
+        facilities
+      );
+      const Title = this.title(
+        customPage,
+        category,
+        CityStateCountrySlug,
+        pageType,
+        facilities
+      );
       const contentSection = this.contentSection(pageType);
-      const customLinks = this.getCustomLinks();
+      const customLinks = this.getCustomLinks(customPage);
       const relevantLinks = await this.getRelevantLinks(
         category,
         pageType,
@@ -1181,7 +1200,7 @@ class FacilityService {
       return {
         facilities: result,
         listing_type: pageType,
-        meta: this.facilities.meta,
+        meta: facilities.meta,
         breadcrumbs,
         faqs,
         lead_form_source: leadFormSource,
@@ -1207,8 +1226,8 @@ class FacilityService {
         relevant_links: relevantLinks,
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
-        canonical_url: await this.canonical_url(),
-        robots: this.robots(),
+        canonical_url: await this.canonical_url(customPage, x_public_url),
+        robots: this.robots(customPage, facilities),
       };
     } catch (error) {
       throw error;
@@ -1240,7 +1259,6 @@ class FacilityService {
       );
       return amenities;
     } catch (error) {
-      Logger.log(error);
       throw error;
     }
   }
@@ -1615,16 +1633,16 @@ class FacilityService {
     }
   }
 
-  getCustomLinks() {
+  getCustomLinks(customPage: Page) {
     try {
       let arr = {
-        label: this.page?.meta_data?.side_links?.label || "Relevant",
+        label: customPage?.meta_data?.side_links?.label || "Relevant",
         links: {},
       };
 
-      if (this.page?.meta_data?.side_links) {
-        Object.keys(this.page.meta_data.side_links.links).forEach((obj) => {
-          arr.links[this.page.meta_data.side_links.links[obj]] = obj;
+      if (customPage?.meta_data?.side_links) {
+        Object.keys(customPage.meta_data.side_links.links).forEach((obj) => {
+          arr.links[customPage.meta_data.side_links.links[obj]] = obj;
         });
       }
       return arr;
@@ -1633,25 +1651,25 @@ class FacilityService {
     }
   }
 
-  robots() {
+  robots(customPage: Page, facilities) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }
-    if (this?.page?.meta_data?.robots) {
-      return this.page.meta_data.robots;
+    if (customPage?.meta_data?.robots) {
+      return customPage.meta_data.robots;
     }
 
-    if (this.facilities?.data?.length >= 4) {
+    if (facilities?.data?.length >= 4) {
       return "follow, index";
     }
     return "nofollow, noindex";
   }
 
-  async canonical_url() {
+  async canonical_url(customPage: Page, x_public_url: string) {
     const frontendHost = config.app.frontend_host;
-    const frontendPath = await cls.get("X-PUBLIC-URL");
+    const frontendPath = x_public_url;
 
-    return this?.page?.canonical_url || `${frontendHost}${frontendPath || ""}`;
+    return customPage?.url || `${frontendHost}${frontendPath || ""}`;
   }
   // TODO (Are we still using it?)
   contentSection(pageType: string) {
@@ -1840,20 +1858,26 @@ class FacilityService {
     }
   }
 
-  title(category, cityStateCountrySlug, pageType: string) {
+  title(
+    customPage: Page,
+    category,
+    cityStateCountrySlug,
+    pageType: string,
+    facilities
+  ) {
     try {
-      if (this.page?.title) {
-        return this.page?.title;
+      if (customPage?.title) {
+        return customPage?.title;
       }
 
       let title = "";
 
       let category1 = _.capitalize(category?.category_name);
-      let type = _.capitalize(this.facilities?.data[0]?.type);
+      let type = _.capitalize(facilities?.data[0]?.type);
       let location = _.capitalize(cityStateCountrySlug?.slug);
 
       if (
-        this.page?.meta_data?.top_content &&
+        customPage?.meta_data?.top_content &&
         [
           "clinic_category_india_listing",
           "clinic_category_state_listing",
@@ -2229,12 +2253,12 @@ class FacilityService {
     }
   }
 
-  description(category, cityStateCountrySlug) {
-    if (this.page?.description) {
-      return this.page.description;
+  description(customPage: Page, category, cityStateCountrySlug, facilities) {
+    if (customPage?.description) {
+      return customPage.description;
     }
     let category1 = _.capitalize(category?.category_name);
-    let type = _.capitalize(this.facilities?.data[0]?.type);
+    let type = _.capitalize(facilities?.data[0]?.type);
     let location = _.capitalize(cityStateCountrySlug?.slug);
     let description = "Well researched list of best ";
     description += category1 ? category1 + " " : "";
@@ -2254,16 +2278,16 @@ class FacilityService {
     return description;
   }
 
-  pageHeading(category, cityStateCountrySlug) {
-    if (this.page?.meta_data["page_heading"]) {
-      return this.page?.meta_data["page_heading"];
+  pageHeading(customPage: Page, category, cityStateCountrySlug, facilities) {
+    if (customPage?.meta_data["page_heading"]) {
+      return customPage?.meta_data["page_heading"];
     }
 
     const Category = _.capitalize(category?.category_name);
     const location = _.capitalize(cityStateCountrySlug?.slug);
     let heading = "Best ";
     heading += Category ? `${Category} ` : "";
-    heading += `${this.facilities.data[0]?.type}s `;
+    heading += `${facilities.data[0]?.type}s `;
     heading += location ? `in ${location}` : "";
 
     return heading;
@@ -2650,8 +2674,8 @@ class FacilityService {
     }
   }
 
-  async leadTemplatesofListing() {
-    let idsArr = this.page?.meta_data?.lead_forms || [];
+  async leadTemplatesofListing(customPage: Page) {
+    let idsArr = customPage?.meta_data?.lead_forms || [];
     let result =
       idsArr && Object.values(idsArr).length > 0
         ? await this.leadRepository.getLeadTemplates(idsArr)

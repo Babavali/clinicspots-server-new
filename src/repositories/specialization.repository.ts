@@ -3,12 +3,12 @@ import { Categorizable, Category, Slug, Specialization } from "../entity";
 import DbException from "../exceptions/Db.exception";
 
 class SpecializationRepository {
-  async getSpecialization(specId: number) {
+  async getSpecializationById(specId: number) {
     try {
       const specialization = await getQueryManager()
         .createQueryBuilder(Specialization, "specialization")
         .where("specialization.id = :specId", { specId })
-        .getRawOne();
+        .getOne();
 
       return specialization;
     } catch (error: any) {

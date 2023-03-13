@@ -63,11 +63,12 @@ class ValidatePageTypeAndSlugs {
       //   city_state_country: this.city_state_country,
       //   area: this.area,
       // };
+      this.resetValues();
       throw new NotFound({ message: "Not valid" });
     }
 
     if (this.validated) {
-      return {
+      const result = {
         service: this?.service,
         specialization: this?.specialization,
         pageType: this.pageType,
@@ -75,7 +76,10 @@ class ValidatePageTypeAndSlugs {
         city_state_country: this.city_state_country,
         area: this.area,
       };
+      this.resetValues();
+      return result;
     } else {
+      this.resetValues();
       throw new NotFound();
     }
   }
@@ -147,6 +151,21 @@ class ValidatePageTypeAndSlugs {
         return true;
       }
     }
+  }
+
+  protected resetValues() {
+    this.isValid = false;
+    this.pageRulesObj = {};
+    this.slugValues = null;
+    this.slugs = null;
+    this.pageType = "";
+    this.originalUrl = null;
+    this.category = null;
+    this.service = null;
+    this.specialization = null;
+    this.city_state_country = null;
+    this.area = null;
+    this.validated = false;
   }
 }
 

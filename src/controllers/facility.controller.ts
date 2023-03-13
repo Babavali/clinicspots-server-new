@@ -8,6 +8,7 @@ import {
 import { PageOptionsDto } from "../dtos";
 import Logger from "../loaders/logger";
 import { Page } from "../entity";
+import { NotFound } from "../exceptions";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -407,7 +408,10 @@ class FacilityController {
     };
   }
 
-  async facilityDoctorsListing(req: Request & { page: Page }, res: Response) {
+  async facilityDoctorsListing(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -419,6 +423,7 @@ class FacilityController {
 
       const result = await this.facilityService.facilityDoctorsListing(
         req.page,
+        req.x_public_url,
         facilitySlug,
         categorySlug,
         pageOptionsDto
@@ -429,7 +434,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
@@ -445,27 +450,37 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
 
-  async profile(req: Request & { page: Page }, res: Response) {
+  async profile(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const facilitySlug = req.params.facility_slug;
-      const result = await this.facilityService.profile(req.page, facilitySlug);
+      const result = await this.facilityService.profile(
+        req.page,
+        req.x_public_url,
+        facilitySlug
+      );
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
 
-  async listing(req: Request & { page: Page }, res: Response) {
+  async listing(
+    req: Request & { page: Page; x_public_url: string },
+    res: Response
+  ) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -481,6 +496,7 @@ class FacilityController {
 
       const result = await this.facilityService.listing(
         req.page,
+        req.x_public_url,
         {
           pageType,
           category,
@@ -495,7 +511,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }

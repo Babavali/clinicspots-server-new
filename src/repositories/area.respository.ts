@@ -40,13 +40,12 @@ class AreaRepository {
     }
   }
 
-  async getAreaName(areaId: number) {
+  async getAreaById(areaId: number) {
     try {
       const areaName = await getQueryManager()
         .createQueryBuilder(Area, "area")
-        .select("area.name")
         .where("id = :areaId", { areaId })
-        .getRawOne();
+        .getOne();
       return areaName;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
