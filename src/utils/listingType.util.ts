@@ -25,4 +25,6 @@ export enum FACILITYLISTINGTYPE {
   CLINIC_CITY_LISTING = "clinic_city_listing",
   HOSPITAL_CATEGORY_CITY_LISTING = "hospital_category_city_listing",
   CLINIC_CATEGORY_CITY_LISTING = "clinic_category_city_listing",
+  HOSPITAL_AREA_LISTING = "hospital_area_listing",
+  CLINIC_AREA_LISTING = "clinic_area_listing",
 }

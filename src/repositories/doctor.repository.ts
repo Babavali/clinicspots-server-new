@@ -17,6 +17,7 @@ import {
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
+import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -38,7 +39,9 @@ class DoctorRepository {
       );
 
       switch (true) {
-        case ["specialization_country"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
+          pageType
+        ):
           const cityIds = await this.locationRepo.getCityIdsByCountryId(
             countryOrCity
           );
@@ -58,7 +61,9 @@ class DoctorRepository {
               cityIds,
             });
           break;
-        case ["specialization_city"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf()].includes(
+          pageType
+        ):
           doctors
             .innerJoin(
               SpecializationOwner,
@@ -73,7 +78,9 @@ class DoctorRepository {
             )
             .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
           break;
-        case ["specialization_area"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(
+          pageType
+        ):
           let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
             area.sluggable_id
           );
@@ -100,7 +107,7 @@ class DoctorRepository {
             .leftJoin("docVisits.facility", "docFacility")
             .andWhere("docFacility.area_id IN (:...areaIds)", { areaIds });
           break;
-        case ["service_country"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf()].includes(pageType):
           {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
@@ -122,7 +129,7 @@ class DoctorRepository {
               });
           }
           break;
-        case ["service_city"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SERVICE_CITY.valueOf()].includes(pageType):
           {
             doctors
               .innerJoin(
@@ -139,7 +146,7 @@ class DoctorRepository {
               .andWhere("doctor.city_id = :city", { city: countryOrCity });
           }
           break;
-        case ["service_area"].includes(pageType):
+        case [DOCTORLISTINGTYPE.SERVICE_AREA.valueOf()].includes(pageType):
           {
             let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
               area.sluggable_id
