@@ -6,14 +6,12 @@ import DbException from "../exceptions/Db.exception";
 class AreaRepository {
   async getAreaBySlug(areaSlug: string) {
     try {
-      const AREA = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select(["area"])
-        .innerJoin(Area, "area", "area.id = slug.sluggable_id")
-        .where("slug = :areaSlug", { areaSlug })
-        .andWhere("sluggable_type = 'Area'")
-        .getRawOne();
-      return AREA;
+      const area = await getQueryManager()
+        .createQueryBuilder(Area, "area")
+        .innerJoinAndSelect(Slug, "slug", "area.id = slug.sluggable_id")
+        .where("slug = :areaSlug AND sluggable_type = 'Area'", { areaSlug })
+        .getOne();
+      return area;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

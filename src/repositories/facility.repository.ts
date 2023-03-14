@@ -2,6 +2,7 @@ import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
+  Area,
   Doctor,
   DoctorEducation,
   DoctorVisit,
@@ -17,8 +18,9 @@ import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
+import { InternalException } from "../exceptions";
 class FacilityRepository {
-  // protected facilities: any;
+  // protected facilitiesQBuilder: any;
   // protected category: any;
   // protected page: any;
   // protected facility: any;
@@ -265,7 +267,8 @@ class FacilityRepository {
         Facility,
         "facility"
       );
-      let facilities = queryBuilder
+
+      let facilitiesQBuilder = queryBuilder
         .select(["facility.id AS id"])
         .where("facility.status_id = 1");
 
@@ -294,11 +297,11 @@ class FacilityRepository {
           FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
           FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType):
-          facilities = await this.prepareCategoryListingQuery({
-            facilities,
+          facilitiesQBuilder = await this.prepareCategoryListingQuery(
+            facilitiesQBuilder,
             pageType,
-            city_state_country,
-          });
+            city_state_country
+          );
           break;
         case [
           FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
@@ -306,13 +309,12 @@ class FacilityRepository {
           FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
           FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
         ].includes(pageType):
-          facilities = await this.prepareHospitalStateOrClinicStateListingQuery(
-            {
-              facilities,
+          facilitiesQBuilder =
+            await this.prepareHospitalStateOrClinicStateListingQuery(
+              facilitiesQBuilder,
               pageType,
-              city_state_country,
-            }
-          );
+              city_state_country
+            );
           break;
         case [
           FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
@@ -320,36 +322,39 @@ class FacilityRepository {
           FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
           FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
         ].includes(pageType):
-          facilities = await this.prepareCityAreaListingQuery({
-            facilities,
+          facilitiesQBuilder = await this.prepareCityAreaListingQuery(
+            facilitiesQBuilder,
             pageType,
             city_state_country,
-            area,
-          });
+            area
+          );
           break;
         case [
           FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
           FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
         ].includes(pageType):
-          facilities = await this.prepareHospitalIndiaOrClinicIndiaListingQuery(
-            {
-              facilities,
-              pageType,
-            }
-          );
+          facilitiesQBuilder =
+            await this.prepareHospitalIndiaOrClinicIndiaListingQuery(
+              facilitiesQBuilder,
+              pageType
+            );
           break;
         case [
           FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
           FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
           FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
         ].includes(pageType):
-          facilities = await this.prepareHospitalOrClinicCountryListingQuery({
-            facilities,
-            pageType,
-            city_state_country,
-          });
+          facilitiesQBuilder =
+            await this.prepareHospitalOrClinicCountryListingQuery(
+              facilitiesQBuilder,
+              pageType,
+              city_state_country
+            );
           break;
         default:
+          throw new InternalException({
+            message: "Default case running in switch case!!!",
+          });
           break;
       }
 
@@ -372,11 +377,11 @@ class FacilityRepository {
         //   ...this.specializationOwnersIds,
         //   ...this.serviceProvidersIds,
         // ];
-        facilities =
+        facilitiesQBuilder =
           // getQueryManager()
           //   .createQueryBuilder(Facility, "facility")
           //   .select(["facility.id AS id"])
-          facilities.andWhere("facility.id IN (:...facilityIds)", {
+          facilitiesQBuilder.andWhere("facility.id IN (:...facilityIds)", {
             facilityIds,
           });
       }
@@ -394,14 +399,14 @@ class FacilityRepository {
       orderedFacilities = orderedFacilities.reverse();
 
       if (orderedFacilities?.length > 0) {
-        facilities = facilities
+        facilitiesQBuilder = facilitiesQBuilder
           .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
           .orWhere("facility.id IN (:...orderedFacilities)", {
             orderedFacilities,
           });
       }
 
-      let resultedFacilityIds = await facilities
+      let resultedFacilityIds = await facilitiesQBuilder
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
         .getRawMany();
@@ -506,11 +511,11 @@ class FacilityRepository {
     }
   }
 
-  protected async prepareCategoryListingQuery({
-    facilities,
-    pageType,
-    city_state_country,
-  }) {
+  protected async prepareCategoryListingQuery(
+    facilitiesQBuilder,
+    pageType: string,
+    city_state_country: Slug
+  ) {
     try {
       let facilityType = "Hospital";
       let listingType = "Country";
@@ -532,32 +537,32 @@ class FacilityRepository {
         listingType = "City";
       }
 
-      facilities.andWhere("facility.type = :facilityType", {
+      facilitiesQBuilder.andWhere("facility.type = :facilityType", {
         facilityType,
       });
 
       if (listingType === "Country") {
-        facilities.andWhere("facility.country_id = :countryId", {
+        facilitiesQBuilder.andWhere("facility.country_id = :countryId", {
           countryId: 101, // for India
         });
       }
 
       if (listingType === "City") {
-        facilities.andWhere("facility.city_id = :cityId", {
+        facilitiesQBuilder.andWhere("facility.city_id = :cityId", {
           cityId: city_state_country,
         });
       }
-      return facilities;
+      return facilitiesQBuilder;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  protected async prepareHospitalStateOrClinicStateListingQuery({
-    facilities,
-    pageType,
-    city_state_country,
-  }) {
+  protected async prepareHospitalStateOrClinicStateListingQuery(
+    facilitiesQBuilder,
+    pageType: string,
+    city_state_country: Slug
+  ) {
     try {
       let facilityType = "Hospital";
       if (
@@ -568,22 +573,22 @@ class FacilityRepository {
         facilityType = "Clinic";
       }
 
-      facilities
+      facilitiesQBuilder
         .andWhere("facility.type = :facilityType", { facilityType })
         .innerJoin("facility.city", "city", "city.state_id = :stateId", {
           stateId: city_state_country,
         });
-      return facilities;
+      return facilitiesQBuilder;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  protected async prepareHospitalOrClinicCountryListingQuery({
-    facilities,
-    pageType,
-    city_state_country,
-  }) {
+  protected async prepareHospitalOrClinicCountryListingQuery(
+    facilitiesQBuilder,
+    pageType: string,
+    city_state_country: Slug
+  ) {
     try {
       let facilityType = "Hospital";
       if (
@@ -594,23 +599,23 @@ class FacilityRepository {
         facilityType = "Clinic";
       }
 
-      facilities
+      facilitiesQBuilder
         .andWhere("facility.type = :facilityType", { facilityType })
         .andWhere("facility.country_id = :countryId", {
           countryId: city_state_country,
         });
-      return facilities;
+      return facilitiesQBuilder;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  protected async prepareCityAreaListingQuery({
-    facilities,
-    pageType,
-    city_state_country,
-    area,
-  }) {
+  protected async prepareCityAreaListingQuery(
+    facilitiesQBuilder,
+    pageType: string,
+    city_state_country: Slug,
+    area: Area
+  ) {
     try {
       let cityId = city_state_country;
       let facilityType = "Hospital";
@@ -618,15 +623,15 @@ class FacilityRepository {
         facilityType = "Clinic";
       }
 
-      facilities.andWhere("facility.type = :facilityType", {
+      facilitiesQBuilder.andWhere("facility.type = :facilityType", {
         facilityType,
       });
       if (cityId && !area) {
-        facilities.andWhere("facility.city_id = :cityId", { cityId });
+        facilitiesQBuilder.andWhere("facility.city_id = :cityId", { cityId });
       } else if (cityId && area) {
-        if (area?.area_metadata?.nearby_localities?.length > 0) {
+        if (area?.metadata?.nearby_localities?.length > 0) {
           // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
-          const LevelOneNearByAreaIds = area.area_metadata.nearby_localities
+          const LevelOneNearByAreaIds = area.metadata.nearby_localities
             .sort((a: string, b: string) => {
               //sorting in ascending order
               return parseFloat(a) - parseFloat(b);
@@ -634,38 +639,38 @@ class FacilityRepository {
             .map((obj: { id: number }) => {
               return obj.id;
             });
-          let areaIds = [area.area_id, ...LevelOneNearByAreaIds];
+          let areaIds = [area.id, ...LevelOneNearByAreaIds];
 
-          facilities.andWhere("facility.area_id In (:...areaIds)", {
+          facilitiesQBuilder.andWhere("facility.area_id In (:...areaIds)", {
             areaIds,
           });
         }
         //in case the meta tag is absent then the else part will be used to display the hospitals only in the area given in the slug
         else {
-          facilities.andWhere("facility.area_id = :areaId", {
-            areaId: area.area_id,
+          facilitiesQBuilder.andWhere("facility.area_id = :areaId", {
+            areaId: area.id,
           });
         }
       }
-      return facilities;
+      return facilitiesQBuilder;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  protected async prepareHospitalIndiaOrClinicIndiaListingQuery({
-    facilities,
-    pageType,
-  }) {
+  protected async prepareHospitalIndiaOrClinicIndiaListingQuery(
+    facilitiesQBuilder,
+    pageType: string
+  ) {
     try {
       let facilityType = "Hospital";
       if (["clinic_india"].includes(pageType)) {
         facilityType = "Clinic";
       }
-      facilities
+      facilitiesQBuilder
         .andWhere("facility.type = :facilityType", { facilityType })
         .andWhere("facility.country_id = 101"); // for India
-      return facilities;
+      return facilitiesQBuilder;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
