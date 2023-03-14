@@ -4,7 +4,6 @@ import Logger from "../loaders/logger";
 
 export default async function (req: any, _res: any, next: any) {
   try {
-    Logger.info(req.header("X-PUBLIC-URL"));
     if (req.header("X-PUBLIC-URL")) {
       Logger.log(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));

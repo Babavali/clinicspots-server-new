@@ -502,7 +502,7 @@ class FacilityRepository {
 
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      throw new DbException({ message: error?.message, error });
     }
   }
 
