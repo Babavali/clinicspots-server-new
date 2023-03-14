@@ -12,13 +12,11 @@ import { Area, Page, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
-// import { internalError } from "../utils/responses.util";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
 
   constructor() {
-    // this.listing = this.listing.bind(this);
     this.getListingPages = this.getListingPages.bind(this);
     this.getAreaDoctorIds = this.getAreaDoctorIds.bind(this);
     this.getDoctorBySlug = this.getDoctorBySlug.bind(this);
@@ -213,13 +211,13 @@ class DoctorController {
    *
    */
   async getDoctorBySlug(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
       const result = await this.doctorService.getDoctorBySlug(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         req?.params?.doctorSlug
       );
 

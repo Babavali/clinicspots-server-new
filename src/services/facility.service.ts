@@ -5,7 +5,6 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
 import { Specialization } from "../entity/specialization.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
-import config from "../config";
 import {
   Faq,
   CategoryFaq,
@@ -44,15 +43,13 @@ import { FacilityRating } from "../entity/facilityRating.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
+import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
-  // protected page: any;
-  // protected facilities: any;
-  // protected metaData = { doctor_text: "", facility_text: "" };
 
   /** Profile */
   async addRating(facilitySlug: string, rating: number) {
@@ -281,9 +278,9 @@ class FacilityService {
 
   async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
     try {
-      const frontendHost = config.app.frontend_host;
+      // const frontendHost = config.app.frontend_host;
+      const frontendHost = "https://www.clinicspots.com";
       const frontendPath = x_public_url;
-
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
@@ -1288,10 +1285,10 @@ class FacilityService {
 
       if (
         [
-          "hospital_india",
-          "clinic_india",
-          "hospital_category_india_listing",
-          "clinic_category_india_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         let states: any = [];
@@ -1299,7 +1296,10 @@ class FacilityService {
         result.label = "Hospitals by State";
 
         if (
-          ["clinic_india", "clinic_category_india_listing"].includes(pageType)
+          [
+            "clinic_india",
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          ].includes(pageType)
         ) {
           facilityType = facilityTypes.CLINIC;
         }
@@ -1386,8 +1386,8 @@ class FacilityService {
         });
       }
       if (
-        listingType === "hospital_state_listing" ||
-        listingType === "clinic_state_listing"
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf() ||
+        listingType === FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf()
       ) {
         result.label = "Hospital by cities";
 
@@ -1421,15 +1421,20 @@ class FacilityService {
       }
 
       if (
-        listingType === "hospital_category_state_listing" ||
-        listingType === "clinic_category_state_listing"
+        listingType ===
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf() ||
+        listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
       ) {
         let cities: any = [];
 
         result.label = `${category?.category_name} Hospitals by cities`;
         const state = city_state_country;
 
-        if (listingType === "clinic_category_state_listing")
+        if (
+          listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
+        )
           facilityType = facilityTypes.CLINIC;
         if (serviceIds.length > 0) {
           const cities1 = await getQueryManager()
@@ -1498,8 +1503,8 @@ class FacilityService {
         });
       }
       if (
-        listingType === "hospital_city_listing" ||
-        listingType === "clinic_city_listing"
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf() ||
+        listingType === FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf()
       ) {
         result.label = "Hospitals by cities";
 
@@ -1540,8 +1545,10 @@ class FacilityService {
       }
 
       if (
-        listingType === "hospital_category_city_listing" ||
-        listingType === "clinic_category_city_listing"
+        listingType ===
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf() ||
+        listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
       ) {
         let cities: any = [];
 
@@ -1553,7 +1560,10 @@ class FacilityService {
           .where("city.id = :cityId", { cityId: city })
           .getRawOne();
 
-        if (listingType === "clinic_category_city_listing")
+        if (
+          listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
+        )
           facilityType = facilityTypes.CLINIC;
         if (serviceIds.length > 0) {
           const cities1 = await getQueryManager()
@@ -1665,11 +1675,15 @@ class FacilityService {
     return "nofollow, noindex";
   }
 
-  async canonical_url(customPage: Page, x_public_url: string) {
-    const frontendHost = config.app.frontend_host;
-    const frontendPath = x_public_url;
-
-    return customPage?.url || `${frontendHost}${frontendPath || ""}`;
+  async canonical_url(_customPage: Page, x_public_url: string) {
+    try {
+      // const frontendHost = config.app.frontend_host;
+      const frontendHost = "https://www.clinicspots.com";
+      const frontendPath = x_public_url;
+      return `${frontendHost}${frontendPath}`;
+    } catch (error) {
+      throw error;
+    }
   }
   // TODO (Are we still using it?)
   contentSection(pageType: string) {
@@ -1680,12 +1694,13 @@ class FacilityService {
     };
     if (
       [
-        "hospital_category_india_listing",
-        "clinic_category_india_listing",
-        "hospital_category_state_listing",
-        "clinic_category_state_listing",
-        "hospital_category_city_listing",
-        "clinic_category_city_listing",
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+        FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+        FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+        FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
       ].includes(listingType)
     ) {
       // arr["heading"] = 'More about ' + category?.category_name + ':';
@@ -1814,35 +1829,35 @@ class FacilityService {
       const length = questions.length;
       questions = questions.slice(0, 5);
 
-      let q1: any = [];
+      let questionsArray: any = [];
       questions.forEach((question) => {
-        let q: any = {};
-        q.body = question.body;
-        q.answers_count = question.answers_count;
-        q.slug = question.slug;
-        q.meta_text =
-          question?.patient_age && question.patient_gender
-            ? `${question?.patient_gender} | ${question?.patient_age}`
-            : null;
-        q.top_answer = {
-          body: question.answer_body,
-          author: {
-            author_type: question.answer_author_type,
-            full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: question?.media_name
-              ? {
-                  url: getImageUrl(question?.media_name, "display_picture"),
-                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                }
-              : {
-                  url: null,
-                  alt_text: "Doctor's profile picture",
-                },
-            slug: question.docSlug,
-            url: `/doctor/${question.docSlug}`,
+        questionsArray.push({
+          body: question.body,
+          answers_count: question.answers_count,
+          slug: question.slug,
+          meta_text:
+            question?.patient_age && question.patient_gender
+              ? `${question?.patient_gender} | ${question?.patient_age}`
+              : null,
+          top_answer: {
+            body: question.answer_body,
+            author: {
+              author_type: question.answer_author_type,
+              full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+              display_picture: question?.media_name
+                ? {
+                    url: getImageUrl(question?.media_name, "display_picture"),
+                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                  }
+                : {
+                    url: null,
+                    alt_text: "Doctor's profile picture",
+                  },
+              slug: question.docSlug,
+              url: `/doctor/${question.docSlug}`,
+            },
           },
-        };
-        q1.push(q);
+        });
       });
       const result = {
         label: `Questions & Answers ${
@@ -1850,7 +1865,7 @@ class FacilityService {
         } (${length})`,
         questions_count: length,
         hub_page_link: `/questions/${categorySlug?.slug || ""}`,
-        questions: q1,
+        questions: questionsArray,
       };
       return result;
     } catch (error: any) {
@@ -1879,9 +1894,9 @@ class FacilityService {
       if (
         customPage?.meta_data?.top_content &&
         [
-          "clinic_category_india_listing",
-          "clinic_category_state_listing",
-          "clinic_category_city_listing",
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         title =
@@ -1908,7 +1923,10 @@ class FacilityService {
         links: {},
       };
 
-      if (pageType == "hospital_category_india_listing") {
+      if (
+        pageType ==
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf()
+      ) {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -1933,7 +1951,10 @@ class FacilityService {
             arr.links[child.name] = `/hospitals/${child.slug}`;
           });
         }
-      } else if (pageType === "hospital_category_state_listing") {
+      } else if (
+        pageType ===
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf()
+      ) {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -1984,7 +2005,10 @@ class FacilityService {
               : slugs.slug;
           }
         }
-      } else if (pageType === "hospital_category_city_listing") {
+      } else if (
+        pageType ===
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf()
+      ) {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -2051,7 +2075,7 @@ class FacilityService {
                 : `/clinics/${parentCategory.slug}`;
           }
         }
-      } else if (pageType === "hospital_india") {
+      } else if (pageType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         const hubCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -2114,8 +2138,8 @@ class FacilityService {
           });
         }
       } else if (
-        pageType === "hospital_state_listing" ||
-        pageType === "hospital_city_listing" ||
+        pageType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf() ||
+        pageType === FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf() ||
         pageType === "hospital_area_listing"
       ) {
         {
@@ -2150,7 +2174,10 @@ class FacilityService {
             });
           }
         }
-      } else if (pageType === "hospital_category_country_listing") {
+      } else if (
+        pageType ===
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf()
+      ) {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -2217,7 +2244,9 @@ class FacilityService {
                 : `/clinics/${parentCategory.slug}`;
           }
         }
-      } else if (pageType === "hospital_country_listing") {
+      } else if (
+        pageType === FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf()
+      ) {
         const hubCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -2303,10 +2332,10 @@ class FacilityService {
       if (pageType.indexOf(_.toLower(facilityTypes.CLINIC)) >= 0) {
         if (
           [
-            "clinic_category_india_listing",
-            "clinic_category_country_listing",
-            "clinic_category_state_listing",
-            "clinic_category_city_listing",
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
           categorySlug = categorySlug.slug;
@@ -2349,10 +2378,11 @@ class FacilityService {
       if (pageType.indexOf(_.toLower(facilityTypes.HOSPITAL)) >= 0) {
         if (
           [
-            "hospital_category_india_listing",
-            "hospital_category_country_listing",
-            "hospital_category_state_listing",
-            "hospital_category_city_listing",
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
           categorySlug = categorySlug.slug;
@@ -2402,34 +2432,34 @@ class FacilityService {
     try {
       if (
         [
-          "hospital_category_india_listing",
-          "clinic_category_india_listing",
-          "hospital_category_country_listing",
-          "clinic_category_country_listing",
-          "hospital_country_listing",
-          "clinic_country_listing",
-          "hospital_india",
-          "clinic_india",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
         ].includes(pageType)
       )
         return this.slugRepo.getSlugOfCountry(cityStateCountry);
 
       if (
         [
-          "hospital_category_state_listing",
-          "clinic_category_state_listing",
-          "hospital_state_listing",
-          "clinic_state_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
         ].includes(pageType)
       )
         return this.slugRepo.getSlugOfState(cityStateCountry);
 
       if (
         [
-          "hospital_category_city_listing",
-          "clinic_category_city_listing",
-          "hospital_city_listing",
-          "clinic_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
         ].includes(pageType)
       )
         return this.slugRepo.getSlugOfCity(cityStateCountry);
@@ -2447,14 +2477,15 @@ class FacilityService {
       if (category?.category_id) {
         if (
           [
-            "hospital_category_india_listing",
-            "clinic_category_india_listing",
-            "hospital_category_state_listing",
-            "clinic_category_state_listing",
-            "hospital_category_city_listing",
-            "clinic_category_city_listing",
-            "hospital_india",
-            "clinic_india",
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
           ].includes(pageType)
         ) {
           let faq = getQueryManager()
@@ -2464,10 +2495,11 @@ class FacilityService {
             .andWhere("faq.status_id = 1");
           if (
             [
-              "hospital_category_india_listing",
-              "clinic_category_india_listing",
-              "hospital_category_state_listing",
-              "clinic_category_state_listing",
+              FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+              FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+              FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+              FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
             ].includes(pageType)
           ) {
             if (category?.category_id) {
@@ -2488,8 +2520,8 @@ class FacilityService {
             }
           } else if (
             [
-              "hospital_category_city_listing",
-              "clinic_category_city_listing",
+              FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+              FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
             ].includes(pageType)
           ) {
             if (category?.category_id) {
@@ -2510,7 +2542,9 @@ class FacilityService {
               // cityId: cityStateCountry,
               // });
             }
-          } else if (pageType === "hospital_india") {
+          } else if (
+            pageType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()
+          ) {
             faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Hospitals In India'");
           } else if (pageType === "clinic_india") {
             faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
@@ -2534,12 +2568,13 @@ class FacilityService {
       let location = "";
       if (
         [
-          "hospital_category_india_listing",
-          "clinic_category_india_listing",
-          "hospital_category_state_listing",
-          "clinic_category_state_listing",
-          "hospital_category_city_listing",
-          "clinic_category_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(listingType)
       ) {
         category = categoryName.category_name;
@@ -2553,9 +2588,10 @@ class FacilityService {
           ? _.capitalize(cityStateCountrySlug.slug)
           : "India";
       } else if (
-        ["hospital_country_listing", "clinic_country_listing"].includes(
-          listingType
-        )
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+          "clinic_country_listing",
+        ].includes(listingType)
       ) {
         type =
           listingType.indexOf(facilityTypes.CLINIC) === -1
@@ -2566,8 +2602,8 @@ class FacilityService {
           : "India";
       } else if (
         [
-          "hospital_category_country_listing",
-          "clinic_category_country_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
         ].includes(listingType)
       ) {
         type =
@@ -2580,8 +2616,8 @@ class FacilityService {
           : "India";
       } else if (
         [
-          "hospital_city_listing",
-          "clinic_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
           "hospital_area_listing",
           "clinic_area_listing",
         ].includes(listingType)
@@ -2594,13 +2630,15 @@ class FacilityService {
           listingType.indexOf("area") !== -1
             ? _.capitalize(cityStateCountrySlug.slug) + ", "
             : "" + _.capitalize(cityStateCountrySlug.slug);
-      } else if (listingType === "hospital_india") {
+      } else if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         type = facilityTypes.HOSPITAL;
         location = "India";
       } else if (listingType === "clinic_india") {
         type = facilityTypes.CLINIC;
         location = "India";
-      } else if (listingType === "hospital_state_listing") {
+      } else if (
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf()
+      ) {
         type = facilityTypes.HOSPITAL;
         location = _.capitalize(cityStateCountrySlug.slug);
       }
@@ -2652,12 +2690,13 @@ class FacilityService {
         });
         if (
           [
-            "hospital_category_india_listing",
-            "clinic_category_india_listing",
-            "hospital_category_state_listing",
-            "clinic_category_state_listing",
-            "hospital_category_city_listing",
-            "clinic_category_city_listing",
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(listingType)
         ) {
           if (specializationIds.length >= 1) {
@@ -2693,7 +2732,7 @@ class FacilityService {
       let listingType = pageType;
       let breadcrumbs = {};
       breadcrumbs["Home"] = "/";
-      if (listingType === "hospital_india") {
+      if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         breadcrumbs["Hospitals"] = "/hospitals";
       }
       if (listingType === "clinic_india") {
@@ -2704,13 +2743,19 @@ class FacilityService {
         categoryName = _.toLower(category?.category_name);
       }
       categorySlug = _.toLower(categorySlug);
-      if (["hospital_country_listing"].includes(listingType)) {
+      if (
+        [FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf()].includes(
+          listingType
+        )
+      ) {
         breadcrumbs[
           _.capitalize(cityStateCountry.slug)
         ] = `/hospitals/${categorySlug?.["slug"]}`;
       }
       if (
-        ["hospital_category_country_listing"].includes(listingType) &&
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+        ].includes(listingType) &&
         _.capitalize(cityStateCountry.slug) === "Turkey"
       ) {
         breadcrumbs[
@@ -2727,8 +2772,8 @@ class FacilityService {
       }
       if (
         [
-          "hospital_state_listing",
-          "hospital_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
           "hospital_area_listing",
         ].includes(listingType)
       ) {
@@ -2743,8 +2788,8 @@ class FacilityService {
       }
       if (
         [
-          "clinic_state_listing",
-          "clinic_city_listing",
+          FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
           "clinic_area_listing",
         ].includes(listingType)
       ) {
@@ -2759,7 +2804,10 @@ class FacilityService {
           ] = `/clinics/${categoryName}/${cityStateCountry.slug}`;
         }
       }
-      if (listingType === "hospital_category_india_listing") {
+      if (
+        listingType ===
+        FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf()
+      ) {
         breadcrumbs["Hospitals"] = "/hospitals";
         if (category?.category_parent_id) {
           breadcrumbs[
@@ -2768,7 +2816,10 @@ class FacilityService {
         }
         breadcrumbs[_.capitalize(categoryName)] = `/hospitals/${categoryName}`;
       }
-      if (listingType === "clinic_category_india_listing") {
+      if (
+        listingType ===
+        FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf()
+      ) {
         let categoryModel = categoryName;
         breadcrumbs["Clinics"] = "/clinics";
         if (category?.category_parent_id) {
@@ -2782,8 +2833,8 @@ class FacilityService {
       }
       if (
         [
-          "hospital_category_state_listing",
-          "hospital_category_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(listingType)
       ) {
         breadcrumbs["Hospitals"] = "/hospitals";
@@ -2794,8 +2845,8 @@ class FacilityService {
       }
       if (
         [
-          "clinic_category_state_listing",
-          "clinic_category_city_listing",
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(listingType)
       ) {
         breadcrumbs["Clinics"] = "/clinics";

@@ -1,7 +1,6 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
-import config from "../config";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Slug,
@@ -22,7 +21,6 @@ import { NotFound } from "../exceptions";
 class BlogService {
   protected blogs: any;
   protected blogRepo = container.cradle.blogRepo;
-  protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected docService = container.cradle.doctorService;
 
@@ -34,7 +32,7 @@ class BlogService {
     try {
       this.blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
-      const result = await Promise.all(
+      const blogsArray = await Promise.all(
         this.blogs.data.map(async (blog) => {
           blog.category_obj = _.uniqBy(
             blog.category_obj,
@@ -93,7 +91,7 @@ class BlogService {
         })
       );
       return {
-        blogs: result,
+        blogs: blogsArray,
         title:
           "ClinicSpots Blogs - Read Medical Related Services, Treatments & know the Costs",
         description:
@@ -138,10 +136,7 @@ class BlogService {
         };
       });
 
-      //Remove Duplicates set method
-      // service_id = [...new Set(service_id)];
-
-      blog.category_id = _.map(blog?.category_obj, "id");
+      blog.category_ids = _.map(blog?.category_obj, "id");
 
       blog.tag = _.uniqBy(
         blog?.tag,
@@ -153,14 +148,15 @@ class BlogService {
         }) {
           return obj.tag;
         }
-      ).map((tags) => {
+      ).map((tag) => {
         return {
-          tag_id: tags.tag_id,
-          tag: tags.tag,
-          type: tags.type,
-          id: tags.id,
+          tag_id: tag.tag_id,
+          tag: tag.tag,
+          type: tag.type,
+          id: tag.id,
         };
       });
+
       if (blog?.doctor) {
         blog.doctor.educations = _.uniqBy(
           blog?.doctor?.educations,
@@ -173,6 +169,7 @@ class BlogService {
             return obj.course;
           }
         );
+
         for (const education of blog?.doctor?.educations) {
           education.graduation_year = education?.graduation_year
             ? await this.convertYearToNumber(education?.graduation_year)
@@ -180,7 +177,7 @@ class BlogService {
         }
       }
 
-      let result = {
+      let blogPage = {
         id: blog?.id,
         name: blog?.name,
         type: blog?.type,
@@ -230,7 +227,7 @@ class BlogService {
       };
 
       return {
-        blog: result,
+        blog: blogPage,
         title: blog?.title,
         description: blog?.description,
         breadcrumbs: {
@@ -245,27 +242,27 @@ class BlogService {
         leadTemplates:
           blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [], //TODO: work on the regex
         lead_form_source: await this.getLeadFormSource(
-          blog?.category_id,
+          blog?.category_ids,
           blog?.slug
         ),
         parent_child_blogs: await this.getParentChildBlogs(
-          blog?.category_id,
+          blog?.category_ids,
           blog?.id
         ),
         faqs: await this.getFaq(_.map(blog?.tag, "id")),
         related_facility_listing: await this.getRelatedFacilityListing(
-          blog?.category_id,
+          blog?.category_ids,
           blog?.tag,
           blog?.category_obj
         ),
         related_questions: await this.getRelatedQuestions(
-          blog?.category_id,
+          blog?.category_ids,
           blog?.tag,
           blog?.category_obj
         ),
-        related_cost_pages: await this.getRelatedCostPages(blog?.category_id),
+        related_cost_pages: await this.getRelatedCostPages(blog?.category_ids),
         related_doctor_listing: await this.getRelatedDoctorListing(
-          blog?.category_id,
+          blog?.category_ids,
           blog?.tag
         ),
       };
@@ -276,7 +273,7 @@ class BlogService {
 
   async convertYearToNumber(year: string) {
     if (year) {
-      const base64Year = year.substring(14);
+      const base64Year = year?.substring(14);
       const numberYear = Buffer.from(base64Year, "base64").toString("ascii");
       return numberYear;
     } else {
@@ -284,49 +281,50 @@ class BlogService {
     }
   }
 
-  //TODO(work on the logic of relations in getRelatedDoctorListing function)
   async getRelatedDoctorListing(
-    category_id: number[],
-    tag: [{ tag_id: number; tag: string; type: string; id: number }]
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[]
   ) {
     try {
       let related_doctor_listing: any = {
         label: "Related Doctors",
         links: {},
       };
-      let service_id: any = [];
-      let result: any = [];
-      for (let i = 0; i < category_id.length; i++) {
-        service_id = [
-          ...service_id,
-          ...(await this.categoryRepo.getCategoryServiceIds(category_id[i])),
+      let service_ids: any = [];
+      let doctors: any = [];
+      for (let i = 0; i < category_ids.length; i++) {
+        service_ids = [
+          ...service_ids,
+          ...(await this.categoryRepo.getCategoryServiceIds(category_ids[i])),
         ];
       }
+
       //Remove Duplicate service ids
-      service_id = [...new Set(service_id)];
-      let specialization_id: any = [];
-      for (let i = 0; i < category_id.length; i++) {
-        specialization_id = [
-          ...specialization_id,
+      service_ids = [...new Set(service_ids)];
+      let specialization_ids: any = [];
+      for (let i = 0; i < category_ids.length; i++) {
+        specialization_ids = [
+          ...specialization_ids,
           ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_id[i]
+            category_ids[i]
           )),
         ];
       }
+
       //Remove Duplicate specialization ids
-      specialization_id = [...new Set(specialization_id)];
-      let service_length = service_id.length > 5 ? 5 : service_id.length;
-      service_id = service_id.slice(0, service_length);
+      specialization_ids = [...new Set(specialization_ids)];
+      let service_length = service_ids.length > 5 ? 5 : service_ids.length;
+      service_ids = service_ids.slice(0, service_length);
 
       let specialization_length =
-        specialization_id.length > 5
-          ? specialization_id.length
-          : specialization_id.length;
-      specialization_id = specialization_id.slice(0, specialization_length);
+        specialization_ids.length > 5
+          ? specialization_ids.length
+          : specialization_ids.length;
+      specialization_ids = specialization_ids.slice(0, specialization_length);
 
-      for (let i in tag) {
-        if (tag[i].type === "City") {
-          let spec = await getQueryManager()
+      for (let i = 0; i < tags.length; i++) {
+        if (tags[i].type === "City") {
+          const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
               "city.id as id",
@@ -338,16 +336,12 @@ class BlogService {
             .where(
               "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
             )
-            // .having(
-            //   "Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id",
-            //   4
-            // )
             .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
             .leftJoin(
               Slug,
               "specialization_slug",
-              "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
-              { specialization_id }
+              "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+              { specialization_ids }
             )
             .leftJoin(
               Specialization,
@@ -356,8 +350,8 @@ class BlogService {
             )
 
             .where("city.name=:name and city.id=:id", {
-              name: tag[i].tag,
-              id: tag[i].id,
+              name: tags[i].tag,
+              id: tags[i].id,
             })
             .andWhere(
               "specialization.status_id = 1 AND specialization.has_city_page = 1"
@@ -365,12 +359,11 @@ class BlogService {
             .limit(4)
             .getRawMany();
 
-          result = [...result, ...spec];
-          if (result.length > 10) break;
-          // }
+          doctors = [...doctors, ...specializations];
+          if (doctors.length > 10) break;
         } else {
-          if (tag[i].type === "Specialization") {
-            let spec = await getQueryManager()
+          if (tags[i].type === "Specialization") {
+            let specializations = await getQueryManager()
               .createQueryBuilder(Slug, "slug")
               .select([
                 "specialization_slug.slug as specialization_slug",
@@ -380,8 +373,8 @@ class BlogService {
               .leftJoin(
                 Slug,
                 "specialization_slug",
-                "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
-                { specialization_id }
+                "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+                { specialization_ids }
               )
               .leftJoin(
                 Specialization,
@@ -390,24 +383,23 @@ class BlogService {
               )
 
               .andWhere("specialization.status_id = 1")
-              // .groupBy("specialization.name")
               .limit(4)
               .getRawMany();
-            result = [...result, ...spec];
-            if (result.length > 10) break;
+
+            doctors = [...doctors, ...specializations];
+            if (doctors.length > 10) break;
           }
         }
       }
-      result = [...new Set(result)];
-      let l = result.length > 10 ? 10 : result.length;
+      doctors = [...new Set(doctors)];
+      const doctorsLength = doctors.length > 10 ? 10 : doctors.length;
 
-      for (let i = 0; i < l; i++) {
-        let doctor = result[i];
-        let service_name = doctor.service_name;
+      for (let i = 0; i < doctorsLength; i++) {
+        const doctor = doctors[i];
         if (doctor.city_slug && doctor.service_name) {
           related_doctor_listing.label = `${doctor.service_name} Doctors in ${doctor.name}`;
           related_doctor_listing.links[
-            `${service_name}`
+            `${doctor?.service_name}`
           ] = `/${doctor.service_slug}/${doctor.city_slug}`;
         } else if (doctor.city_slug && doctor.specialization_slug) {
           related_doctor_listing.label = `${doctor.specialization_slug} Doctors in ${doctor.name}`;
@@ -434,26 +426,25 @@ class BlogService {
     category: { name: string; slug: string; id: number }[]
   ) {
     try {
-      let related_questions: any = {
+      let related_questions = {
         label: "Question and Answers",
         hub_page_links: {},
         hub_page_link: "/questions/",
         questions: [],
       };
 
-      let length = category.length > 4 ? 4 : category.length;
+      const categoryLength = category.length > 4 ? 4 : category.length;
       if (category.length > 0) {
-        for (let i = 0; i < length; i++) {
-          let category_name = category[i].name;
+        for (let i = 0; i < categoryLength; i++) {
           related_questions.hub_page_links[
-            `${category_name}`
+            `${category[i].name}`
           ] = `/questions/${category[i].slug}`;
         }
         related_questions.hub_page_link = `/questions/${
-          category[length - 1]?.slug
+          category[categoryLength - 1]?.slug
         }`;
 
-        let tag_ids: number[] = _.map(tags, "id");
+        const tag_ids: number[] = _.map(tags, "id");
 
         const Questions = await getQueryManager()
           .createQueryBuilder(Question, "question")
@@ -535,31 +526,35 @@ class BlogService {
     }
   }
 
-  async getRelatedCostPages(category_id: number[]) {
+  async getRelatedCostPages(category_ids: number[]) {
     try {
-      if (category_id.length > 0) {
-        let related_cost_pages: any = {
+      if (category_ids.length > 0) {
+        let related_cost_pages: {
+          label: string;
+          links: { [key: string]: string };
+        } = {
           label: "Cost of Heart Treatment in India",
           links: {},
         };
-        let service_id: any;
-        if (category_id)
-          service_id = await this.categoryRepo.getCategoryServiceIds(
-            category_id[0]
+        let service_ids: any;
+        if (category_ids)
+          service_ids = await this.categoryRepo.getCategoryServiceIds(
+            category_ids[0]
           );
 
         const costPages = await getQueryManager()
           .createQueryBuilder(Cost, "cost")
           .select(["cost_page_id", "avg", "page.url", "service.name"])
-          .where("cost.costable_id IN (:...service_id)", { service_id })
+          .where("cost.costable_id IN (:...service_ids)", { service_ids })
           .andWhere("costable_type = 'Service'")
           .andWhere("location_type = 'Country' and location_id = 101")
           .innerJoin(Page, "page", "page.id = cost.cost_page_id")
           .innerJoin(Service, "service", "service.id = cost.costable_id", {
-            service_id,
+            service_ids,
           })
           .limit(10)
           .getRawMany();
+
         if (costPages.length > 2) {
           for (let i = 0; i < costPages.length; i++) {
             related_cost_pages.links[
@@ -577,9 +572,9 @@ class BlogService {
   }
 
   async getRelatedFacilityListing(
-    category_id: number[],
-    tag: [{ tag_id: number; tag: string; type: string; id: number }],
-    category_obj: [{ name: string; slug: string; id: number }]
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    category_obj: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_facility_listing: any = {
@@ -587,9 +582,8 @@ class BlogService {
         links: {},
       };
       let facilities: any = [];
-      // if (tag) {
-      for (let i in tag) {
-        if (tag[i].type === "City") {
+      for (let i = 0; i < tags.length; i++) {
+        if (tags[i].type === "City") {
           facilities = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select([
@@ -599,22 +593,21 @@ class BlogService {
               "category.name as category_name",
             ])
             .where("city.name=:name and city.id=:id", {
-              name: tag[i].tag,
-              id: tag[i].id,
+              name: tags[i].tag,
+              id: tags[i].id,
             })
             .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
             .leftJoin(
               Slug,
               "category_slug",
-              "category_slug.sluggable_id IN (:...category_id) and category_slug.sluggable_type = 'Category'",
-              { category_id }
+              "category_slug.sluggable_id IN (:...category_ids) and category_slug.sluggable_type = 'Category'",
+              { category_ids }
             )
             .leftJoin("slug.category", "category")
             .limit(8)
             .getRawMany();
         }
       }
-      //TODO(work on categoryCityFacilityCount)
       if (facilities.length > 2) {
         for (let i = 0; i < facilities.length; i++) {
           related_facility_listing.links[
@@ -635,42 +628,39 @@ class BlogService {
     }
   }
 
-  async getFaq(tag_id: number[]) {
+  async getFaq(tag_ids: number[]) {
     try {
       const Label = "Frequently Asked Questions";
 
       let faqs: any = [];
-      if (tag_id.length > 0) {
+      if (tag_ids.length > 0) {
         faqs = await getQueryManager()
           .createQueryBuilder(Taggable, "taggable")
           .select(["faq.question as question", "faq.answer as answer"])
           .where(
-            "taggable.tag_id IN (:...tag_id) and taggable.taggable_type = 'Faq'",
-            { tag_id }
+            "taggable.tag_id IN (:...tag_ids) and taggable.taggable_type = 'Faq'",
+            { tag_ids }
           )
           .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
           .limit(8)
           .getRawMany();
       }
 
-      let result: any = {
-        data: [],
-      };
-      result.data = faqs.map((faq) => {
+      faqs.map((faq) => {
         return {
           question: faq.question,
           answer: faq.answer,
         };
       });
-      return { label: Label, data: result.data };
+      return { label: Label, data: faqs };
     } catch (err: any) {
       throw err;
     }
   }
 
-  async getParentChildBlogs(category_id: number[], id: number) {
+  async getParentChildBlogs(category_ids: number[], id: number) {
     try {
-      let ids: any = [
+      let resultedBlogs: any = [
         {
           label: "",
           description: "",
@@ -701,12 +691,12 @@ class BlogService {
         .limit(limit)
         .getRawMany();
 
-      if (parentBlog.length < limit && category_id.length > 0) {
+      if (parentBlog.length < limit && category_ids.length > 0) {
         let childBlog = await getQueryManager()
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
             "blog.id as id",
-            "categorizable.category_id as category_id",
+            "categorizable.category_id as category_ids",
             "categorizable.id as cat_id",
             "blog.title as title",
             "blog.description as description",
@@ -722,7 +712,7 @@ class BlogService {
           )
           .where(
             "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
-            { id: category_id }
+            { id: category_ids }
           )
           .andWhere("blog.parent_id IS null and blog.status_id = 1")
           .limit(limit)
@@ -733,7 +723,7 @@ class BlogService {
       if (parentBlog.length > 0) blogs = [...blogs, ...parentBlog];
       blogs = blogs.slice(0, limit);
       for (let i = 0; i < blogs.length; i++) {
-        ids[i] = {
+        resultedBlogs[i] = {
           label: blogs[i].title,
           description: blogs[i].description,
           url: `/blog/${blogs[i].slug}`,
@@ -745,16 +735,16 @@ class BlogService {
         };
       }
 
-      return ids;
+      return resultedBlogs;
     } catch (err: any) {
       throw err;
     }
   }
 
-  async getLeadFormSource(category_id: number[], title: string) {
+  async getLeadFormSource(category_ids: number[], title: string) {
     try {
       let lead_form_source = {
-        source: "",
+        source: title,
         service: null,
         specialization: {
           id: null,
@@ -762,9 +752,8 @@ class BlogService {
         },
       };
 
-      lead_form_source.source = title;
       const specializations =
-        await this.categoryRepo.getCategorySpecializationIds(category_id[0]);
+        await this.categoryRepo.getCategorySpecializationIds(category_ids[0]);
       if (specializations.length > 0) {
         lead_form_source.specialization.id = specializations[0];
         const spec_name = await getQueryManager()
@@ -784,12 +773,12 @@ class BlogService {
     }
   }
 
-  async getCanonicalUrl(customPage: Page, x_public_url: string) {
+  async getCanonicalUrl(_customPage: Page, x_public_url: string) {
     try {
-      const frontendHost = config.app.frontend_host;
+      // const frontendHost = config.app.frontend_host;
+      const frontendHost = "https://www.clinicspots.com";
       const frontendPath = x_public_url;
-
-      return customPage?.canonical || `${frontendHost}${frontendPath || ""}`;
+      return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
     }
@@ -812,14 +801,41 @@ class BlogService {
         "Dec",
       ];
 
-      if (updated_at?.valueOf() > created_at?.valueOf())
-        return `Updated on ${updated_at.getDate()}th, ${
-          monthNames[updated_at.getMonth()]
-        }'${updated_at.getFullYear() % 100}`;
-      else
-        return `Created on ${created_at?.getDate()}th, ${
-          monthNames[created_at?.getMonth()]
-        }'${created_at?.getFullYear() % 100}`;
+      if (updated_at?.valueOf() > created_at?.valueOf()) {
+        if (updated_at.getDate() === 1)
+          return `Updated on ${updated_at.getDate()}st, ${
+            monthNames[updated_at.getMonth()]
+          }'${updated_at.getFullYear() % 100}`;
+        else if (updated_at.getDate() === 2)
+          return `Updated on ${updated_at.getDate()}nd, ${
+            monthNames[updated_at.getMonth()]
+          }'${updated_at.getFullYear() % 100}`;
+        else if (updated_at.getDate() === 3)
+          return `Updated on ${updated_at.getDate()}rd, ${
+            monthNames[updated_at.getMonth()]
+          }'${updated_at.getFullYear() % 100}`;
+        else
+          return `Updated on ${updated_at.getDate()}th, ${
+            monthNames[updated_at.getMonth()]
+          }'${updated_at.getFullYear() % 100}`;
+      } else {
+        if (created_at.getDate() === 1)
+          return `Created on ${created_at?.getDate()}st, ${
+            monthNames[created_at?.getMonth()]
+          }'${created_at?.getFullYear() % 100}`;
+        else if (created_at.getDate() === 2)
+          return `Created on ${created_at?.getDate()}nd, ${
+            monthNames[created_at?.getMonth()]
+          }'${created_at?.getFullYear() % 100}`;
+        else if (created_at.getDate() === 3)
+          return `Created on ${created_at?.getDate()}rd, ${
+            monthNames[created_at?.getMonth()]
+          }'${created_at?.getFullYear() % 100}`;
+        else
+          return `Created on ${created_at?.getDate()}th, ${
+            monthNames[created_at?.getMonth()]
+          }'${created_at?.getFullYear() % 100}`;
+      }
     } catch (error) {
       throw error;
     }

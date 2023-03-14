@@ -409,7 +409,7 @@ class FacilityController {
   }
 
   async facilityDoctorsListing(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
@@ -423,7 +423,7 @@ class FacilityController {
 
       const result = await this.facilityService.facilityDoctorsListing(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         facilitySlug,
         categorySlug,
         pageOptionsDto
@@ -456,14 +456,14 @@ class FacilityController {
   }
 
   async profile(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         facilitySlug
       );
       return sendResponse(
@@ -478,7 +478,7 @@ class FacilityController {
   }
 
   async listing(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
@@ -496,7 +496,7 @@ class FacilityController {
 
       const result = await this.facilityService.listing(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         {
           pageType,
           category,

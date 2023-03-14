@@ -9,6 +9,7 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import { Page } from "../entity";
+import { NotFound } from "../exceptions";
 class BlogController {
   protected blogService = container.cradle.blogService;
   constructor() {
@@ -17,13 +18,13 @@ class BlogController {
   }
 
   async blogPage(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
       const result = await this.blogService.blogPage(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         req.params?.blog_slug
       );
       return sendResponse(
@@ -32,13 +33,13 @@ class BlogController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }
 
   async blogListing(
-    req: Request & { page: Page; x_public_url: string },
+    req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
@@ -46,9 +47,10 @@ class BlogController {
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 9,
       });
+
       const result = await this.blogService.blogListing(
         req.page,
-        req.x_public_url,
+        req.xPublicUrl,
         pageOptionsDto
       );
 
@@ -58,7 +60,7 @@ class BlogController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(err);
       return sendExceptionResponse(res, err);
     }
   }

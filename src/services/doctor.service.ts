@@ -23,8 +23,8 @@ import {
   Taggable,
 } from "../entity";
 import { getImageUrl } from "./image.service";
-import config from "../config";
 import { PageOptionsDto } from "../dtos";
+import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 class DoctorService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -66,16 +66,20 @@ class DoctorService {
 
       if (
         [
-          "specialization_country",
-          "specialization_city",
-          "specialization_area",
+          DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf(),
+          DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
         ].includes(pageType)
       ) {
         specialization = await this.specializationRepo.getSpecializationById(
           specializationOrService.sluggable_id
         );
       } else if (
-        ["service_country", "service_city", "service_area"].includes(pageType)
+        [
+          DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
+          DOCTORLISTINGTYPE.SERVICE_CITY.valueOf(),
+          DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
+        ].includes(pageType)
       ) {
         service = await this.serviceRepo.getServiceById(
           specializationOrService.sluggable_id
@@ -342,28 +346,30 @@ class DoctorService {
           }
           highlights.push(awardText);
 
-          doctor?.experience?.forEach((experience) => {
-            if (
-              highlights.length < requiredNumOHighlights &&
-              experience?.role &&
-              experience?.organization
-            ) {
-              const experienceText: string =
-                experience.role + " at " + experience.organization + ".";
-              highlights.push(experienceText);
+          doctor?.experience?.forEach(
+            (experience: { role: string; organization: string }) => {
+              if (
+                highlights.length < requiredNumOHighlights &&
+                experience?.role &&
+                experience?.organization
+              ) {
+                const experienceText: string =
+                  experience.role + " at " + experience.organization + ".";
+                highlights.push(experienceText);
 
-              doctor?.memberships?.forEach((membership) => {
-                if (
-                  highlights.length < requiredNumOHighlights &&
-                  membership?.name
-                ) {
-                  const membershipText: string =
-                    "Member of " + membership.name + ".";
-                  highlights.push(membershipText);
-                }
-              });
+                doctor?.memberships?.forEach((membership: { name: string }) => {
+                  if (
+                    highlights.length < requiredNumOHighlights &&
+                    membership?.name
+                  ) {
+                    const membershipText: string =
+                      "Member of " + membership.name + ".";
+                    highlights.push(membershipText);
+                  }
+                });
+              }
             }
-          });
+          );
         }
       }
 
@@ -401,7 +407,6 @@ class DoctorService {
 
       if (category) {
         const categorySlug = category?.slug;
-        // if(category && categorySlug)
         let questionQuery = getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -449,44 +454,43 @@ class DoctorService {
           .where("question.status_id = 1 AND answer.status_id = 1")
           .groupBy("question.id")
           .orderBy("question.created_at", "DESC");
-        // .limit(5);
 
         if (category && categorySlug) {
           questionQuery = questionQuery.innerJoin(
             QuestionCategory,
-            "qc",
-            "qc.category_id = :categoryId AND qc.question_id = question.id",
+            "questionCategory",
+            "questionCategory.category_id = :categoryId AND questionCategory.question_id = question.id",
             { categoryId: category.category_id }
           );
         }
         let questions = await questionQuery.getRawMany();
-        const length = questions.length;
+        const questionsLength = questions.length;
         questions = questions.slice(0, 5);
 
-        let q1: any = [];
+        let questionsArray: any = [];
         questions.forEach((question) => {
-          let q: any = {};
-          q.body = question.body;
-          q.answers_count = question.answers_count;
-          q.slug = question.slug;
-          q.meta_text =
-            question?.patient_age && question.patient_gender
-              ? `${question?.patient_gender} | ${question?.patient_age}`
-              : null;
-          q.top_answer = {
-            body: question.answer_body,
-            author: {
-              author_type: question.answer_author_type,
-              full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-              display_picture: {
-                url: getImageUrl(question?.media_name, "display_picture"),
-                alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+          questionsArray.push({
+            body: question.body,
+            answers_count: question.answers_count,
+            slug: question.slug,
+            meta_text:
+              question?.patient_age && question.patient_gender
+                ? `${question?.patient_gender} | ${question?.patient_age}`
+                : null,
+            top_answer: {
+              body: question.answer_body,
+              author: {
+                author_type: question.answer_author_type,
+                full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+                display_picture: {
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                },
+                slug: question.docSlug,
+                url: `/doctor/${question.docSlug}`,
               },
-              slug: question.docSlug,
-              url: `/doctor/${question.docSlug}`,
             },
-          };
-          q1.push(q);
+          });
         });
         const result = {
           label: `Questions & Answers on ${
@@ -495,14 +499,14 @@ class DoctorService {
               ? specialization?.adjective
               : service?.name) +
             '"'
-          } (${length})`,
-          questions_count: length,
+          } (${questionsLength})`,
+          questions_count: questionsLength,
           // TODO (fix this one to include hub page and hub pages also in object form refer to old api)
           hub_page_link: `/questions/${categorySlug || ""}`,
           // hub_page_link: {
           //   [category.category_name]: `/questions/${categorySlug || ""}`,
           // },
-          questions: q1,
+          questions: questionsArray,
         };
 
         return result;
@@ -527,7 +531,6 @@ class DoctorService {
 
   async getListingFaqs(specializationOrService: Slug) {
     try {
-      const Label = "Frequently Asked Questions";
       if (specializationOrService.sluggable_type === "Specialization") {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -547,7 +550,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return { label: Label, data: faqs };
+        return { label: "Frequently Asked Questions", data: faqs };
       } else {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -564,14 +567,7 @@ class DoctorService {
           .andWhere("faq.status_id = 1")
           .limit(8)
           .getRawMany();
-        return { label: Label, data: faqs };
-        //City code not needed as all the faqs will have one tag.
-        // $faqs = $faqs
-        // ->whereDoesnthave('tags', function ($query) use ($slugs) {
-        // 	if (isset($slugs[1])) {
-        // 		$query->where('tags.owner_type', 'City')->where('tags.owner_id', '<>', $slugs[1]->sluggable_id);
-        // 	}
-        // })
+        return { label: "Frequently Asked Questions", data: faqs };
       }
     } catch (error: any) {
       throw error;
@@ -657,7 +653,7 @@ class DoctorService {
 
         .where("city.id = :id", { id: countryOrCity })
         .getRawOne();
-
+      //TODO add count for doctors in specific city
       if (country.name === "India") {
         if (pageType.indexOf("specialization") > -1) {
           return {
@@ -752,12 +748,12 @@ class DoctorService {
 
   async getListingLeadTemplates(customPage: Page) {
     try {
-      let idsArr = customPage?.meta_data?.lead_forms || [];
-      let result =
-        idsArr && Object.values(idsArr).length > 0
-          ? await this.leadRepository.getLeadTemplates(idsArr)
+      const leadTemplateIds = customPage?.meta_data?.lead_forms || [];
+      const leadTemplates =
+        leadTemplateIds && Object.values(leadTemplateIds).length > 0
+          ? await this.leadRepository.getLeadTemplates(leadTemplateIds)
           : [];
-      return { order: idsArr, data: result };
+      return { order: leadTemplateIds, data: leadTemplates };
     } catch (error: any) {
       throw error;
     }
@@ -773,11 +769,12 @@ class DoctorService {
         if (metaData?.area != null) {
           geoText = `${metaData.area} & nearby areas in ${metaData.city}`;
         }
+
         if (
           [
-            "specialization_country",
-            "category_country",
-            "service_country",
+            DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
+            DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTORLISTINGTYPE.CATEGORY_COUNTRY.valueOf(),
           ].includes(pageType)
         ) {
           geoText = metaData.country;
@@ -1367,6 +1364,7 @@ class DoctorService {
       throw error;
     }
   }
+
   //Profile
   async getDoctorBySlug(page: Page, x_public_url: string, doctorSlug: string) {
     try {
@@ -1770,11 +1768,15 @@ class DoctorService {
     }
   }
 
-  async canonical_url(customPage: Page, x_public_url: string) {
-    const frontendHost = config.app.frontend_host;
-    const frontendPath = x_public_url;
-
-    return customPage?.canonical || `${frontendHost}${frontendPath || ""}`;
+  async canonical_url(_customPage: Page, x_public_url: string) {
+    try {
+      // const frontendHost = config.app.frontend_host;
+      const frontendHost = "https://www.clinicspots.com";
+      const frontendPath = x_public_url;
+      return `${frontendHost}${frontendPath}`;
+    } catch (error) {
+      throw error;
+    }
   }
 
   getPageDescription(
@@ -1823,7 +1825,7 @@ class DoctorService {
       let result: Facility[] = [];
 
       for (let facilitySlug of facSlugs) {
-        let obj: any = {};
+        let visitingFacility: any = {};
         const facility = await this.facilityRepo.profile(page, facilitySlug!);
 
         const Logo = _.uniqBy(
@@ -1835,7 +1837,7 @@ class DoctorService {
           return obj.purpose === "logo";
         });
 
-        obj.logo =
+        visitingFacility.logo =
           Logo.length > 0
             ? {
                 url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
@@ -1843,10 +1845,10 @@ class DoctorService {
               }
             : {};
 
-        obj.id = facility?.id;
-        obj.name = facility?.name;
-        obj.url = `/${_.toLower(facility.type)}/${facility?.slug}`;
-        obj.slug = facility?.slug;
+        visitingFacility.id = facility?.id;
+        visitingFacility.name = facility?.name;
+        visitingFacility.url = `/${_.toLower(facility.type)}/${facility?.slug}`;
+        visitingFacility.slug = facility?.slug;
         let fullAddress = " ";
         if (facility?.address_line) fullAddress = `${facility?.address_line}`;
 
@@ -1861,26 +1863,27 @@ class DoctorService {
 
         if (facility?.landmark && fullAddress.length === 0)
           fullAddress = `${facility?.landmark}`;
-        obj.full_address = fullAddress;
-        obj.calling_number = facility?.phone;
-        obj.map_link =
+        visitingFacility.full_address = fullAddress;
+        visitingFacility.calling_number = facility?.phone;
+        visitingFacility.map_link =
           facility?.latitude && facility?.longitude
             ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
             : null;
-        obj.is_published = facility?.status_id === 1 ? true : false;
+        visitingFacility.is_published =
+          facility?.status_id === 1 ? true : false;
 
-        obj.city = {
+        visitingFacility.city = {
           name: facility?.city_name,
           slug: (await this.slugRepo.getSlugOfCity(facility?.city_id))?.slug,
         };
-        obj.area = {};
-        obj.area.name = facility?.area?.name;
-        obj.area.slug = (
+        visitingFacility.area = {};
+        visitingFacility.area.name = facility?.area?.name;
+        visitingFacility.area.slug = (
           await this.slugRepo.getSlugOfArea(facility?.area_id)
         )?.slug;
-        obj.area.city = {};
-        obj.area.city["name"] = facility?.city_name;
-        obj.area.nearby_localities =
+        visitingFacility.area.city = {};
+        visitingFacility.area.city["name"] = facility?.city_name;
+        visitingFacility.area.nearby_localities =
           facility?.area?.meta_data?.nearby_localities;
 
         let doctor = await getQueryManager()
@@ -1905,12 +1908,12 @@ class DoctorService {
             ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
           };
         });
-        obj.fee = doctor[0].fee;
-        obj.on_call = doctor[0].on_call;
-        obj.visiting_hours = doctor[0].visiting_hours;
-        obj.availability = doctor[0].availability;
+        visitingFacility.fee = doctor[0].fee;
+        visitingFacility.on_call = doctor[0].on_call;
+        visitingFacility.visiting_hours = doctor[0].visiting_hours;
+        visitingFacility.availability = doctor[0].availability;
 
-        result.push(obj);
+        result.push(visitingFacility);
       }
 
       return result;

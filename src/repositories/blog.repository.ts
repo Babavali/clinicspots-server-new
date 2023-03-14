@@ -1,14 +1,11 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { container } from "../loaders/container";
 import { Blog, Doctor } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 class BlogRepository {
-  protected categoryRepo = container.cradle.categoryRepo;
-  protected listing: any;
   async getBlogBySlug(blogSlug: string) {
     try {
-      const blog = await getQueryManager()
+      const blogPage = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.id AS id",
@@ -65,7 +62,7 @@ class BlogRepository {
         )
         .getRawOne();
 
-      return blog;
+      return blogPage;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
@@ -75,7 +72,7 @@ class BlogRepository {
 
   async getBlogListing(pageOptionsDto: PageOptionsDto) {
     try {
-      this.listing = await getQueryManager()
+      let blogListing = getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.title AS title",
@@ -115,7 +112,8 @@ class BlogRepository {
           "media",
           "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
         );
-      const result = await this.listing
+
+      const blogs = await blogListing
         .where("blog.status_id = 1")
         .groupBy("blog.id")
         .offset(pageOptionsDto?.skip)
@@ -123,9 +121,9 @@ class BlogRepository {
         .orderBy("blog.created_at", "DESC")
         .getRawMany();
 
-      const total = await this.listing.getCount();
+      const total = await blogListing.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-      return new PageDto(result, pageMetaDto);
+      return new PageDto(blogs, pageMetaDto);
     } catch (err: any) {
       throw new DbException({
         message: err?.message,

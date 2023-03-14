@@ -20,7 +20,6 @@ import DbException from "../exceptions/Db.exception";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
-  protected doctors: any;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
@@ -34,7 +33,7 @@ class DoctorRepository {
         Doctor,
         "doctor"
       );
-      this.doctors = QueryBuilder.select(["doctor.id AS id"]).where(
+      let doctors = QueryBuilder.select(["doctor.id AS id"]).where(
         "doctor.status_id = 1"
       );
 
@@ -43,7 +42,7 @@ class DoctorRepository {
           const cityIds = await this.locationRepo.getCityIdsByCountryId(
             countryOrCity
           );
-          this.doctors
+          doctors
             .innerJoin(
               SpecializationOwner,
               "specializationOwner",
@@ -60,7 +59,7 @@ class DoctorRepository {
             });
           break;
         case ["specialization_city"].includes(pageType):
-          this.doctors
+          doctors
             .innerJoin(
               SpecializationOwner,
               "specializationOwner",
@@ -85,7 +84,7 @@ class DoctorRepository {
             );
             areaIds = [...areaIds, ...secondLevelAreaIds];
           }
-          this.doctors
+          doctors
             .innerJoin(
               SpecializationOwner,
               "specializationOwner",
@@ -106,7 +105,7 @@ class DoctorRepository {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
             );
-            this.doctors
+            doctors
               .innerJoin(
                 ServiceProvider,
                 "serviceProvider",
@@ -125,7 +124,7 @@ class DoctorRepository {
           break;
         case ["service_city"].includes(pageType):
           {
-            this.doctors
+            doctors
               .innerJoin(
                 ServiceProvider,
                 "serviceProvider",
@@ -152,7 +151,7 @@ class DoctorRepository {
               );
               areaIds = [...areaIds, ...secondLevelAreaIds];
             }
-            this.doctors
+            doctors
               .innerJoin(
                 ServiceProvider,
                 "serviceProvider",
@@ -175,18 +174,19 @@ class DoctorRepository {
 
       /** Fetching if there are custom doctor listing provided in Custom Page */
       let orderedDoctorIds: number[] = [];
+
       const OrderedDoctorsObj = customPage?.meta_data?.ordered_doctors;
 
       if (OrderedDoctorsObj?.length > 0) {
         orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
-        this.doctors = this.doctors
+        doctors = doctors
           .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
           .orWhere("doctor.id IN (:...orderedDoctorIds)", {
             orderedDoctorIds,
           });
       }
 
-      const ResultedDoctors = await this.doctors
+      const ResultedDoctors = await doctors
         .groupBy("doctor.id")
         .offset(pageOptionsDto?.skip)
         .limit(pageOptionsDto?.perPage)
