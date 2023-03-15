@@ -22,6 +22,7 @@ class BlogService {
   protected blogs: any;
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected leadRepo = container.cradle.leadRepository;
   protected docService = container.cradle.doctorService;
 
   async blogListing(
@@ -119,7 +120,10 @@ class BlogService {
 
   async blogPage(customPage: Page, x_public_url: string, blogSlug: string) {
     try {
-      const blog = await this.blogRepo.getBlogBySlug(blogSlug);
+      let blog = await this.blogRepo.getBlogBySlug(blogSlug);
+      if (!blog?.id) {
+        blog = await this.blogRepo.getRedirectedBlogByCustomPage(customPage.id);
+      }
       if (!blog) {
         throw new NotFound({ message: "Page not found" });
       }
@@ -135,6 +139,8 @@ class BlogService {
           id: category.id,
         };
       });
+      blog.tag = blog?.tag.filter((e) => e.tag_id != null);
+      blog.category_obj = blog?.category_obj.filter((e) => e.id != null);
 
       blog.category_ids = _.map(blog?.category_obj, "id");
 
@@ -195,8 +201,8 @@ class BlogService {
               alt_text: `Blog Banner Image`,
             },
         author: {
-          full_name: `${blog?.author.first_name} ${blog?.author.last_name}`,
-          title: blog?.author.title,
+          full_name: `${blog?.author?.first_name} ${blog?.author?.last_name}`,
+          title: blog?.author?.title,
         },
         medical_reviewer: {
           full_name: blog?.doctor?.first_name
@@ -239,8 +245,7 @@ class BlogService {
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
-        leadTemplates:
-          blog?.body?.match("/%##LEAD_FORM=([1-9][0-9]*)##%/") || [], //TODO: work on the regex
+        leadTemplates: await this.getLeadTemplates(blog?.body),
         lead_form_source: await this.getLeadFormSource(
           blog?.category_ids,
           blog?.slug
@@ -266,6 +271,34 @@ class BlogService {
           blog?.tag
         ),
       };
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getLeadTemplates(blogBody: string) {
+    try {
+      const leadTemplateIds: any = blogBody?.match(
+        /%##LEAD_FORM=([1-9][0-9]*)##%/g
+      );
+
+      let numbers: any = [];
+      if (!leadTemplateIds) return [];
+      else {
+        leadTemplateIds?.forEach((leadTemplateId) => {
+          const id = leadTemplateId?.match(/\d+/g)?.toString();
+          //@ts-ignore
+          numbers.push(parseInt(id));
+        });
+        let leadTemplates = await this.leadRepo.getLeadTemplates(numbers);
+        leadTemplates = leadTemplates?.map((leadTemplate) => {
+          return {
+            id: leadTemplate?.lead_template_id,
+            template_data: leadTemplate?.lead_template_template_data,
+          };
+        });
+        return leadTemplates;
+      }
     } catch (err) {
       throw err;
     }
@@ -564,7 +597,10 @@ class BlogService {
         }
         return related_cost_pages;
       } else {
-        return null;
+        return {
+          label: "Cost of Heart Treatment in India",
+          links: {},
+        };
       }
     } catch (err: any) {
       throw err;
@@ -743,31 +779,40 @@ class BlogService {
 
   async getLeadFormSource(category_ids: number[], title: string) {
     try {
-      let lead_form_source = {
-        source: title,
-        service: null,
-        specialization: {
-          id: null,
-          name: "",
-        },
-      };
+      if (category_ids.length > 0) {
+        let lead_form_source: any = {
+          source: title,
+          service: null,
+          specialization: {
+            id: null,
+            name: "",
+          },
+        };
 
-      const specializations =
-        await this.categoryRepo.getCategorySpecializationIds(category_ids[0]);
-      if (specializations.length > 0) {
-        lead_form_source.specialization.id = specializations[0];
-        const spec_name = await getQueryManager()
-          .createQueryBuilder(Specialization, "specialization")
-          .select(["specialization.name as name"])
-          .where("specialization.id=:id", {
-            id: specializations[0],
-          })
-          .getRawOne();
+        const specializations =
+          await this.categoryRepo.getCategorySpecializationIds(category_ids[0]);
 
-        lead_form_source.specialization.name = `${spec_name.name}`;
+        if (specializations.length > 0) {
+          lead_form_source.specialization.id = specializations[0];
+          const spec_name = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select(["specialization.name as name"])
+            .where("specialization.id=:id", {
+              id: specializations[0],
+            })
+            .getRawOne();
+
+          lead_form_source.specialization.name = `${spec_name.name}`;
+        }
+
+        return lead_form_source;
+      } else {
+        return {
+          source: title,
+          service: null,
+          specialization: null,
+        };
       }
-
-      return lead_form_source;
     } catch (err: any) {
       throw err;
     }
@@ -802,32 +847,32 @@ class BlogService {
       ];
 
       if (updated_at?.valueOf() > created_at?.valueOf()) {
-        if (updated_at.getDate() === 1)
-          return `Updated on ${updated_at.getDate()}st, ${
-            monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-        else if (updated_at.getDate() === 2)
-          return `Updated on ${updated_at.getDate()}nd, ${
-            monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-        else if (updated_at.getDate() === 3)
-          return `Updated on ${updated_at.getDate()}rd, ${
-            monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+        if (updated_at?.getDate() === 1)
+          return `Updated on ${updated_at?.getDate()}st, ${
+            monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
+        else if (updated_at?.getDate() === 2)
+          return `Updated on ${updated_at?.getDate()}nd, ${
+            monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
+        else if (updated_at?.getDate() === 3)
+          return `Updated on ${updated_at?.getDate()}rd, ${
+            monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
         else
-          return `Updated on ${updated_at.getDate()}th, ${
-            monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+          return `Updated on ${updated_at?.getDate()}th, ${
+            monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
       } else {
-        if (created_at.getDate() === 1)
+        if (created_at?.getDate() === 1)
           return `Created on ${created_at?.getDate()}st, ${
             monthNames[created_at?.getMonth()]
           }'${created_at?.getFullYear() % 100}`;
-        else if (created_at.getDate() === 2)
+        else if (created_at?.getDate() === 2)
           return `Created on ${created_at?.getDate()}nd, ${
             monthNames[created_at?.getMonth()]
           }'${created_at?.getFullYear() % 100}`;
-        else if (created_at.getDate() === 3)
+        else if (created_at?.getDate() === 3)
           return `Created on ${created_at?.getDate()}rd, ${
             monthNames[created_at?.getMonth()]
           }'${created_at?.getFullYear() % 100}`;
