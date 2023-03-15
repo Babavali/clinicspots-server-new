@@ -36,6 +36,7 @@ class ServiceRepository {
           "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
           { serId }
         )
+        .andWhere("category.parent_id IS NULL")
         .getRawOne();
 
       return service;

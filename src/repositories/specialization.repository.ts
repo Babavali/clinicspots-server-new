@@ -39,7 +39,9 @@ class SpecializationRepository {
           "categorizable.categorizable_id = :specId AND categorizable.categorizable_type = 'Specialization'",
           { specId }
         )
+        .andWhere("category.parent_id IS NULL")
         .getRawOne();
+      console.log(specialization);
 
       return specialization;
     } catch (error: any) {
