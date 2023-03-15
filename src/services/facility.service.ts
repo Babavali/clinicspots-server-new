@@ -1852,12 +1852,69 @@ class FacilityService {
           },
         });
       });
+
+      const childCategories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name as name",
+          "slug.slug as slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
+
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.parent_id = :parentId", {
+          parentId: categoryObj?.category_id,
+        })
+        .limit(3)
+        .getRawMany();
+
+      const parentCategory = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name as name",
+          "slug.slug as slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.id = :childId", {
+          childId: categoryObj?.category_id,
+        })
+        .andWhere("category.name != :name", {
+          name: categoryObj?.category_name,
+        })
+        .getRawOne();
+
+      let hub_page_links: any = {};
+
+      if (childCategories) {
+        childCategories.forEach((child) => {
+          hub_page_links[child.name] = `/questions/${child.slug}`;
+        });
+      }
+
+      if (parentCategory) {
+        hub_page_links[
+          parentCategory.name
+        ] = `/questions/${parentCategory.slug}`;
+      }
+      hub_page_links[
+        categoryObj?.category_name
+      ] = `/questions/${categorySlug?.slug}`;
       const result = {
         label: `Questions & Answers ${
           categoryObj ? 'on "' + categoryObj?.category_name + '"' : ""
         } (${length})`,
         questions_count: length,
         hub_page_link: `/questions/${categorySlug?.slug || ""}`,
+        hub_page_links: hub_page_links,
         questions: questionsArray,
       };
       return result;

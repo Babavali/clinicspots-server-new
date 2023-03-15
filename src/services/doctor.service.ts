@@ -1397,6 +1397,7 @@ class DoctorService {
           return obj.registration_number;
         }
       );
+
       for (const registration of doctor?.registrations) {
         registration.year_registered = registration?.year_registered
           ? await this.convertYearToNumber(registration?.year_registered)
@@ -1482,7 +1483,7 @@ class DoctorService {
         answers: await this.getAnswersOfDoctor(doctor?.id),
         memberships: doctor?.memberships[0] ? doctor?.memberships : [],
         awards: doctor?.awards[0]?.name ? doctor?.awards : [],
-        registrations: doctor?.registrations[0].registration_number
+        registrations: doctor?.registrations[0]?.registration_number
           ? doctor?.registrations
           : [],
         citations: doctor?.citations[0]?.paper_name ? doctor?.citations : [],
@@ -1631,6 +1632,7 @@ class DoctorService {
         label: "Relevant Pages",
         links: {},
       };
+
       specializations.forEach((specialization) => {
         facilities.forEach((facility) => {
           if (
@@ -1655,7 +1657,7 @@ class DoctorService {
         //@ts-ignore
         if (facility?.area?.nearby_localities) {
           //TODO (fix this)
-          //@ts-ignore
+          // @ts-ignore
           facility.area.nearby_localities.forEach((nearbyArea) => {
             if (
               nearbyArea?.slug &&
