@@ -41,7 +41,6 @@ class SpecializationRepository {
         )
         .andWhere("category.parent_id IS NULL")
         .getRawOne();
-      console.log(specialization);
 
       return specialization;
     } catch (error: any) {

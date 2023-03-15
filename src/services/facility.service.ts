@@ -278,7 +278,17 @@ class FacilityService {
 
   async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
     try {
-      // const frontendHost = config.app.frontend_host;
+      const indexOfPageString: any = x_public_url.indexOf("page=");
+      if (indexOfPageString) {
+        if (
+          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+        ) {
+          const frontendHost = "https://www.clinicspots.com";
+          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          return `${frontendHost}${frontendPath}`;
+        }
+      }
+
       const frontendHost = "https://www.clinicspots.com";
       const frontendPath = x_public_url;
       return `${frontendHost}${frontendPath}`;
@@ -1680,7 +1690,17 @@ class FacilityService {
 
   async canonical_url(_customPage: Page, x_public_url: string) {
     try {
-      // const frontendHost = config.app.frontend_host;
+      const indexOfPageString: any = x_public_url.indexOf("page=");
+      if (indexOfPageString) {
+        if (
+          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+        ) {
+          const frontendHost = "https://www.clinicspots.com";
+          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          return `${frontendHost}${frontendPath}`;
+        }
+      }
+
       const frontendHost = "https://www.clinicspots.com";
       const frontendPath = x_public_url;
       return `${frontendHost}${frontendPath}`;
