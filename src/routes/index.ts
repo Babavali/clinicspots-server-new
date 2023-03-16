@@ -11,6 +11,10 @@ const docController = container.cradle.doctorController;
  * API routes
  */
 
+router.get("/healthcheck", (_req, res) => {
+  return res.sendStatus(200);
+});
+
 /** Mobile APP Routes */
 router.get("/api/doctor/listing/area", docController.getAreaDoctorIds);
 router.get("/api/doctor/listing/pages", docController.getListingPages);
@@ -19,6 +23,7 @@ router.get("/api/doctor/listing/pages", docController.getListingPages);
 router.use(
   config.api.prefix,
   attachPageMiddleware,
+  //@ts-ignore
   abortOrRedirectPageIfNeededMiddleware,
   api
 );

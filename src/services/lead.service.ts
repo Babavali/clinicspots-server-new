@@ -1,0 +1,302 @@
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Country, LeadRecord } from "../entity";
+import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
+import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
+import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
+import { container } from "../loaders/container";
+import EmailService from "./email.service";
+import { curly } from "node-libcurl";
+const querystring = require("querystring");
+
+class LeadService {
+  protected doctorRepo = container.cradle.doctorRepo;
+  protected leadRepo = container.cradle.leadRepository;
+
+  async addLead(
+    body: LeadRecord & {
+      lead_contact_country: string;
+      lead_source_url: string;
+      service: number;
+      specialization: number;
+    }
+  ) {
+    try {
+      let promiseArr: any = [];
+
+      const country = await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select(["country.id", "country.name"])
+        .where("country.code = :code", {
+          code: body?.lead_contact_country,
+        })
+        .getOne();
+
+      const lead = await this.leadRepo.addLead(body, country);
+      promiseArr.push(lead);
+
+      if (lead) {
+        let payload = {
+          lead_name: body?.lead_name,
+          lead_email: body?.lead_email,
+          lead_country: country?.name,
+          lead_contact: body?.lead_contact,
+          lead_source: "seo-" + body?.lead_source,
+          lead_source_url: body?.lead_source_url,
+          service: {
+            id: body?.service,
+            name: body?.service,
+          },
+          specialization: {
+            id: body?.specialization,
+            name: body?.specialization,
+          },
+          message: body?.message,
+          lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
+          seo_ppc_flag: 0,
+          submit: "submit",
+          api_auth_token: "PS14RxJeLAUv",
+        };
+
+        const data = curly.post(
+          "https://sales.clinicspots.com/new_system_insert_lead_api.php?",
+          {
+            postFields: querystring.stringify(payload),
+            CONNECTTIMEOUT: 10,
+            SSL_VERIFYHOST: false,
+            SSL_VERIFYPEER: false,
+          }
+        );
+
+        promiseArr.push(data);
+
+        const res = await Promise.all(promiseArr);
+
+        return {
+          legacy_system: Boolean(res[1]),
+          current_system: Boolean(res[0]?.raw?.affectedRows),
+        };
+      }
+
+      return {
+        legacy_system: "Error in saving data in 3rd party service.",
+        current_system: "Error in saving data in 3rd party service.",
+      };
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async addDoctorLead(body: DoctorLeadRecord) {
+    try {
+      let promiseArr: any = [];
+
+      const lead = await this.leadRepo.addDoctorLead(body);
+
+      if (lead) {
+        const payload = {
+          name: body?.name,
+          email: body?.email,
+          phone: body?.phone,
+          message: body?.message,
+          source: body?.source,
+          submit: "submit",
+          api_auth_token: "PS14RxJeLAUv",
+        };
+
+        const data = curly.post(
+          "https://sales.clinicspots.com/new_system_doctor_lead_api.php?",
+          {
+            postFields: querystring.stringify(payload),
+            CONNECTTIMEOUT: 10,
+            SSL_VERIFYHOST: false,
+            SSL_VERIFYPEER: false,
+          }
+        );
+
+        promiseArr.push(data);
+        //Email sent to support and tech email ids.
+        const emailService1 = new EmailService();
+        const from1 = "support@clinicspots.com";
+        const to1 = "support@clinicspots.com";
+        const subject1 = "Hey! someone enquired through ContactUs Page.";
+        const html1 = `A new user has submitted a query, please kindly get back to them.<br>
+          Below are the details submitted by the user.<br>
+          Name: ${body.name}<br>
+          Phone No: ${body.phone}<br>
+          Email: ${body.email}<br>
+          Message: ${body?.message}<br>
+          Thank You.`;
+
+        const email1 = emailService1.sendMail(from1, to1, subject1, html1);
+        promiseArr.push(email1);
+
+        const emailService = new EmailService();
+        const from = "support@clinicspots.com";
+        const to = "tech@digicores.com";
+        const subject = "Hey! someone enquired through ContactUs Page.";
+        const html = `A new user has submitted a query, please kindly get back to them.<br>
+          Below are the details submitted by the user.<br>
+          Name: ${body.name}<br>
+          Phone No: ${body.phone}<br>
+          Email: ${body.email}<br>
+          Message: ${body?.message}<br>
+          Thank You.`;
+
+        const email = emailService.sendMail(from, to, subject, html);
+        promiseArr.push(email);
+
+        //TODO(Send email)whatsapp message and gallabox as well
+        //TODO(Not working, might be due to lack of payment on the gallabox account.First make the payment then enable this module.)
+
+        // Send a POST request
+        // await axios({
+        //   method: "post",
+        //   url: `${config.gallabox.url}/devapi/messages/whatsapp`,
+        //   data: JSON.stringify({
+        //     channelId: `${config.gallabox.whatsapp_channel_id}`,
+        //     channelType: "whatsapp",
+        //     recipient: {
+        //       name: body.name,
+        //       phone: body.phone,
+        //     },
+        //     whatsapp: {
+        //       type: "template",
+        //       template: {
+        //         templateName: "onboarding_and_app_details",
+        //         bodyValues: {
+        //           name: body.name,
+        //         },
+        //       },
+        //     },
+        //   }),
+        //   headers: {
+        //     apiKey: `${config.gallabox.api_key}`,
+        //     apiSecret: `${config.gallabox.api_secret}`,
+        //     "Content-Type": "application/json",
+        //     Accept: "application/json",
+        //   },
+        // }).then((response) => {
+        //   console.log(response.data);
+        // });
+
+        //Saving the contact in Gallabox
+        // await axios({
+        //   method: "post",
+        //   url: `${config.gallabox.url}/devapi/accounts/${config.gallabox.account_id}/contacts`,
+        //   data: JSON.stringify({
+        //     name: body.name,
+        //     email: [body.email],
+        //     phone: [body.phone],
+        //   }),
+        //   headers: {
+        //     apiKey: `${config.gallabox.api_key}`,
+        //     apiSecret: `${config.gallabox.api_secret}`,
+        //     "Content-Type": "application/json",
+        //     Accept: "application/json",
+        //   },
+        // }).then((response) => {
+        //   console.log(response.data);
+        // });
+
+        const res = await Promise.all(promiseArr);
+
+        return {
+          legacy_system: Boolean(res[1]),
+          current_system: Boolean(res[0]),
+        };
+      }
+      return {
+        legacy_system: "Error in saving data in 3rd party service.",
+        current_system: "Error in saving data in 3rd party service.",
+      };
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async addPartnerLead(body: PartnerLeadRecord) {
+    try {
+      let promiseArr: any = [];
+
+      await this.leadRepo.addPartnerLead(body);
+
+      const emailService1 = new EmailService();
+      const from1 = "support@clinicspots.com";
+      const to1 = "support@clinicspots.com";
+      const subject1 = "Hey! I'm interested in partnering with ClinicSpots.";
+      const html1 = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
+        Below are the details submitted by the user.<br>
+        Name: ${body.name}<br>
+        Phone No: ${body.phone}<br>
+        Email: ${body.email}<br>
+        Message: ${body?.message}<br>
+        Thank You.`;
+
+      const email = emailService1.sendMail(from1, to1, subject1, html1);
+      promiseArr.push(email);
+
+      const emailService = new EmailService();
+      const from = "support@clinicspots.com";
+      const to = "tech@digicores.com";
+      const subject = "Hey! I'm interested in partnering with ClinicSpots.";
+      const html = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
+        Below are the details submitted by the user.<br>
+        Name: ${body.name}<br>
+        Phone No: ${body.phone}<br>
+        Email: ${body.email}<br>
+        Message: ${body?.message}<br>
+        Thank You.`;
+
+      const email1 = emailService.sendMail(from, to, subject, html);
+      promiseArr.push(email1);
+      await Promise.all(promiseArr);
+
+      return "Details submitted successfully";
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async addContactUsLead(body: ContactUsLeadRecord) {
+    try {
+      let promiseArr: any = [];
+      await this.leadRepo.addContactUsLead(body);
+      const emailService1 = new EmailService();
+      const from1 = "support@clinicspots.com";
+      const to1 = "support@clinicspots.com";
+      const subject1 = "Hey! someone enquired through ContactUs Page.";
+      const html1 = `A new user has submitted a query, please kindly get back to them.<br>
+      Below are the details submitted by the user.<br>
+      Name: ${body.name}<br>
+      Phone No: ${body.phone}<br>
+      Email: ${body.email}<br>
+      Message: ${body?.message}<br>
+      Thank You.`;
+
+      const email = emailService1.sendMail(from1, to1, subject1, html1);
+      promiseArr.push(email);
+
+      const emailService = new EmailService();
+      const from = "support@clinicspots.com";
+      const to = "tech@digicores.com";
+      const subject = "Hey! someone enquired through ContactUs Page.";
+      const html = `A new user has submitted a query, please kindly get back to them.<br>
+      Below are the details submitted by the user.<br>
+      Name: ${body.name}<br>
+      Phone No: ${body.phone}<br>
+      Email: ${body.email}<br>
+      Message: ${body?.message}<br>
+      Thank You.`;
+
+      const email1 = emailService.sendMail(from, to, subject, html);
+      promiseArr.push(email1);
+      await Promise.all(promiseArr);
+
+      return "Details submitted successfully";
+    } catch (err) {
+      throw err;
+    }
+  }
+}
+
+export default LeadService;

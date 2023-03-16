@@ -12,12 +12,12 @@ const bodySchema = Joi.object().keys({
     .regex(/^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/)
     .messages({ "string.pattern.base": `Enquirer phone number not valid` })
     .required(),
-  message: Joi.string().max(500).trim().allow(null),
+  message: Joi.string().min(0).max(500).trim().allow(null),
   lead_source: Joi.string().max(255).allow(null),
   lead_contact_country: Joi.string().min(2).max(2).required(),
   lead_source_url: Joi.string().max(1000).trim().allow(null),
-  service: Joi.allow(null),
-  specialization: Joi.allow(null),
+  service_id: Joi.allow(null),
+  specialization_id: Joi.allow(null),
 });
 
 export default celebrate({ [Segments.BODY]: bodySchema });

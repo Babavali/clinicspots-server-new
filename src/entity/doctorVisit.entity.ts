@@ -43,11 +43,11 @@ export class DoctorVisit {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @ManyToOne(() => Doctor, (doctor) => doctor.doctorVisits)
+  @ManyToOne(() => Doctor, (doctor) => doctor.doctor_visits)
   @JoinColumn({ name: "doctor_id", referencedColumnName: "id" })
   doctor: Doctor;
 
-  @ManyToOne(() => Facility, (facility) => facility.doctorVisits)
+  @ManyToOne(() => Facility, (facility) => facility.doctor_visits)
   @JoinColumn({ name: "facility_id", referencedColumnName: "id" })
   facility: Facility;
 }
