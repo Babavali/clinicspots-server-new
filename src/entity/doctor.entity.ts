@@ -7,6 +7,7 @@ import {
   UpdateDateColumn,
   OneToMany,
   OneToOne,
+  JoinColumn,
 } from "typeorm";
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Blog } from "./blog.entity";
@@ -15,6 +16,14 @@ import { Media } from "./media.entity";
 import { Answer } from "./answer.entity";
 import { Slug } from "./slug.entity";
 import { PatientStoryOwner } from "./patientStoryOwner.entity";
+import { DoctorCitation } from "./doctorCitation.entity";
+import { DoctorEmail } from "./doctorEmail.entity";
+import { DoctorExperience } from "./doctorExperience.entity";
+import { DoctorMembership } from "./doctorMembership.entity";
+import { DoctorRegistration } from "./doctorRegistration.entity";
+import { DoctorAward } from "./doctorAward.entity";
+import { DoctorPhone } from "./doctorPhone.entity";
+import { City } from "./city.entity";
 
 @Entity({ name: "doctors" })
 export class Doctor {
@@ -81,8 +90,8 @@ export class Doctor {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.doctor)
-  doctorVisits: DoctorVisit[];
+  @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
+  doctor_visits: DoctorVisit[];
 
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;
@@ -90,15 +99,52 @@ export class Doctor {
   @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.doctor)
   patient_stories: PatientStoryOwner[];
 
-  @OneToMany(() => DoctorEducation, (doctorEducation) => doctorEducation.doctor)
-  doctorEducation: DoctorEducation[];
+  @OneToMany(
+    () => DoctorEducation,
+    (doctor_education) => doctor_education.doctor
+  )
+  doctor_education: DoctorEducation[];
+
+  @OneToMany(() => DoctorCitation, (doctor_citation) => doctor_citation.doctor)
+  doctor_citation: DoctorCitation[];
+
+  @OneToMany(() => DoctorEmail, (doctor_email) => doctor_email.doctor)
+  doctor_email: DoctorEmail[];
+
+  @OneToMany(() => DoctorAward, (doctor_award) => doctor_award.doctor)
+  doctor_award: DoctorAward[];
+
+  @OneToMany(() => DoctorPhone, (doctor_phone) => doctor_phone.doctor)
+  doctor_phone: DoctorPhone[];
+
+  @OneToMany(
+    () => DoctorMembership,
+    (doctor_membership) => doctor_membership.doctor
+  )
+  doctor_membership: DoctorMembership[];
+
+  @OneToMany(
+    () => DoctorRegistration,
+    (doctor_registration) => doctor_registration.doctor
+  )
+  doctor_registration: DoctorRegistration[];
+
+  @OneToMany(
+    () => DoctorExperience,
+    (doctor_experience) => doctor_experience.doctor
+  )
+  doctor_experience: DoctorExperience[];
 
   @OneToMany(() => Media, (media) => media.doctor)
   media: Media[];
 
   @OneToMany(() => Answer, (answer) => answer.doctor)
-  answer: Answer[];
+  answers: Answer[];
 
   @OneToOne(() => Slug, (slug) => slug.doctor)
   slug: Slug;
+
+  @OneToOne(() => City, (city) => city.doctor)
+  @JoinColumn({ name: "city_id" })
+  city: City;
 }

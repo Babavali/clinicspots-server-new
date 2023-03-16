@@ -37,7 +37,7 @@ export class PatientStoryOwner {
 
   @ManyToOne(
     () => PatientStory,
-    (patientStory) => patientStory.patient_story_owners
+    (patient_story) => patient_story.patient_story_owners
   )
   @JoinColumn({
     name: "patient_story_id",
