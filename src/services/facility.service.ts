@@ -1789,6 +1789,7 @@ class FacilityService {
           "question.body AS body",
           "question.patient_age AS patient_age",
           "question.patient_gender AS patient_gender",
+          "answer.updated_at AS updated_at",
           "slug.slug AS slug",
           "doctor.first_name AS first_name",
           "doctor.last_name AS last_name",
@@ -1852,6 +1853,7 @@ class FacilityService {
             question?.patient_age && question.patient_gender
               ? `${question?.patient_gender} | ${question?.patient_age}`
               : null,
+          updated_at: this.getLastEditAttribute(question.updated_at),
           top_answer: {
             body: question.answer_body,
             author: {
@@ -1939,6 +1941,44 @@ class FacilityService {
       };
       return result;
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at.getDate() === 1)
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 2)
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 3)
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+    } catch (error) {
       throw error;
     }
   }

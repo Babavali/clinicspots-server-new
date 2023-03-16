@@ -141,9 +141,11 @@ class DoctorService {
           doctor.facilities = _.uniqBy(
             doctor?.facilities,
             function (obj: {
+              id: number;
               name: string;
               type: string;
               slug: string;
+              status_id: number;
               area_id: number;
               city_id: number;
               latitude: number;
@@ -157,9 +159,11 @@ class DoctorService {
             }
           ).map((facility) => {
             return {
+              id: facility.id,
               name: facility.name,
               type: facility.type,
               slug: facility.slug,
+              status_id: facility.status_id,
               area_id: facility.area_id,
               city_name: facility.city_name,
               city_id: facility.city_id,
@@ -170,7 +174,11 @@ class DoctorService {
               visiting_hours: facility.visiting_hours,
             };
           });
+          doctor.facilities = doctor?.facilities.filter(
+            (facility) => facility.id != null
+          );
 
+          // if (doctor?.facilities?.length > 0)
           return {
             id: doctor.id,
             full_name: doctor?.middle_name
@@ -246,7 +254,7 @@ class DoctorService {
           area
         ),
         nearby_links: area
-          ? await this.getNearbyListing(specializationOrService, area)
+          ? await this.getNearbyListing(metaData, specializationOrService, area)
           : {
               label: "Nearby Localities",
               links: {},
@@ -418,6 +426,7 @@ class DoctorService {
             "question.patient_gender AS patient_gender",
             "slug.slug AS slug",
             "doctor.first_name AS first_name",
+            "answer.updated_at AS updated_at",
             "doctor.last_name AS last_name",
             "docSlug.slug AS docSlug",
             "doctor.title_name AS title_name",
@@ -478,6 +487,8 @@ class DoctorService {
               question?.patient_age && question.patient_gender
                 ? `${question?.patient_gender} | ${question?.patient_age}`
                 : null,
+            updated_at: this.getLastEditAttribute(question.updated_at),
+
             top_answer: {
               body: question.answer_body,
               author: {
@@ -582,6 +593,44 @@ class DoctorService {
     }
   }
 
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at.getDate() === 1)
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 2)
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 3)
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getListingFaqs(specializationOrService: Slug) {
     try {
       if (specializationOrService.sluggable_type === "Specialization") {
@@ -627,7 +676,7 @@ class DoctorService {
     }
   }
 
-  async getNearbyListing(specializationOrService: Slug, area: Slug) {
+  async getNearbyListing(metaData, specializationOrService: Slug, area: Slug) {
     try {
       let nearByAreaIds = await this.areaRepo.nearByAreaIds(area?.sluggable_id);
       let result = {
@@ -656,7 +705,7 @@ class DoctorService {
           .where("area.id = :areaId", { areaId: nearByAreaId })
           .getRawOne();
         result.links[
-          areaName.name
+          `${metaData.type_text} in ${areaName.name}`
         ] = `/${specializationOrService.slug}/${areaName.city_slug}/${areaName.slug}`;
       });
       return result;
@@ -1388,7 +1437,7 @@ class DoctorService {
           name: facility?.name,
           slug: facility?.slug,
           url:
-            facility?.type && facility?.slug
+            facility?.type && facility?.slug && facility?.status_id === 1
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
               : null,
           fee: facility.fee,

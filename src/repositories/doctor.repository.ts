@@ -222,7 +222,7 @@ class DoctorRepository {
             "doctor.start_year AS start_year",
             "media.name AS media",
             "docSlug.slug AS doctorSlug",
-            "JSON_ARRAYAGG(JSON_OBJECT('name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+            "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(docEducation.course) AS educations",
           ])
@@ -237,14 +237,9 @@ class DoctorRepository {
             "docSlug",
             "docSlug.sluggable_type = 'Doctor'"
           )
-          //TODO (Should be through relationships in entity)
-          .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+          .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-          .leftJoin(
-            Facility,
-            "facility",
-            "docVisit.facility_id = facility.id AND facility.status_id = 1"
-          )
+          .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
           .leftJoin(
             "facility.slug",
             "facilitySlug",
