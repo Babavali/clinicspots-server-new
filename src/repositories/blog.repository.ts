@@ -1,14 +1,11 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { container } from "../loaders/container";
-import { Blog } from "../entity";
+import { Blog, Doctor } from "../entity";
 import DbException from "../exceptions/Db.exception";
-
+import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 class BlogRepository {
-  protected categoryRepo = container.cradle.categoryRepo;
-
   async getBlogBySlug(blogSlug: string) {
     try {
-      const BLOG = await getQueryManager()
+      const blogPage = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.id AS id",
@@ -22,6 +19,7 @@ class BlogRepository {
           "blog.status_id AS status_id",
           "blog.author_id AS author_id",
           "banner.name AS banner_name",
+          "doctor.id AS doctor_id",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
           "JSON_OBJECT( 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
@@ -34,7 +32,7 @@ class BlogRepository {
         .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", { blogSlug })
         .leftJoin("blog.employee", "employee")
         .leftJoin("blog.doctor", "doctor")
-        .leftJoin("doctor.doctorEducation", "doceducation")
+        .leftJoin("doctor.doctor_education", "doceducation")
         .leftJoin(
           "blog.categorizable",
           "categorizable",
@@ -64,7 +62,68 @@ class BlogRepository {
         )
         .getRawOne();
 
-      return BLOG;
+      return blogPage;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getBlogListing(pageOptionsDto: PageOptionsDto) {
+    try {
+      let blogListing = getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "blog.title AS title",
+          "blog.description AS description",
+          "slug.slug AS slug",
+          "blog.author_id AS author_id",
+          "blog.author_type AS author_type",
+          "banner.name AS banner_name",
+          "blog.type AS type",
+          "blog.created_at AS created_at",
+          "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
+          "JSON_OBJECT('first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
+          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
+        ])
+        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+        .leftJoin("blog.employee", "employee")
+        .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
+        .leftJoin("doctor.doctor_experience", "docexperience")
+        .leftJoin(
+          "blog.categorizable",
+          "categorizable",
+          "categorizable.categorizable_type='Blog'"
+        )
+        .leftJoin(
+          "blog.media",
+          "banner",
+          "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+        )
+        .leftJoin("categorizable.category", "category")
+        .innerJoin(
+          "category.slug",
+          "category_slug",
+          "category_slug.sluggable_type = 'Category'"
+        )
+        .leftJoin(
+          "doctor.media",
+          "media",
+          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+        );
+
+      const blogs = await blogListing
+        .where("blog.status_id = 1")
+        .groupBy("blog.id")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .orderBy("blog.created_at", "DESC")
+        .getRawMany();
+
+      const total = await blogListing.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(blogs, pageMetaDto);
     } catch (err: any) {
       throw new DbException({
         message: err?.message,

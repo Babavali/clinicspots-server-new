@@ -21,6 +21,7 @@ import { Country } from "./country.entity";
 import { FacilityAchievement } from "./facilityAchievement.entity";
 import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
 import { Media } from "./media.entity";
+import { FacilityRating } from "./facilityRating.entity";
 @Entity({ name: "facilities" })
 export class Facility {
   @PrimaryColumn()
@@ -97,30 +98,33 @@ export class Facility {
   @OneToOne(() => Slug, (slug) => slug.facility)
   slug: Slug;
 
-  @OneToMany(() => DoctorVisit, (doctorVisit) => doctorVisit.facility)
+  @OneToMany(() => DoctorVisit, (doctor_visits) => doctor_visits.facility)
   @JoinColumn({ name: "id" })
-  doctorVisits: DoctorVisit[];
+  doctor_visits: DoctorVisit[];
 
   @OneToMany(
     () => FacilityAmenity,
-    (facilityAmenity) => facilityAmenity.facility
+    (facility_amenity) => facility_amenity.facility
   )
   amenities: FacilityAmenity[];
 
+  @OneToMany(() => PatientStoryOwner, (patient_story) => patient_story.facility)
+  patient_stories: PatientStoryOwner[];
+
   @OneToMany(
     () => FacilityAccreditation,
-    (facilityAccreditation) => facilityAccreditation.facility
+    (facility_accreditation) => facility_accreditation.facility
   )
   accreditations: FacilityAccreditation[];
 
-  @OneToMany(() => FacilityPhone, (facilityPhone) => facilityPhone.facility)
+  @OneToMany(() => FacilityPhone, (facility_phone) => facility_phone.facility)
   phones: FacilityPhone[];
 
   @OneToMany(
     () => FacilityPaymentMethod,
-    (facilityPaymentMethod) => facilityPaymentMethod.facility
+    (facility_payment_method) => facility_payment_method.facility
   )
-  paymentMethods: FacilityPaymentMethod[];
+  payment_methods: FacilityPaymentMethod[];
 
   @OneToOne(() => Area, (area) => area.facility)
   @JoinColumn({
@@ -140,14 +144,14 @@ export class Facility {
   })
   country: Country;
 
-  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.facility)
-  patient_stories: PatientStoryOwner[];
-
   @OneToMany(
     () => FacilityAchievement,
-    (facilityAchievements) => facilityAchievements.facility
+    (facility_achievements) => facility_achievements.facility
   )
   achievements: FacilityAchievement[];
+
+  @OneToMany(() => FacilityRating, (facilityRating) => facilityRating.facility)
+  ratings: FacilityRating[];
 
   @OneToMany(() => Media, (media) => media.facility)
   media: Media[];

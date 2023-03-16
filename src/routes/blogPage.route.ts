@@ -4,6 +4,6 @@ const router = Router();
 
 const blogController = container.cradle.blogController;
 
+//@ts-ignore
 router.get("/:blog_slug", blogController.blogPage);
-
 export default router;
