@@ -1460,8 +1460,6 @@ class DoctorService {
   //Profile
   async getDoctorBySlug(page: Page, x_public_url: string, doctorSlug: string) {
     try {
-      console.log("getDoctorBySlug", page, x_public_url, doctorSlug);
-
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -2028,10 +2026,10 @@ class DoctorService {
     }
   }
   //todo(type of time12 variable)
-  convertTime12to24 = (time12h: any) => {
-    const [time, modifier] = time12h.split(" ");
+  convertTime12to24(time12h: any) {
+    const [time, modifier] = time12h?.split(" ");
 
-    let [hours, minutes] = time.split(":");
+    let [hours, minutes] = time?.split(":");
 
     if (hours === "12") {
       hours = "00";
@@ -2042,7 +2040,7 @@ class DoctorService {
     }
 
     return `${hours}:${minutes}`;
-  };
+  }
 
   find_available_now(times) {
     try {
@@ -2056,9 +2054,9 @@ class DoctorService {
         Number(currentTimeIn24hrs.split(":")[0]) * 60 * 60 * 1000 +
         Number(currentTimeIn24hrs.split(":")[1]) * 60 * 1000;
       times.forEach((time) => {
-        let vis = this.convertTime12to24(time.visiting_time);
+        let vis = this.convertTime12to24(time?.visiting_time);
 
-        let lea = this.convertTime12to24(time.leaving_time);
+        let lea = this.convertTime12to24(time?.leaving_time);
         let visiting_time =
           Number(vis.split(":")[0]) * 60 * 60 * 1000 +
           Number(vis.split(":")[1]) * 60 * 1000;

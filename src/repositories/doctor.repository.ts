@@ -193,11 +193,7 @@ class DoctorRepository {
           });
       }
 
-      const ResultedDoctors = await doctors
-        .groupBy("doctor.id")
-        .offset(pageOptionsDto?.skip)
-        .limit(pageOptionsDto?.perPage)
-        .getRawMany();
+      const ResultedDoctors = await doctors.groupBy("doctor.id").getRawMany();
 
       const ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
@@ -259,7 +255,11 @@ class DoctorRepository {
           result = result.orderBy("doctor.start_year", "DESC");
         }
 
-        result = await result.groupBy("doctor.id").getRawMany();
+        result = await result
+          .groupBy("doctor.id")
+          .offset(pageOptionsDto?.skip)
+          .limit(pageOptionsDto?.perPage)
+          .getRawMany();
 
         result = result.map((doctor: Doctor) => {
           return {
@@ -272,6 +272,7 @@ class DoctorRepository {
         });
       }
       const total = await QueryBuilder.getCount();
+
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
