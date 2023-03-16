@@ -15,7 +15,6 @@ import {
   Slug,
 } from "../entity";
 import cls from "../plugins/cls";
-import config from "../config";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
@@ -91,7 +90,7 @@ class CostService {
         title: this.getCostCategoryListingTitle(),
         description: this.getCostCategoryListingDescription(),
         page_heading: `${this.categoryData.category_name} treatments in ${this.countryData.country_name}`,
-        canonical_url: await this.getCanonicalUrl(),
+        // canonical_url: await this.getCanonicalUrl(x_public_url),
         breadcrumbs: {
           Home: "/",
           Cost: "/cost",
@@ -327,7 +326,7 @@ class CostService {
         title: this.getCostListingTitle(),
         description: this.getListingDescription(),
         page_heading: "Cost Page",
-        canonical_url: await this.getCanonicalUrl(),
+        // canonical_url: await this.getCanonicalUrl(),
         breadcrumbs: {
           Home: "/",
           Cost: "/cost",
@@ -443,7 +442,7 @@ class CostService {
         keywords: !this?.page?.meta_data["keywords"]
           ? "Treatment, Cost"
           : this?.page?.meta_data["keywords"].join(),
-        canonical_url: await this.getCanonicalUrl(),
+        // canonical_url: await this.getCanonicalUrl(),
         meta_data: await this.serviceData.service_meta_data,
         keypoints: await this.serviceData.service_meta_data.keypoints,
         entities: {
@@ -621,12 +620,22 @@ class CostService {
       });
     }
   }
-  async getCanonicalUrl() {
+  async getCanonicalUrl(x_public_url: string) {
     try {
-      const frontendHost = config.app.frontend_host;
-      const frontendPath = await cls.get("X-PUBLIC-URL");
+      const indexOfPageString: any = x_public_url.indexOf("page=");
+      if (indexOfPageString) {
+        if (
+          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+        ) {
+          const frontendHost = "https://www.clinicspots.com";
+          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          return `${frontendHost}${frontendPath}`;
+        }
+      }
 
-      return this.page?.canonical || `${frontendHost}${frontendPath || ""}`;
+      const frontendHost = "https://www.clinicspots.com";
+      const frontendPath = x_public_url;
+      return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
     }
