@@ -1966,21 +1966,26 @@ class DoctorService {
       throw error;
     }
   }
-  //todo(type of time12 variable)
   convertTime12to24(time12h: any) {
-    const [time, modifier] = time12h?.split(" ");
+    try {
+      if (time12h) {
+        const [time, modifier] = time12h?.split(" ");
 
-    let [hours, minutes] = time?.split(":");
+        let [hours, minutes] = time?.split(":");
 
-    if (hours === "12") {
-      hours = "00";
+        if (hours === "12") {
+          hours = "00";
+        }
+
+        if (modifier === "pm") {
+          hours = parseInt(hours, 10) + 12;
+        }
+
+        return `${hours}:${minutes}`;
+      } else return "";
+    } catch (error: any) {
+      throw error;
     }
-
-    if (modifier === "pm") {
-      hours = parseInt(hours, 10) + 12;
-    }
-
-    return `${hours}:${minutes}`;
   }
 
   find_available_now(times) {

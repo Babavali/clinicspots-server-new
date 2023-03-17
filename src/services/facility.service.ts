@@ -831,11 +831,11 @@ class FacilityService {
 
       doctors = doctors.map((obj) => {
         return {
-          specializations: _.uniq(obj.specializations).join(),
-          educations: _.uniq(obj.educations).join(),
-          on_call: obj.on_call === 1 ? true : false,
-          visiting_hours: obj.visiting_hours.display,
-          availability: this.getAvailabilityAttribute(obj.visiting_hours),
+          specializations: _.uniq(obj?.specializations).join(),
+          educations: _.uniq(obj?.educations).join(),
+          on_call: obj?.on_call === 1 ? true : false,
+          visiting_hours: obj?.visiting_hours?.display,
+          availability: this.getAvailabilityAttribute(obj?.visiting_hours),
           ..._.omit(obj, [
             "id",
             "first_name",
@@ -846,7 +846,7 @@ class FacilityService {
             "visiting_hours",
             "availability",
           ]),
-          full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
+          full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
           url: `/doctor/${obj?.slug}`,
           display_picture: obj.media
             ? {
@@ -864,19 +864,21 @@ class FacilityService {
 
   convertTime12to24 = (time12h: string) => {
     try {
-      const [time, modifier] = time12h.split(" ");
+      if (time12h) {
+        const [time, modifier] = time12h?.split(" ");
 
-      let [hours, minutes]: any = time.split(":");
+        let [hours, minutes]: any = time?.split(":");
 
-      if (hours === "12") {
-        hours = "00";
-      }
+        if (hours === "12") {
+          hours = "00";
+        }
 
-      if (modifier === "pm") {
-        hours = parseInt(hours, 10) + 12;
-      }
+        if (modifier === "pm") {
+          hours = parseInt(hours, 10) + 12;
+        }
 
-      return `${hours}:${minutes}`;
+        return `${hours}:${minutes}`;
+      } else return "";
     } catch (error) {
       throw error;
     }
@@ -944,7 +946,7 @@ class FacilityService {
   getAvailabilityAttribute(visiting_hours: any) {
     try {
       let result = {};
-      if (visiting_hours.available) {
+      if (visiting_hours?.available) {
         let todayDate = new Date();
         /** For sorting open hours in order */
         let days: any = [
