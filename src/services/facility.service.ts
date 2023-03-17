@@ -414,7 +414,6 @@ class FacilityService {
           return obj.title;
         }
       );
-      console.log(facility);
 
       facility.payment_methods = _.compact(
         _.uniq(
