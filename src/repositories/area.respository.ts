@@ -19,20 +19,25 @@ class AreaRepository {
 
   async nearByAreaIds(areaId: number) {
     try {
-      const metadata = await getQueryManager()
+      let metadata = await getQueryManager()
         .createQueryBuilder(Area, "area")
         .select(["area.metadata"])
         .where("id = :areaId", { areaId })
         .getRawOne();
-      let nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
-        (obj: { id: number }) => {
-          return obj.id;
-        }
-      );
-      nearByAreaIds = nearByAreaIds.filter((e) => e !== areaId);
 
-      nearByAreaIds.push(areaId);
-      return nearByAreaIds;
+      if (metadata?.area_metadata) {
+        let nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
+          (obj: { id: number }) => {
+            return obj.id;
+          }
+        );
+
+        nearByAreaIds = nearByAreaIds.filter((e) => e !== areaId);
+
+        nearByAreaIds.push(areaId);
+        return nearByAreaIds;
+      }
+      return [];
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

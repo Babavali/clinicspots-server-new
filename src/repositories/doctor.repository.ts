@@ -81,16 +81,9 @@ class DoctorRepository {
         case [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(
           pageType
         ):
-          let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
+          let firstLevelAreaIds: number[] = await this.areaRepo.nearByAreaIds(
             area.sluggable_id
           );
-          let areaIds: number[] = [...firstLevelAreaIds];
-          for (let i = 0; i < firstLevelAreaIds.length; i++) {
-            let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
-              firstLevelAreaIds[i]
-            );
-            areaIds = [...areaIds, ...secondLevelAreaIds];
-          }
           doctors
             .innerJoin(
               SpecializationOwner,
@@ -104,8 +97,26 @@ class DoctorRepository {
               { spec: specializationOrService.sluggable_id }
             )
             .leftJoin("doctor.doctor_visits", "docVisits")
-            .leftJoin("docVisits.facility", "docFacility")
-            .andWhere("docFacility.area_id IN (:...areaIds)", { areaIds });
+            .leftJoin("docVisits.facility", "docFacility");
+
+          if (firstLevelAreaIds.length > 0) {
+            let areaIds: number[] = [...firstLevelAreaIds];
+            for (let i = 0; i < firstLevelAreaIds.length; i++) {
+              let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
+                firstLevelAreaIds[i]
+              );
+              areaIds = [...areaIds, ...secondLevelAreaIds];
+            }
+
+            doctors.andWhere("docFacility.area_id IN (:...areaIds)", {
+              areaIds,
+            });
+          } else {
+            doctors.andWhere("doctor.city_id = :cityId", {
+              cityId: countryOrCity,
+            });
+          }
+
           break;
         case [DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf()].includes(pageType):
           {
@@ -151,13 +162,6 @@ class DoctorRepository {
             let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
               area.sluggable_id
             );
-            let areaIds: number[] = [...firstLevelAreaIds];
-            for (let i = 0; i < firstLevelAreaIds.length; i++) {
-              let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
-                firstLevelAreaIds[i]
-              );
-              areaIds = [...areaIds, ...secondLevelAreaIds];
-            }
             doctors
               .innerJoin(
                 ServiceProvider,
@@ -171,8 +175,24 @@ class DoctorRepository {
                 { service: specializationOrService.sluggable_id }
               )
               .leftJoin("doctor.doctor_visits", "docVisits")
-              .leftJoin("docVisits.facility", "docFacility")
-              .andWhere("docFacility.area_id IN (:...areaIds)", { areaIds });
+              .leftJoin("docVisits.facility", "docFacility");
+            if (firstLevelAreaIds.length > 0) {
+              let areaIds: number[] = [...firstLevelAreaIds];
+              for (let i = 0; i < firstLevelAreaIds.length; i++) {
+                let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
+                  firstLevelAreaIds[i]
+                );
+                areaIds = [...areaIds, ...secondLevelAreaIds];
+              }
+
+              doctors.andWhere("docFacility.area_id IN (:...areaIds)", {
+                areaIds,
+              });
+            } else {
+              doctors.andWhere("doctor.city_id = :cityId", {
+                cityId: countryOrCity,
+              });
+            }
           }
           break;
         default:
@@ -272,6 +292,7 @@ class DoctorRepository {
           };
         });
       }
+
       const total = await QueryBuilder.getCount();
 
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
@@ -333,7 +354,8 @@ class DoctorRepository {
         .leftJoin("doctor.city", "city")
         .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
         .leftJoin("doctor.doctor_visits", "docVisits")
-        .leftJoin("docVisits.facility", "facility", "facility.status_id = 1")
+        .leftJoin("docVisits.facility", "facility")
+        // , "facility.status_id = 1")
         .leftJoin(
           "facility.slug",
           "facilitySlug",

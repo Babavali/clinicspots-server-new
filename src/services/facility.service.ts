@@ -736,12 +736,14 @@ class FacilityService {
     type: string
   ) {
     try {
+      console.log("nearbyLocalities", nearbyLocalities);
+
       let arr = {
         label: `Nearby ${type}s`,
         links: {},
       };
       let ids: number[] = [];
-      if (nearbyLocalities) {
+      if (nearbyLocalities.length > 0) {
         ids = nearbyLocalities.map(function (locality: { id: number }) {
           return locality.id;
         });
@@ -1832,7 +1834,7 @@ class FacilityService {
           "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
         )
         .where("question.status_id = 1")
-        .orderBy("question.created_at", "DESC");
+        .orderBy("question.updated_at", "DESC");
 
       if (categoryObj && categorySlug) {
         questionQuery = questionQuery.innerJoin(

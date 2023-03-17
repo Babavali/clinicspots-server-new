@@ -1967,7 +1967,10 @@ class DoctorService {
 
         visitingFacility.id = facility?.id;
         visitingFacility.name = facility?.name;
-        visitingFacility.url = `/${_.toLower(facility.type)}/${facility?.slug}`;
+        visitingFacility.url =
+          facility?.status_id === 1
+            ? `/${_.toLower(facility.type)}/${facility?.slug}`
+            : null;
         visitingFacility.slug = facility?.slug;
         let fullAddress = " ";
         if (facility?.address_line) fullAddress = `${facility?.address_line}`;
