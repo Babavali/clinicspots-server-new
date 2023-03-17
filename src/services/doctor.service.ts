@@ -106,7 +106,7 @@ class DoctorService {
       const result: any = await Promise.all(
         doctors.data.map(async (doctor) => {
           doctor.memberships = [...new Set(doctor.memberships)];
-          doctor.educations = [...new Set(doctor.educations)];
+          doctor.educationsArr = [...new Set(doctor.educationsArr)];
           doctor.experience = _.uniqBy(
             doctor?.experience,
             function (obj: {
@@ -1160,7 +1160,7 @@ class DoctorService {
         "awards"
       );
       const education_data = await this.stringifyArray(
-        doctorObj?.educations,
+        doctorObj?.educationsArr,
         "education"
       );
       const specialization_data = await this.stringifyArray(
