@@ -11,6 +11,7 @@ import {
 import { Facility } from "./facility.entity";
 import { Blog } from "./blog.entity";
 import { Doctor } from "./doctor.entity";
+import { PatientStory } from "./patientStory.entity";
 
 @Entity({ name: "media" })
 export class Media {
@@ -77,4 +78,8 @@ export class Media {
   @ManyToOne(() => Blog, (blog) => blog.media)
   @JoinColumn({ name: "entity_id", referencedColumnName: "id" })
   blog: Blog;
+
+  @ManyToOne(() => PatientStory, (patient_story) => patient_story.media)
+  @JoinColumn({ name: "entity_id", referencedColumnName: "id" })
+  patient_story: PatientStory;
 }

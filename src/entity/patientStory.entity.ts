@@ -6,8 +6,15 @@ import {
   UpdateDateColumn,
   DeleteDateColumn,
   OneToMany,
+  OneToOne,
+  JoinColumn,
 } from "typeorm";
+import { Categorizable } from "./categorizable.entity";
+import { Employee } from "./employee.entity";
+import { Media } from "./media.entity";
 import { PatientStoryOwner } from "./patientStoryOwner.entity";
+import { Slug } from "./slug.entity";
+import { Taggable } from "./taggable.entity";
 @Entity({ name: "patient_stories" })
 export class PatientStory {
   @PrimaryColumn()
@@ -43,9 +50,25 @@ export class PatientStory {
   @DeleteDateColumn()
   deleted_at: Date;
 
+  @OneToOne(() => Employee, (employee) => employee.patient_story)
+  @JoinColumn({ name: "author_id" })
+  employee: Employee;
+
+  @OneToMany(() => Categorizable, (categorizable) => categorizable.patient_story)
+  categorizable: Categorizable[];
+
+  @OneToMany(() => Taggable, (taggable) => taggable.patient_story)
+  taggable: Taggable[];
+
+  @OneToOne(() => Slug, (slug) => slug.patientStory)
+  slug: Slug;
+
   @OneToMany(
     () => PatientStoryOwner,
     (patientStory) => patientStory.patient_stories
   )
-  story: PatientStoryOwner;
+  patient_story_owners: PatientStoryOwner;
+
+  @OneToMany(() => Media, (media) => media.patient_story)
+  media: Media[];
 }

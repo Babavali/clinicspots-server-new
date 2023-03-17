@@ -32,9 +32,6 @@ export class City {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  // @OneToMany(() => Area, (area) => area.city)
-  // area: Area[];
-
   @OneToOne(() => Facility, (facility) => facility.city)
   facility: Facility;
 
@@ -50,3 +47,4 @@ export class City {
   @OneToOne(() => Doctor, (doctor) => doctor.city)
   doctor: Doctor;
 }
+

@@ -278,7 +278,7 @@ class FacilityService {
 
   async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
     try {
-      const indexOfPageString: any = x_public_url.indexOf("page=");
+      const indexOfPageString: any = x_public_url?.indexOf("page=");
       if (indexOfPageString) {
         if (
           x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
@@ -1692,7 +1692,7 @@ class FacilityService {
 
   async canonical_url(_customPage: Page, x_public_url: string) {
     try {
-      const indexOfPageString: any = x_public_url.indexOf("page=");
+      const indexOfPageString: any = x_public_url?.indexOf("page=");
       if (indexOfPageString) {
         if (
           x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"

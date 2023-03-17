@@ -108,9 +108,6 @@ export class Facility {
   )
   amenities: FacilityAmenity[];
 
-  @OneToMany(() => PatientStoryOwner, (patient_story) => patient_story.facility)
-  patient_stories: PatientStoryOwner[];
-
   @OneToMany(
     () => FacilityAccreditation,
     (facility_accreditation) => facility_accreditation.facility
@@ -143,6 +140,9 @@ export class Facility {
     name: "country_id",
   })
   country: Country;
+
+  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.facility)
+  patient_stories: PatientStoryOwner[];
 
   @OneToMany(
     () => FacilityAchievement,
