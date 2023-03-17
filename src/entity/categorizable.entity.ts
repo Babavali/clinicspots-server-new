@@ -11,6 +11,7 @@ import {
 } from "typeorm";
 import { Blog } from "./blog.entity";
 import { Category } from "./category.entity";
+import { PatientStory } from "./patientStory.entity";
 
 @Entity({ name: "categorizables" })
 export class Categorizable {
@@ -41,6 +42,10 @@ export class Categorizable {
   @ManyToOne(() => Blog, (blog) => blog.categorizable)
   @JoinColumn({ name: "categorizable_id", referencedColumnName: "id" })
   blog: Blog;
+  
+  @ManyToOne(() => PatientStory, (patient_story) => patient_story.categorizable)
+  @JoinColumn({ name: "categorizable_id", referencedColumnName: "id" })
+  patient_story: PatientStory;
 
   @OneToOne(() => Category, (category) => category.categorizable)
   @JoinColumn({ name: "category_id" })

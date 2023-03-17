@@ -8,6 +8,7 @@ import {
   OneToOne,
 } from "typeorm";
 import { Blog } from "./blog.entity";
+import { PatientStory } from "./patientStory.entity";
 
 @Entity({ name: "employees" })
 export class Employee {
@@ -55,4 +56,7 @@ export class Employee {
 
   @OneToOne(() => Blog, (blog) => blog.employee)
   blog: Blog;
+
+  @OneToOne(() => PatientStory, (patient_story) => patient_story.employee)
+  patient_story: PatientStory;
 }
