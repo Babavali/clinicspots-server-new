@@ -254,8 +254,9 @@ class FacilityService {
       const breadcrumbs = {
         Home: "/",
         [`${facility.type}s`]: `${facility_type_slug}s`,
-        [facility.city.name]: `${facility_type_slug}s/${facility.city.slug}`,
-        [facility.name]: `${facility_type_slug}/${facility.slug}`,
+        [facility?.city
+          ?.name]: `${facility_type_slug}s/${facility?.city?.slug}`,
+        [facility?.name]: `${facility_type_slug}/${facility?.slug}`,
       };
       if (!category) {
         breadcrumbs[
@@ -354,8 +355,8 @@ class FacilityService {
             : null,
         logo: facility.logo,
         calling_number: facility?.phone || null,
-        beds: facility?.beds,
-        ambulance: facility?.ambulance,
+        beds: facility?.beds || 0,
+        ambulance: facility?.ambulance || 0,
         doctors_count: parseInt(facility?.doctors_count, 10),
         open_status: facility?.meta_data?.["24x7"] ? "Open 24x7" : "Closed",
         city: facility?.city_name
