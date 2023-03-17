@@ -65,10 +65,8 @@ class PatientStoryRepository {
           "patient_story.body AS body",
           "patient_story.author_type AS author_type",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
           "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-
           "JSON_OBJECT('name', facility.name, 'type', facility.type, 'about', facility.about, 'address_line', facility.address_line, 'additional_address_line', facility.additional_address_line, 'landmark', facility.landmark, 'established_in', facility.established_in, 'city', city.name, 'area', area.name, 'slug', facility_slug.slug ) AS facility",
           "JSON_OBJECT( 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'slug', doctor_slug.slug, 'start_year', doctor.start_year) AS doctor",
           "media",
@@ -122,11 +120,6 @@ class PatientStoryRepository {
           "doctor_slug",
           "doctor_slug.sluggable_id = doctor.id AND doctor_slug.sluggable_type = 'Doctor'"
         )
-        // .leftJoin(
-        //   Media,
-        //   "dmedia",
-        //   "dmedia.entity_type = 'Doctor' AND dmedia.purpose = 'display_picture'"
-        // )
         .leftJoin("facility.city", "city")
         .leftJoin("facility.area", "area")
         .leftJoin(

@@ -20,6 +20,8 @@ class PatientStoryController {
     res: Response
   ) {
     try {
+      console.log(req.xPublicUrl);
+
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 9,

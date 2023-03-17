@@ -9,7 +9,6 @@ import { PageOptionsDto } from "../dtos";
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
   protected categoryRepo = container.cradle.categoryRepo;
-  protected slugRepo = container.cradle.slugRepo;
 
   async patientStoryListing(
     customPage: Page,
@@ -21,8 +20,19 @@ class PatientStoryService {
         await this.patientStoryRepository.getPatientStoryListing(
           pageOptionsDto
         );
+      patientStoryList.data.map((patientStory: any) => {
+        patientStory.banner = patientStory?.banner
+          ? {
+              url: getImageUrl(patientStory.banner),
+              alt_text: `Patient Story Banner Image`,
+            }
+          : {
+              url: null,
+              alt_text: `Patient Story Banner Image`,
+            };
+      });
       return {
-        patientStories: patientStoryList.data,
+        patientStories: patientStoryList,
         title:
           "Patient Stories: Success stories of patients that inspire others",
         description:
@@ -139,12 +149,6 @@ class PatientStoryService {
                 alt_text: `${patientStory?.doctor?.first_name}'s image`,
               }
             : null,
-          // educations:
-          // patientStory?.doctor?.educations[0]?.course ||
-          // patientStory?.doctor?.educations[0]?.college ||
-          // patientStory?.doctor?.educations[0]?.year
-          //   ? [patientStory?.doctor?.educations]
-          //   : [],
         },
       };
 
