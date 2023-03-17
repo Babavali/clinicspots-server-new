@@ -1,23 +1,79 @@
-import config from "../config";
 import _ from "lodash";
 import { City, Page, Question, Slug, Specialization, Tag } from "../entity";
 import { container } from "../loaders/container";
-import cls from "../plugins/cls";
 import { getImageUrl } from "./image.service";
 import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
+import { PageOptionsDto } from "../dtos";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected slugRepo = container.cradle.slugRepo;
 
-  protected page: Page;
-
-  async patientStoryPage(patientStorySlug: string) {
+  async patientStoryListing(
+    customPage: Page,
+    xPublicUrl: string,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
-      this.page = await cls.get("page");
+      const patientStoryList =
+        await this.patientStoryRepository.getPatientStoryListing(
+          pageOptionsDto
+        );
+      return {
+        patientStories: patientStoryList.data,
+        title:
+          "Patient Stories: Success stories of patients that inspire others",
+        description:
+          "Read these powerful and inspirational success stories of patients who have walked through our doors worldwide and pursued medical treatment in India through Clinicspot's assistance.",
+        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
+        lead_form_source: {
+          source: "patientstories",
+          service: null,
+          specialization: null,
+        },
+        page_heading:
+          "Patient Stories: Success stories of patients that inspire others",
+        page_description:
+          "Read these powerful and inspirational success stories of patients who have walked through our doors worldwide and pursued medical treatment in India through Clinicspot's assistance.",
+        breadcrumbs: {
+          Home: "/",
+          "Patient Stories": "/patient-stories",
+        },
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
 
+  async getCanonicalUrl(_customPage: Page, x_public_url: string) {
+    try {
+      const indexOfPageString: any = x_public_url?.indexOf("page=");
+      if (indexOfPageString) {
+        if (
+          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+        ) {
+          const frontendHost = "https://www.clinicspots.com";
+          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          return `${frontendHost}${frontendPath}`;
+        }
+      }
+
+      const frontendHost = "https://www.clinicspots.com";
+      const frontendPath = x_public_url;
+      return `${frontendHost}${frontendPath}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async patientStoryPage(
+    customPage: Page,
+    xPublicUrl: string,
+    patientStorySlug: string
+  ) {
+    try {
       const patientStory =
         await this.patientStoryRepository.getPatientStoryBySlug(
           patientStorySlug
@@ -97,12 +153,12 @@ class PatientStoryService {
         title: patientStory?.title,
         description: patientStory?.description,
         keywords: "",
-        canonical_url: await this.getCanonicalUrl(),
+        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
           patientStory: "/patient-story",
 
-          [patientStory?.title]: this?.page?.url,
+          [patientStory?.title]: xPublicUrl,
         },
         lead_form_source: await this.getLeadFormSource(
           patientStory?.category_id,
@@ -123,17 +179,6 @@ class PatientStoryService {
           patientStory?.tag
         ),
       };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getCanonicalUrl() {
-    try {
-      const frontendHost = config.app.frontend_host;
-      const frontendPath = await cls.get("X-PUBLIC-URL");
-
-      return this.page?.canonical || `${frontendHost}${frontendPath || ""}`;
     } catch (error) {
       throw error;
     }

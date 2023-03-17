@@ -1,8 +1,55 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { PatientStory, Slug } from "../entity";
+import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
+import { Employee, Media, PatientStory, Slug } from "../entity";
 import DbException from "../exceptions/Db.exception";
 
 class PatientStoryRepository {
+  async getPatientStoryListing(pageOptionsDto: PageOptionsDto) {
+    try {
+      const patientStoryList = getQueryManager()
+        .createQueryBuilder(PatientStory, "patientStory")
+        .select([
+          "patientStory.id AS id",
+          "patientStory.title AS title",
+          "patientStory.description AS description",
+          "patientStorySlug.slug AS slug",
+          "patientStory.age AS age",
+          "patientStory.gender AS gender",
+          "media.name AS banner",
+          "patientStory.status_id AS status_id",
+          "patientStory.created_at AS created_at",
+          "patientStory.updated_at AS updated_at",
+          "patientStory.deleted_at AS deleted_at",
+          "JSON_OBJECT('id', patientStory.author_id, 'first_name', author.first_name,'last_name', author.last_name) AS author",
+        ])
+        .innerJoin(
+          Slug,
+          "patientStorySlug",
+          "patientStorySlug.sluggable_type = 'PatientStory' AND patientStorySlug.sluggable_id = patientStory.id"
+        )
+        .leftJoin(Employee, "author", "author.id = patientStory.author_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = patientStory.id AND media.entity_type = 'PatientStory' AND media.purpose = 'patient_story_banner'"
+        );
+
+      const patientStories: any = await patientStoryList
+        .where("patientStory.status_id = 1")
+        .orderBy("patientStory.created_at", "DESC")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .getRawMany();
+      const total = await patientStoryList.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(patientStories, pageMetaDto);
+    } catch (error: any) {
+      throw new DbException({
+        message: error?.message,
+      });
+    }
+  }
+
   async getPatientStoryBySlug(patientStorySlug: string) {
     try {
       const patientStory = await getQueryManager()

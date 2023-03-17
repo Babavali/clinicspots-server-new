@@ -6,6 +6,7 @@ import facilityProfile from "./facilityProfile.route";
 import doctorLisitng from "./doctorListing.route";
 import blogPage from "./blogPage.route";
 import patientStoryPage from "./patientStoryPage.route";
+import patientStoryLisiting from "./patientStoryListing.route";
 // import addLead from "./lead.route";
 import blog from "./blog.route";
 import leads from "./lead.route";
@@ -19,6 +20,8 @@ router.use("/hospital", facilityProfile);
 router.use("/clinic", facilityProfile);
 router.use("/blog", blogPage);
 router.use("/patient-story", patientStoryPage);
+router.use("/patient-stories", patientStoryLisiting);
+
 // router.use("/add-lead", addLead);
 router.use("/blogs", blog);
 router.use("/lead", leads);
