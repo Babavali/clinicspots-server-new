@@ -15,6 +15,7 @@ import { DoctorEducation } from "./doctorEducation.entity";
 import { Media } from "./media.entity";
 import { Answer } from "./answer.entity";
 import { Slug } from "./slug.entity";
+import { PatientStoryOwner } from "./patientStoryOwner.entity";
 import { DoctorCitation } from "./doctorCitation.entity";
 import { DoctorEmail } from "./doctorEmail.entity";
 import { DoctorExperience } from "./doctorExperience.entity";
@@ -94,6 +95,9 @@ export class Doctor {
 
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;
+
+  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.doctor)
+  patient_stories: PatientStoryOwner[];
 
   @OneToMany(
     () => DoctorEducation,

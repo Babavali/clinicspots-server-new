@@ -13,6 +13,9 @@ import LeadRepository from "../repositories/lead.repository";
 import BlogController from "../controllers/blog.controller";
 import BlogService from "../services/blog.service";
 import BlogRepository from "../repositories/blog.repository";
+import PatientStoryController from "../controllers/patientStory.controller";
+import PatientStoryService from "../services/patientStory.service";
+import PatientStoryRepository from "../repositories/patientStory.repository";
 import LocationRepository from "../repositories/location.repository";
 import SpecializationRepository from "../repositories/specialization.repository";
 import ServiceRepository from "../repositories/service.repository";
@@ -36,6 +39,8 @@ const registrations = {
   locationRepo: asClass(LocationRepository).classic().singleton(),
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),
+  patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
+
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   serviceRepo: asClass(ServiceRepository).classic().singleton(),
   /**
@@ -44,6 +49,7 @@ const registrations = {
   doctorService: asClass(DoctorService).classic().singleton(),
   facilityService: asClass(FacilityService).classic().singleton(),
   blogService: asClass(BlogService).classic().singleton(),
+  patientStoryService: asClass(PatientStoryService).classic().singleton(),
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
   searchService: asClass(SearchService).classic().singleton(),
@@ -54,6 +60,7 @@ const registrations = {
   doctorController: asClass(DoctorController).classic().singleton(),
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
+  patientStoryController: asClass(PatientStoryController).classic().singleton(),
   leadController: asClass(LeadController).classic().singleton(),
   searchController: asClass(SearchController).classic().singleton(),
 
