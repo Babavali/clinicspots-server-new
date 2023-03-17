@@ -141,9 +141,11 @@ class DoctorService {
           doctor.facilities = _.uniqBy(
             doctor?.facilities,
             function (obj: {
+              id: number;
               name: string;
               type: string;
               slug: string;
+              status_id: number;
               area_id: number;
               city_id: number;
               latitude: number;
@@ -157,9 +159,11 @@ class DoctorService {
             }
           ).map((facility) => {
             return {
+              id: facility.id,
               name: facility.name,
               type: facility.type,
               slug: facility.slug,
+              status_id: facility.status_id,
               area_id: facility.area_id,
               city_name: facility.city_name,
               city_id: facility.city_id,
@@ -170,7 +174,11 @@ class DoctorService {
               visiting_hours: facility.visiting_hours,
             };
           });
+          doctor.facilities = doctor?.facilities.filter(
+            (facility) => facility.id != null
+          );
 
+          // if (doctor?.facilities?.length > 0)
           return {
             id: doctor.id,
             full_name: doctor?.middle_name
@@ -179,11 +187,9 @@ class DoctorService {
             slug: doctor?.doctorSlug,
             city_id: doctor?.city_id,
             url: `/doctor/${doctor?.doctorSlug}`,
-            // TODO (pass the whole doctor obj so no need to fetch doctor data again)
-            bio: await this.getDoctorBio(doctor.id),
+            bio: await this.getDoctorBio(doctor),
             text_info: doctor?.custom_page_meta?.text_info,
-            // TODO (pass the whole doctor obj so no need to fetch doctor data again)
-            auto_text_info: await this.getDoctorTextInfo(doctor.id),
+            auto_text_info: await this.getDoctorTextInfo(doctor),
             gender: doctor?.gender,
             promotion: doctor?.promotion ? true : false,
             website: doctor?.website,
@@ -246,7 +252,7 @@ class DoctorService {
           area
         ),
         nearby_links: area
-          ? await this.getNearbyListing(specializationOrService, area)
+          ? await this.getNearbyListing(metaData, specializationOrService, area)
           : {
               label: "Nearby Localities",
               links: {},
@@ -277,26 +283,14 @@ class DoctorService {
     }
   }
 
-  async getDoctorTextInfo(doctorId: number) {
+  async getDoctorTextInfo(doctor) {
     try {
       let highlights: string[] = [];
       let requiredNumOHighlights: number = 3;
-      const doctor = await getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('name',doctorMembership.name ))as memberships",
-          "(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
-          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
-        ])
-        .leftJoin("doctor.doctor_award", "docAward")
-        .leftJoin("doctor.doctor_membership", "doctorMembership")
-        .leftJoin("doctor.doctor_experience", "doctorExperience")
-        .where("doctor.id = :doctorId", { doctorId })
-        .getRawOne();
-      doctor.memberships = [...new Set(doctor.memberships)];
+      doctor.membershipsObj = [...new Set(doctor.membershipsObj)];
 
-      doctor.memberships = _.uniqBy(
-        doctor?.memberships,
+      doctor.membershipsObj = _.uniqBy(
+        doctor?.membershipsObj,
         function (obj: { name: string }) {
           return obj.name;
         }
@@ -358,22 +352,23 @@ class DoctorService {
                   experience.role + " at " + experience.organization + ".";
                 highlights.push(experienceText);
 
-                doctor?.memberships?.forEach((membership: { name: string }) => {
-                  if (
-                    highlights.length < requiredNumOHighlights &&
-                    membership?.name
-                  ) {
-                    const membershipText: string =
-                      "Member of " + membership.name + ".";
-                    highlights.push(membershipText);
+                doctor?.membershipsObj?.forEach(
+                  (membership: { name: string }) => {
+                    if (
+                      highlights.length < requiredNumOHighlights &&
+                      membership?.name
+                    ) {
+                      const membershipText: string =
+                        "Member of " + membership.name + ".";
+                      highlights.push(membershipText);
+                    }
                   }
-                });
+                );
               }
             }
           );
         }
       }
-
       return highlights.length > 0 ? highlights : null;
     } catch (error: any) {
       throw error;
@@ -418,6 +413,7 @@ class DoctorService {
             "question.patient_gender AS patient_gender",
             "slug.slug AS slug",
             "doctor.first_name AS first_name",
+            "answer.updated_at AS updated_at",
             "doctor.last_name AS last_name",
             "docSlug.slug AS docSlug",
             "doctor.title_name AS title_name",
@@ -478,6 +474,8 @@ class DoctorService {
               question?.patient_age && question.patient_gender
                 ? `${question?.patient_gender} | ${question?.patient_age}`
                 : null,
+            updated_at: this.getLastEditAttribute(question.updated_at),
+
             top_answer: {
               body: question.answer_body,
               author: {
@@ -582,6 +580,44 @@ class DoctorService {
     }
   }
 
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at.getDate() === 1)
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 2)
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 3)
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getListingFaqs(specializationOrService: Slug) {
     try {
       if (specializationOrService.sluggable_type === "Specialization") {
@@ -627,7 +663,7 @@ class DoctorService {
     }
   }
 
-  async getNearbyListing(specializationOrService: Slug, area: Slug) {
+  async getNearbyListing(metaData, specializationOrService: Slug, area: Slug) {
     try {
       let nearByAreaIds = await this.areaRepo.nearByAreaIds(area?.sluggable_id);
       let result = {
@@ -656,7 +692,7 @@ class DoctorService {
           .where("area.id = :areaId", { areaId: nearByAreaId })
           .getRawOne();
         result.links[
-          areaName.name
+          `${metaData.type_text} in ${areaName.name}`
         ] = `/${specializationOrService.slug}/${areaName.city_slug}/${areaName.slug}`;
       });
       return result;
@@ -1021,68 +1057,70 @@ class DoctorService {
     }
   }
 
-  async getDoctorBio(doctorId: number) {
+  async getDoctorBio(doctorObj: any) {
     try {
-      const doctorObj = await getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id AS id",
-          "doctor.title_name AS title_name",
-          "doctor.first_name AS first_name",
-          "doctor.middle_name AS middle_name",
-          "doctor.last_name AS last_name",
-          "doctor.gender AS gender",
-          "slug.slug AS slug",
-          "facilitySlug.slug AS facilitySlug",
-          "doctor.bio AS bio",
-          "doctor.autogenerated_bio AS autogenerated_bio",
-          "doctor.city_id AS city_id",
-          "doctor.promotion AS promotion",
-          "doctor.start_year AS start_year",
-          "city.name AS city_name",
-          "JSON_ARRAYAGG(doctorMembership.name)as memberships",
-          "COALESCE(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
-          "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
-          "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'facility_name', facility.name, 'facility_slug', facilitySlug.slug, 'area', facilityArea.name, 'city', facilityCity.name, 'area_slug', areaSlug.slug, 'city_slug', citySlug.slug)) AS visits",
-        ])
-        .where("doctor.id = :id", { id: doctorId })
-        .leftJoin("doctor.doctor_education", "docEducation")
-        .leftJoin("doctor.doctor_experience", "doctorExperience")
-        .leftJoin("doctor.doctor_membership", "doctorMembership")
-        .leftJoin("doctor.doctor_award", "docAward")
-        .leftJoin("doctor.doctor_registration", "docRegistration")
-        .leftJoin("doctor.city", "city")
-        .leftJoin("doctor.doctor_visits", "docVisits")
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = :doctorId AND slug.sluggable_type = 'Doctor'",
-          { doctorId }
-        )
-        .leftJoin("docVisits.facility", "facility")
-        .leftJoin("facility.city", "facilityCity")
-        .leftJoin(
-          "facilityCity.slug",
-          "citySlug",
-          "citySlug.sluggable_type = 'City'"
-        )
+      // const doctorObj = await getQueryManager()
+      //   .createQueryBuilder(Doctor, "doctor")
+      //   .select([
+      //     "doctor.id AS id",
+      //     "doctor.title_name AS title_name",
+      //     "doctor.first_name AS first_name",
+      //     "doctor.middle_name AS middle_name",
+      //     "doctor.last_name AS last_name",
+      //     "doctor.gender AS gender",
+      //     "slug.slug AS slug",
+      //     "facilitySlug.slug AS facilitySlug",
+      //     "doctor.bio AS bio",
+      //     "doctor.autogenerated_bio AS autogenerated_bio",
+      //     "doctor.city_id AS city_id",
+      //     "doctor.promotion AS promotion",
+      //     "doctor.start_year AS start_year",
+      //     "city.name AS city_name",
+      //     "JSON_ARRAYAGG(doctorMembership.name)as memberships",
+      //     "COALESCE(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
+      //     "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
+      //     "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+      //     "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
+      //     "JSON_ARRAYAGG(JSON_OBJECT( 'facility_name', facility.name, 'facility_slug', facilitySlug.slug, 'area', facilityArea.name, 'city', facilityCity.name, 'area_slug', areaSlug.slug, 'city_slug', citySlug.slug)) AS visits",
+      //   ])
+      //   .where("doctor.id = :id", { id: doctorId })
+      //   .leftJoin("doctor.doctor_education", "docEducation")
+      //   .leftJoin("doctor.doctor_experience", "doctorExperience")
+      //   .leftJoin("doctor.doctor_membership", "doctorMembership")
+      //   .leftJoin("doctor.doctor_award", "docAward")
+      //   .leftJoin("doctor.doctor_registration", "docRegistration")
+      //   .leftJoin("doctor.city", "city")
+      //   .leftJoin("doctor.doctor_visits", "docVisits")
+      //   .innerJoin(
+      //     Slug,
+      //     "slug",
+      //     "slug.sluggable_id = :doctorId AND slug.sluggable_type = 'Doctor'",
+      //     { doctorId }
+      //   )
+      //   .leftJoin("docVisits.facility", "facility")
+      //   .leftJoin("facility.city", "facilityCity")
+      //   .leftJoin(
+      //     "facilityCity.slug",
+      //     "citySlug",
+      //     "citySlug.sluggable_type = 'City'"
+      //   )
 
-        .leftJoin("facility.area", "facilityArea")
-        .leftJoin(
-          "facilityArea.slug",
-          "areaSlug",
-          "areaSlug.sluggable_type = 'Area'"
-        )
-        .leftJoin(
-          "facility.slug",
-          "facilitySlug",
-          "facilitySlug.sluggable_type = 'Facility' "
-        )
-        .getRawOne();
+      //   .leftJoin("facility.area", "facilityArea")
+      //   .leftJoin(
+      //     "facilityArea.slug",
+      //     "areaSlug",
+      //     "areaSlug.sluggable_type = 'Area'"
+      //   )
+      //   .leftJoin(
+      //     "facility.slug",
+      //     "facilitySlug",
+      //     "facilitySlug.sluggable_type = 'Facility' "
+      //   )
+      //   .getRawOne();
 
-      doctorObj.specializations = await this.getDoctorSpecializations(doctorId);
+      doctorObj.specializations = await this.getDoctorSpecializations(
+        doctorObj?.id
+      );
 
       doctorObj.memberships = [...new Set(doctorObj.memberships)];
 
@@ -1264,6 +1302,7 @@ class DoctorService {
           (education_data ? bioAttribute?.education : "") +
           (facilities_data ? bioAttribute?.facilities : "") +
           (membership_data ? bioAttribute?.memberships : "");
+
       return bio;
     } catch (error) {
       throw error;
@@ -1388,7 +1427,7 @@ class DoctorService {
           name: facility?.name,
           slug: facility?.slug,
           url:
-            facility?.type && facility?.slug
+            facility?.type && facility?.slug && facility?.status_id === 1
               ? `/${lowerCase(facility?.type)}/${facility?.slug}`
               : null,
           fee: facility.fee,
@@ -1521,7 +1560,7 @@ class DoctorService {
         bio:
           doctor.autogenerated_bio === 0
             ? doctor.bio
-            : await this.getDoctorBio(doctor?.id),
+            : await this.getDoctorBio(doctor),
         promotion: doctor?.promotion ? true : false,
         website: doctor?.website,
         display_picture: doctor?.media
@@ -1987,10 +2026,10 @@ class DoctorService {
     }
   }
   //todo(type of time12 variable)
-  convertTime12to24 = (time12h: any) => {
-    const [time, modifier] = time12h.split(" ");
+  convertTime12to24(time12h: any) {
+    const [time, modifier] = time12h?.split(" ");
 
-    let [hours, minutes] = time.split(":");
+    let [hours, minutes] = time?.split(":");
 
     if (hours === "12") {
       hours = "00";
@@ -2001,7 +2040,7 @@ class DoctorService {
     }
 
     return `${hours}:${minutes}`;
-  };
+  }
 
   find_available_now(times) {
     try {
@@ -2015,9 +2054,9 @@ class DoctorService {
         Number(currentTimeIn24hrs.split(":")[0]) * 60 * 60 * 1000 +
         Number(currentTimeIn24hrs.split(":")[1]) * 60 * 1000;
       times.forEach((time) => {
-        let vis = this.convertTime12to24(time.visiting_time);
+        let vis = this.convertTime12to24(time?.visiting_time);
 
-        let lea = this.convertTime12to24(time.leaving_time);
+        let lea = this.convertTime12to24(time?.leaving_time);
         let visiting_time =
           Number(vis.split(":")[0]) * 60 * 60 * 1000 +
           Number(vis.split(":")[1]) * 60 * 1000;
