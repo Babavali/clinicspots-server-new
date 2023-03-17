@@ -736,14 +736,12 @@ class FacilityService {
     type: string
   ) {
     try {
-      console.log("nearbyLocalities", nearbyLocalities);
-
       let arr = {
         label: `Nearby ${type}s`,
         links: {},
       };
       let ids: number[] = [];
-      if (nearbyLocalities.length > 0) {
+      if (nearbyLocalities?.length > 0) {
         ids = nearbyLocalities.map(function (locality: { id: number }) {
           return locality.id;
         });
