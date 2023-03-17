@@ -140,7 +140,7 @@ class BlogService {
           id: category.id,
         };
       });
-      blog.tag = blog?.tag.filter((tag) => tag.tag_id != null);
+      blog.tag = blog?.tag?.filter((tag) => tag.tag_id != null);
       blog.category_obj = blog?.category_obj.filter(
         (category) => category.id != null
       );
