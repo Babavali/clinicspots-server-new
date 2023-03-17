@@ -140,8 +140,10 @@ class BlogService {
           id: category.id,
         };
       });
-      blog.tag = blog?.tag.filter((e) => e.tag_id != null);
-      blog.category_obj = blog?.category_obj.filter((e) => e.id != null);
+      blog.tag = blog?.tag.filter((tag) => tag.tag_id != null);
+      blog.category_obj = blog?.category_obj.filter(
+        (category) => category.id != null
+      );
 
       blog.category_ids = _.map(blog?.category_obj, "id");
 
@@ -209,7 +211,7 @@ class BlogService {
           full_name: blog?.doctor?.first_name
             ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
             : null,
-          url: blog?.doctor?.website,
+          url: `/doctor/${blog?.doctor?.slug}`,
           educations:
             blog?.doctor?.educations[0]?.course ||
             blog?.doctor?.educations[0]?.college ||
