@@ -27,7 +27,12 @@ class PatientStoryService {
       let result = {
         title: patientStory?.title,
         slug: patientStory?.slug || null,
+        url: `/patient-story/${patientStory?.slug}`,
         description: patientStory?.description,
+        last_edit: this.getLastEditAttribute(
+          patientStory?.updated_at,
+          patientStory?.created_at
+        ),
         banner: patientStory?.banner_name
           ? {
               url: getImageUrl(patientStory.banner_name) || null,
@@ -37,15 +42,27 @@ class PatientStoryService {
               url: null,
               alt_text: `Patient Story Banner Image`,
             },
-        url: `/patient-story/${patientStory?.slug}`,
-        last_edit: this.getLastEditAttribute(
-          patientStory?.updated_at,
-          patientStory?.created_at
-        ),
         author: {
           full_name: `${patientStory?.author.first_name} ${patientStory?.author.last_name}`,
           title: patientStory?.author.title,
           type: patientStory?.author_type,
+        },
+        body: patientStory?.body,
+        facility: {
+          name: patientStory?.facility?.name,
+          type: patientStory?.facility?.type,
+          slug: patientStory?.facility?.slug,
+          url: `/hospital/${patientStory?.facility?.slug}`,
+          about: patientStory?.facility?.about,
+          full_address:
+            patientStory?.facility?.address_line +
+            ", " +
+            patientStory?.facility?.additional_address_line +
+            ", " +
+            patientStory?.facility?.landmark,
+          established_in: patientStory?.facility?.established_in,
+          city: patientStory?.facility?.city,
+          area: patientStory?.facility?.area,
         },
         doctor: {
           full_name: patientStory?.doctor?.first_name
@@ -73,36 +90,20 @@ class PatientStoryService {
           //   ? [patientStory?.doctor?.educations]
           //   : [],
         },
-        facility: {
-          name: patientStory?.facility?.name,
-          type: patientStory?.facility?.type,
-          slug: patientStory?.facility?.slug,
-          url: `/hospital/${patientStory?.facility?.slug}`,
-          about: patientStory?.facility?.about,
-          full_address:
-            patientStory?.facility?.address_line +
-            ", " +
-            patientStory?.facility?.additional_address_line +
-            ", " +
-            patientStory?.facility?.landmark,
-          established_in: patientStory?.facility?.established_in,
-          city: patientStory?.facility?.city,
-          area: patientStory?.facility?.area,
-        },
-        body: patientStory?.body,
       };
 
       return {
         patientStory: result,
         title: patientStory?.title,
         description: patientStory?.description,
+        keywords: "",
+        canonical_url: await this.getCanonicalUrl(),
         breadcrumbs: {
           Home: "/",
           patientStory: "/patient-story",
 
           [patientStory?.title]: this?.page?.url,
         },
-        canonical_url: await this.getCanonicalUrl(),
         lead_form_source: await this.getLeadFormSource(
           patientStory?.category_id,
           patientStory?.slug
@@ -212,7 +213,11 @@ class PatientStoryService {
           "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
           "qcategory.category_id",
         ])
-        .innerJoin("question.answer", "answer", "answer.author_type = 'Doctor'")
+        .innerJoin(
+          "question.answers",
+          "answer",
+          "answer.author_type = 'Doctor'"
+        )
         .orderBy("answer.created_at", "DESC")
         .groupBy("answer.id")
         .groupBy("question.id")
