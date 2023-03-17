@@ -90,7 +90,7 @@ class PatientStoryService {
         );
 
       patientStory.category_id = _.map(patientStory?.category_obj, "id");
-      let result = {
+      let story = {
         title: patientStory?.title,
         slug: patientStory?.slug || null,
         url: `/patient-story/${patientStory?.slug}`,
@@ -153,7 +153,7 @@ class PatientStoryService {
       };
 
       return {
-        patientStory: result,
+        patientStory: story,
         title: patientStory?.title,
         description: patientStory?.description,
         keywords: "",
@@ -161,7 +161,6 @@ class PatientStoryService {
         breadcrumbs: {
           Home: "/",
           patientStory: "/patient-story",
-
           [patientStory?.title]: xPublicUrl,
         },
         lead_form_source: await this.getLeadFormSource(
@@ -185,6 +184,149 @@ class PatientStoryService {
       };
     } catch (error) {
       throw error;
+    }
+  }
+
+  async getRelatedDoctorListing(
+    category_id: number[],
+    tag: { tag_id: number; tag: string; type: string; id: number }[]
+  ) {
+    try {
+      let related_doctor_listing: any = {
+        label: "Related Doctors",
+        links: {},
+      };
+      let service_id: any = [];
+      let doctors: any = [];
+      for (let i = 0; i < category_id.length; i++) {
+        service_id = [
+          ...service_id,
+          ...(await this.categoryRepo.getCategoryServiceIds(category_id[i])),
+        ];
+      }
+      //Removing Duplicate service ids
+      service_id = [...new Set(service_id)];
+      let specialization_id: any = [];
+      for (let i = 0; i < category_id.length; i++) {
+        specialization_id = [
+          ...specialization_id,
+          ...(await this.categoryRepo.getCategorySpecializationIds(
+            category_id[i]
+          )),
+        ];
+      }
+      //Removing Duplicate specialization ids
+      specialization_id = [...new Set(specialization_id)];
+      let service_length = service_id.length > 5 ? 5 : service_id.length;
+      service_id = service_id.slice(0, service_length);
+
+      let specialization_length =
+        specialization_id.length > 5
+          ? specialization_id.length
+          : specialization_id.length;
+      specialization_id = specialization_id.slice(0, specialization_length);
+
+      for (let i in tag) {
+        if (tag[i].type === "City") {
+          let spec = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "city.id as id",
+              "city.name as name",
+              "slug.slug as city_slug",
+              "specialization_slug.slug as specialization_slug",
+              "specialization.name as specialization_name",
+            ])
+            .where(
+              "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
+            )
+
+            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
+            .leftJoin(
+              Slug,
+              "specialization_slug",
+              "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
+              { specialization_id }
+            )
+            .leftJoin(
+              Specialization,
+              "specialization",
+              "specialization.id = specialization_slug.sluggable_id"
+            )
+
+            .where("city.name=:name and city.id=:id", {
+              name: tag[i].tag,
+              id: tag[i].id,
+            })
+            .andWhere(
+              "specialization.status_id = 1 AND specialization.has_city_page = 1"
+            )
+            .limit(4)
+            .getRawMany();
+
+          doctors = [...doctors, ...spec];
+          if (doctors.length > 4) break;
+          // }
+        } else {
+          if (tag[i].type === "Specialization") {
+            let spec = await getQueryManager()
+              .createQueryBuilder(Slug, "slug")
+              .select([
+                "specialization_slug.slug as specialization_slug",
+                "specialization.name as specialization_name",
+              ])
+
+              .leftJoin(
+                Slug,
+                "specialization_slug",
+                "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
+                { specialization_id }
+              )
+              .leftJoin(
+                Specialization,
+                "specialization",
+                "specialization.id = specialization_slug.sluggable_id"
+              )
+
+              .andWhere("specialization.status_id = 1")
+              // .groupBy("specialization.name")
+              .limit(4)
+              .getRawMany();
+
+            doctors = [...doctors, ...spec];
+            if (doctors.length > 4) break;
+          }
+        }
+      }
+      doctors = [...new Set(doctors)];
+      let l = doctors.length > 10 ? 10 : doctors.length;
+
+      for (let i = 0; i < l; i++) {
+        let doctor = doctors[i];
+        let service_name = doctor.service_name;
+        if (doctor.city_slug && doctor.service_name) {
+          related_doctor_listing.label = `${doctor.service_name} Doctors in ${doctor.name}`;
+          related_doctor_listing.links[
+            `${service_name}`
+          ] = `/${doctor.service_slug}/${doctor.city_slug}`;
+        } else if (doctor.city_slug && doctor.specialization_slug) {
+          related_doctor_listing.label = `${doctor.specialization_slug} Doctors in ${doctor.name}`;
+          related_doctor_listing.links[
+            `${doctor.specialization_name}`
+          ] = `/${doctor.specialization_slug}/${doctor.name}`;
+        } else {
+          related_doctor_listing.links[
+            `${
+              doctor.service_name || doctor.specialization_name
+            } Doctors in India`
+          ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
+        }
+      }
+      return related_doctor_listing;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
@@ -417,147 +559,6 @@ class PatientStoryService {
       }
 
       return lead_form_source;
-    } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
-    }
-  }
-  async getRelatedDoctorListing(
-    category_id: number[],
-    tag: [{ tag_id: number; tag: string; type: string; id: number }]
-  ) {
-    try {
-      let related_doctor_listing: any = {
-        label: "Related Doctors",
-        links: {},
-      };
-      let service_id: any = [];
-      let result: any = [];
-      for (let i = 0; i < category_id.length; i++) {
-        service_id = [
-          ...service_id,
-          ...(await this.categoryRepo.getCategoryServiceIds(category_id[i])),
-        ];
-      }
-      //Removing Duplicate service ids
-      service_id = [...new Set(service_id)];
-      let specialization_id: any = [];
-      for (let i = 0; i < category_id.length; i++) {
-        specialization_id = [
-          ...specialization_id,
-          ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_id[i]
-          )),
-        ];
-      }
-      //Removing Duplicate specialization ids
-      specialization_id = [...new Set(specialization_id)];
-      let service_length = service_id.length > 5 ? 5 : service_id.length;
-      service_id = service_id.slice(0, service_length);
-
-      let specialization_length =
-        specialization_id.length > 5
-          ? specialization_id.length
-          : specialization_id.length;
-      specialization_id = specialization_id.slice(0, specialization_length);
-
-      for (let i in tag) {
-        if (tag[i].type === "City") {
-          let spec = await getQueryManager()
-            .createQueryBuilder(Slug, "slug")
-            .select([
-              "city.id as id",
-              "city.name as name",
-              "slug.slug as city_slug",
-              "specialization_slug.slug as specialization_slug",
-              "specialization.name as specialization_name",
-            ])
-            .where(
-              "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
-            )
-
-            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
-            .leftJoin(
-              Slug,
-              "specialization_slug",
-              "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
-              { specialization_id }
-            )
-            .leftJoin(
-              Specialization,
-              "specialization",
-              "specialization.id = specialization_slug.sluggable_id"
-            )
-
-            .where("city.name=:name and city.id=:id", {
-              name: tag[i].tag,
-              id: tag[i].id,
-            })
-            .andWhere(
-              "specialization.status_id = 1 AND specialization.has_city_page = 1"
-            )
-            .limit(4)
-            .getRawMany();
-
-          result = [...result, ...spec];
-          if (result.length > 10) break;
-          // }
-        } else {
-          if (tag[i].type === "Specialization") {
-            let spec = await getQueryManager()
-              .createQueryBuilder(Slug, "slug")
-              .select([
-                "specialization_slug.slug as specialization_slug",
-                "specialization.name as specialization_name",
-              ])
-
-              .leftJoin(
-                Slug,
-                "specialization_slug",
-                "specialization_slug.sluggable_id IN (:...specialization_id) and specialization_slug.sluggable_type = 'Specialization'",
-                { specialization_id }
-              )
-              .leftJoin(
-                Specialization,
-                "specialization",
-                "specialization.id = specialization_slug.sluggable_id"
-              )
-
-              .andWhere("specialization.status_id = 1")
-              // .groupBy("specialization.name")
-              .limit(4)
-              .getRawMany();
-            result = [...result, ...spec];
-            if (result.length > 10) break;
-          }
-        }
-      }
-      result = [...new Set(result)];
-      let l = result.length > 10 ? 10 : result.length;
-
-      for (let i = 0; i < l; i++) {
-        let doctor = result[i];
-        let service_name = doctor.service_name;
-        if (doctor.city_slug && doctor.service_name) {
-          related_doctor_listing.label = `${doctor.service_name} Doctors in ${doctor.name}`;
-          related_doctor_listing.links[
-            `${service_name}`
-          ] = `/${doctor.service_slug}/${doctor.city_slug}`;
-        } else if (doctor.city_slug && doctor.specialization_slug) {
-          related_doctor_listing.label = `${doctor.specialization_slug} Doctors in ${doctor.name}`;
-          related_doctor_listing.links[
-            `${doctor.specialization_name}`
-          ] = `/${doctor.specialization_slug}/${doctor.name}`;
-        } else {
-          related_doctor_listing.links[
-            `${
-              doctor.service_name || doctor.specialization_name
-            } Doctors in India`
-          ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
-        }
-      }
-      return related_doctor_listing;
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
