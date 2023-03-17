@@ -20,13 +20,6 @@ import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 class FacilityRepository {
-  // protected facilitiesQBuilder: any;
-  // protected category: any;
-  // protected page: any;
-  // protected facility: any;
-  // protected resultedFacilityIds: number[] = [];
-  // protected specializationOwnersIds: number[] = [];
-  // protected serviceProvidersIds: number[] = [];
   protected categoryRepo = container.cradle.categoryRepo;
 
   async addRating(facilityId: number, _rating: number) {
@@ -48,7 +41,7 @@ class FacilityRepository {
 
   async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
     try {
-      let facility = getQueryManager()
+      const facilityProfile = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -84,7 +77,7 @@ class FacilityRepository {
         .andWhere("facility.status_id = 1")
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
-      return facility;
+      return facilityProfile;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -171,7 +164,7 @@ class FacilityRepository {
 
   async profile(_customPage: Page, facilitySlug: string) {
     try {
-      let facility = getQueryManager()
+      const facilityProfile = getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -251,7 +244,7 @@ class FacilityRepository {
         // .andWhere("facility.status_id = 1")
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
-      return facility;
+      return facilityProfile;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -272,10 +265,6 @@ class FacilityRepository {
         .select(["facility.id AS id"])
         .where("facility.status_id = 1");
 
-      if (pageType === "hospital_city_listing") {
-        // TODO
-        // $this->listingType == 'hospital_city_listing' ? ['area.slug', 'city.slug'] : ['area', 'city'],
-      }
       let specializationOwnersIds: number[] = [];
       let serviceProvidersIds: number[] = [];
       /** Fetching all facilities (service/specialization) belonging specified category */
@@ -415,10 +404,10 @@ class FacilityRepository {
         return obj.id;
       });
 
-      let result: any = [];
+      let facilitiesArr: any = [];
       /** Fetching all the relations for very small number of facilities (default: 10) */
       if (resultedFacilityIds.length > 0) {
-        result = getQueryManager()
+        facilitiesArr = getQueryManager()
           .createQueryBuilder(Facility, "facility")
           .select([
             "facility.id AS id",
@@ -478,12 +467,14 @@ class FacilityRepository {
         //   );
         // // .leftJoin("facility.amenities", "faminity");
         if (orderedFacilities.length > 0) {
-          result = result.orderBy(`field(facility.id, ${resultedFacilityIds})`);
+          facilitiesArr = facilitiesArr.orderBy(
+            `field(facility.id, ${resultedFacilityIds})`
+          );
         } else {
-          result = result.orderBy("doctors_count", "DESC");
+          facilitiesArr = facilitiesArr.orderBy("doctors_count", "DESC");
         }
 
-        result = await result
+        facilitiesArr = await facilitiesArr
           // .orderBy("doctors_count", "DESC")
           .where("facility.id IN (:...resultedFacilityIds)", {
             resultedFacilityIds,
@@ -493,7 +484,7 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
 
-        result = result.map((facility: { id: number }) => {
+        facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
           return {
             ...facility,
             page_meta: _.find(pageMeta, (meta) => {
@@ -505,7 +496,7 @@ class FacilityRepository {
       const total = await queryBuilder.getCount();
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
-      return new PageDto(result, pageMetaDto);
+      return new PageDto(facilitiesArr, pageMetaDto);
     } catch (error: any) {
       throw new DbException({ message: error?.message, error });
     }

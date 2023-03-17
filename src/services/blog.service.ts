@@ -20,7 +20,6 @@ import {
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 class BlogService {
-  protected blogs: any;
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepo = container.cradle.leadRepository;
@@ -28,14 +27,14 @@ class BlogService {
 
   async blogListing(
     customPage: Page,
-    x_public_url: string,
+    xPublicUrl: string,
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      this.blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
+      const blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
       const blogsArray = await Promise.all(
-        this.blogs.data.map(async (blog) => {
+        blogs.data.map(async (blog) => {
           blog.category_obj = _.uniqBy(
             blog.category_obj,
             function (obj: { name: string; slug: string; id: number }) {
@@ -106,20 +105,20 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: await this.getCanonicalUrl(customPage, x_public_url),
+        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: {
           source: "blogs",
           service: null,
           specialization: null,
         },
-        meta_data: this.blogs.meta,
+        meta_data: blogs.meta,
       };
     } catch (error) {
       throw error;
     }
   }
 
-  async blogPage(customPage: Page, x_public_url: string, blogSlug: string) {
+  async blogPage(customPage: Page, xPublicUrl: string, blogSlug: string) {
     try {
       let blog = await this.blogRepo.getBlogBySlug(blogSlug);
       if (!blog?.id) {
@@ -141,7 +140,7 @@ class BlogService {
         };
       });
       blog.tag = blog?.tag?.filter((tag) => tag.tag_id != null);
-      blog.category_obj = blog?.category_obj.filter(
+      blog.category_obj = blog?.category_obj?.filter(
         (category) => category.id != null
       );
 
@@ -244,7 +243,7 @@ class BlogService {
           Blogs: "/blogs",
           [blog?.title]: customPage?.url,
         },
-        canonical_url: await this.getCanonicalUrl(customPage, x_public_url),
+        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -530,7 +529,7 @@ class BlogService {
     }
   }
 
-  async stringifyArray(array, type: string) {
+  async stringifyArray(array: any, type: string) {
     try {
       if (!array) {
         return "";
@@ -641,7 +640,6 @@ class BlogService {
       else {
         leadTemplateIds?.forEach((leadTemplateId) => {
           const id = leadTemplateId?.match(/\d+/g)?.toString();
-          //@ts-ignore
           numbers.push(parseInt(id));
         });
         let leadTemplates = await this.leadRepo.getLeadTemplates(numbers);
@@ -810,7 +808,7 @@ class BlogService {
   async getRelatedQuestions(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category: { name: string; slug: string; id: number }[]
+    categoryObj: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_questions = {
@@ -820,16 +818,16 @@ class BlogService {
         questions: [],
       };
 
-      const categoryLength = category.length > 4 ? 4 : category.length;
+      const categoryLength = categoryObj.length > 4 ? 4 : categoryObj.length;
 
-      if (category.length > 0 && tags.length > 0) {
+      if (categoryObj.length > 0 && tags.length > 0) {
         for (let i = 0; i < categoryLength; i++) {
           related_questions.hub_page_links[
-            `${category[i].name}`
-          ] = `/questions/${category[i].slug}`;
+            `${categoryObj[i].name}`
+          ] = `/questions/${categoryObj[i].slug}`;
         }
         related_questions.hub_page_link = `/questions/${
-          category[categoryLength - 1]?.slug
+          categoryObj[categoryLength - 1]?.slug
         }`;
 
         const tag_ids: number[] = _.map(tags, "id");
@@ -1172,21 +1170,21 @@ class BlogService {
     }
   }
 
-  async getCanonicalUrl(_customPage: Page, x_public_url: string) {
+  async getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
     try {
-      const indexOfPageString: any = x_public_url?.indexOf("page=");
+      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
         ) {
           const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
           return `${frontendHost}${frontendPath}`;
         }
       }
 
       const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = x_public_url;
+      const frontendPath = xPublicUrl;
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;

@@ -217,9 +217,9 @@ class DoctorRepository {
 
       const ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
-      let result: any = [];
+      let doctorsArr: any = [];
       if (ResultedDoctorIds.length > 0) {
-        result = getQueryManager()
+        doctorsArr = getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
             "doctor.id AS id",
@@ -271,18 +271,20 @@ class DoctorRepository {
           .andWhere("doctor.status_id = 1");
 
         if (orderedDoctorIds.length > 0) {
-          result = result.orderBy(`field(doctor.id, ${ResultedDoctorIds})`);
+          doctorsArr = doctorsArr.orderBy(
+            `field(doctor.id, ${ResultedDoctorIds})`
+          );
         } else {
-          result = result.orderBy("doctor.start_year", "DESC");
+          doctorsArr = doctorsArr.orderBy("doctor.start_year", "DESC");
         }
 
-        result = await result
+        doctorsArr = await doctorsArr
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
 
-        result = result.map((doctor: Doctor) => {
+        doctorsArr = doctorsArr.map((doctor: Doctor) => {
           return {
             ...doctor,
             // attaching the meta info from Custom Page if having for this doctor
@@ -296,7 +298,7 @@ class DoctorRepository {
       const total = await QueryBuilder.getCount();
 
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-      return new PageDto(result, pageMetaDto);
+      return new PageDto(doctorsArr, pageMetaDto);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

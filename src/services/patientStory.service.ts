@@ -160,7 +160,6 @@ class PatientStoryService {
         canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
-          patientStory: "/patient-story",
           [patientStory?.title]: xPublicUrl,
         },
         lead_form_source: await this.getLeadFormSource(
@@ -444,8 +443,11 @@ class PatientStoryService {
 
       related_questions.questions_count = questions.length;
       related_questions.label = `Question and Answers (${questions.length})`;
-
-      for (let i = 0; i < 4; i++) {
+      const relatedQuestionsLength =
+        related_questions.questions_count > 4
+          ? 4
+          : related_questions.questions_count;
+      for (let i = 0; i < relatedQuestionsLength; i++) {
         related_questions.questions.push({
           body: questions[i]?.question_body,
           slug: questions[i]?.question_slug,

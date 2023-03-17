@@ -74,7 +74,7 @@ class FacilityService {
 
   async facilityDoctorsListing(
     customPage: Page,
-    x_public_url: string,
+    xPublicUrl: string,
     facilitySlug: string,
     category: string,
     pageOptionsDto
@@ -173,7 +173,7 @@ class FacilityService {
         ),
         robots: this.getRobotsOfFacilityDoctorListing(customPage),
         canonical_url: await this.getCanonicalOfFacilityDoctorListing(
-          x_public_url
+          xPublicUrl
         ),
         page_heading: `${metaData.doctor_text} List of ${metaData.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
@@ -277,21 +277,21 @@ class FacilityService {
     }
   }
 
-  async getCanonicalOfFacilityDoctorListing(x_public_url: string) {
+  async getCanonicalOfFacilityDoctorListing(xPublicUrl: string) {
     try {
-      const indexOfPageString: any = x_public_url?.indexOf("page=");
+      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
         ) {
           const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
           return `${frontendHost}${frontendPath}`;
         }
       }
 
       const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = x_public_url;
+      const frontendPath = xPublicUrl;
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
@@ -299,25 +299,44 @@ class FacilityService {
   }
 
   getRobotsOfFacilityDoctorListing(customPage: Page) {
-    if (process.env.NODE_ENV !== "production") {
-      return "nofollow, noindex";
-    }
-    if (customPage?.meta_data?.robots) {
-      return customPage.meta_data.robots;
-    }
+    try {
+      if (process.env.NODE_ENV !== "production") {
+        return "nofollow, noindex";
+      }
+      if (customPage?.meta_data?.robots) {
+        return customPage.meta_data.robots;
+      }
 
-    return "follow, index";
+      return "follow, index";
+    } catch (error) {
+      throw error;
+    }
   }
 
-  getDescriptionOfFacilityDoctorListing(customPage: Page, metaData, doctors) {
-    if (customPage?.description) return customPage.description;
-    const doctorsNameString = doctors.join(", ");
-    return `${metaData.doctor_text} List of ${metaData.facility_text} - ${doctorsNameString}`;
+  getDescriptionOfFacilityDoctorListing(
+    customPage: Page,
+    metaData: { doctor_text: string; facility_text: string },
+    doctors: any[]
+  ) {
+    try {
+      if (customPage?.description) return customPage.description;
+      const doctorsNameString = doctors.join(", ");
+      return `${metaData.doctor_text} List of ${metaData.facility_text} - ${doctorsNameString}`;
+    } catch (error) {
+      throw error;
+    }
   }
 
-  getTitleOfFacilityDoctorListing(customPage: Page, metaData) {
-    if (customPage?.title) return customPage.title;
-    return `${metaData.doctor_text} List of ${metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
+  getTitleOfFacilityDoctorListing(
+    customPage: Page,
+    metaData: { doctor_text: string; facility_text: string }
+  ) {
+    try {
+      if (customPage?.title) return customPage.title;
+      return `${metaData.doctor_text} List of ${metaData.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`;
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
@@ -386,7 +405,7 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(customPage: Page, x_public_url: string, facilitySlug: string) {
+  async profile(customPage: Page, xPublicUrl: string, facilitySlug: string) {
     try {
       let facility = await this.facilityRepo.profile(customPage, facilitySlug);
 
@@ -395,16 +414,17 @@ class FacilityService {
           return obj.title;
         }
       );
+      console.log(facility);
 
       facility.payment_methods = _.compact(
         _.uniq(
-          facility.payment_methods.map((obj: { method: string }) => {
+          facility?.payment_methods?.map((obj: { method: string }) => {
             return obj.method;
           })
         )
       );
 
-      facility.accreditations = facility.accreditations.filter(
+      facility.accreditations = facility?.accreditations?.filter(
         (obj: { name: string }) => {
           return obj.name;
         }
@@ -587,7 +607,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: await this.canonical_url(customPage, x_public_url),
+        canonical_url: await this.canonical_url(customPage, xPublicUrl),
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
@@ -1057,7 +1077,7 @@ class FacilityService {
 
   async listing(
     customPage: Page,
-    x_public_url: string,
+    xPublicUrl: string,
     { pageType, category, city_state_country, area },
     pageOptionsDto: PageOptionsDto
   ) {
@@ -1235,7 +1255,7 @@ class FacilityService {
         relevant_links: relevantLinks,
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
-        canonical_url: await this.canonical_url(customPage, x_public_url),
+        canonical_url: await this.canonical_url(customPage, xPublicUrl),
         robots: this.robots(customPage, facilities),
       };
     } catch (error) {
@@ -1678,34 +1698,38 @@ class FacilityService {
   }
 
   robots(customPage: Page, facilities: { data: string | any[] }) {
-    if (process.env.NODE_ENV !== "production") {
-      return "nofollow, noindex";
-    }
-    if (customPage?.meta_data?.robots) {
-      return customPage.meta_data.robots;
-    }
+    try {
+      if (process.env.NODE_ENV !== "production") {
+        return "nofollow, noindex";
+      }
+      if (customPage?.meta_data?.robots) {
+        return customPage.meta_data.robots;
+      }
 
-    if (facilities?.data?.length >= 4) {
-      return "follow, index";
+      if (facilities?.data?.length >= 4) {
+        return "follow, index";
+      }
+      return "nofollow, noindex";
+    } catch (error) {
+      Logger.log(error);
     }
-    return "nofollow, noindex";
   }
 
-  async canonical_url(_customPage: Page, x_public_url: string) {
+  async canonical_url(_customPage: Page, xPublicUrl: string) {
     try {
-      const indexOfPageString: any = x_public_url?.indexOf("page=");
+      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
         ) {
           const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
           return `${frontendHost}${frontendPath}`;
         }
       }
 
       const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = x_public_url;
+      const frontendPath = xPublicUrl;
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
@@ -2411,28 +2435,33 @@ class FacilityService {
     cityStateCountrySlug: Slug | null | undefined,
     facilities: { data: { type: string | undefined }[] }
   ) {
-    if (customPage?.description) {
-      return customPage.description;
-    }
-    let category = _.capitalize(categoryObj?.category_name);
-    let type = _.capitalize(facilities?.data[0]?.type);
-    let location = _.capitalize(cityStateCountrySlug?.slug);
-    let description = "Well researched list of best ";
-    description += category ? category + " " : "";
-    description += type ? type + " " : "hospitals ";
-    description +=
-      (location ? "in " + location : "") +
-      ", updated in " +
-      new Date().getFullYear() +
-      ". Get detailed information about each ";
-    description +=
-      (type ? type.toLowerCase() : facilityTypes.HOSPITAL) +
-      " & the visiting doctors, book appointments, contact ";
-    description +=
-      (type ? type.toLowerCase() : facilityTypes.HOSPITAL) +
-      " & plan your visit.";
+    try {
+      if (customPage?.description) {
+        return customPage.description;
+      }
+      let category = _.capitalize(categoryObj?.category_name);
+      let type = _.capitalize(facilities?.data[0]?.type);
+      let location = _.capitalize(cityStateCountrySlug?.slug);
+      let description = "Well researched list of best ";
+      description += category ? category + " " : "";
+      description += type ? type + " " : "hospitals ";
+      description +=
+        (location ? "in " + location : "") +
+        ", updated in " +
+        new Date().getFullYear() +
+        ". Get detailed information about each ";
+      description +=
+        (type ? type.toLowerCase() : facilityTypes.HOSPITAL) +
+        " & the visiting doctors, book appointments, contact ";
+      description +=
+        (type ? type.toLowerCase() : facilityTypes.HOSPITAL) +
+        " & plan your visit.";
 
-    return description;
+      return description;
+    } catch (error) {
+      Logger.log(error);
+      throw error;
+    }
   }
 
   pageHeading(
@@ -2441,18 +2470,23 @@ class FacilityService {
     cityStateCountrySlug: Slug | null | undefined,
     facilities: { data: { type: string }[] }
   ) {
-    if (customPage?.meta_data["page_heading"]) {
-      return customPage?.meta_data["page_heading"];
+    try {
+      if (customPage?.meta_data["page_heading"]) {
+        return customPage?.meta_data["page_heading"];
+      }
+
+      const Category = _.capitalize(category?.category_name);
+      const location = _.capitalize(cityStateCountrySlug?.slug);
+      let heading = "Best ";
+      heading += Category ? `${Category} ` : "";
+      heading += `${facilities.data[0]?.type}s `;
+      heading += location ? `in ${location}` : "";
+
+      return heading;
+    } catch (error) {
+      Logger.log(error);
+      throw error;
     }
-
-    const Category = _.capitalize(category?.category_name);
-    const location = _.capitalize(cityStateCountrySlug?.slug);
-    let heading = "Best ";
-    heading += Category ? `${Category} ` : "";
-    heading += `${facilities.data[0]?.type}s `;
-    heading += location ? `in ${location}` : "";
-
-    return heading;
   }
 
   async getLocationBasedLinks(
@@ -2868,19 +2902,23 @@ class FacilityService {
   }
 
   async leadTemplatesofListing(customPage: Page) {
-    let idsArr = customPage?.meta_data?.lead_forms || [];
-    let result =
-      idsArr && Object.values(idsArr).length > 0
-        ? await this.leadRepository.getLeadTemplates(idsArr)
-        : [];
-    return { order: idsArr, data: result };
+    try {
+      let idsArr = customPage?.meta_data?.lead_forms || [];
+      let result =
+        idsArr && Object.values(idsArr).length > 0
+          ? await this.leadRepository.getLeadTemplates(idsArr)
+          : [];
+      return { order: idsArr, data: result };
+    } catch (err) {
+      throw err;
+    }
   }
 
   getBreadcrumbsOfListing(
     pageType: string,
     category: {
       category_name: string | undefined;
-      category_parent_id: any;
+      category_parent_id: number;
       categorySlug: { slug: string };
     },
     cityStateCountry: Slug | null | undefined,
@@ -3131,21 +3169,25 @@ class FacilityService {
     additional_address_line: string,
     landmark: string
   ) {
-    let fullAddress = " ";
-    if (address_line) fullAddress = `${address_line}`;
+    try {
+      let fullAddress = " ";
+      if (address_line) fullAddress = `${address_line}`;
 
-    if (additional_address_line && fullAddress.length > 0)
-      fullAddress = `${fullAddress}, ${additional_address_line}`;
+      if (additional_address_line && fullAddress.length > 0)
+        fullAddress = `${fullAddress}, ${additional_address_line}`;
 
-    if (additional_address_line && fullAddress.length === 0)
-      fullAddress = `${additional_address_line}`;
+      if (additional_address_line && fullAddress.length === 0)
+        fullAddress = `${additional_address_line}`;
 
-    if (landmark && fullAddress.length > 0)
-      fullAddress = `${fullAddress}, ${landmark}`;
+      if (landmark && fullAddress.length > 0)
+        fullAddress = `${fullAddress}, ${landmark}`;
 
-    if (landmark && fullAddress.length === 0) fullAddress = `${landmark}`;
+      if (landmark && fullAddress.length === 0) fullAddress = `${landmark}`;
 
-    return fullAddress;
+      return fullAddress;
+    } catch (err) {
+      Logger.log(err);
+    }
   }
 }
 export default FacilityService;
