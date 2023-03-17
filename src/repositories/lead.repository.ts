@@ -27,7 +27,7 @@ class LeadRepository {
       lead_contact_country: string;
       service: number;
       specialization: number;
-    },
+    } & { lead_form_position: string },
     country: { id: number; name: string } | null
   ) {
     try {
@@ -44,6 +44,7 @@ class LeadRepository {
           lead_source: body?.lead_source,
           message: body?.message,
           lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
+          form_position: body?.lead_form_position,
           service_id: body?.service_id,
           specialization_id: body?.specialization_id,
           created_at: new Date(),
@@ -56,7 +57,7 @@ class LeadRepository {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord) {
+  async addDoctorLead(body: DoctorLeadRecord & { lead_form_position: string }) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -68,6 +69,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
+          form_position: body?.lead_form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })
@@ -78,7 +80,9 @@ class LeadRepository {
     }
   }
 
-  async addPartnerLead(body: PartnerLeadRecord) {
+  async addPartnerLead(
+    body: PartnerLeadRecord & { lead_form_position: string }
+  ) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -90,6 +94,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message.length > 0 ? body?.message : "",
           source: body?.source,
+          form_position: body?.lead_form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })
@@ -100,7 +105,9 @@ class LeadRepository {
     }
   }
 
-  async addContactUsLead(body: ContactUsLeadRecord) {
+  async addContactUsLead(
+    body: ContactUsLeadRecord & { lead_form_position: string }
+  ) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -111,6 +118,7 @@ class LeadRepository {
           email: body?.email,
           phone: body?.phone,
           message: body?.message,
+          form_position: body?.lead_form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })

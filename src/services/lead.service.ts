@@ -18,7 +18,7 @@ class LeadService {
       lead_source_url: string;
       service: number;
       specialization: number;
-    }
+    } & { lead_form_position: string }
   ) {
     try {
       let promiseArr: any = [];
@@ -52,6 +52,7 @@ class LeadService {
           },
           message: body?.message,
           lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
+          form_position: body?.lead_form_position,
           seo_ppc_flag: 0,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",
@@ -86,7 +87,7 @@ class LeadService {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord) {
+  async addDoctorLead(body: DoctorLeadRecord & { lead_form_position: string }) {
     try {
       let promiseArr: any = [];
 
@@ -99,6 +100,7 @@ class LeadService {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
+          form_position: body?.lead_form_position,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",
         };
@@ -214,7 +216,9 @@ class LeadService {
     }
   }
 
-  async addPartnerLead(body: PartnerLeadRecord) {
+  async addPartnerLead(
+    body: PartnerLeadRecord & { lead_form_position: string }
+  ) {
     try {
       let promiseArr: any = [];
 
@@ -257,7 +261,9 @@ class LeadService {
     }
   }
 
-  async addContactUsLead(body: ContactUsLeadRecord) {
+  async addContactUsLead(
+    body: ContactUsLeadRecord & { lead_form_position: string }
+  ) {
     try {
       let promiseArr: any = [];
       await this.leadRepo.addContactUsLead(body);

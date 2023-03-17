@@ -36,6 +36,9 @@ export class LeadRecord {
   lead_type_flag: number;
 
   @Column()
+  form_position: string;
+
+  @Column()
   service_id: number;
 
   @Column()
