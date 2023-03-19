@@ -1474,7 +1474,7 @@ class DoctorService {
   }
 
   //Profile
-  async getDoctorBySlug(page: Page, x_public_url: string, doctorSlug: string) {
+  async getDoctorBySlug(page: Page, xPublicUrl: string, doctorSlug: string) {
     try {
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
@@ -1624,7 +1624,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0]?.name
         ),
-        canonical_url: await this.canonical_url(customPage, x_public_url),
+        canonical_url: await this.canonical_url(customPage, xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -1878,21 +1878,22 @@ class DoctorService {
     }
   }
 
-  async canonical_url(_customPage: Page, x_public_url: string) {
+  async canonical_url(_customPage: Page, xPublicUrl: string) {
     try {
-      const indexOfPageString: any = x_public_url?.indexOf("page=");
+      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
         ) {
           const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
+          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
           return `${frontendHost}${frontendPath}`;
         }
       }
 
       const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = x_public_url;
+      const frontendPath = xPublicUrl;
       return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
