@@ -77,7 +77,7 @@ class FacilityService {
     xPublicUrl: string,
     facilitySlug: string,
     category: string,
-    pageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
       let metaData = { doctor_text: "", facility_text: "" };
@@ -157,7 +157,7 @@ class FacilityService {
       metaData.facility_text = facilityData?.area
         ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
         : `${facilityData?.name}, ${facilityData?.city?.name}`;
-      let doctorsNameArray: any = [];
+      let doctorsNameArray: string[] = [];
       doctors?.data.forEach((doctor: any) => {
         doctorsNameArray.push(doctor.full_name);
       });
@@ -234,9 +234,7 @@ class FacilityService {
       let categoriesArray: any = {};
       categoriesArray["All"] = `/hospital/${facilitySlug}/doctors`;
       categories.map((category) => {
-        categoriesArray[
-          category.name
-        ] = `/hospital/${facilitySlug}/doctors/${category.slug}`;
+        categoriesArray.category.name = `/hospital/${facilitySlug}/doctors/${category.slug}`;
       });
       return categoriesArray;
     } catch (error) {
@@ -245,7 +243,25 @@ class FacilityService {
   }
 
   async getBreadCrumbsOfFacilityDoctorListing(
-    facility,
+    facility: {
+      id?: any;
+      name: any;
+      type: any;
+      slug: any;
+      url?: string | null;
+      logo?: any;
+      calling_number?: any;
+      beds?: any;
+      ambulance?: any;
+      doctors_count?: number;
+      open_status?: string;
+      city: any;
+      area?: {
+        name: any;
+        slug: string | undefined;
+        nearby_localities: any;
+      } | null;
+    },
     category: Slug & { category_name: string; slug: Slug }
   ) {
     try {
@@ -279,10 +295,11 @@ class FacilityService {
 
   async getCanonicalOfFacilityDoctorListing(xPublicUrl: string) {
     try {
-      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
+      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
         ) {
           const frontendHost = "https://www.clinicspots.com";
           const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
@@ -316,7 +333,7 @@ class FacilityService {
   getDescriptionOfFacilityDoctorListing(
     customPage: Page,
     metaData: { doctor_text: string; facility_text: string },
-    doctors: any[]
+    doctors: string[]
   ) {
     try {
       if (customPage?.description) return customPage.description;
@@ -525,7 +542,6 @@ class FacilityService {
           facility?.landmark
         ),
         doctors_count: parseInt(facility?.doctors_count, 10),
-        // achievements: facility?.achievements,
         achievements: [],
         map_link:
           facility?.latitude && facility?.longitude
@@ -542,8 +558,6 @@ class FacilityService {
         payment_methods: facility?.payment_methods || [],
         accreditations: facility?.accreditations,
         patient_stories: facility?.patientStories,
-        // TODO (function "getOpenStatus" logic half completed)
-        // open_status: await this.getOpenStatus(facility?.meta_data),
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
         // TODO
         open_hours: {},
@@ -1295,7 +1309,7 @@ class FacilityService {
     pageType: string,
     category: {
       category_id: number;
-      category_name: any;
+      category_name: string;
       categorySlug: { slug: string };
     },
     city_state_country: number,
@@ -1716,10 +1730,11 @@ class FacilityService {
 
   async canonical_url(_customPage: Page, xPublicUrl: string) {
     try {
-      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
+      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
         ) {
           const frontendHost = "https://www.clinicspots.com";
           const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
@@ -1743,7 +1758,7 @@ class FacilityService {
   }
 
   async relatedCostPages(
-    category: { category_id: any; category_name: any },
+    category: { category_id: number; category_name: string },
     cityStateCountry: number,
     pageType: string
   ) {
@@ -1803,7 +1818,7 @@ class FacilityService {
   }
 
   async relatedQuestions(
-    categoryObj: { category_id: any; category_name: string },
+    categoryObj: { category_id: number; category_name: string },
     categorySlug: Slug | null
   ) {
     try {
@@ -2051,8 +2066,8 @@ class FacilityService {
 
   async getRelevantLinks(
     categoryObj: {
-      category_id: any;
-      category_name: any;
+      category_id: string;
+      category_name: string;
       categorySlug: { slug: string };
     },
     pageType: string,
@@ -2490,7 +2505,7 @@ class FacilityService {
 
   async getLocationBasedLinks(
     pageType: string,
-    categoryObj: { category_name: any; categorySlug: { slug: string } },
+    categoryObj: { category_name: string; categorySlug: { slug: string } },
     categorySlug: Slug | null
   ) {
     try {
@@ -2508,7 +2523,7 @@ class FacilityService {
             FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          let categorySlugString: any = categorySlug?.slug;
+          let categorySlugString: string | undefined = categorySlug?.slug;
           result.links[
             `${categoryObj.category_name} clinics in Mumbai`
           ] = `/clinics/${categorySlugString}/mumbai`;
@@ -2646,7 +2661,7 @@ class FacilityService {
     }
   }
 
-  async getFaq(pageType: string, category: any) {
+  async getFaq(pageType: string, category: { category_id: number }) {
     try {
       const Label = "Frequently Asked Questions";
       if (category?.category_id) {

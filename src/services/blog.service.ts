@@ -512,7 +512,7 @@ class BlogService {
           memberships: ` ${obj?.he_she} is a respected member of ${obj?.membership_data}.`,
         },
       };
-      let bio: any = [];
+      let bio = [];
       const bioAttribute = Modules[doctorObj.bio];
 
       bio = bioAttribute?.intro
@@ -536,7 +536,7 @@ class BlogService {
       }
 
       const arr: any = [];
-      let year: any;
+      let year: string;
       for (const value of array) {
         switch (type) {
           case "awards":
@@ -635,14 +635,16 @@ class BlogService {
         /%##LEAD_FORM=([1-9][0-9]*)##%/g
       );
 
-      let numbers: any = [];
+      let leadTemplateIdArray: any = [];
       if (!leadTemplateIds) return [];
       else {
         leadTemplateIds?.forEach((leadTemplateId) => {
           const id = leadTemplateId?.match(/\d+/g)?.toString();
-          numbers.push(parseInt(id));
+          leadTemplateIdArray.push(parseInt(id));
         });
-        let leadTemplates = await this.leadRepo.getLeadTemplates(numbers);
+        let leadTemplates = await this.leadRepo.getLeadTemplates(
+          leadTemplateIdArray
+        );
         leadTemplates = leadTemplates?.map((leadTemplate) => {
           return {
             id: leadTemplate?.lead_template_id,
@@ -675,7 +677,7 @@ class BlogService {
         label: "Related Doctors",
         links: {},
       };
-      let service_ids: any = [];
+      let service_ids: number[] = [];
       let doctors: any = [];
       for (let i = 0; i < category_ids.length; i++) {
         service_ids = [
@@ -686,7 +688,7 @@ class BlogService {
 
       //Remove Duplicate service ids
       service_ids = [...new Set(service_ids)];
-      let specialization_ids: any = [];
+      let specialization_ids: number[] = [];
       for (let i = 0; i < category_ids.length; i++) {
         specialization_ids = [
           ...specialization_ids,
@@ -698,14 +700,47 @@ class BlogService {
 
       //Remove Duplicate specialization ids
       specialization_ids = [...new Set(specialization_ids)];
-      let service_length = service_ids.length > 5 ? 5 : service_ids.length;
-      service_ids = service_ids.slice(0, service_length);
 
-      let specialization_length =
-        specialization_ids.length > 5
-          ? specialization_ids.length
-          : specialization_ids.length;
-      specialization_ids = specialization_ids.slice(0, specialization_length);
+      const serviceCountryPageObj = await getQueryManager()
+        .createQueryBuilder(Service, "service")
+        .select(["slug.slug AS slug", "service.name AS name"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+        )
+        .where(
+          "service.id IN (:...service_ids) AND service.has_country_page = 1 AND service.status_id = 1",
+          { service_ids }
+        )
+        .getRawMany();
+
+      const specializationCountryPageObj = await getQueryManager()
+        .createQueryBuilder(Specialization, "specialization")
+        .select(["slug.slug AS slug", "specialization.name AS name"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+        )
+        .where(
+          "specialization.id IN (:...specialization_ids) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
+          {
+            specialization_ids,
+          }
+        )
+        .getRawMany();
+
+      for (let service of serviceCountryPageObj) {
+        related_doctor_listing.links[
+          `${service.name} Doctors in India`
+        ] = `/${service.slug}/india`;
+      }
+      for (let specialization of specializationCountryPageObj) {
+        related_doctor_listing.links[
+          `${specialization.name} Doctors in India`
+        ] = `/${specialization.slug}/india`;
+      }
 
       for (let i = 0; i < tags.length; i++) {
         if (tags[i].type === "City") {
@@ -921,7 +956,7 @@ class BlogService {
           label: "Cost of Heart Treatment in India",
           links: {},
         };
-        let service_ids: any;
+        let service_ids: number[] = [];
         if (category_ids)
           service_ids = await this.categoryRepo.getCategoryServiceIds(
             category_ids[0]
@@ -1172,10 +1207,11 @@ class BlogService {
 
   async getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
     try {
-      const indexOfPageString: any = xPublicUrl?.indexOf("page=");
+      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
       if (indexOfPageString) {
         if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1"
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
+          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
         ) {
           const frontendHost = "https://www.clinicspots.com";
           const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
