@@ -234,9 +234,7 @@ class FacilityService {
       let categoriesArray: any = {};
       categoriesArray["All"] = `/hospital/${facilitySlug}/doctors`;
       categories.map((category) => {
-        categoriesArray[
-          category.name
-        ] = `/hospital/${facilitySlug}/doctors/${category.slug}`;
+        categoriesArray.category.name = `/hospital/${facilitySlug}/doctors/${category.slug}`;
       });
       return categoriesArray;
     } catch (error) {
