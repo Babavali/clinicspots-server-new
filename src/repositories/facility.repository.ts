@@ -480,6 +480,10 @@ class FacilityRepository {
             resultedFacilityIds,
           })
           .andWhere("facility.status_id = 1")
+          // .andWhere("count(dv) > 0)
+          .andWhere(
+            `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 1`
+          )
           .groupBy("facility.id")
           .limit(10)
           .getRawMany();
@@ -512,8 +516,8 @@ class FacilityRepository {
       let listingType = "Country";
       if (
         [
-          "clinic_category_india_listing",
-          "clinic_category_city_listing",
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         facilityType = "Clinic";
@@ -521,8 +525,8 @@ class FacilityRepository {
 
       if (
         [
-          "hospital_category_city_listing",
-          "clinic_category_city_listing",
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         listingType = "City";
@@ -557,9 +561,11 @@ class FacilityRepository {
     try {
       let facilityType = "Hospital";
       if (
-        ["clinic_category_state_listing", "clinic_state_listing"].includes(
-          pageType
-        )
+        [
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          ,
+          FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
+        ].includes(pageType)
       ) {
         facilityType = "Clinic";
       }
@@ -583,9 +589,10 @@ class FacilityRepository {
     try {
       let facilityType = "Hospital";
       if (
-        ["clinic_category_country_listing", "clinic_country_listing"].includes(
-          pageType
-        )
+        [
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+        ].includes(pageType)
       ) {
         facilityType = "Clinic";
       }
@@ -610,7 +617,12 @@ class FacilityRepository {
     try {
       let cityId = city_state_country;
       let facilityType = "Hospital";
-      if (["clinic_city_listing", "clinic_area_listing"].includes(pageType)) {
+      if (
+        [
+          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
+        ].includes(pageType)
+      ) {
         facilityType = "Clinic";
       }
 
@@ -655,7 +667,7 @@ class FacilityRepository {
   ) {
     try {
       let facilityType = "Hospital";
-      if (["clinic_india"].includes(pageType)) {
+      if ([FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()].includes(pageType)) {
         facilityType = "Clinic";
       }
       facilitiesQBuilder
