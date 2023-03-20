@@ -53,8 +53,10 @@ class CostService {
         title: await this.getTitle(),
         description: await this.getDescription(),
         url: this.page?.url,
-        keywords: "",
-        canoical_url: "",
+        keywords: !this?.page?.meta_data["keywords"]
+          ? "Treatment, Cost"
+          : this?.page?.meta_data["keywords"].join(),
+        canonical_url: await this.getCanonicalUrl(),
         page_heading: await this.getPageHeading(),
         entities: {
           service: serviceSlug ? serviceSlug : null,
@@ -74,20 +76,23 @@ class CostService {
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
-          avg: `$${cost.min}`,
+          avg: `$${cost.avg}`,
         },
         top_content: this.page.meta_data?.top_content,
         main_content: this.page.meta_data?.main_content,
         bottom_content: this.page.meta_data?.bottom_content,
-        leadTemplates: "",
+        leadTemplates:
+          this.page.meta_data?.main_content.match(
+            "/%##LEAD_FORM=([1-9][0-9]*)##%/"
+          ) || [],
         cost_blocks: this.page.meta_data?.cost_blocks,
         doctors_section: await this.getDoctorsSection(),
         doctors: "",
         facilities_section: "",
         side_links: "",
         faqs: await this.getFaqs(),
-        related_questions: "",
-        related_blogs: "",
+        related_questions: await this.getRelatedQuestions(),
+        related_blogs: await this.getRelatedBlogs(),
       };
 
       return result;
@@ -118,6 +123,7 @@ class CostService {
         country,
         city
       );
+
       let result = {
         title: await this.getTitle(),
         description: await this.getDescription(),
@@ -142,7 +148,7 @@ class CostService {
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
-          avg: `$${cost.min}`,
+          avg: `$${cost.avg}`,
         },
         leadTemplates:
           this.page.meta_data?.main_content.match(
@@ -168,7 +174,7 @@ class CostService {
       if (this.citySlug) {
         return {
           title: `Top ${this.serviceData.service_name}  Doctors in ${this.countryData.country_name}, ${this.cityData.city_name}`,
-          view_more_link: `/ ${this.serviceSlug}/${this.citySlug}`,
+          view_more_link: `/${this.serviceSlug}/${this.citySlug}`,
         };
       } else {
         return {
