@@ -292,7 +292,7 @@ class DoctorService {
             },
         // TODO
         related_cost_pages: {
-          label: "Cost of Treatment",
+          label: "Related Treatment Cost",
           links: {},
         },
         location_based_links: await this.getListingLocationBasedLinks(

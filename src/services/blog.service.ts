@@ -962,7 +962,7 @@ class BlogService {
           label: string;
           links: { [key: string]: string };
         } = {
-          label: "Cost of Heart Treatment in India",
+          label: "Related Treatment Cost",
           links: {},
         };
         let service_ids: number[] = [];
@@ -994,7 +994,7 @@ class BlogService {
         return related_cost_pages;
       } else {
         return {
-          label: "Cost of Heart Treatment in India",
+          label: "Related Treatment Cost",
           links: {},
         };
       }
@@ -1010,7 +1010,7 @@ class BlogService {
   ) {
     try {
       let related_facility_listing: any = {
-        label: "Related Facility Listing",
+        label: "Relevant Hospitals",
         links: {},
       };
       let facilities: any = [];

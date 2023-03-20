@@ -563,7 +563,7 @@ class PatientStoryService {
   ) {
     try {
       let related_facility_listing: any = {
-        label: "Related Facility Listing",
+        label: "Relevant Hospitals",
         links: {},
       };
       let facilities: any = [];
