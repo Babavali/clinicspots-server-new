@@ -1,5 +1,4 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Country } from "../entity/country.entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 
@@ -9,9 +8,9 @@ class CountryRepository {
       const SLUG = await getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select(["country"])
-        .innerJoin(Country, "country", "country.id = slug.sluggable_id")
+        .innerJoin("slug.country", "country")
         .where("slug = :slug", { slug })
-        .andWhere("sluggable_type = 'Country'")
+        .andWhere("slug.sluggable_type = 'Country'")
         .getRawOne();
       return SLUG;
     } catch (error: any) {
