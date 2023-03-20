@@ -395,7 +395,6 @@ class PatientStoryService {
       related_doctor_listing.links = Object.fromEntries(
         Object.entries(related_doctor_listing.links).slice(0, 6)
       );
-
       return related_doctor_listing;
     } catch (err: any) {
       throw new DbException({
