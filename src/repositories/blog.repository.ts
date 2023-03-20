@@ -21,7 +21,7 @@ class BlogRepository {
           "banner.name AS banner_name",
           "doctor.id AS doctor_id",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-          "JSON_OBJECT( 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+          "JSON_OBJECT('slug',docSlug.slug, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
           "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
         ])
@@ -93,7 +93,7 @@ class BlogRepository {
           "banner.name AS banner_name",
           "doctor.id AS doctor_id",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-          "JSON_OBJECT( 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+          "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
           "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
         ])
@@ -106,6 +106,7 @@ class BlogRepository {
         .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
         .leftJoin("blog.employee", "employee")
         .leftJoin("blog.doctor", "doctor")
+        .leftJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
         .leftJoin("doctor.doctor_education", "doceducation")
         .leftJoin(
           "blog.categorizable",
@@ -154,12 +155,13 @@ class BlogRepository {
           "blog.type AS type",
           "blog.created_at AS created_at",
           "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
-          "JSON_OBJECT('first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
+          "JSON_OBJECT('slug',docSlug.slug,'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
           "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
         ])
         .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
         .leftJoin("blog.employee", "employee")
         .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
+        .leftJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
         .leftJoin("doctor.doctor_experience", "docexperience")
         .leftJoin(
           "blog.categorizable",

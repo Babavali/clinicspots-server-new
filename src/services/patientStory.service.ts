@@ -24,11 +24,41 @@ class PatientStoryService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
       const patientStoryList =
         await this.patientStoryRepository.getPatientStoryListing(
           pageOptionsDto
         );
       patientStoryList.data.map((patientStory: any) => {
+        if (patientStory?.created_at?.getDate() === 1)
+          patientStory.created_at = `${patientStory?.created_at?.getDate()}st, ${
+            monthNames[patientStory?.created_at?.getMonth()]
+          }'${patientStory?.created_at?.getFullYear() % 100}`;
+        else if (patientStory?.created_at?.getDate() === 2)
+          patientStory.created_at = `${patientStory?.created_at?.getDate()}nd, ${
+            monthNames[patientStory?.created_at?.getMonth()]
+          }'${patientStory?.created_at?.getFullYear() % 100}`;
+        else if (patientStory?.created_at?.getDate() === 3)
+          patientStory.created_at = `${patientStory?.created_at?.getDate()}rd, ${
+            monthNames[patientStory?.created_at?.getMonth()]
+          }'${patientStory?.created_at?.getFullYear() % 100}`;
+        else
+          patientStory.created_at = `${patientStory?.created_at?.getDate()}th, ${
+            monthNames[patientStory?.created_at?.getMonth()]
+          }'${patientStory?.created_at?.getFullYear() % 100}`;
         patientStory.banner = patientStory?.banner
           ? {
               url: getImageUrl(patientStory.banner),
@@ -361,6 +391,11 @@ class PatientStoryService {
           ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
         }
       }
+
+      related_doctor_listing.links = Object.fromEntries(
+        Object.entries(related_doctor_listing.links).slice(0, 6)
+      );
+
       return related_doctor_listing;
     } catch (err: any) {
       throw new DbException({
@@ -399,9 +434,9 @@ class PatientStoryService {
     }
   }
   async getRelatedQuestions(
-    category_id: number[],
-    tag: [{ tag_id: number; tag: string; type: string; id: number }],
-    category: [{ name: string; slug: string; id: number }]
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    categoryObj: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_questions: any = {
@@ -411,100 +446,109 @@ class PatientStoryService {
         hub_page_link: "",
         questions: [],
       };
-      let length = category.length > 4 ? 4 : category.length;
 
-      for (let i = 0; i < length; i++) {
-        let category_name = category[i].name;
-        related_questions.hub_page_links[
-          `${category_name}`
-        ] = `/questions/${category[i].slug}`;
-      }
+      if (category_ids?.length > 0) {
+        let length = categoryObj?.length > 4 ? 4 : categoryObj?.length;
 
-      related_questions.hub_page_link = `/questions/${
-        category[length - 1].slug
-      }`;
+        for (let i = 0; i < length; i++) {
+          let category_name = categoryObj[i].name;
+          related_questions.hub_page_links[
+            `${category_name}`
+          ] = `/questions/${categoryObj[i].slug}`;
+        }
 
-      let tag_ids: number[] = [];
-      for (let i = 0; i < tag.length; i++) {
-        tag_ids.push(tag[i].id);
-      }
-      const questions = await getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id as id",
-          "question.title as title",
-          "question.body as question_body",
-          "question_slug.slug as question_slug",
-          "question.patient_age as patient_age",
-          "question.patient_gender as patient_gender",
-          "question.author_id",
-          "question.author_type",
-          "question.created_at",
-          "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
-          "qcategory.category_id",
-        ])
-        .innerJoin(
-          "question.answers",
-          "answer",
-          "answer.author_type = 'Doctor'"
-        )
-        .orderBy("answer.created_at", "DESC")
-        .groupBy("answer.id")
-        .groupBy("question.id")
-        .innerJoin("answer.doctor", "doctor")
-        .leftJoin(
-          "doctor.slug",
-          "slug",
-          "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "question.slug",
-          "question_slug",
-          "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-        )
-        .innerJoin(
-          "question.questionCategory",
-          "qcategory",
-          "qcategory.category_id IN (:...category_id)",
-          { category_id }
-        )
-        .innerJoin("qcategory.category", "category")
-        .leftJoin(
-          Tag,
-          "tag",
-          "tag.owner_type = 'City' and tag.id in (:...tag)",
-          {
-            tag: tag_ids,
+        related_questions.hub_page_link = `/questions/${
+          categoryObj[length - 1].slug
+        }`;
+
+        let tag_ids: number[] = [];
+        if (tags) {
+          for (let i = 0; i < tags?.length; i++) {
+            tag_ids.push(tags[i].id);
           }
-        )
-        .orderBy("question.created_at", "DESC")
-        .where("question.status_id = 1 and answer.status_id = 1")
-        .execute();
+        }
+        const questions = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id as id",
+            "question.title as title",
+            "question.body as question_body",
+            "question_slug.slug as question_slug",
+            "question.patient_age as patient_age",
+            "question.patient_gender as patient_gender",
+            "answer.updated_at AS updated_at",
+            "answer.created_at AS created_at",
+            "question.author_id",
+            "question.author_type",
+            "question.created_at",
+            "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+            "qcategory.category_id",
+          ])
+          .innerJoin(
+            "question.answers",
+            "answer",
+            "answer.author_type = 'Doctor'"
+          )
+          .orderBy("answer.created_at", "DESC")
+          .groupBy("answer.id")
+          .groupBy("question.id")
+          .innerJoin("answer.doctor", "doctor")
+          .leftJoin(
+            "doctor.slug",
+            "slug",
+            "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            "question.slug",
+            "question_slug",
+            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+          )
+          .innerJoin(
+            "question.questionCategory",
+            "qcategory",
+            "qcategory.category_id IN (:...category_ids)",
+            { category_ids }
+          )
+          .innerJoin("qcategory.category", "category")
+          .leftJoin(
+            Tag,
+            "tag",
+            "tag.owner_type = 'City' and tag.id in (:...tag)",
+            {
+              tag: tag_ids,
+            }
+          )
+          .orderBy("question.created_at", "DESC")
+          .where("question.status_id = 1 and answer.status_id = 1")
+          .execute();
 
-      related_questions.questions_count = questions.length;
-      related_questions.label = `Question and Answers (${questions.length})`;
-      const relatedQuestionsLength =
-        related_questions.questions_count > 4
-          ? 4
-          : related_questions.questions_count;
-      for (let i = 0; i < relatedQuestionsLength; i++) {
-        related_questions.questions.push({
-          body: questions[i]?.question_body,
-          slug: questions[i]?.question_slug,
-          meta_text: `${questions[i]?.patient_gender} | ${questions[i]?.patient_age}`,
-          top_answer: {
-            body: questions[i]?.top_answer[0].body,
-            author: {
-              author_type: questions[i]?.top_answer[0]?.author_type,
-              full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
-              display_picture: "",
-              slug: questions[i]?.top_answer[0]?.slug,
-              url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
+        related_questions.questions_count = questions?.length;
+        related_questions.label = `Question and Answers (${questions.length})`;
+        const relatedQuestionsLength =
+          related_questions.questions_count > 4
+            ? 4
+            : related_questions.questions_count;
+        for (let i = 0; i < relatedQuestionsLength; i++) {
+          related_questions.questions.push({
+            body: questions[i]?.question_body,
+            slug: questions[i]?.question_slug,
+            meta_text: `${questions[i]?.patient_gender} | ${questions[i]?.patient_age}`,
+            updated_at: await this.getLastAnsweredAttribute(
+              questions[i].updated_at
+            ),
+            top_answer: {
+              body: questions[i]?.top_answer[0].body,
+              author: {
+                author_type: questions[i]?.top_answer[0]?.author_type,
+                full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
+                display_picture: "",
+                slug: questions[i]?.top_answer[0]?.slug,
+                url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
+              },
             },
-          },
-        });
+          });
+        }
       }
-
       return related_questions;
     } catch (err: any) {
       throw new DbException({
@@ -570,6 +614,45 @@ class PatientStoryService {
       });
     }
   }
+
+  getLastAnsweredAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at?.getDate() === 1)
+        return `${updated_at?.getDate()}st ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 2)
+        return `${updated_at?.getDate()}nd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 3)
+        return `${updated_at?.getDate()}rd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else
+        return `${updated_at?.getDate()}th ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getLeadFormSource(category_ids: number[], title: string) {
     try {
       let lead_form_source = {

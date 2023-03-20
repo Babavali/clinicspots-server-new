@@ -71,7 +71,7 @@ class BlogService {
               full_name: blog?.doctor?.first_name
                 ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
                 : null,
-              url: blog?.doctor?.url,
+              url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
               gender: blog?.doctor?.gender,
               experiences: null,
 
@@ -210,7 +210,7 @@ class BlogService {
           full_name: blog?.doctor?.first_name
             ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
             : null,
-          url: `/doctor/${blog?.doctor?.slug}`,
+          url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
           educations:
             blog?.doctor?.educations[0]?.course ||
             blog?.doctor?.educations[0]?.college ||
@@ -834,6 +834,11 @@ class BlogService {
           ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
         }
       }
+
+      related_doctor_listing.links = Object.fromEntries(
+        Object.entries(related_doctor_listing.links).slice(0, 6)
+      );
+
       return related_doctor_listing;
     } catch (err: any) {
       throw err;
@@ -878,6 +883,8 @@ class BlogService {
             "question.author_id",
             "question.author_type",
             "question.created_at",
+            "answer.updated_at AS updated_at",
+            "answer.created_at AS created_at",
             "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
             "qcategory.category_id",
           ])
@@ -906,9 +913,9 @@ class BlogService {
           .leftJoin(
             Tag,
             "tag",
-            "tag.owner_type = 'City' and tag.id in (:...tag)",
+            "tag.owner_type = 'City' and tag.id in (:...tag_ids)",
             {
-              tag: tag_ids,
+              tag_ids,
             }
           )
           .orderBy("question.created_at", "DESC")
@@ -924,6 +931,8 @@ class BlogService {
               question?.patient_age && question.patient_gender
                 ? `${question?.patient_gender} | ${question?.patient_age}`
                 : null,
+            updated_at: this.getLastAnsweredAttribute(question.updated_at),
+
             top_answer: {
               body: question?.top_answer[0]?.body,
               author: {
@@ -1222,6 +1231,44 @@ class BlogService {
       const frontendHost = "https://www.clinicspots.com";
       const frontendPath = xPublicUrl;
       return `${frontendHost}${frontendPath}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  getLastAnsweredAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at?.getDate() === 1)
+        return `${updated_at?.getDate()}st ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 2)
+        return `${updated_at?.getDate()}nd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 3)
+        return `${updated_at?.getDate()}rd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else
+        return `${updated_at?.getDate()}th ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
     } catch (error) {
       throw error;
     }
