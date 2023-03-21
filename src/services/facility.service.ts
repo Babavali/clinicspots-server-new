@@ -1214,7 +1214,7 @@ class FacilityService {
         customPage,
         category,
         CityStateCountrySlug,
-        facilities
+        pageType
       );
       const description = this.description(
         customPage,
@@ -2038,6 +2038,7 @@ class FacilityService {
       if (customPage?.title) {
         return customPage?.title;
       }
+
       let title = "";
       let category1 = _.capitalize(categoryObj?.category_name);
       let type = _.capitalize(facilities?.data[0]?.type);
@@ -2051,16 +2052,19 @@ class FacilityService {
           FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
+        type = "Clinic";
         title =
           "How much does " + category1 + " cost" + " in " + location + "?";
         title += "- Updated " + new Date().getFullYear() + " | ClinicSpots";
       } else {
+        type = "Hospital";
         title = "10 Best ";
         title += category1 ? category1 + " " : "";
         title += type === "Both " ? "Hospitals " : `${type}s `;
         title += location ? "in " + location + " " : "";
         title += "- Updated " + new Date().getFullYear() + " | ClinicSpots";
       }
+
       return title;
     } catch (error: any) {
       Logger.log(error);
@@ -2485,18 +2489,31 @@ class FacilityService {
     customPage: Page,
     category: { category_name: string },
     cityStateCountrySlug: Slug | null | undefined,
-    facilities: { data: { type: string }[] }
+    pageType: string
   ) {
     try {
       if (customPage?.meta_data["page_heading"]) {
         return customPage?.meta_data["page_heading"];
+      }
+      let type: string = "";
+      if (
+        [
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+        ].includes(pageType)
+      ) {
+        type = "Clinic";
+      } else {
+        type = "Hospital";
       }
 
       const Category = _.capitalize(category?.category_name);
       const location = _.capitalize(cityStateCountrySlug?.slug);
       let heading = "Best ";
       heading += Category ? `${Category} ` : "";
-      heading += `${facilities.data[0]?.type}s `;
+      heading += `${type}s `;
       heading += location ? `in ${location}` : "";
 
       return heading;
