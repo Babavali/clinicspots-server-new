@@ -107,12 +107,12 @@ class FacilityService {
             "visiting_hours",
             "availability",
           ]),
-          specializations: _.uniq(obj.specializations).join(),
-          educations: _.uniq(obj.educations).join(),
+          specializations: _.uniq(obj?.specializations).join(),
+          educations: _.uniq(obj?.educations).join(),
           on_call: obj.on_call === 1 ? true : false,
-          visiting_hours: obj.visiting_hours.display,
-          availability: this.getAvailabilityAttribute(obj.visiting_hours),
-          full_name: `Dr. ${obj.first_name} ${obj.last_name}`.trim(),
+          visiting_hours: obj?.visiting_hours?.display,
+          availability: this.getAvailabilityAttribute(obj?.visiting_hours),
+          full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
           url: `/doctor/${obj?.slug}`,
           display_picture: obj.media
             ? {
@@ -147,20 +147,20 @@ class FacilityService {
             ended_at: experience.ended_at,
           };
         });
-        doctor.specializations = doctor.specializations.split(",");
-        doctor.educations = doctor.educations.split(",");
+        doctor.specializations = doctor?.specializations?.split(",");
+        doctor.educations = doctor?.educations?.split(",");
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
       });
 
       metaData.doctor_text = category
-        ? `${categoryObj.category_name} Doctor`
+        ? `${categoryObj?.category_name} Doctor`
         : `Doctor`;
       metaData.facility_text = facilityData?.area
         ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
         : `${facilityData?.name}, ${facilityData?.city?.name}`;
       let doctorsNameArray: string[] = [];
       doctors?.data.forEach((doctor: any) => {
-        doctorsNameArray.push(doctor.full_name);
+        doctorsNameArray.push(doctor?.full_name);
       });
 
       const result = {
@@ -176,7 +176,7 @@ class FacilityService {
         canonical_url: await this.getCanonicalOfFacilityDoctorListing(
           xPublicUrl
         ),
-        page_heading: `${metaData.doctor_text} List of ${metaData.facility_text}`,
+        page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
           categoryObj
@@ -187,7 +187,7 @@ class FacilityService {
         ),
         location_based_links: { label: "Relevant", links: [] },
         lead_form_source: {
-          source: `${metaData.doctor_text} ${metaData.facility_text}`,
+          source: `${metaData?.doctor_text} ${metaData?.facility_text}`,
           service: null,
           specialization: null,
         },
@@ -237,7 +237,7 @@ class FacilityService {
       categories.map((category) => {
         categoriesArray[
           category.name
-        ] = `/hospital/${facilitySlug}/doctors/${category.slug}`;
+        ] = `/hospital/${facilitySlug}/doctors/${category?.slug}`;
       });
       return categoriesArray;
     } catch (error) {
@@ -288,7 +288,7 @@ class FacilityService {
         ] = `${facility_type_slug}/${facility.slug}/doctors`;
         breadcrumbs[
           category.category_name
-        ] = `${facility_type_slug}/${facility.slug}/doctors/${category.slug.slug}`;
+        ] = `${facility_type_slug}/${facility.slug}/doctors/${category?.slug?.slug}`;
       }
       return breadcrumbs;
     } catch (error) {

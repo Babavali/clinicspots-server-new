@@ -768,40 +768,19 @@ class DoctorService {
     countryOrCity: number
   ) {
     try {
-      let country: any;
-      if (
-        [
-          DOCTORLISTINGTYPE.SERVICE_CITY.valueOf(),
-          DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf(),
-        ].includes(pageType)
-      ) {
-        country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["slug.slug AS slug", "country.name AS name"])
-          .innerJoin(State, "state", "state.country_id = country.id")
-          .innerJoin(City, "city", "city.state_id = state.id")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
+      const country = await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select(["slug.slug AS slug", "country.name AS name"])
+        .innerJoin(State, "state", "state.country_id = country.id")
+        .innerJoin(City, "city", "city.state_id = state.id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+        )
 
-          .where("city.id = :id", { id: countryOrCity })
-          .getRawOne();
-      } else {
-        country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["slug.slug AS slug", "country.name AS name"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-
-          .where("country.id = :id", { id: countryOrCity })
-          .getRawOne();
-      }
-
+        .where("city.id = :id", { id: countryOrCity })
+        .getRawOne();
       if (country.name === "India") {
         if (pageType.indexOf("specialization") > -1) {
           return {
