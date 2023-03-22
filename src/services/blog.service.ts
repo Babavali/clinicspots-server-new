@@ -16,6 +16,7 @@ import {
   Taggable,
   Blog,
   Doctor,
+  Translation,
 } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
@@ -118,7 +119,12 @@ class BlogService {
     }
   }
 
-  async blogPage(customPage: Page, xPublicUrl: string, blogSlug: string) {
+  async blogPage(
+    lang_code: string,
+    customPage: Page,
+    xPublicUrl: string,
+    blogSlug: string
+  ) {
     try {
       let blog = await this.blogRepo.getBlogBySlug(blogSlug);
       if (!blog?.id) {
@@ -184,6 +190,32 @@ class BlogService {
             : null;
         }
       }
+      let blogTitle = "";
+      let blogDescription = "";
+      let blogBody = "";
+      if (lang_code !== "en") {
+        const translatedBlogObj: any = await getQueryManager()
+          .createQueryBuilder(Translation, "translation")
+          // .select(["translation"])
+          .where(
+            "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
+            { blogId: blog?.id }
+          )
+          .andWhere("translation.language_code = :langCode", {
+            langCode: lang_code,
+          })
+          .getOne();
+
+        if (translatedBlogObj) {
+          blogTitle = translatedBlogObj?.translation?.title;
+          blogDescription = translatedBlogObj?.translation?.description;
+          blogBody = translatedBlogObj?.translation?.body;
+        }
+      } else {
+        blogTitle = blog?.title;
+        blogDescription = blog?.description;
+        blogBody = blog?.body;
+      }
 
       let blogPage = {
         id: blog?.id,
@@ -191,8 +223,8 @@ class BlogService {
         type: blog?.type,
         slug: blog?.slug || null,
         url: `/blog/${blog?.slug}`,
-        title: blog?.title,
-        description: blog?.description,
+        title: blogTitle,
+        description: blogDescription,
         banner: blog?.banner_name
           ? {
               url: getImageUrl(blog.banner_name) || null,
@@ -230,7 +262,7 @@ class BlogService {
           blog?.created_at
         ),
         category: _.map(blog?.category_obj, "name"),
-        body: blog?.body,
+        body: blogBody,
         views_count: blog?.view_count,
       };
 

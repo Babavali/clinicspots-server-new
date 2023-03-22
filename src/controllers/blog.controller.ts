@@ -22,7 +22,10 @@ class BlogController {
     res: Response
   ) {
     try {
+      const lang_code: any = req?.query?.lang_code || "en";
+
       const result = await this.blogService.blogPage(
+        lang_code,
         req.page,
         req.xPublicUrl,
         req.params?.blog_slug
