@@ -190,9 +190,9 @@ class BlogService {
             : null;
         }
       }
-      let blogTitle = "";
-      let blogDescription = "";
-      let blogBody = "";
+      let blogTitle = blog?.title;
+      let blogDescription = blog?.description;
+      let blogBody = blog?.body;
       if (lang_code !== "en") {
         const translatedBlogObj: any = await getQueryManager()
           .createQueryBuilder(Translation, "translation")
@@ -206,15 +206,11 @@ class BlogService {
           })
           .getOne();
 
-        if (translatedBlogObj) {
+        if (translatedBlogObj?.translation) {
           blogTitle = translatedBlogObj?.translation?.title;
           blogDescription = translatedBlogObj?.translation?.description;
           blogBody = translatedBlogObj?.translation?.body;
         }
-      } else {
-        blogTitle = blog?.title;
-        blogDescription = blog?.description;
-        blogBody = blog?.body;
       }
 
       let blogPage = {
