@@ -5,9 +5,11 @@ import {
   Answer,
   Area,
   Category,
+  Citation,
   City,
   Country,
   Doctor,
+  DoctorCitation,
   DoctorVisit,
   Facility,
   Faq,
@@ -1501,6 +1503,7 @@ class DoctorService {
     try {
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
+
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];
       doctor.phones = [...new Set(doctor.phones)];
@@ -1532,22 +1535,6 @@ class DoctorService {
       for (const registration of doctor?.registrations) {
         registration.year_registered = registration?.year_registered
           ? await this.convertYearToNumber(registration?.year_registered)
-          : null;
-      }
-
-      doctor.citations = _.uniqBy(
-        doctor?.citations,
-        function (obj: {
-          paper_name: string;
-          paper_link: string;
-          published_year: string;
-        }) {
-          return obj.paper_name;
-        }
-      );
-      for (const citation of doctor?.citations) {
-        citation.published_year = citation?.published_year
-          ? await this.convertYearToNumber(citation?.published_year)
           : null;
       }
 
@@ -1617,7 +1604,7 @@ class DoctorService {
         registrations: doctor?.registrations[0]?.registration_number
           ? doctor?.registrations
           : [],
-        citations: doctor?.citations[0]?.paper_name ? doctor?.citations : [],
+        citations: await this.getDoctorCitations(doctor?.id),
         city: { name: doctor?.city_name, slug: doctor?.city_slug },
         educations: doctor?.educations[0]?.course ? doctor?.educations : [],
         experience: this.getDoctorExperience(doctor?.start_year),
@@ -1675,6 +1662,28 @@ class DoctorService {
         ),
       };
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getDoctorCitations(doctorId: number) {
+    try {
+      const citations = await getQueryManager()
+        .createQueryBuilder(DoctorCitation, "docCitation")
+        .select([
+          "citation.paper_name AS paper_name",
+          "citation.paper_link AS paper_link",
+          "citation.published_year AS published_year",
+        ])
+        .innerJoin(Citation, "citation")
+        .where(
+          "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
+          { doctorId }
+        )
+        .getRawMany();
+
+      return citations;
+    } catch (error) {
       throw error;
     }
   }

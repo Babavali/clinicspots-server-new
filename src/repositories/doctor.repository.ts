@@ -348,15 +348,13 @@ class DoctorRepository {
           "JSON_ARRAYAGG(docEmail.email) AS emails",
           "JSON_ARRAYAGG(docPhone.phone) AS phones",
           "JSON_ARRAYAGG(doctorMembership.name)as memberships",
-          "COALESCE(JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year)))as awards",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year))as awards",
           "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-          "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
+          // "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
           "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
           "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
         ])
-        .innerJoin("doctor.slug", "slug", "slug.slug = :doctorSlug", {
-          doctorSlug,
-        })
+        .innerJoin("doctor.slug", "slug")
         .leftJoin(
           Media,
           "media",
@@ -369,21 +367,24 @@ class DoctorRepository {
         .leftJoin("doctor.doctor_award", "docAward")
         .leftJoin("doctor.doctor_registration", "docRegistration")
         .leftJoin("doctor.doctor_phone", "docPhone")
-        .leftJoin("doctor.doctor_citation", "docCitation")
-        .leftJoin("docCitation.citation", "citation")
+        // .leftJoin(
+        //   DoctorCitation,
+        //   "docCitation",
+        //   "docCitation.doctor_id = doctor.id"
+        // )
+        // .leftJoin(Citation, "citation", "docCitation.citation_id = citation.id")
         .leftJoin("doctor.city", "city")
         .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
         .leftJoin("doctor.doctor_visits", "docVisits")
         .leftJoin("docVisits.facility", "facility")
-        // , "facility.status_id = 1")
         .leftJoin(
           "facility.slug",
           "facilitySlug",
-          "facilitySlug.sluggable_type = 'Facility' "
+          "facilitySlug.sluggable_type = 'Facility'"
         )
-        .where(
-          "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
-        )
+        .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
+          doctorSlug,
+        })
         .getRawOne();
       return doctor;
     } catch (error: any) {
