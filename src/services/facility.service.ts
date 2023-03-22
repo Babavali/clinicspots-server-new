@@ -31,19 +31,12 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 
-enum Rating {
-  ONE = 1,
-  TWO = 2,
-  THREE = 3,
-  FOUR = 4,
-  FIVE = 5,
-}
-
 import { FacilityRating } from "../entity/facilityRating.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
+import { Rating } from "../utils/rating.enum";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;

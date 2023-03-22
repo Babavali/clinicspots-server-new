@@ -480,10 +480,9 @@ class FacilityRepository {
             resultedFacilityIds,
           })
           .andWhere("facility.status_id = 1")
-          // .andWhere("count(dv) > 0)
-          .andWhere(
-            `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 1`
-          )
+          // .andWhere(
+          //   `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 1`
+          // )
           .groupBy("facility.id")
           .limit(10)
           .getRawMany();

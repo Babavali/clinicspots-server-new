@@ -26,6 +26,9 @@ import {
 import { getImageUrl } from "./image.service";
 import { PageOptionsDto } from "../dtos";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
+import { Rating } from "../utils/rating.enum";
+import BadRequestException from "../exceptions/badRequest.exception";
+import { DoctorRating } from "../entity/doctorRating.entity";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -66,6 +69,26 @@ class DoctorService {
   protected areaRepo = container.cradle.areaRepo;
   protected specializationRepo = container.cradle.specializationRepo;
   protected leadRepository = container.cradle.leadRepository;
+
+  async addRating(doctorSlug: string, rating: number) {
+    try {
+      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
+      if (
+        rating === Rating.ONE ||
+        rating === Rating.TWO ||
+        rating === Rating.THREE ||
+        rating === Rating.FOUR ||
+        rating === Rating.FIVE
+      ) {
+        await this.doctorRepo.addRating(doctor.sluggable_id, rating);
+      } else {
+        throw new BadRequestException({ message: "Invalid Rating" });
+      }
+      return true;
+    } catch (error) {
+      throw error;
+    }
+  }
 
   async getDoctorListing(
     {
@@ -1601,6 +1624,7 @@ class DoctorService {
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
         specializations: await this.getDoctorSpecializations(doctor?.id),
         services: await this.getDoctorServices(doctor?.id),
+        ratings: await this.getDoctorRatings(doctor?.id),
       };
 
       const facilities = await this.getFacility(
@@ -1651,6 +1675,25 @@ class DoctorService {
         ),
       };
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getDoctorRatings(doctorId: number) {
+    try {
+      let ratings = await getQueryManager()
+        .createQueryBuilder(DoctorRating, "rating")
+        .select([
+          "ROUND(AVG(rating.rating),2) AS average_rating",
+          "COUNT(rating.id) AS rating_count",
+        ])
+        .where("rating.doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+
+      ratings.average_rating = parseFloat(ratings.average_rating);
+      ratings.rating_count = parseInt(ratings.rating_count);
+      return ratings;
+    } catch (error) {
       throw error;
     }
   }
