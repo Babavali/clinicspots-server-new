@@ -84,7 +84,10 @@ class BlogService {
                     ),
                     alt_text: `${blog?.doctor?.first_name}'s image`,
                   }
-                : null,
+                : {
+                    url: null,
+                    alt_text: `Medical Reviewer's Display Picture`,
+                  },
             },
 
             categories: _.map(blog?.category_obj, "name"),
@@ -250,7 +253,10 @@ class BlogService {
                 url: getImageUrl(blog.doctor.doctor_image, "display_picture"),
                 alt_text: `${blog?.doctor?.first_name}'s image`,
               }
-            : null,
+            : {
+                url: null,
+                alt_text: `Medical Reviewer's Display Picture`,
+              },
           bio: await this.getDoctorBio(blog?.doctor_id),
         },
         last_edit: this.getLastEditAttribute(
@@ -915,6 +921,7 @@ class BlogService {
             "answer.created_at AS created_at",
             "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
             "qcategory.category_id",
+            "media.name as media_name",
           ])
           .innerJoin(
             "question.answers",
@@ -925,6 +932,11 @@ class BlogService {
           .groupBy("answer.id")
           .groupBy("question.id")
           .innerJoin("answer.doctor", "doctor")
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
           .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
           .leftJoin(
             "question.slug",
@@ -966,7 +978,15 @@ class BlogService {
               author: {
                 author_type: question?.top_answer[0]?.author_type,
                 full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
-                display_picture: "",
+                display_picture: question?.media_name
+                  ? {
+                      url: getImageUrl(question?.media_name, "display_picture"),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
               },
               url: `/doctor/${question?.top_answer[0]?.slug}`,
               slug: question?.top_answer[0]?.slug,

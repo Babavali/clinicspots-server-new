@@ -321,6 +321,7 @@ class DoctorService {
           links: {},
         },
         location_based_links: await this.getListingLocationBasedLinks(
+          service,
           specialization,
           pageType,
           specializationOrService,
@@ -787,57 +788,144 @@ class DoctorService {
   }
 
   async getListingLocationBasedLinks(
+    service: Service | null,
     specialization: Specialization | null,
     pageType: string,
     specializationOrService: Slug,
     countryOrCity: number
   ) {
     try {
-      const country = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select(["slug.slug AS slug", "country.name AS name"])
-        .innerJoin(State, "state", "state.country_id = country.id")
-        .innerJoin(City, "city", "city.state_id = state.id")
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-        )
+      if (pageType.indexOf("city") > -1) {
+        const country = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select(["slug.slug AS slug", "country.name AS name"])
+          .innerJoin(State, "state", "state.country_id = country.id")
+          .innerJoin(City, "city", "city.state_id = state.id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
 
-        .where("city.id = :id", { id: countryOrCity })
-        .getRawOne();
-      if (country.name === "India") {
-        if (pageType.indexOf("specialization") > -1) {
+          .where("city.id = :id", { id: countryOrCity })
+          .getRawOne();
+        if (country.name === "India") {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+                [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
+                [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+                [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
+                [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+                [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
+                [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+                [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+              },
+            };
+          }
           return {
             label: "Other searched Cities",
             links: {
-              [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-              [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
-              [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-              [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
-              [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-              [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
-              [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-              [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+              [`${service?.name} doctors in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+              [`${service?.name} doctors in Delhi`]: `/${specializationOrService.slug}/delhi`,
+              [`${service?.name} doctors in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+              [`${service?.name} doctors in Chennai`]: `/${specializationOrService.slug}/chennai`,
+              [`${service?.name} doctors in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+              [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
+              [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+              [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
             },
           };
+        } else if (country.name === "Turkey") {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+                [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+                [`${specialization?.adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
+                [`${specialization?.adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
+                [`${specialization?.adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+              [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
+              [`${service?.name} doctors in Antalya`]: `/${specializationOrService.slug}/antalya`,
+              [`${service?.name} doctors in Bursa`]: `/${specializationOrService.slug}/bursa`,
+              [`${service?.name} doctors in Izmir`]: `/${specializationOrService.slug}/izmir`,
+            },
+          };
+        } else {
+          return {
+            label: "Other searched Cities",
+            links: [],
+          };
         }
-      } else if (country.name === "Turkey") {
-        return {
-          label: "Other searched Cities",
-          links: {
-            [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-            [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
-            [`${specialization?.adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
-            [`${specialization?.adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
-            [`${specialization?.adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
-          },
-        };
-      } else {
-        return {
-          label: "Other searched Cities",
-          links: [],
-        };
+      } else if (pageType.indexOf("country") > -1) {
+        if (countryOrCity === 101) {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+                [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
+                [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+                [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
+                [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+                [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
+                [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+                [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+              [`${service?.name} doctors in Delhi`]: `/${specializationOrService.slug}/delhi`,
+              [`${service?.name} doctors in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+              [`${service?.name} doctors in Chennai`]: `/${specializationOrService.slug}/chennai`,
+              [`${service?.name} doctors in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+              [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
+              [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+              [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+            },
+          };
+        } else if (countryOrCity === 223) {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+                [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+                [`${specialization?.adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
+                [`${specialization?.adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
+                [`${specialization?.adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+              [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
+              [`${service?.name} doctors in Antalya`]: `/${specializationOrService.slug}/antalya`,
+              [`${service?.name} doctors in Bursa`]: `/${specializationOrService.slug}/bursa`,
+              [`${service?.name} doctors in Izmir`]: `/${specializationOrService.slug}/izmir`,
+            },
+          };
+        } else {
+          return {
+            label: "Other searched Cities",
+            links: [],
+          };
+        }
       }
     } catch (error: any) {
       throw error;
