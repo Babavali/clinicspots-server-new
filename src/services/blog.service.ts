@@ -1063,6 +1063,14 @@ class BlogService {
       };
       let facilities: any = [];
       for (let i = 0; i < tags.length; i++) {
+        if (tags[i].tag === "Turkey") {
+          for (let i = 0; i < category_obj.length; i++) {
+            related_facility_listing.links[
+              `${category_obj[i].name} Hospitals in Turkey`
+            ] = `/hospitals/${category_obj[i].slug}/turkey`;
+          }
+          return related_facility_listing;
+        }
         if (tags[i].type === "City") {
           facilities = await getQueryManager()
             .createQueryBuilder(City, "city")
@@ -1083,7 +1091,7 @@ class BlogService {
               "category_slug.sluggable_id IN (:...category_ids) and category_slug.sluggable_type = 'Category'",
               { category_ids }
             )
-            .leftJoin("slug.category", "category")
+            .leftJoin("category_slug.category", "category")
             .limit(8)
             .getRawMany();
         }
