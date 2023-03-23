@@ -2,6 +2,9 @@ import { container } from "../loaders/container";
 import {
   Blog,
   Categorizable,
+  City,
+  Cost,
+  // Doctor,
   Faq,
   Media,
   Page,
@@ -30,6 +33,8 @@ class CostService {
   protected serviceSlug: string;
   protected citySlug: string;
   protected countrySlug: string;
+  protected slugrepo = container.cradle.slugRepo;
+
   async countryCostPage(serviceSlug: string, country: string) {
     try {
       this.serviceSlug = serviceSlug;
@@ -68,10 +73,8 @@ class CostService {
         hospital_listing_page_link: await this.getHospitalListingPageink(),
         question_listing_page_link: await this.getQuestionListingPageLink(),
         breadcrumbs: await this.getBreadcrumbs(country),
-        lead_form_source: "",
         meta_data: await this.serviceData.service_meta_data,
-        top_cities_cost: "",
-        related_services_cost: "",
+        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         keypoints: await this.serviceData.service_meta_data.keypoints,
         page_cost: {
           min: `$${cost.min}`,
@@ -86,7 +89,7 @@ class CostService {
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
         cost_blocks: this.page.meta_data?.cost_blocks,
-        doctors_section: await this.getDoctorsSection(),
+        // doctors_section: await this.getDoctorsSection(),
         doctors: "",
         facilities_section: "",
         side_links: "",
@@ -157,10 +160,11 @@ class CostService {
         top_content: this.page.meta_data?.top_content,
         main_content: this.page.meta_data?.main_content,
         bottom_content: this.page.meta_data?.bottom_content,
+        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         cost_blocks: this.page.meta_data?.cost_blocks,
         related_blogs: await this.getRelatedBlogs(),
         related_questions: await this.getRelatedQuestions(),
-        doctors_section: await this.getDoctorsSection(),
+        // doctors_section: await this.getDoctorsSection(),
         faqs: await this.getFaqs(),
       };
       return result;
@@ -168,33 +172,52 @@ class CostService {
       throw error;
     }
   }
+  async getTopCitiesCost(serviceSlug: string) {
+    let service = await this.slugrepo.getSlugBySlug(serviceSlug);
 
-  async getDoctorsSection() {
     try {
-      if (this.citySlug) {
-        return {
-          title: `Top ${this.serviceData.service_name}  Doctors in ${this.countryData.country_name}, ${this.cityData.city_name}`,
-          view_more_link: `/${this.serviceSlug}/${this.citySlug}`,
-        };
-      } else {
-        return {
-          title: `Top ${this.serviceData.service_name}  Doctors in ${this.countryData.country_name}`,
-          view_more_link: `/${this.serviceSlug}/${this.countrySlug}`,
-        };
-      }
+      const topcost = await getQueryManager()
+        .createQueryBuilder(Cost, "cost")
+        .select([
+          "city.name AS name",
+          "cost.min AS min",
+          "cost.max AS max",
+          "cost.avg AS avg",
+          "slug.slug AS citySlug",
+        ])
+        .innerJoin(City, "city", "city.id = cost.location_id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_type ='City' AND slug.sluggable_id = cost.location_id"
+        )
+        .where(
+          "cost.costable_id = :serviceId AND cost.costable_type = 'Service'",
+          {
+            serviceId: service?.sluggable_id,
+          }
+        )
+        .andWhere("cost.location_type = 'City'")
+        .getRawMany();
+      let result: any = [];
+      topcost.forEach((obj) => {
+        result.push({
+          name: obj.name,
+          cost_page_url: `/cost/${this.serviceSlug}/india/${obj.citySlug}`,
+          cost: {
+            min: obj.min,
+            max: obj.max,
+            avg: obj.avg,
+          },
+        });
+      });
 
-      // await getQueryManager()
-      //   .createQueryBuilder(City, "city")
-      //   .select(["city.id, city.name, slug.slug AS city_slug"])
-      //   .leftJoin(Slug, "slug", "slug.sluggable_id = city.id")
-      //   .where("city.id IN(:...ids)", {
-      //     ids: this.page.meta_data?.doctors_section?.city_ids,
-      //   })
-      //   .limit(5);
+      return result;
     } catch (error) {
       throw error;
     }
   }
+
   async getFaqs() {
     try {
       const label = "Frequently Asked Questions";
