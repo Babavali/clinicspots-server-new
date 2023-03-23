@@ -4,7 +4,8 @@ import {
   Categorizable,
   City,
   Cost,
-  // Doctor,
+  Doctor,
+  Facility,
   Faq,
   Media,
   Page,
@@ -89,10 +90,8 @@ class CostService {
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
         cost_blocks: this.page.meta_data?.cost_blocks,
-        // doctors_section: await this.getDoctorsSection(),
-        doctors: "",
-        facilities_section: "",
-        side_links: "",
+        doctors_section: await this.getDoctorsSection(),
+        facility_section: await this.getFacilitySection(),
         faqs: await this.getFaqs(),
         related_questions: await this.getRelatedQuestions(),
         related_blogs: await this.getRelatedBlogs(),
@@ -164,7 +163,8 @@ class CostService {
         cost_blocks: this.page.meta_data?.cost_blocks,
         related_blogs: await this.getRelatedBlogs(),
         related_questions: await this.getRelatedQuestions(),
-        // doctors_section: await this.getDoctorsSection(),
+        doctors_section: await this.getDoctorsSection(),
+        facility_section: await this.getFacilitySection(),
         faqs: await this.getFaqs(),
       };
       return result;
@@ -172,6 +172,95 @@ class CostService {
       throw error;
     }
   }
+  async getFacilitySection() {
+    try {
+      let title = "";
+      let viewMoreLink = "";
+      let cityLinks: any = {};
+      let facilities: any = [];
+
+      if (this.citySlug) {
+        title = `Top ${this.categoryData.category_name} Hospitals in ${this.countryData.country_name}, ${this.cityData.city_name}`;
+        viewMoreLink = `/hospitals/${this.categoryData.category_slug}/${this.citySlug}`;
+      } else {
+        title = `Top ${this.categoryData.category_name} Hospitals in ${this.countryData.country_name}`;
+        viewMoreLink = `/hospitals/${this.categoryData.category_slug}/${this.countrySlug}`;
+      }
+
+      const cityIds = this.page.meta_data["facilities_section"]["city_ids"];
+      const cities = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id, city.name,slug.slug AS city_slug "])
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+        )
+        .whereInIds(cityIds)
+        .limit(5)
+        .getRawMany();
+
+      cities.forEach((city) => {
+        cityLinks[
+          city.name
+        ] = `/hospitals/${this.categoryData.category_slug}/${city.city_slug}`;
+      });
+
+      // const customFacilities =
+      //   this.page.meta_data["facilities_section"]["facilities"] || [];
+      // const facilityListing = await getQueryManager()
+      //   .createQueryBuilder(Page, "page")
+      //   .select(["page.meta_data"])
+      //   .where("page.url = :url", { url: viewMoreLink })
+      //   .andWhere("page.type = :type", { type: "custom_facility_listing" })
+      //   .andWhere("page.is_active = :isActive", { isActive: true })
+      //   .getRawOne();
+
+      // const facilityListingCustomFacilityIds =
+      //   facilityListing?.meta_data?.ordered_facilities?.map(
+      //     (facility) => facility["id"]
+      //   ) || [];
+
+      facilities = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.name",
+          "facility.area_id",
+          "facility.city_id, slug.slug AS fac_slug",
+        ])
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+        )
+        // .leftJoinAndSelect("facility.media", "logo")
+        .leftJoinAndSelect("facility.area", "area")
+        .leftJoinAndSelect("facility.city", "city")
+        .where("facility.status_id = :statusId", { statusId: 1 })
+        .limit(3)
+        .getRawMany();
+
+      let result: any = [];
+      facilities.forEach((facility: any) => {
+        result.push({
+          name: `${facility.facility_name}`,
+          slug: `${facility.fac_slug}`,
+          url: `/hospital/${facility.fac_slug}`,
+          location: `${facility.area_name}, ${facility.city_name}`,
+        });
+      });
+      const section = {
+        title: title,
+        view_more_link: viewMoreLink,
+        city_links: cityLinks,
+        facilities: result,
+      };
+      return section;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getTopCitiesCost(serviceSlug: string) {
     let service = await this.slugrepo.getSlugBySlug(serviceSlug);
 
@@ -213,6 +302,115 @@ class CostService {
       });
 
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorsSection() {
+    try {
+      let title = "";
+      let viewMoreLink = "";
+      let cityLinks: any = {};
+      let doctors: any = [];
+      // const city = this.citySlug;
+      // const country = this.countrySlug;
+
+      if (this.citySlug) {
+        title = `Top ${this.serviceData.service_name} Doctors in ${this.countryData.country_name}, ${this.cityData.city_name}`;
+        viewMoreLink = `/${this.serviceSlug}/${this.citySlug}`;
+      } else {
+        title = `Top ${this.serviceData.service_name}  Doctors in ${this.countryData.country_name}`;
+        viewMoreLink = `/${this.serviceSlug}/${this.countrySlug}`;
+      }
+      const cities = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id, city.name, slug.slug AS city_slug"])
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+        )
+        .where("city.id IN (:...ids)", {
+          ids: this.page.meta_data?.doctors_section?.city_ids,
+        })
+        .limit(5)
+        .getRawMany();
+
+      cities.forEach((city) => {
+        cityLinks[city.name] = `/${this.serviceSlug}/${city.city_slug}`;
+      });
+
+      // const customDoctors =
+      //   this.page.meta_data["doctors_section"]["doctors"]?.map(
+      //     (doctor: any) => doctor.id
+      //   ) || [];
+      // const customDoctorListing = await getQueryManager()
+      //   .createQueryBuilder(Page, "page")
+      //   .select("page.meta_data")
+      //   .where({
+      //     url: viewMoreLink,
+      //     type: "custom_doctor_listing",
+      //     is_active: true,
+      //   })
+      //   .getRawOne();
+
+      // let custom_doctor_listing_ids = [];
+      // if (customDoctorListing) {
+      //   custom_doctor_listing_ids =
+      //     customDoctorListing.meta_data.ordered_doctors.map(
+      //       (d: { id: any }) => d.id
+      //     );
+      // }
+
+      doctors = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id",
+          "doctor.title_name AS titleName",
+          "doctor.first_name AS firstName",
+          "doctor.last_name AS lastName",
+          "doctor.gender",
+          "doctor.autogenerated_bio",
+          "doctor.bio",
+          "doctor.start_year",
+          "slug.slug AS doc_slug",
+        ])
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
+        )
+        .where("doctor.status_id = :statusId", { statusId: 1 })
+        .limit(3)
+        .getRawMany();
+
+      let result: any = [];
+      const date = new Date();
+      let currentYear = date.getFullYear();
+
+      doctors.forEach((doctor: any) => {
+        result.push({
+          full_name: `${
+            doctor.titleName + " " + doctor.firstName + " " + doctor.lastName
+          }`,
+          slug: `${doctor.doc_slug}`,
+          url: `/hospital/${doctor.doc_slug}`,
+          bio: `${doctor.doctor_bio}`,
+          gender: `${doctor.doctor_gender || null}`,
+          experience: `${
+            currentYear - doctor.doctor_start_year
+          } years of experience`,
+        });
+      });
+
+      const section = {
+        title: title,
+        view_more_link: viewMoreLink,
+        city_links: cityLinks,
+        doctors: result,
+      };
+      return section;
     } catch (error) {
       throw error;
     }
