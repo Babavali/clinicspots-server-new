@@ -231,7 +231,12 @@ class DoctorRepository {
           });
       }
 
-      const ResultedDoctors = await doctors.groupBy("doctor.id").getRawMany();
+      const ResultedDoctors = await doctors
+        .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+        // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
+        .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+        .groupBy("doctor.id")
+        .getRawMany();
 
       const ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
@@ -300,7 +305,7 @@ class DoctorRepository {
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
-          .getRawMany();
+          .execute();
 
         doctorsArr = doctorsArr.map((doctor: Doctor) => {
           return {
