@@ -67,7 +67,7 @@ class DoctorService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected slugRepo = container.cradle.slugRepo;
-  protected serviceRepo = container.cradle.serviceRepo;
+  protected serviceRepo = container.cradle.serviceRepository;
   protected areaRepo = container.cradle.areaRepo;
   protected specializationRepo = container.cradle.specializationRepo;
   protected leadRepository = container.cradle.leadRepository;

@@ -23,12 +23,12 @@ import CityRepository from "../repositories/city.repository";
 import CountryRepository from "../repositories/country.repository";
 import LocationRepository from "../repositories/location.repository";
 import SpecializationRepository from "../repositories/specialization.repository";
-import ServiceRepository from "../repositories/service.repository";
 import LeadController from "../controllers/lead.controller";
 import LeadService from "../services/lead.service";
 import EmailService from "../services/email.service";
 import SearchService from "../services/search.service";
 import SearchController from "../controllers/search.controller";
+import ServiceRepository from "../repositories/service.repository";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -49,9 +49,7 @@ const registrations = {
   serviceRepository: asClass(ServiceRepository).classic().singleton(),
   cityRepository: asClass(CityRepository).classic().singleton(),
   countryRepository: asClass(CountryRepository).classic().singleton(),
-
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
-  serviceRepo: asClass(ServiceRepository).classic().singleton(),
   /**
    * Services
    */

@@ -29,7 +29,9 @@ class CategoryRepository {
         ])
         .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
         .innerJoin(Category, "category", "category.id = slug.sluggable_id")
-        .where(" slug.sluggable_type = 'Category'")
+        .where(
+          " slug.sluggable_type = 'Category' AND category.parent_id IS NULL"
+        )
         .andWhere(
           "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
           { serviceId }

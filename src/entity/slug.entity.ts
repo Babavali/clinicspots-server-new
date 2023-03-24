@@ -18,8 +18,8 @@ import { Question } from "./question.entity";
 import { PatientStory } from "./patientStory.entity";
 import { Cost } from "./cost.entity";
 import { Service } from "./service.entity";
-import { Country } from "./country.entity";
 import { Area } from "./area.entity";
+import { Country } from "./country.entity";
 
 @Entity({ name: "slugs" })
 export class Slug {
