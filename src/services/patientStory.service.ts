@@ -199,7 +199,8 @@ class PatientStoryService {
         canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
-          [patientStory?.title]: `/patient-story/${xPublicUrl}`,
+          "Patient-Stories": "/patient-stories",
+          [patientStory?.title]: `/${xPublicUrl}`,
         },
         lead_form_source: await this.getLeadFormSource(
           patientStory?.category_id,

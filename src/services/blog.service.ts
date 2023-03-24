@@ -17,6 +17,7 @@ import {
   Blog,
   Doctor,
   Translation,
+  State,
 } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
@@ -301,7 +302,10 @@ class BlogService {
           blog?.tag,
           blog?.category_obj
         ),
-        related_cost_pages: await this.getRelatedCostPages(blog?.category_ids),
+        related_cost_pages: await this.getRelatedCostPages(
+          blog?.tag,
+          blog?.category_ids
+        ),
         related_doctor_listing: await this.getRelatedDoctorListing(
           blog?.category_ids,
           blog?.tag
@@ -777,6 +781,43 @@ class BlogService {
       }
 
       for (let i = 0; i < tags.length; i++) {
+        if (tags[i].tag === "Turkey") {
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "city.id as id",
+              "city.name as name",
+              "slug.slug as city_slug",
+              "specialization_slug.slug as specialization_slug",
+              "specialization.name as specialization_name",
+            ])
+            .where(
+              "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
+            )
+            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
+            .innerJoin(
+              Slug,
+              "specialization_slug",
+              "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+              { specialization_ids }
+            )
+            .leftJoin(
+              Specialization,
+              "specialization",
+              "specialization.id = specialization_slug.sluggable_id"
+            )
+            .leftJoin(State, "state", "state.country_id = 223")
+            // .where("city.name=:name and city.id=:id", {
+            //   name: tags[i].tag,
+            //   id: tags[i].id,
+            // })
+            .where(
+              "specialization.status_id = 1 AND specialization.has_city_page = 1"
+            )
+            .limit(4)
+            .getRawMany();
+          console.log(specializations);
+        }
         if (tags[i].type === "City") {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
@@ -1003,8 +1044,51 @@ class BlogService {
     }
   }
 
-  async getRelatedCostPages(category_ids: number[]) {
+  async getRelatedCostPages(
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    category_ids: number[]
+  ) {
     try {
+      for (let tag of tags) {
+        if (tag.tag === "Turkey") {
+          if (category_ids.length > 0) {
+            let related_cost_pages: {
+              label: string;
+              links: { [key: string]: string };
+            } = {
+              label: "Related Treatment Cost",
+              links: {},
+            };
+            let service_ids: number[] = [];
+            if (category_ids)
+              service_ids = await this.categoryRepo.getCategoryServiceIds(
+                category_ids[0]
+              );
+
+            const costPages = await getQueryManager()
+              .createQueryBuilder(Cost, "cost")
+              .select(["cost_page_id", "avg", "page.url", "service.name"])
+              .where("cost.costable_id IN (:...service_ids)", { service_ids })
+              .andWhere("costable_type = 'Service'")
+              .andWhere("location_type = 'Country' and location_id = 223")
+              .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+              .innerJoin(Service, "service", "service.id = cost.costable_id", {
+                service_ids,
+              })
+              .limit(10)
+              .getRawMany();
+
+            if (costPages.length > 2) {
+              for (let i = 0; i < costPages.length; i++) {
+                related_cost_pages.links[
+                  `${costPages[i].service_name} - $${costPages[i].avg}`
+                ] = costPages[i].page_url;
+              }
+            }
+            return related_cost_pages;
+          }
+        }
+      }
       if (category_ids.length > 0) {
         let related_cost_pages: {
           label: string;
