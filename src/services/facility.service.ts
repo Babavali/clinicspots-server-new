@@ -159,6 +159,7 @@ class FacilityService {
       const result = {
         facility: facilityData,
         doctors: doctors,
+        current_category: category ? categoryObj?.category_name : "All",
         title: this.getTitleOfFacilityDoctorListing(customPage, metaData),
         description: this.getDescriptionOfFacilityDoctorListing(
           customPage,
