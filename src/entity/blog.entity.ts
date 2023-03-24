@@ -50,8 +50,6 @@ export class Blog {
   @Column()
   type!: string;
 
-  // @ManyToOne(() => City, (city) => city.area)
-  // city: City;
   @CreateDateColumn()
   created_at!: Date;
 

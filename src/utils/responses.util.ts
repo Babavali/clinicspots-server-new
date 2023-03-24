@@ -1,6 +1,5 @@
 import { Response } from "express";
 import { BaseException } from "../exceptions/BaseException";
-import logger from "../loaders/logger";
 
 export function sendResponse(
   res: Response,
@@ -27,7 +26,6 @@ export async function sendExceptionResponse(res: Response, error: Error) {
     errorCode = (error as BaseException).getExceptionCode();
     responseStatusCode = (error as BaseException).getStatusCode();
   } else {
-    logger.error(error);
     data = { message: error?.message };
   }
   return res.status(responseStatusCode).json({

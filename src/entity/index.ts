@@ -10,7 +10,11 @@ import { ContentSection } from "./contentSection.entity";
 import { Cost } from "./cost.entity";
 import { Country } from "./country.entity";
 import { Doctor } from "./doctor.entity";
+
 import { DoctorEducation } from "./doctorEducation.entity";
+import { DoctorExperience } from "./doctorExperience.entity";
+import { DoctorMembership } from "./doctorMembership.entity";
+import { DoctorAward } from "./doctorAward.entity";
 import { DoctorVisit } from "./doctorVisit.entity";
 import { Employee } from "./employee.entity";
 import { Engagement } from "./engagement.entity";
@@ -43,7 +47,11 @@ import { Tag } from "./tag.entity";
 import { Taggable } from "./taggable.entity";
 import { Translation } from "./translation.entity";
 import { View } from "./view.entity";
-
+import { DoctorCitation } from "./doctorCitation.entity";
+import { DoctorEmail } from "./doctorEmail.entity";
+import { DoctorPhone } from "./doctorPhone.entity";
+import { DoctorRegistration } from "./doctorRegistration.entity";
+import { Citation } from "./citation.entity";
 export {
   Accreditator,
   Answer,
@@ -54,10 +62,18 @@ export {
   CategoryFaq,
   City,
   ContentSection,
+  Citation,
   Cost,
   Country,
   Doctor,
+  DoctorCitation,
+  DoctorEmail,
+  DoctorPhone,
+  DoctorRegistration,
   DoctorEducation,
+  DoctorExperience,
+  DoctorMembership,
+  DoctorAward,
   DoctorVisit,
   Employee,
   Engagement,

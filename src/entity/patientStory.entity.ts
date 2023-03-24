@@ -11,6 +11,7 @@ import {
 } from "typeorm";
 import { Categorizable } from "./categorizable.entity";
 import { Employee } from "./employee.entity";
+import { Media } from "./media.entity";
 import { PatientStoryOwner } from "./patientStoryOwner.entity";
 import { Slug } from "./slug.entity";
 import { Taggable } from "./taggable.entity";
@@ -70,4 +71,7 @@ export class PatientStory {
     (patientStory) => patientStory.patient_stories
   )
   patient_story_owners: PatientStoryOwner;
+
+  @OneToMany(() => Media, (media) => media.patient_story)
+  media: Media[];
 }

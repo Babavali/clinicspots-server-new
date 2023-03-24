@@ -48,7 +48,7 @@ export class Question {
   deleted_at!: Date;
 
   @OneToMany(() => Answer, (answer) => answer.question)
-  answer: Answer[];
+  answers: Answer[];
 
   @OneToOne(() => Slug, (slug) => slug.question)
   slug: Slug;
