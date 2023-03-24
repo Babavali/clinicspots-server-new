@@ -130,48 +130,50 @@ class CostService {
         title: await this.getTitle(),
         description: await this.getDescription(),
         url: this.page?.url,
-        page_heading: await this.getPageHeading(),
         keywords: !this?.page?.meta_data["keywords"]
           ? "Treatment, Cost"
           : this?.page?.meta_data["keywords"].join(),
         canonical_url: await this.getCanonicalUrl(),
-        meta_data: await this.serviceData.service_meta_data,
-        keypoints: await this.serviceData.service_meta_data.keypoints,
+        page_heading: await this.getPageHeading(),
         entities: {
           service: serviceSlug ? serviceSlug : null,
           city: city ? city : null,
           country: country ? country : null,
         },
-        breadcrumbs: await this.getBreadcrumbs(country),
         service_info_page_link: await this.getServiceInfoPageLink(serviceSlug),
         doctor_listing_page_link: await this.getDoctorListingPageLink(),
         hospital_listing_page_link: await this.getHospitalListingPageink(),
         question_listing_page_link: await this.getQuestionListingPageLink(),
+        breadcrumbs: await this.getBreadcrumbs(country),
+        meta_data: await this.serviceData.service_meta_data,
+        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
+        keypoints: await this.serviceData.service_meta_data.keypoints,
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
           avg: `$${cost.avg}`,
         },
+        top_content: this.page.meta_data?.top_content,
+        main_content: this.page.meta_data?.main_content,
+        bottom_content: this.page.meta_data?.bottom_content,
         leadTemplates:
           this.page.meta_data?.main_content.match(
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
-        top_content: this.page.meta_data?.top_content,
-        main_content: this.page.meta_data?.main_content,
-        bottom_content: this.page.meta_data?.bottom_content,
-        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         cost_blocks: this.page.meta_data?.cost_blocks,
-        related_blogs: await this.getRelatedBlogs(),
-        related_questions: await this.getRelatedQuestions(),
         doctors_section: await this.getDoctorsSection(),
         facility_section: await this.getFacilitySection(),
         faqs: await this.getFaqs(),
+        related_questions: await this.getRelatedQuestions(),
+        related_blogs: await this.getRelatedBlogs(),
       };
       return result;
     } catch (error) {
       throw error;
     }
   }
+
+  //facilities section
   async getFacilitySection() {
     try {
       let title = "";
@@ -261,6 +263,7 @@ class CostService {
     }
   }
 
+  //top cities cost
   async getTopCitiesCost(serviceSlug: string) {
     let service = await this.slugrepo.getSlugBySlug(serviceSlug);
 
@@ -307,6 +310,7 @@ class CostService {
     }
   }
 
+  //doctors section
   async getDoctorsSection() {
     try {
       let title = "";
@@ -416,6 +420,7 @@ class CostService {
     }
   }
 
+  //faqs
   async getFaqs() {
     try {
       const label = "Frequently Asked Questions";
@@ -445,6 +450,7 @@ class CostService {
     }
   }
 
+  //breadcrumbs
   async getBreadcrumbs(country: string) {
     try {
       return {
@@ -458,6 +464,7 @@ class CostService {
     }
   }
 
+  //related questions
   async getRelatedQuestions() {
     try {
       let category_id = this.categoryData?.category_id;
@@ -548,6 +555,7 @@ class CostService {
       });
     }
   }
+
   async getCanonicalUrl() {
     try {
       const frontendHost = config.app.frontend_host;
@@ -652,6 +660,8 @@ class CostService {
       throw error;
     }
   }
+
+  //related blogs
   async getRelatedBlogs() {
     const blogPages = await getQueryManager()
       .createQueryBuilder(Blog, "blog")
