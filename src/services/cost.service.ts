@@ -309,11 +309,12 @@ class CostService {
 
   async costCountryListingPage(
     customPage: Page,
+    pageType: string,
     xPublicUrl: string,
     country: string
   ) {
     try {
-      const type = country;
+      // const type = country;
       country = country ? country : "india";
       const slugs: any = await this.slugRepo.getSlugBySlug(country);
 
@@ -329,8 +330,12 @@ class CostService {
 
       return {
         cost_pages: listing,
-        listing_type: type ? "country" : "all",
-        title: this.getCostListingTitle(customPage, country, countryObj),
+        listing_type: pageType,
+        title: this.getCostListingTitle(
+          customPage,
+          countryObj?.country_name,
+          countryObj
+        ),
         description: this.getListingDescription(customPage),
         page_heading: "Cost Page",
         canonical_url: await this.getCanonicalUrl(xPublicUrl),

@@ -95,15 +95,64 @@ class CostController {
     }
   }
 
-  //todo(are validation rules required???????)
+  protected validationRulesCostListing() {
+    return {
+      all: {
+        sluggable_types: [],
+        with_sluggable: false,
+      },
+      country: {
+        sluggable_types: ["Country"],
+        with_sluggable: true,
+      },
+    };
+  }
+
+  async costListingPage(
+    req: Request & { page: Page; xPublicUrl: string },
+    res: Response
+  ) {
+    try {
+      const result = await this.costService.costCountryListingPage(
+        req.page,
+        "all",
+        req.xPublicUrl,
+        "india"
+      );
+      if (result)
+        return sendResponse(
+          res,
+          { success: true, data: result },
+          { statusCode: ResponseStatus.OK }
+        );
+      else
+        return sendResponse(
+          res,
+          { success: false, data: "No data found" },
+          { statusCode: ResponseStatus.NOT_FOUND }
+        );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
+  }
+
   async costCountryListingPage(
     req: Request & { page: Page; xPublicUrl: string },
     res: Response
   ) {
     try {
       const country = req.params?.country;
+      const { pageType } = await this.validatePageSlugs.execute(
+        req.originalUrl,
+        req.params,
+        this.validationRulesCostListing()
+      );
+      console.log(pageType);
+
       const result = await this.costService.costCountryListingPage(
         req.page,
+        pageType,
         req.xPublicUrl,
         country
       );

@@ -1,6 +1,9 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Categorizable, Category, Service, Slug } from "../entity";
+import { Service } from "../entity/service.entity";
+import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
+import { Categorizable } from "../entity/categorizable.entity";
+import { Category } from "../entity/category.entity";
 
 class ServiceRepository {
   async getServiceBySlug(slug: string) {
