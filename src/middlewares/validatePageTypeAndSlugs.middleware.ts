@@ -110,7 +110,9 @@ class ValidatePageTypeAndSlugs {
      * in 'pageRulesObj'
      */
     const Result =
-      Closure instanceof Function ? await Closure(originalUrl, slugs) : true;
+      Closure instanceof Function
+        ? await Closure(originalUrl, slugs)
+        : { isValid: true };
 
     let isValid = Result?.isValid;
     if (!isValid) {
@@ -125,6 +127,7 @@ class ValidatePageTypeAndSlugs {
         city_state_country: Result?.city_state_country?.sluggable_id,
         area: Result?.area,
       };
+
       return result;
     }
   }

@@ -17,6 +17,7 @@ class CostController {
     this.countryCostPage = this.countryCostPage.bind(this);
     this.costCountryListingPage = this.costCountryListingPage.bind(this);
     this.costCategoryListingPage = this.costCategoryListingPage.bind(this);
+    this.costListingPage = this.costListingPage.bind(this);
   }
 
   protected validationRulesCategoryListing() {

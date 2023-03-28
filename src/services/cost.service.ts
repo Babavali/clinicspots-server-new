@@ -61,6 +61,7 @@ class CostService {
         countrySlugObj,
         citySlugObj
       );
+
       let res: any[] = [];
       pages.map((page) => {
         let data: any = {};
@@ -173,7 +174,10 @@ class CostService {
     }
   }
 
-  async getCostCategoryListingRelatedQuestions(category, categorySlug) {
+  async getCostCategoryListingRelatedQuestions(
+    category: { category_id: any; category_name: string },
+    categorySlug: { slug: any }
+  ) {
     try {
       let questionQuery = getQueryManager()
         .createQueryBuilder(Question, "question")
@@ -314,7 +318,6 @@ class CostService {
     country: string
   ) {
     try {
-      // const type = country;
       country = country ? country : "india";
       const slugs: any = await this.slugRepo.getSlugBySlug(country);
 
@@ -362,7 +365,7 @@ class CostService {
 
   getCostListingTitle(
     customPage: Page,
-    country,
+    country: string,
     countryObj: { country_name: string }
   ) {
     if (customPage?.title) return customPage?.title;
@@ -461,14 +464,14 @@ class CostService {
           max: `$${cost.max}`,
           avg: `$${cost.avg}`,
         },
-        top_content: customPage.meta_data?.top_content,
-        main_content: customPage.meta_data?.main_content,
-        bottom_content: customPage.meta_data?.bottom_content,
+        top_content: customPage?.meta_data?.top_content,
+        main_content: customPage?.meta_data?.main_content,
+        bottom_content: customPage?.meta_data?.bottom_content,
         leadTemplates:
-          customPage.meta_data?.main_content.match(
+          customPage?.meta_data?.main_content.match(
             /%##LEAD_FORM=([1-9][0-9]*)##%/g
           ) || [],
-        cost_blocks: customPage.meta_data?.cost_blocks,
+        cost_blocks: customPage?.meta_data?.cost_blocks,
         doctors_section: await this.getDoctorsSection(
           serviceSlug,
           null,
@@ -609,14 +612,14 @@ class CostService {
           max: `$${cost.max}`,
           avg: `$${cost.avg}`,
         },
-        top_content: customPage.meta_data?.top_content,
-        main_content: customPage.meta_data?.main_content,
-        bottom_content: customPage.meta_data?.bottom_content,
+        top_content: customPage?.meta_data?.top_content,
+        main_content: customPage?.meta_data?.main_content,
+        bottom_content: customPage?.meta_data?.bottom_content,
         leadTemplates:
-          customPage.meta_data?.main_content.match(
+          customPage?.meta_data?.main_content.match(
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
-        cost_blocks: customPage.meta_data?.cost_blocks,
+        cost_blocks: customPage?.meta_data?.cost_blocks,
         doctors_section: await this.getDoctorsSection(
           serviceSlug,
           citySlug,
@@ -667,7 +670,7 @@ class CostService {
         viewMoreLink = `/hospitals/${categoryData.category_slug}/${countrySlug}`;
       }
 
-      const cityIds = customPage.meta_data["facilities_section"]["city_ids"];
+      const cityIds = customPage?.meta_data["facilities_section"]["city_ids"];
       const cities = await getQueryManager()
         .createQueryBuilder(City, "city")
         .select(["city.id, city.name,slug.slug AS city_slug "])
@@ -822,7 +825,7 @@ class CostService {
           "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
         )
         .where("city.id IN (:...ids)", {
-          ids: customPage.meta_data?.doctors_section?.city_ids,
+          ids: customPage?.meta_data?.doctors_section?.city_ids,
         })
         .limit(5)
         .getRawMany();
@@ -910,7 +913,7 @@ class CostService {
   async getFaqs(customPage: Page) {
     try {
       const label = "Frequently Asked Questions";
-      const service_id = customPage.meta_data?.path_params?.service_id;
+      const service_id = customPage?.meta_data?.path_params?.service_id;
 
       const data = await getQueryManager()
         .createQueryBuilder(Faq, "faq")
@@ -948,7 +951,7 @@ class CostService {
         Home: "/",
         Cost: `/cost/${country}`,
         [`${categoryData.category_name}`]: `/cost-list/${categoryData.category_slug}/${country}`,
-        [`${serviceObj.service_name} Treatment`]: customPage.url,
+        [`${serviceObj.service_name} Treatment`]: customPage?.url,
       };
     } catch (error) {
       throw error;
@@ -1057,6 +1060,7 @@ class CostService {
       });
     }
   }
+
   async getCanonicalUrl(x_public_url: string) {
     try {
       const indexOfPageString: any = x_public_url.indexOf("page=");
