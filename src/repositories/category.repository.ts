@@ -30,14 +30,30 @@ class CategoryRepository {
         .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
         .innerJoin(Category, "category", "category.id = slug.sluggable_id")
         .where(
-          " slug.sluggable_type = 'Category' AND category.parent_id IS NULL"
+          "slug.sluggable_type = 'Category' AND category.parent_id IS NULL"
         )
         .andWhere(
           "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
           { serviceId }
         )
         .getRawOne();
-      return category;
+      if (category) return category;
+      else {
+        category = await getQueryManager()
+          .createQueryBuilder(Categorizable, "cbl")
+          .select([
+            "cbl.category_id AS category_id, slug.slug AS category_slug, category.name AS category_name",
+          ])
+          .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
+          .innerJoin(Category, "category", "category.id = slug.sluggable_id")
+          .where("slug.sluggable_type = 'Category'")
+          .andWhere(
+            "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
+            { serviceId }
+          )
+          .getRawOne();
+        return category;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

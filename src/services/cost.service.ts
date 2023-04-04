@@ -399,6 +399,7 @@ class CostService {
         serviceSlug,
         country
       );
+
       let result = {
         title: await this.getTitle(
           { id: null, city_name: null },
@@ -456,9 +457,9 @@ class CostService {
           customPage,
           country
         ),
-        meta_data: await serviceObj.service_meta_data,
+        meta_data: await serviceObj?.service_meta_data,
         top_cities_cost: await this.getTopCitiesCost(serviceSlug),
-        keypoints: await serviceObj.service_meta_data.keypoints,
+        keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
@@ -816,23 +817,25 @@ class CostService {
         title = `Top ${serviceObj.service_name}  Doctors in ${countryData.country_name}`;
         viewMoreLink = `/${serviceSlug}/${countrySlug}`;
       }
-      const cities = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id, city.name, slug.slug AS city_slug"])
-        .leftJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-        )
-        .where("city.id IN (:...ids)", {
-          ids: customPage?.meta_data?.doctors_section?.city_ids,
-        })
-        .limit(5)
-        .getRawMany();
+      if (customPage?.meta_data?.doctors_section?.city_ids.length > 0) {
+        const cities = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.id, city.name, slug.slug AS city_slug"])
+          .leftJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+          )
+          .where("city.id IN (:...ids)", {
+            ids: customPage?.meta_data?.doctors_section?.city_ids,
+          })
+          .limit(5)
+          .getRawMany();
 
-      cities.forEach((city) => {
-        cityLinks[city.name] = `/${serviceSlug}/${city.city_slug}`;
-      });
+        cities.forEach((city) => {
+          cityLinks[city.name] = `/${serviceSlug}/${city.city_slug}`;
+        });
+      }
 
       // const customDoctors =
       //   customPage.meta_data["doctors_section"]["doctors"]?.map(
@@ -1100,7 +1103,7 @@ class CostService {
       if (customPage?.title) {
         return `${customPage?.title} | Clinicspots ${current_year}`;
       }
-      if (cityData.id) {
+      if (cityData?.id) {
         return `${serviceObj.service_name} Treatment Cost in ${cityData.city_name}, ${countryData.country_name} | Clinicspots ${current_year}`;
       }
       return `${serviceObj.service_name} Treatment Cost in ${countryData.country_name} | Clinicspots ${current_year}`;
@@ -1126,7 +1129,7 @@ class CostService {
       if (customPage?.description) {
         return customPage?.description;
       }
-      if (cityData.id) {
+      if (cityData?.id) {
         return `Know the Cost for the Best ${serviceObj.service_name} Treatment in ${cityData.city_name}, ${countryData.country_name} | at Clinicspots`;
       }
       return `Know the Cost for the Best ${serviceObj.service_name} Treatment in ${countryData.country_name} at Clinicspots.`;
@@ -1238,8 +1241,8 @@ class CostService {
   }) {
     try {
       return {
-        label: `${categoryData.category_name} questions asked by people`,
-        link: `/questions/${categoryData.category_slug}`,
+        label: `${categoryData?.category_name} questions asked by people`,
+        link: `/questions/${categoryData?.category_slug}`,
       };
     } catch (error) {
       throw error;
