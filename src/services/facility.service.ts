@@ -368,6 +368,31 @@ class FacilityService {
         return obj.purpose === "logo";
       });
 
+      facility.accreditations = facility?.accreditations?.filter(
+        (obj: { name: string }) => {
+          return obj.name;
+        }
+      );
+
+      facility.accreditations = _.uniqBy(
+        facility?.accreditations,
+        function (obj: {
+          name: string;
+          url: string;
+          abbreviation: string;
+          media: string;
+        }) {
+          return obj.name;
+        }
+      ).map((accreditations) => {
+        return {
+          url: accreditations.url,
+          abbreviation: accreditations.abbreviation,
+          name: accreditations.name,
+          media: accreditations.media,
+        };
+      });
+
       facility.logo =
         Logo.length > 0
           ? {
@@ -387,6 +412,8 @@ class FacilityService {
             ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
             : null,
         logo: facility.logo,
+        established_in: facility?.established_in,
+        accreditations: facility?.accreditations,
         calling_number: facility?.phone || null,
         beds: facility?.beds || 0,
         ambulance: facility?.ambulance || 0,
@@ -1161,6 +1188,7 @@ class FacilityService {
                 name: facility?.country_name,
               },
               amenities: await this.getFacilityAmenity(facility?.id),
+              ratings: await this.getFacilityRatings(facility?.id),
             };
           })
         );

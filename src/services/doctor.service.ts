@@ -266,6 +266,7 @@ class DoctorService {
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
             facilities: await this.getFacilitiesVisited(doctor?.facilities),
+            ratings: await this.getDoctorRatings(doctor?.id),
           };
         })
       );

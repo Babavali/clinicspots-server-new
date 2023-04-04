@@ -47,6 +47,7 @@ class FacilityRepository {
           "facility.id AS id",
           "facility.type AS type",
           "facility.name AS name",
+          "facility.established_in AS established_in",
           "facility.status_id AS status_id",
           "facility.beds AS beds",
           "facility.ambulance AS ambulance",
@@ -59,6 +60,7 @@ class FacilityRepository {
           "city.name AS city_name",
           "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
           "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+          "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
         ])
         .addSelect(
           "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
@@ -70,6 +72,8 @@ class FacilityRepository {
           "media",
           "media.entity_id = facility.id AND media.entity_type = 'Facility'"
         )
+        .leftJoin("facility.accreditations", "accreditations")
+        .leftJoin("accreditations.accreditator", "accreditator")
         .leftJoin("facility.phones", "fphone")
         .leftJoin("facility.area", "area", "area.id = facility.area_id")
         .leftJoin("facility.city", "city", "city.id = facility.city_id")
