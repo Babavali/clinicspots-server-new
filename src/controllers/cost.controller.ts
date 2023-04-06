@@ -149,7 +149,6 @@ class CostController {
         req.params,
         this.validationRulesCostListing()
       );
-      console.log(pageType);
 
       const result = await this.costService.costCountryListingPage(
         req.page,
