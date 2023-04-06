@@ -657,7 +657,7 @@ class FacilityService {
       let ratings = await getQueryManager()
         .createQueryBuilder(FacilityRating, "rating")
         .select([
-          "ROUND(AVG(rating.rating),2) AS average_rating",
+          "ROUND(AVG(rating.rating),1) AS average_rating",
           "COUNT(rating.id) AS rating_count",
         ])
         .where("rating.facility_id = :facilityId", { facilityId })
