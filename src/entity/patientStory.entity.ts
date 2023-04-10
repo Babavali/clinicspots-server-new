@@ -54,13 +54,16 @@ export class PatientStory {
   @JoinColumn({ name: "author_id" })
   employee: Employee;
 
-  @OneToMany(() => Categorizable, (categorizable) => categorizable.patient_story)
+  @OneToMany(
+    () => Categorizable,
+    (categorizable) => categorizable.patient_story
+  )
   categorizable: Categorizable[];
 
   @OneToMany(() => Taggable, (taggable) => taggable.patient_story)
   taggable: Taggable[];
 
-  @OneToOne(() => Slug, (slug) => slug.patientStory)
+  @OneToOne(() => Slug, (slug) => slug.patient_story)
   slug: Slug;
 
   @OneToMany(

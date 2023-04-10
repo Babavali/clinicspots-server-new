@@ -4,7 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToOne,
 } from "typeorm";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "costs" })
 export class Cost {
@@ -40,4 +42,7 @@ export class Cost {
 
   @UpdateDateColumn()
   updated_at!: Date;
+
+  @OneToOne(() => Slug, (slug) => slug.cost)
+  slug: Slug;
 }

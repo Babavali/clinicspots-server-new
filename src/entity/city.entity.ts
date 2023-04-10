@@ -47,4 +47,3 @@ export class City {
   @OneToOne(() => Doctor, (doctor) => doctor.city)
   doctor: Doctor;
 }
-

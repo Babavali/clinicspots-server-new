@@ -8,6 +8,7 @@ import {
   OneToOne,
 } from "typeorm";
 import { Facility } from "./facility.entity";
+import { Slug } from "./slug.entity";
 
 @Entity({ name: "countries" })
 export class Country {
@@ -32,8 +33,8 @@ export class Country {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  // @OneToOne(() => City, (city) => city.country)
-  // city: City;
+  @OneToOne(() => Slug, (slug) => slug.country)
+  slug: Slug;
 
   @OneToOne(() => Facility, (facility) => facility.country)
   facility: Facility;

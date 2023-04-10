@@ -97,7 +97,10 @@ export class Doctor {
   @OneToOne(() => Blog, (blog) => blog.doctor)
   blog: Blog;
 
-  @OneToMany(() => PatientStoryOwner, (patientStory) => patientStory.doctor)
+  @OneToMany(
+    () => PatientStoryOwner,
+    (patient_stories) => patient_stories.doctor
+  )
   patient_stories: PatientStoryOwner[];
 
   @OneToMany(
