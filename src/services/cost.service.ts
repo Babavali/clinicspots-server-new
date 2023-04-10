@@ -267,7 +267,7 @@ class CostService {
           category ? 'on "' + category?.category_name + '"' : ""
         } (${length})`,
         questions_count: length,
-        hub_page_link: `/questions/${categorySlug?.slug || ""}`,
+        hub_page_link: `/questions/${categorySlug || ""}`,
         questions: q1,
       };
       return result;
@@ -436,7 +436,7 @@ class CostService {
         },
         related_services_cost: await this.getRelatedServicesCost(serviceObj),
         entities: {
-          service: serviceSlug ? serviceSlug : null,
+          service: serviceObj?.service_name ? serviceObj.service_name : null,
           city: null,
           country: countryData?.country_name ? countryData.country_name : null,
         },
@@ -517,7 +517,6 @@ class CostService {
     try {
       const metaData = serviceObj?.meta_data;
       const relatedServices = metaData ? metaData?.related_services : [];
-      console.log();
 
       const relatedServiceIds = relatedServices.map(
         (service: any) => service.id
@@ -750,16 +749,21 @@ class CostService {
           "facility.name",
           "facility.area_id",
           "facility.city_id, slug.slug AS fac_slug",
+          "media.name AS media",
         ])
         .leftJoin(
           Slug,
           "slug",
           "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
         )
-        // .leftJoinAndSelect("facility.media", "logo")
         .leftJoinAndSelect("facility.area", "area")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+        )
         .leftJoinAndSelect("facility.city", "city")
-        .where("facility.status_id = :statusId", { statusId: 1 })
+        .where("facility.status_id = :statusId AND ", { statusId: 1 })
         .limit(3)
         .getRawMany();
 
@@ -770,6 +774,15 @@ class CostService {
           slug: `${facility.fac_slug}`,
           url: `/hospital/${facility.fac_slug}`,
           location: `${facility.area_name}, ${facility.city_name}`,
+          logo: facility?.media
+            ? {
+                url: getImageUrl(facility?.media, "facility_profile_desktop"),
+                alt_text: `${facility?.facility_name}'s logo`,
+              }
+            : {
+                url: null,
+                alt_text: `${facility?.facility_name}'s logo`,
+              },
         });
       });
       const section = {
@@ -910,11 +923,17 @@ class CostService {
           "doctor.bio",
           "doctor.start_year",
           "slug.slug AS doc_slug",
+          "media.name AS media",
         ])
         .innerJoin(
           Slug,
           "slug",
           "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
+        )
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
         )
         .where("doctor.status_id = :statusId", { statusId: 1 })
         .limit(3)
@@ -936,6 +955,15 @@ class CostService {
           experience: `${
             currentYear - doctor.doctor_start_year
           } years of experience`,
+          display_picture: doctor?.media
+            ? {
+                url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                alt_text: `${doctor.firstName}'s logo`,
+              }
+            : {
+                url: null,
+                alt_text: `${doctor.firstName}'s logo`,
+              },
         });
       });
 
@@ -1190,7 +1218,7 @@ class CostService {
       service_name: string;
     }
   ) {
-    if (customPage?.meta_data.page_heading) {
+    if (customPage?.meta_data?.page_heading) {
       return customPage?.meta_data.page_heading;
     }
 
