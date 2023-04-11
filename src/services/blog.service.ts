@@ -21,6 +21,7 @@ import {
 } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
+import { getCanonicalUrl } from "./canonical.service";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -110,7 +111,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: {
           source: "blogs",
           service: null,
@@ -278,7 +279,7 @@ class BlogService {
           Blogs: "/blogs",
           [blog?.title]: customPage?.url,
         },
-        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -1351,28 +1352,6 @@ class BlogService {
       }
     } catch (err: any) {
       throw err;
-    }
-  }
-
-  async getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
-    try {
-      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = xPublicUrl;
-      return `${frontendHost}${frontendPath}`;
-    } catch (error) {
-      throw error;
     }
   }
 

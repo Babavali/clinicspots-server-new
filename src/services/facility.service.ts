@@ -37,6 +37,7 @@ import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
+import { getCanonicalUrl } from "./canonical.service";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -167,9 +168,7 @@ class FacilityService {
           doctorsNameArray
         ),
         robots: this.getRobotsOfFacilityDoctorListing(customPage),
-        canonical_url: await this.getCanonicalOfFacilityDoctorListing(
-          xPublicUrl
-        ),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
@@ -285,28 +284,6 @@ class FacilityService {
         ] = `${facility_type_slug}/${facility.slug}/doctors/${category?.slug?.slug}`;
       }
       return breadcrumbs;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getCanonicalOfFacilityDoctorListing(xPublicUrl: string) {
-    try {
-      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = xPublicUrl;
-      return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
     }
@@ -644,7 +621,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: await this.canonical_url(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
@@ -1294,7 +1271,7 @@ class FacilityService {
         relevant_links: relevantLinks,
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
-        canonical_url: await this.canonical_url(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         robots: this.robots(customPage, facilities),
       };
     } catch (error) {
@@ -1751,28 +1728,6 @@ class FacilityService {
       return "nofollow, noindex";
     } catch (error) {
       Logger.log(error);
-    }
-  }
-
-  async canonical_url(_customPage: Page, xPublicUrl: string) {
-    try {
-      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = xPublicUrl;
-      return `${frontendHost}${frontendPath}`;
-    } catch (error) {
-      throw error;
     }
   }
 

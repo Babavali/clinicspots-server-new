@@ -31,6 +31,7 @@ import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { DoctorRating } from "../entity/doctorRating.entity";
+import { getCanonicalUrl } from "./canonical.service";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -285,7 +286,7 @@ class DoctorService {
           pageType
         ),
         robots: this.robots(customPage, doctors),
-        canonical_url: await this.canonical_url(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: await this.getListingLeadFormSource(
           specialization,
           service,
@@ -1724,7 +1725,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0]?.name
         ),
-        canonical_url: await this.canonical_url(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -2015,28 +2016,6 @@ class DoctorService {
 
       return lead_form_source;
     } catch (error: any) {
-      throw error;
-    }
-  }
-
-  async canonical_url(_customPage: Page, xPublicUrl: string) {
-    try {
-      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = xPublicUrl;
-      return `${frontendHost}${frontendPath}`;
-    } catch (error) {
       throw error;
     }
   }

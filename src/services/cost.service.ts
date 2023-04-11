@@ -22,6 +22,7 @@ import {
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
+import { getCanonicalUrl } from "./canonical.service";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -92,7 +93,7 @@ class CostService {
         ),
         description: this.getCostCategoryListingDescription(customPage),
         page_heading: `${categoryData?.category_name} treatments in ${countryData.country_name}`,
-        canonical_url: await this.getCanonicalUrl(xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
           Cost: "/cost",
@@ -341,7 +342,7 @@ class CostService {
         ),
         description: this.getListingDescription(customPage),
         page_heading: "Cost Page",
-        canonical_url: await this.getCanonicalUrl(xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
           Cost: "/cost",
@@ -419,7 +420,7 @@ class CostService {
         keywords: !customPage?.meta_data["keywords"]
           ? `${serviceObj.service_name}, Treatment, Cost`
           : customPage?.meta_data["keywords"].join(),
-        canonical_url: await this.getCanonicalUrl(xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         page_heading: await this.getPageHeading(
           customPage,
           { id: null, city_name: null },
@@ -594,7 +595,7 @@ class CostService {
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage?.meta_data["keywords"].join(),
-        canonical_url: await this.getCanonicalUrl(xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         page_heading: await this.getPageHeading(
           customPage,
           cityData,
@@ -1128,27 +1129,6 @@ class CostService {
       throw new DbException({
         message: err?.message,
       });
-    }
-  }
-
-  async getCanonicalUrl(x_public_url: string) {
-    try {
-      const indexOfPageString: any = x_public_url?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          x_public_url.slice(indexOfPageString + 5, x_public_url.length) === "1"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = x_public_url.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = x_public_url;
-      return `${frontendHost}${frontendPath}`;
-    } catch (error) {
-      throw error;
     }
   }
 
