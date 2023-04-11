@@ -13,7 +13,7 @@ const bodySchema = Joi.object().keys({
     .messages({ "string.pattern.base": `Enquirer phone number not valid` })
     .required(),
   message: Joi.string().min(0).max(5000).trim().allow(null),
-  lead_form_position: Joi.string().min(0).max(500).trim().allow(null),
+  form_position: Joi.string().min(0).max(500).trim().allow(null),
   source: Joi.string().min(0).max(1000).allow(null),
 });
 

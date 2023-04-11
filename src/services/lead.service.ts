@@ -3,14 +3,17 @@ import { Country, LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
+import { PatientAccount } from "../entity/patientAccounts";
+import { PatientLead } from "../entity/patientLeads";
 import { container } from "../loaders/container";
 import EmailService from "./email.service";
 import { curly } from "node-libcurl";
 const querystring = require("querystring");
-
 class LeadService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected leadRepo = container.cradle.leadRepository;
+  protected serviceRepo = container.cradle.serviceRepository;
+  protected specializationRepo = container.cradle.specializationRepo;
 
   async addLead(
     body: LeadRecord & {
@@ -18,7 +21,9 @@ class LeadService {
       lead_source_url: string;
       service: number;
       specialization: number;
-    } & { lead_form_position: string }
+      lead_form_position: string;
+      category_id: number;
+    }
   ) {
     try {
       let promiseArr: any = [];
@@ -30,11 +35,61 @@ class LeadService {
           code: body?.lead_contact_country,
         })
         .getOne();
+      console.log(body.specialization_id);
 
-      const lead = await this.leadRepo.addLead(body, country);
-      promiseArr.push(lead);
+      const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
+      let category;
+      if (body.specialization_id) {
+        category = await this.specializationRepo.getSpecializationCategory(
+          body.specialization_id
+        );
+      }
+      if (!category) {
+        category = await this.serviceRepo.getServiceCategory(body.service_id);
+      }
+      body.category_id = category?.category_id;
+      const lead = await this.leadRepo.addLead(body);
+      const patientAccount = await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(PatientAccount)
+        .values({
+          name: body?.lead_name,
+          //@ts-ignore
+          gender: null,
+          //@ts-ignore
+          birth_date: null,
+          //@ts-ignore
+          address: null,
+          //@ts-ignore
+          postal_code: null,
+          country_id: body.country_id,
+          //@ts-ignore
+          state_id: null,
+          //@ts-ignore
+          city_id: null,
+        })
+        .updateEntity(false)
+        .execute();
+      promiseArr.push(LeadRecord, lead);
 
-      if (lead) {
+      /** Linking partner with patient lead */
+      await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(PatientLead)
+        .values({
+          lead_id: lead?.raw?.insertId,
+          patient_id: patientAccount?.raw?.insertId,
+          //@ts-ignore
+          sales_emp_id: null,
+          //@ts-ignore
+          partner_id: null,
+        })
+        .updateEntity(false)
+        .execute();
+
+      if (LeadRecord) {
         let payload = {
           lead_name: body?.lead_name,
           lead_email: body?.lead_email,
@@ -73,7 +128,7 @@ class LeadService {
         const res = await Promise.all(promiseArr);
 
         return {
-          legacy_system: Boolean(res[1]),
+          legacy_system: Boolean(res[2]),
           current_system: Boolean(res[0]?.raw?.affectedRows),
         };
       }

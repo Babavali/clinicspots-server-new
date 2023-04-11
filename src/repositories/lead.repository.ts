@@ -2,10 +2,11 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
+import { Lead } from "../entity/lead.entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import DbException from "../exceptions/Db.exception";
-
+import { INITIALIZE_STATUS, STATUSES } from "../utils/enums/leadStatuses.enum";
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
@@ -22,7 +23,7 @@ class LeadRepository {
     }
   }
 
-  async addLead(
+  async addLeadRecord(
     body: LeadRecord & {
       lead_contact_country: string;
       service: number;
@@ -31,7 +32,7 @@ class LeadRepository {
     country: { id: number; name: string } | null
   ) {
     try {
-      return await getQueryManager()
+      return getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(LeadRecord)
@@ -57,7 +58,39 @@ class LeadRepository {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord & { lead_form_position: string }) {
+  async addLead(leadData) {
+    try {
+      const lead = await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(Lead)
+        .values({
+          enquirer_name: leadData.lead_name,
+          enquirer_email: leadData.lead_email,
+          enquirer_phone: leadData.lead_contact,
+          enquirer_country_id: leadData.country_id,
+          //@ts-ignore
+          enquirer_relationship: null,
+          //@ts-ignore
+          preferred_contact_means: null,
+          lead_source: leadData.lead_source,
+          message: leadData.message,
+          //@ts-ignore
+          treatment_intensity: null,
+          category_id: leadData.category_id,
+          current_status: STATUSES.ADDED,
+          [`${STATUSES.ADDED.toLowerCase()}`]: INITIALIZE_STATUS.INITIALIZED,
+        })
+        .updateEntity(false)
+        .execute();
+
+      return lead;
+    } catch (error) {
+      throw new DbException(error);
+    }
+  }
+
+  async addDoctorLead(body: DoctorLeadRecord) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -69,7 +102,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
-          form_position: body?.lead_form_position,
+          form_position: body?.form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })
