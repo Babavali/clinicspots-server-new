@@ -253,10 +253,15 @@ class CostService {
           author: {
             author_type: question.answer_author_type,
             full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: {
-              url: getImageUrl(question?.media_name, "display_picture"),
-              alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-            },
+            display_picture: question?.media_name
+              ? {
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                }
+              : {
+                  url: null,
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                },
             slug: question.docSlug,
             url: `/doctor/${question.docSlug}`,
           },
@@ -1115,7 +1120,18 @@ class CostService {
             author: {
               author_type: questions[i].top_answer[0].author_type,
               full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
-              display_picture: questions[0].top_answer[0].display_pcture,
+              display_picture: questions[0].top_answer[0].display_pcture
+                ? {
+                    url: getImageUrl(
+                      questions[0].top_answer[0].display_pcture,
+                      "doctor_listing_desktop"
+                    ),
+                    alt_text: `${questions[0].top_answer[0].first_name}'s logo`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${questions[0].top_answer[0].first_name}'s logo`,
+                  },
             },
 
             url: `/doctor/${questions[i].top_answer[0].slug}`,
