@@ -763,7 +763,7 @@ class CostService {
           "media.entity_id = facility.id AND media.entity_type = 'Facility'"
         )
         .leftJoinAndSelect("facility.city", "city")
-        .where("facility.status_id = :statusId AND ", { statusId: 1 })
+        .where("facility.status_id = :statusId", { statusId: 1 })
         .limit(3)
         .getRawMany();
 
