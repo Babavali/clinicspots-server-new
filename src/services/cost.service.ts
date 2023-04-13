@@ -196,7 +196,7 @@ class CostService {
           "answer.author_type AS answer_author_type",
           "answer.author_id AS answer_author_id",
           "docSlug.slug AS docSlug",
-          "media.name as media_name",
+          "media.name AS media_name",
         ])
         .addSelect(
           "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
@@ -1049,12 +1049,12 @@ class CostService {
       let questions = await getQueryManager()
         .createQueryBuilder(Question, "question")
         .select([
-          "question.id as id",
-          "question.title as title",
-          "question.body as question_body",
-          "question_slug.slug as question_slug",
-          "question.patient_age as patient_age",
-          "question.patient_gender as patient_gender",
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS question_body",
+          "question_slug.slug AS question_slug",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
           "question.author_id",
           "question.author_type",
           "question.created_at",

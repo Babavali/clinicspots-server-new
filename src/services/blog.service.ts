@@ -785,11 +785,11 @@ class BlogService {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
-              "city.id as id",
-              "city.name as name",
-              "slug.slug as city_slug",
-              "specialization_slug.slug as specialization_slug",
-              "specialization.name as specialization_name",
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "specialization_slug.slug AS specialization_slug",
+              "specialization.name AS specialization_name",
             ])
             .where(
               "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
@@ -822,11 +822,11 @@ class BlogService {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
-              "city.id as id",
-              "city.name as name",
-              "slug.slug as city_slug",
-              "specialization_slug.slug as specialization_slug",
-              "specialization.name as specialization_name",
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "specialization_slug.slug AS specialization_slug",
+              "specialization.name AS specialization_name",
             ])
             .where(
               "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
@@ -861,8 +861,8 @@ class BlogService {
             let specializations = await getQueryManager()
               .createQueryBuilder(Slug, "slug")
               .select([
-                "specialization_slug.slug as specialization_slug",
-                "specialization.name as specialization_name",
+                "specialization_slug.slug AS specialization_slug",
+                "specialization.name AS specialization_name",
               ])
 
               .leftJoin(
@@ -962,7 +962,7 @@ class BlogService {
             "answer.created_at AS created_at",
             "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
             "qcategory.category_id",
-            "media.name as media_name",
+            "media.name AS media_name",
           ])
           .innerJoin(
             "question.answers",
@@ -1159,10 +1159,10 @@ class BlogService {
           facilities = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select([
-              "city.name as name",
-              "slug.slug as city_slug",
-              "category_slug.slug as category_slug",
-              "category.name as category_name",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "category_slug.slug AS category_slug",
+              "category.name AS category_name",
             ])
             .where("city.name=:name and city.id=:id", {
               name: tags[i].tag,
@@ -1208,7 +1208,7 @@ class BlogService {
       if (tag_ids.length > 0) {
         faqs = await getQueryManager()
           .createQueryBuilder(Taggable, "taggable")
-          .select(["faq.question as question", "faq.answer as answer"])
+          .select(["faq.question AS question", "faq.answer AS answer"])
           .where(
             "taggable.tag_id IN (:...tag_ids) and taggable.taggable_type = 'Faq'",
             { tag_ids }
@@ -1247,11 +1247,11 @@ class BlogService {
       let parentBlog = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
-          "blog.id as id",
-          "blog.title as title",
-          "blog.description as description",
-          "slug.slug as slug",
-          "media.name as banner",
+          "blog.id AS id",
+          "blog.title AS title",
+          "blog.description AS description",
+          "slug.slug AS slug",
+          "media.name AS banner",
         ])
         .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
         .leftJoin(
@@ -1267,13 +1267,13 @@ class BlogService {
         let childBlog = await getQueryManager()
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
-            "blog.id as id",
-            "categorizable.category_id as category_ids",
-            "categorizable.id as cat_id",
-            "blog.title as title",
-            "blog.description as description",
-            "slug.slug as slug",
-            "media.name as banner",
+            "blog.id AS id",
+            "categorizable.category_id AS category_ids",
+            "categorizable.id AS cat_id",
+            "blog.title AS title",
+            "blog.description AS description",
+            "slug.slug AS slug",
+            "media.name AS banner",
           ])
           .innerJoin(Blog, "blog", "blog.id = categorizable.categorizable_id")
           .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
@@ -1332,7 +1332,7 @@ class BlogService {
           lead_form_source.specialization.id = specializations[0];
           const spec_name = await getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
-            .select(["specialization.name as name"])
+            .select(["specialization.name AS name"])
             .where("specialization.id=:id", {
               id: specializations[0],
             })

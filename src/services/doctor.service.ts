@@ -481,7 +481,7 @@ class DoctorService {
             "answer.author_type AS answer_author_type",
             "answer.author_id AS answer_author_id",
             "docSlug.slug AS docSlug",
-            "media.name as media_name",
+            "media.name AS media_name",
           ])
           .addSelect(
             "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
@@ -554,8 +554,8 @@ class DoctorService {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
 
@@ -573,8 +573,8 @@ class DoctorService {
         const parentCategory = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -685,7 +685,7 @@ class DoctorService {
       if (specializationOrService.sluggable_type === "Specialization") {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
-          .select(["faq.question as question", "faq.answer as answer"])
+          .select(["faq.question AS question", "faq.answer AS answer"])
           .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
           .innerJoin(
             Faq,
@@ -705,7 +705,7 @@ class DoctorService {
       } else {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
-          .select(["faq.question as question", "faq.answer as answer"])
+          .select(["faq.question AS question", "faq.answer AS answer"])
           .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
           .innerJoin(
             Faq,
@@ -741,9 +741,9 @@ class DoctorService {
         const areaName = await getQueryManager()
           .createQueryBuilder(Area, "area")
           .select([
-            "area.name as name",
-            "slug.slug as slug",
-            "citySlug.slug as city_slug",
+            "area.name AS name",
+            "slug.slug AS slug",
+            "citySlug.slug AS city_slug",
           ])
           .innerJoin(
             Slug,
@@ -1811,8 +1811,8 @@ class DoctorService {
           "answer.body AS answer",
           "question.body AS question",
           "quesSlug.slug AS slug",
-          "question.patient_age as patient_age",
-          "question.patient_gender as patient_gender",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
         ])
         .innerJoin("answer.question", "question")
         .innerJoin(
@@ -2322,12 +2322,12 @@ class DoctorService {
         .createQueryBuilder(SpecializationOwner, "specOwner")
         .select([
           // "specOwner.id",
-          "spec.id as id",
-          "spec.name as name",
-          "spec.common_name as common_name",
-          "spec.adjective as adjective",
-          "spec.description as description",
-          "slug.slug as slug",
+          "spec.id AS id",
+          "spec.name AS name",
+          "spec.common_name AS common_name",
+          "spec.adjective AS adjective",
+          "spec.description AS description",
+          "slug.slug AS slug",
         ])
         .leftJoin(
           Specialization,
@@ -2350,7 +2350,7 @@ class DoctorService {
     try {
       const specializations = await getQueryManager()
         .createQueryBuilder(ServiceProvider, "serProvider")
-        .select(["service.name as name", "service.description as description"])
+        .select(["service.name AS name", "service.description AS description"])
         .leftJoin(Service, "service", "service.id = serProvider.service_id")
         .where(
           "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",

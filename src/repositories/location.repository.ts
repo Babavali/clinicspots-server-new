@@ -7,7 +7,7 @@ class LocationRepository {
     try {
       const cities = await getQueryManager()
         .createQueryBuilder(City, "city")
-        .select("city.id as id")
+        .select("city.id AS id")
         .innerJoin(State, "state")
         .where("city.state_id = state.id AND state.country_id = :countryId", {
           countryId,
@@ -27,7 +27,7 @@ class LocationRepository {
     try {
       const country = await getQueryManager()
         .createQueryBuilder(City, "city")
-        .select("state.country_id as id")
+        .select("state.country_id AS id")
         .innerJoin(State, "state")
         .where("city.state_id = state.id AND city.id = :cityId", {
           cityId,
@@ -43,7 +43,7 @@ class LocationRepository {
     try {
       const country = await getQueryManager()
         .createQueryBuilder(State, "state")
-        .select("state.country_id as id")
+        .select("state.country_id AS id")
         .where("state.id = :stateId", {
           stateId,
         })

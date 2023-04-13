@@ -55,7 +55,7 @@ class LeadService {
         .into(PatientAccount)
         .values({
           name: body?.lead_name,
-          //@ts-ignore
+          // @ts-ignore
           gender: null,
           //@ts-ignore
           birth_date: null,

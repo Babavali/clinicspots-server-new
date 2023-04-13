@@ -1382,7 +1382,7 @@ class FacilityService {
         if (serviceIds.length > 0) {
           const serStates = await getQueryManager()
             .createQueryBuilder(State, "state")
-            .select(["state.name as name", "slug.slug as slug"])
+            .select(["state.name AS name", "slug.slug AS slug"])
             .innerJoin(City, "city", "city.state_id = state.id")
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
             .innerJoin(
@@ -1404,7 +1404,7 @@ class FacilityService {
         } else if (specializationIds.length > 0) {
           const specStates = await getQueryManager()
             .createQueryBuilder(State, "state")
-            .select(["state.name as name", "slug.slug as slug"])
+            .select(["state.name AS name", "slug.slug AS slug"])
             .innerJoin(City, "city", "city.state_id = state.id")
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
 
@@ -1427,7 +1427,7 @@ class FacilityService {
         } else {
           const allStates = await getQueryManager()
             .createQueryBuilder(State, "state")
-            .select(["state.name as name", "slug.slug as slug"])
+            .select(["state.name AS name", "slug.slug AS slug"])
             .innerJoin(City, "city", "city.state_id = state.id")
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
 
@@ -1469,7 +1469,7 @@ class FacilityService {
         const state = city_state_country;
         const cities = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.name as name", "slug.slug as slug"])
+          .select(["city.name AS name", "slug.slug AS slug"])
           .innerJoin(Facility, "facility", "facility.city_id = city.id")
           .leftJoin(
             Slug,
@@ -1514,7 +1514,7 @@ class FacilityService {
         if (serviceIds.length > 0) {
           const cities1 = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.name as name", "slug.slug as slug"])
+            .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
             .leftJoin(
               Slug,
@@ -1540,7 +1540,7 @@ class FacilityService {
         if (specializationIds.length > 0) {
           const cities2 = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.name as name", "slug.slug as slug"])
+            .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
             .leftJoin(
               Slug,
@@ -1586,13 +1586,13 @@ class FacilityService {
         const city = city_state_country;
         const stateId = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.state_id as state_id"])
+          .select(["city.state_id AS state_id"])
           .where("city.id = :cityId", { cityId: city })
           .getRawOne();
 
         const cities = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.name as name", "slug.slug as slug"])
+          .select(["city.name AS name", "slug.slug AS slug"])
           .innerJoin(Facility, "facility", "facility.city_id = city.id")
           .leftJoin(
             Slug,
@@ -1631,7 +1631,7 @@ class FacilityService {
         const city = city_state_country;
         const stateId = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.state_id as state_id"])
+          .select(["city.state_id AS state_id"])
           .where("city.id = :cityId", { cityId: city })
           .getRawOne();
 
@@ -1643,7 +1643,7 @@ class FacilityService {
         if (serviceIds.length > 0) {
           const cities1 = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.name as name", "slug.slug as slug"])
+            .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
             .leftJoin(
               Slug,
@@ -1671,7 +1671,7 @@ class FacilityService {
         if (specializationIds.length > 0) {
           const cities2 = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.name as name", "slug.slug as slug"])
+            .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
             .leftJoin(
               Slug,
@@ -1866,7 +1866,7 @@ class FacilityService {
           "answer.author_type AS answer_author_type",
           "answer.author_id AS answer_author_id",
           "docSlug.slug AS docSlug",
-          "media.name as media_name",
+          "media.name AS media_name",
         ])
         .addSelect(
           "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
@@ -1945,8 +1945,8 @@ class FacilityService {
       const childCategories = await getQueryManager()
         .createQueryBuilder(Category, "category")
         .select([
-          "category.name as name",
-          "slug.slug as slug",
+          "category.name AS name",
+          "slug.slug AS slug",
           "category.facility_listing_type AS facility_listing_type",
         ])
 
@@ -1964,8 +1964,8 @@ class FacilityService {
       const parentCategory = await getQueryManager()
         .createQueryBuilder(Category, "category")
         .select([
-          "category.name as name",
-          "slug.slug as slug",
+          "category.name AS name",
+          "slug.slug AS slug",
           "category.facility_listing_type AS facility_listing_type",
         ])
         .innerJoin(
@@ -2116,8 +2116,8 @@ class FacilityService {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
 
@@ -2144,8 +2144,8 @@ class FacilityService {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
 
@@ -2163,8 +2163,8 @@ class FacilityService {
         const parentCategory = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -2200,8 +2200,8 @@ class FacilityService {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
 
@@ -2219,8 +2219,8 @@ class FacilityService {
         const parentCategory = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -2270,7 +2270,7 @@ class FacilityService {
           .createQueryBuilder(Category, "category")
           .select([
             "category.name AS name",
-            "slug.slug as slug",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -2301,7 +2301,7 @@ class FacilityService {
           .createQueryBuilder(Category, "category")
           .select([
             "category.name AS name",
-            "slug.slug as slug",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -2337,7 +2337,7 @@ class FacilityService {
             .createQueryBuilder(Category, "category")
             .select([
               "category.name AS name",
-              "slug.slug as slug",
+              "slug.slug AS slug",
               "category.facility_listing_type AS facility_listing_type",
             ])
             .innerJoin(
@@ -2371,8 +2371,8 @@ class FacilityService {
         const childCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
 
@@ -2390,8 +2390,8 @@ class FacilityService {
         const parentCategory = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
-            "category.name as name",
-            "slug.slug as slug",
+            "category.name AS name",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(
@@ -2443,7 +2443,7 @@ class FacilityService {
           .createQueryBuilder(Category, "category")
           .select([
             "category.name AS name",
-            "slug.slug as slug",
+            "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
           ])
           .innerJoin(

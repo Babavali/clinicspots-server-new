@@ -37,9 +37,9 @@ class ServiceRepository {
       const service = await getQueryManager()
         .createQueryBuilder(Categorizable, "categorizable")
         .select([
-          "slug.slug as slug",
-          "categorizable.category_id as category_id",
-          "category.name as category_name",
+          "slug.slug AS slug",
+          "categorizable.category_id AS category_id",
+          "category.name AS category_name",
         ])
         .innerJoin(
           Slug,

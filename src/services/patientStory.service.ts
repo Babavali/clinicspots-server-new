@@ -305,11 +305,11 @@ class PatientStoryService {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
-              "city.id as id",
-              "city.name as name",
-              "slug.slug as city_slug",
-              "specialization_slug.slug as specialization_slug",
-              "specialization.name as specialization_name",
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "specialization_slug.slug AS specialization_slug",
+              "specialization.name AS specialization_name",
             ])
             .where(
               "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
@@ -344,8 +344,8 @@ class PatientStoryService {
             let specializations = await getQueryManager()
               .createQueryBuilder(Slug, "slug")
               .select([
-                "specialization_slug.slug as specialization_slug",
-                "specialization.name as specialization_name",
+                "specialization_slug.slug AS specialization_slug",
+                "specialization.name AS specialization_name",
               ])
 
               .leftJoin(
@@ -470,12 +470,12 @@ class PatientStoryService {
         const questions = await getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
-            "question.id as id",
-            "question.title as title",
-            "question.body as question_body",
-            "question_slug.slug as question_slug",
-            "question.patient_age as patient_age",
-            "question.patient_gender as patient_gender",
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS question_body",
+            "question_slug.slug AS question_slug",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
             "answer.updated_at AS updated_at",
             "answer.created_at AS created_at",
             "question.author_id",
@@ -573,10 +573,10 @@ class PatientStoryService {
           facilities = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select([
-              "city.name as name",
-              "slug.slug as city_slug",
-              "category_slug.slug as category_slug",
-              "category.name as category_name",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "category_slug.slug AS category_slug",
+              "category.name AS category_name",
             ])
             .where("city.name=:name and city.id=:id", {
               name: tags[i].tag,
@@ -671,7 +671,7 @@ class PatientStoryService {
         lead_form_source.specialization.id = specializationsIds[0];
         const spec_name = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
-          .select(["specialization.name as name"])
+          .select(["specialization.name AS name"])
           .where("specialization.id=:id", {
             id: specializationsIds[0],
           })
