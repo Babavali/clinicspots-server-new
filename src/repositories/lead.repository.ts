@@ -78,8 +78,8 @@ class LeadRepository {
           //@ts-ignore
           treatment_intensity: null,
           category_id: leadData.category_id,
-          current_status: STATUSES.ADDED,
-          [`${STATUSES.ADDED.toLowerCase()}`]: INITIALIZE_STATUS.INITIALIZED,
+          current_status: STATUSES.OPEN,
+          [`${STATUSES.OPEN.toLowerCase()}`]: INITIALIZE_STATUS.INITIALIZED,
         })
         .updateEntity(false)
         .execute();
