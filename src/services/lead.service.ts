@@ -35,7 +35,6 @@ class LeadService {
           code: body?.lead_contact_country,
         })
         .getOne();
-      console.log(body.specialization_id);
 
       const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
       let category;

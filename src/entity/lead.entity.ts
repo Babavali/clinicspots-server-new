@@ -39,9 +39,6 @@ export class Lead {
   lead_source: string;
 
   @Column()
-  treatment_plan: string;
-
-  @Column()
   treatment_intensity: string;
 
   @Column()
