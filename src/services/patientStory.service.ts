@@ -13,6 +13,7 @@ import { getImageUrl } from "./image.service";
 import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
+import { getCanonicalUrl } from "./canonical.service";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -75,7 +76,7 @@ class PatientStoryService {
           "Patient Stories: Success stories of patients that inspire others",
         description:
           "Read these powerful and inspirational success stories of patients who have walked through our doors worldwide and pursued medical treatment in India through Clinicspot's assistance.",
-        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: {
           source: "patientstories",
           service: null,
@@ -90,28 +91,6 @@ class PatientStoryService {
           "Patient Stories": "/patient-stories",
         },
       };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
-    try {
-      const indexOfPageString: number = xPublicUrl?.indexOf("page=");
-      if (indexOfPageString) {
-        if (
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "1" ||
-          xPublicUrl.slice(indexOfPageString + 5, xPublicUrl.length) === "0"
-        ) {
-          const frontendHost = "https://www.clinicspots.com";
-          const frontendPath = xPublicUrl.slice(0, indexOfPageString - 1);
-          return `${frontendHost}${frontendPath}`;
-        }
-      }
-
-      const frontendHost = "https://www.clinicspots.com";
-      const frontendPath = xPublicUrl;
-      return `${frontendHost}${frontendPath}`;
     } catch (error) {
       throw error;
     }
@@ -196,7 +175,7 @@ class PatientStoryService {
         title: patientStory?.title,
         description: patientStory?.description,
         keywords: "",
-        canonical_url: await this.getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
           "Patient-Stories": "/patient-stories",
