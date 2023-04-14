@@ -73,7 +73,7 @@ class LeadRepository {
           enquirer_relationship: null,
           //@ts-ignore
           preferred_contact_means: null,
-          lead_source: leadData.lead_source,
+          lead_source: "WEB_SEO",
           source_url: leadData.lead_source_url,
           message: leadData.message,
           //@ts-ignore
