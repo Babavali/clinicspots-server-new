@@ -74,6 +74,7 @@ class LeadRepository {
           //@ts-ignore
           preferred_contact_means: null,
           lead_source: leadData.lead_source,
+          source_url: leadData.lead_source_url,
           message: leadData.message,
           //@ts-ignore
           treatment_intensity: null,
