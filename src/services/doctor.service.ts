@@ -2130,7 +2130,7 @@ class DoctorService {
         visitingFacility.area.nearby_localities =
           facility?.area?.meta_data?.nearby_localities;
 
-        let doctor = await getQueryManager()
+        let doctorVisits = await getQueryManager()
           .createQueryBuilder(DoctorVisit, "dv")
           .select([
             "dv.fee AS fee",
@@ -2141,10 +2141,12 @@ class DoctorService {
           .innerJoin("dv.doctor", "doctor", "doctor.id = dv.doctor_id")
           .innerJoin("doctor.slug", "slug", "slug.sluggable_type ='Doctor'")
           .where("slug.slug = :slug", { slug: doctorSlug })
-
+          .andWhere("dv.facility_id = :facilityId", {
+            facilityId: facility?.id,
+          })
           .getRawMany();
 
-        doctor = doctor.map((obj) => {
+        doctorVisits = doctorVisits.map((obj) => {
           return {
             on_call: obj.on_call === 1 ? true : false,
             visiting_hours: obj.visiting_hours.display,
@@ -2152,10 +2154,11 @@ class DoctorService {
             ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
           };
         });
-        visitingFacility.fee = doctor[0].fee;
-        visitingFacility.on_call = doctor[0].on_call;
-        visitingFacility.visiting_hours = doctor[0].visiting_hours;
-        visitingFacility.availability = doctor[0].availability;
+
+        visitingFacility.fee = doctorVisits[0].fee;
+        visitingFacility.on_call = doctorVisits[0].on_call;
+        visitingFacility.visiting_hours = doctorVisits[0].visiting_hours;
+        visitingFacility.availability = doctorVisits[0].availability;
 
         result.push(visitingFacility);
       }
