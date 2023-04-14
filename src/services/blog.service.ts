@@ -132,8 +132,11 @@ class BlogService {
   ) {
     try {
       let blog = await this.blogRepo.getBlogBySlug(blogSlug);
+
       if (!blog?.id) {
-        blog = await this.blogRepo.getRedirectedBlogByCustomPage(customPage.id);
+        blog = await this.blogRepo.getRedirectedBlogByCustomPage(
+          customPage?.id
+        );
       }
       if (!blog) {
         throw new NotFound({ message: "Page not found" });
@@ -1203,6 +1206,8 @@ class BlogService {
 
   async getFaq(tag_ids: number[]) {
     try {
+      console.log(tag_ids);
+
       const Label = "Frequently Asked Questions";
 
       let faqs: any = [];

@@ -478,9 +478,9 @@ class CostService {
         top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
-          min: `$${cost.min}`,
-          max: `$${cost.max}`,
-          avg: `$${cost.avg}`,
+          min: `$${cost?.min}`,
+          max: `$${cost?.max}`,
+          avg: `$${cost?.avg}`,
         },
         top_content: customPage?.meta_data?.top_content,
         main_content: customPage?.meta_data?.main_content,
