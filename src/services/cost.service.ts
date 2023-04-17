@@ -478,9 +478,9 @@ class CostService {
         top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
-          min: `$${cost.min}`,
-          max: `$${cost.max}`,
-          avg: `$${cost.avg}`,
+          min: `$${cost?.min}`,
+          max: `$${cost?.max}`,
+          avg: `$${cost?.avg}`,
         },
         top_content: customPage?.meta_data?.top_content,
         main_content: customPage?.meta_data?.main_content,
@@ -816,6 +816,7 @@ class CostService {
           "cost.max AS max",
           "cost.avg AS avg",
           "slug.slug AS citySlug",
+          "cost.cost_page_id AS page_id",
         ])
         .innerJoin(City, "city", "city.id = cost.location_id")
         .innerJoin(
@@ -835,7 +836,9 @@ class CostService {
       topcost.forEach((obj) => {
         result.push({
           name: obj.name,
-          cost_page_url: `/cost/${serviceSlug}/india/${obj.citySlug}`,
+          cost_page_url: obj.page_id
+            ? `/cost/${serviceSlug}/india/${obj.citySlug}`
+            : null,
           cost: {
             min: `$${obj.min}`,
             max: `$${obj.max}`,

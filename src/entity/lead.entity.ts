@@ -39,6 +39,9 @@ export class Lead {
   lead_source: string;
 
   @Column()
+  source_url: string;
+
+  @Column()
   treatment_intensity: string;
 
   @Column()
@@ -69,7 +72,7 @@ export class Lead {
   passport_awaited_from_patient: string;
 
   @Column()
-  vil_awaited_fom_hospital: string;
+  vil_awaited_from_hospital: string;
 
   @Column()
   vil_sent_to_patient: string;

@@ -180,6 +180,7 @@ class CostRepository {
           serviceSlug,
         })
         .getRawOne();
+
       return cost;
     } catch (error: any) {
       throw new DbException({
