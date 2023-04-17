@@ -42,6 +42,9 @@ export class Blog {
   author_type!: string;
 
   @Column()
+  meta_data!: string;
+
+  @Column()
   reviewed_by!: string;
 
   @Column()
