@@ -523,28 +523,29 @@ class CostService {
 
   async getRelatedFaqs(faqs: any) {
     try {
-      const faqsArr = faqs.faqs[0];
+      const faqsArr = faqs?.faqs[0];
+      if (Object.keys(faqsArr).length > 0) {
+        const faqIds = _.map(faqsArr, "id");
 
-      const faqIds = _.map(faqsArr, "id");
+        const Faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .getRawMany();
 
-      const Faqs = await getQueryManager()
-        .createQueryBuilder(Faq, "faq")
-        .select(["faq.question AS question", "faq.answer AS answer"])
-        .where("faq.id IN (:...faqIds)", { faqIds })
-        .getRawMany();
+        if (Faqs) {
+          const mappedFaqs = Faqs.map((faq) => {
+            return {
+              question: faq.question,
+              answer: faq.answer,
+            };
+          });
 
-      if (Faqs) {
-        const mappedFaqs = Faqs.map((faq) => {
           return {
-            question: faq.question,
-            answer: faq.answer,
+            label: "Related Frequently Asked Questions",
+            data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
           };
-        });
-
-        return {
-          label: "Related Frequently Asked Questions",
-          data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
-        };
+        }
       }
       return {
         label: "Related Frequently Asked Questions",
