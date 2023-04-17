@@ -72,8 +72,9 @@ class LeadService {
           const apolloPayload = {
             Name: body.lead_name,
             Email: body.lead_email,
+            // all leads are domestic so we are splicing the (+91) code from contact number
             countryCode: country?.phonecode,
-            Mobile: body.lead_contact,
+            Mobile: body.lead_contact.slice(3, 13),
             comments: body.message,
             specialityId: 0,
             specialityName: "",
