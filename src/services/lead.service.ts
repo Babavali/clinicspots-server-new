@@ -37,6 +37,8 @@ class LeadService {
         .getOne();
 
       const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
+      // @ts-ignore
+      body.country_id = country?.id ? country.id : null;
       let category;
       if (body.specialization_id) {
         category = await this.specializationRepo.getSpecializationCategory(
