@@ -720,6 +720,7 @@ class CostService {
           customPage
         ),
         faqs: await this.getFaqs(customPage),
+        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
         related_questions: await this.getRelatedQuestions(categoryData),
         related_blogs: await this.getRelatedBlogs(categoryData),
       };

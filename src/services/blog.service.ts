@@ -323,7 +323,6 @@ class BlogService {
 
   async getRelatedFaqs(faqs: any) {
     try {
-      console.log(faqs);
       if (faqs) {
         const faqIds = _.map(faqs.faqs, "id");
         const Faqs = await getQueryManager()
