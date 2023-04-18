@@ -94,6 +94,7 @@ class LeadService {
       ) {
         //setting is_reserved = true so nobody from our internal sales team can access this lead
         body.is_reserved = 1;
+        console.log(process.env.NODE_ENV, body?.lead_form_position);
 
         if (
           process.env.NODE_ENV === "production" &&
