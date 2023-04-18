@@ -97,7 +97,7 @@ class LeadService {
 
         if (
           process.env.NODE_ENV === "production" &&
-          body?.lead_form_position === "FIRST"
+          body?.lead_form_position === "LISTING_POS_FIRST"
         ) {
           const apolloPayload = {
             Name: body.lead_name,
