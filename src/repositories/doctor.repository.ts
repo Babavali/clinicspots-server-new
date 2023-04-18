@@ -390,6 +390,7 @@ class DoctorRepository {
         .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
           doctorSlug,
         })
+        .andWhere("doctor.status_id = 1")
         .getRawOne();
       return doctor;
     } catch (error: any) {

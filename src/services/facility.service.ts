@@ -38,6 +38,7 @@ import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
+import { NotFound } from "../exceptions";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -426,7 +427,9 @@ class FacilityService {
   async profile(customPage: Page, xPublicUrl: string, facilitySlug: string) {
     try {
       let facility = await this.facilityRepo.profile(customPage, facilitySlug);
-
+      if (facility?.status_id !== 1) {
+        throw new NotFound("Facility not found or published");
+      }
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
           return obj.title;

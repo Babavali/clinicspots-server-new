@@ -32,6 +32,7 @@ import { Rating } from "../utils/rating.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { getCanonicalUrl } from "./canonical.service";
+import { NotFound } from "../exceptions";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -1593,6 +1594,9 @@ class DoctorService {
     try {
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
+      if (!doctor?.id) {
+        throw new NotFound("Doctor not found or published");
+      }
 
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];

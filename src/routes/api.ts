@@ -24,10 +24,7 @@ router.use("/blog", blogPage);
 router.use("/patient-story", patientStoryPage);
 router.use("/cost", costPage);
 router.use("/cost-list", costCategoryListing);
-// router.use("/add-lead", addLead);
 router.use("/patient-stories", patientStoryLisiting);
-
-// router.use("/add-lead", addLead);
 router.use("/blogs", blog);
 router.use("/lead", leads);
 router.use("/search", search);

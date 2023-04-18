@@ -168,7 +168,7 @@ class FacilityRepository {
 
   async profile(_customPage: Page, facilitySlug: string) {
     try {
-      const facilityProfile = getQueryManager()
+      const facilityProfile = await getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -245,9 +245,9 @@ class FacilityRepository {
           "payment_method.facility_id = facility.id"
         )
         .where("slug.slug = :facilitySlug", { facilitySlug })
-        // .andWhere("facility.status_id = 1")
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
+
       return facilityProfile;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
