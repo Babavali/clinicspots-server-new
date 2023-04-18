@@ -1,0 +1,17 @@
+import { Router } from "express";
+import { container } from "../loaders/container";
+const router = Router();
+
+const clinicController = container.cradle.clinicController;
+
+//@ts-ignore
+router.get("/:facility_slug", clinicController.profile);
+router.get(
+  "/:facility_slug/doctors/:category?",
+  //@ts-ignore
+  clinicController.facilityDoctorsListing
+);
+
+router.post("/:facility_slug/rating", clinicController.addRating);
+
+export default router;

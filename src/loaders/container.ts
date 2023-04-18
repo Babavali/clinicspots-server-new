@@ -4,7 +4,7 @@ import DoctorController from "../controllers/doctor.controller";
 import DoctorRepository from "../repositories/doctor.repository";
 import SlugRepository from "../repositories/slug.repository";
 import DoctorService from "../services/doctor.service";
-import FacilityController from "../controllers/facility.controller";
+import HospitalController from "../controllers/hospital.controller";
 import CategoryRepository from "../repositories/category.repository";
 import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
@@ -29,6 +29,8 @@ import EmailService from "../services/email.service";
 import SearchService from "../services/search.service";
 import SearchController from "../controllers/search.controller";
 import ServiceRepository from "../repositories/service.repository";
+import ClinicController from "../controllers/clinic.controller";
+import FacilityController from "../controllers/facilityListing.controller";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -66,6 +68,8 @@ const registrations = {
    * Controllers
    */
   doctorController: asClass(DoctorController).classic().singleton(),
+  hospitalController: asClass(HospitalController).classic().singleton(),
+  clinicController: asClass(ClinicController).classic().singleton(),
   facilityController: asClass(FacilityController).classic().singleton(),
   blogController: asClass(BlogController).classic().singleton(),
   patientStoryController: asClass(PatientStoryController).classic().singleton(),

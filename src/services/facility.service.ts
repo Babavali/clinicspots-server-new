@@ -424,11 +424,22 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(customPage: Page, xPublicUrl: string, facilitySlug: string) {
+  async profile(
+    facilityType: string,
+    customPage: Page,
+    xPublicUrl: string,
+    facilitySlug: string
+  ) {
     try {
       let facility = await this.facilityRepo.profile(customPage, facilitySlug);
+      if (!facility?.id) {
+        throw new NotFound("Facility not found");
+      }
       if (facility?.status_id !== 1) {
-        throw new NotFound("Facility not found or published");
+        throw new NotFound("Facility not published");
+      }
+      if (facility?.type !== facilityType) {
+        throw new NotFound("Facility type incorrect");
       }
       facility.patient_stories = facility?.patient_stories?.filter(
         (obj: { title: string }) => {
@@ -563,7 +574,6 @@ class FacilityService {
         accreditations: facility?.accreditations,
         patient_stories: facility?.patientStories,
         "24x7": facility?.meta_data?.["24x7"] ? true : false,
-        // TODO
         open_hours: {},
         city: facility?.city_name
           ? {
