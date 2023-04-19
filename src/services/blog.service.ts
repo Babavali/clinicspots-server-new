@@ -286,6 +286,8 @@ class BlogService {
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
+        isLeadFormDisabled:
+          blog?.meta_data?.isLeadFormDisabled === true ? true : false,
         leadTemplates: await this.getLeadTemplates(blog?.body),
         lead_form_source: await this.getLeadFormSource(
           blog?.category_ids,
