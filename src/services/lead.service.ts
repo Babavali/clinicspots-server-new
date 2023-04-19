@@ -41,11 +41,16 @@ class LeadService {
 
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
-        .select(["country.id", "country.name", "country.phonecode"])
+        .select([
+          "country.id AS id",
+          "country.name AS name",
+          "country.phonecode AS phone_code",
+        ])
         .where("country.code = :code", {
           code: body?.lead_contact_country,
         })
         .getRawOne();
+      console.log(country);
 
       const urlsFromWhereToShareLeadsToApollo = {
         "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
@@ -152,7 +157,6 @@ class LeadService {
         }
       }
       const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
-      // @ts-ignore
       body.country_id = country?.id ? country.id : null;
       let category;
       if (body.specialization_id) {
