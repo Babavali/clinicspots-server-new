@@ -33,6 +33,7 @@ class HospitalController {
       const categorySlug = req.params.category;
 
       const result = await this.facilityService.facilityDoctorsListing(
+        FACILITYTYPE.HOSPITAL,
         req.page,
         req.xPublicUrl,
         facilitySlug,

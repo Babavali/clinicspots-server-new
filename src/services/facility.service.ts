@@ -69,6 +69,7 @@ class FacilityService {
   }
 
   async facilityDoctorsListing(
+    _facilityType: string,
     customPage: Page,
     xPublicUrl: string,
     facilitySlug: string,
@@ -84,6 +85,7 @@ class FacilityService {
       }
 
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
+
       let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
         facility.sluggable_id,
         categoryObj,
@@ -122,6 +124,10 @@ class FacilityService {
         customPage,
         facilitySlug
       );
+
+      if (facilityData?.type !== _facilityType) {
+        throw new NotFound("Facility type incorrect");
+      }
 
       doctors?.data.map((doctor: any) => {
         doctor.experience = _.uniqBy(
@@ -596,6 +602,7 @@ class FacilityService {
           facility?.type
         ),
         categories: await this.getDoctorCategoryLinks(
+          facilityType,
           facility?.id,
           facility?.slug
         ),
@@ -690,20 +697,25 @@ class FacilityService {
     }
   }
 
-  async getDoctorCategoryLinks(facilityId: number, facilitySlug: string) {
+  async getDoctorCategoryLinks(
+    facilityType: string,
+    facilityId: number,
+    facilitySlug: string
+  ) {
     try {
-      const DocSpecCategory = await getQueryManager()
+      const lowerCaseFacilityType = facilityType.toLowerCase();
+      const DocSpecCategory: any = await getQueryManager()
         .createQueryBuilder(DoctorVisit, "dv")
         .select([
           "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
         ])
         .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-        .leftJoin(
+        .innerJoin(
           SpecializationOwner,
           "so",
           "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
         )
-        .leftJoin(
+        .innerJoin(
           Categorizable,
           "categorizable",
           "categorizable.categorizable_id = so.specialization_id AND categorizable.categorizable_type = 'Specialization'"
@@ -719,12 +731,12 @@ class FacilityService {
           "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
         ])
         .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-        .leftJoin(
+        .innerJoin(
           ServiceProvider,
           "serviceProvider",
           "serviceProvider.service_providers_id = doctor.id AND serviceProvider.service_providers_type = 'Doctor'"
         )
-        .leftJoin(
+        .innerJoin(
           Categorizable,
           "categorizable",
           "categorizable.categorizable_id = serviceProvider.service_id AND categorizable.categorizable_type = 'Service'"
@@ -733,6 +745,7 @@ class FacilityService {
         .where("dv.facility_id = :facilityId", { facilityId })
         .groupBy("doctor.id")
         .getRawMany();
+
       const catObjs = [...DocSerCategory, ...DocSpecCategory];
       let categories: any = [];
       catObjs.forEach((catObj) => {
@@ -759,16 +772,18 @@ class FacilityService {
         slugs = slugs?.[0]?.slugs;
 
         let links = {
-          All: `/hospital/${facilitySlug}/doctors`,
+          All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
         };
         categories.forEach((obj) => {
           const slug = slugs?.find((sobj) => sobj.catId === obj.id);
-          links[obj.name] = `/hospital/${facilitySlug}/doctors/${slug.slug}`;
+          links[
+            obj.name
+          ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors/${slug.slug}`;
         });
         return links;
       } else {
         return {
-          All: `/hospital/${facilitySlug}/doctors`,
+          All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
         };
       }
     } catch (error) {
