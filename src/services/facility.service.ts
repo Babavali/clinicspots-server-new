@@ -692,12 +692,12 @@ class FacilityService {
         });
 
         return {
-          label: "Frequently Asked Questions",
+          label: "Related Frequently Asked Questions",
           data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
         };
       }
       return {
-        label: "Frequently Asked Questions",
+        label: "Related Frequently Asked Questions",
         data: [],
       };
     } catch (error) {

@@ -286,6 +286,8 @@ class BlogService {
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
+        isLeadFormDisabled:
+          blog?.meta_data?.isLeadFormDisabled === true ? true : false,
         leadTemplates: await this.getLeadTemplates(blog?.body),
         lead_form_source: await this.getLeadFormSource(
           blog?.category_ids,
@@ -295,6 +297,7 @@ class BlogService {
           blog?.category_ids,
           blog?.id
         ),
+        related_faqs: await this.getRelatedFaqs(blog?.meta_data),
         faqs: await this.getFaq(_.map(blog?.tag, "id")),
         related_facility_listing: await this.getRelatedFacilityListing(
           blog?.category_ids,
@@ -317,6 +320,39 @@ class BlogService {
       };
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getRelatedFaqs(faqs: any) {
+    try {
+      if (faqs) {
+        const faqIds = _.map(faqs.faqs, "id");
+        const Faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .getRawMany();
+
+        if (Faqs) {
+          const mappedFaqs = Faqs.map((faq) => {
+            return {
+              question: faq.question,
+              answer: faq.answer,
+            };
+          });
+
+          return {
+            label: "Related Frequently Asked Questions",
+            data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+          };
+        }
+      }
+      return {
+        label: "Related Frequently Asked Questions",
+        data: [],
+      };
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -820,7 +856,8 @@ class BlogService {
             )
             .limit(4)
             .getRawMany();
-          console.log(specializations);
+
+          doctors = [...doctors, ...specializations];
         }
         if (tags[i].type === "City") {
           const specializations = await getQueryManager()
@@ -1206,8 +1243,6 @@ class BlogService {
 
   async getFaq(tag_ids: number[]) {
     try {
-      console.log(tag_ids);
-
       const Label = "Frequently Asked Questions";
 
       let faqs: any = [];

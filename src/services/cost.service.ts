@@ -23,6 +23,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
 import { getCanonicalUrl } from "./canonical.service";
+import _ from "lodash";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -486,7 +487,7 @@ class CostService {
         main_content: customPage?.meta_data?.main_content,
         bottom_content: customPage?.meta_data?.bottom_content,
         leadTemplates:
-          customPage?.meta_data?.main_content.match(
+          customPage?.meta_data?.main_content?.match(
             /%##LEAD_FORM=([1-9][0-9]*)##%/g
           ) || [],
         cost_blocks: customPage?.meta_data?.cost_blocks,
@@ -508,12 +509,48 @@ class CostService {
           country,
           customPage
         ),
+        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
         faqs: await this.getFaqs(customPage),
         related_questions: await this.getRelatedQuestions(categoryData),
         related_blogs: await this.getRelatedBlogs(categoryData),
       };
 
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedFaqs(faqs: any) {
+    try {
+      const faqsArr = faqs?.faqs[0];
+      if (Object.keys(faqsArr).length > 0) {
+        const faqIds = _.map(faqsArr, "id");
+
+        const Faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .getRawMany();
+
+        if (Faqs) {
+          const mappedFaqs = Faqs.map((faq) => {
+            return {
+              question: faq.question,
+              answer: faq.answer,
+            };
+          });
+
+          return {
+            label: "Related Frequently Asked Questions",
+            data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+          };
+        }
+      }
+      return {
+        label: "Related Frequently Asked Questions",
+        data: [],
+      };
     } catch (error) {
       throw error;
     }
@@ -683,6 +720,7 @@ class CostService {
           customPage
         ),
         faqs: await this.getFaqs(customPage),
+        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
         related_questions: await this.getRelatedQuestions(categoryData),
         related_blogs: await this.getRelatedBlogs(categoryData),
       };
