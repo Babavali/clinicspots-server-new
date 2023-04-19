@@ -50,7 +50,6 @@ class LeadService {
           code: body?.lead_contact_country,
         })
         .getRawOne();
-      console.log(country);
 
       const urlsFromWhereToShareLeadsToApollo = {
         "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
