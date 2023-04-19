@@ -118,7 +118,7 @@ class ValidatePageTypeAndSlugs {
 
     if (!isValid) {
       delete pageRulesObj[pageType];
-      await this.validateSlugs(originalUrl, pageRulesObj, slugs);
+      return await this.validateSlugs(originalUrl, pageRulesObj, slugs);
     } else {
       let result = {
         pageType,
