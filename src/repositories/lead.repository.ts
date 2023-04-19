@@ -81,6 +81,7 @@ class LeadRepository {
           category_id: leadData.category_id,
           current_status: STATUSES.OPEN,
           [`${STATUSES.OPEN.toLowerCase()}`]: INITIALIZE_STATUS.INITIALIZED,
+          is_reserved: leadData?.is_reserved ? leadData.is_reserved : 0,
         })
         .updateEntity(false)
         .execute();

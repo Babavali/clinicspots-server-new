@@ -121,4 +121,7 @@ export class Lead {
 
   @UpdateDateColumn()
   updated_at: Date;
+
+  @Column()
+  is_reserved: number;
 }

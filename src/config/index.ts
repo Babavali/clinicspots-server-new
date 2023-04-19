@@ -53,6 +53,8 @@ export default {
 
   algolia: {
     appId: process.env.ALGOLIA_APP_ID,
-    searchKey: process.env.ALGOLIA_SEARCH_API
-  }
+    searchKey: process.env.ALGOLIA_SEARCH_API,
+  },
+
+  apollo_x_auth_token: process.env.APOLLO_X_AUTH_TOKEN,
 };

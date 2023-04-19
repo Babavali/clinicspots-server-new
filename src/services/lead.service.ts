@@ -1,3 +1,4 @@
+import axios from "axios";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Country, LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
@@ -8,7 +9,16 @@ import { PatientLead } from "../entity/patientLeads";
 import { container } from "../loaders/container";
 import EmailService from "./email.service";
 import { curly } from "node-libcurl";
+import config from "../config";
+import Logger from "../loaders/logger";
 const querystring = require("querystring");
+enum CITY {
+  NAVI_MUMBAI = "Navi Mumbai",
+  CHENNAI = "Chennai",
+  HYDERABAD = "Hyderabad",
+  BANGALORE = "Bangalore",
+  DELHI = "Delhi",
+}
 class LeadService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected leadRepo = container.cradle.leadRepository;
@@ -23,6 +33,7 @@ class LeadService {
       specialization: number;
       lead_form_position: string;
       category_id: number;
+      is_reserved: number;
     }
   ) {
     try {
@@ -30,12 +41,116 @@ class LeadService {
 
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
-        .select(["country.id", "country.name"])
+        .select(["country.id", "country.name", "country.phonecode"])
         .where("country.code = :code", {
           code: body?.lead_contact_country,
         })
-        .getOne();
+        .getRawOne();
 
+      const urlsFromWhereToShareLeadsToApollo = {
+        "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
+        "https://www.clinicspots.com/hospitals/chennai": CITY.CHENNAI,
+        "https://www.clinicspots.com/hospitals/hyderabad": CITY.HYDERABAD,
+        "https://www.clinicspots.com/hospitals/bangalore": CITY.BANGALORE,
+        "https://www.clinicspots.com/hospitals/delhi": CITY.DELHI,
+        "https://www.clinicspots.com/hospitals/heart/navi-mumbai":
+          CITY.NAVI_MUMBAI,
+        "https://www.clinicspots.com/hospitals/cancer/navi-mumbai":
+          CITY.NAVI_MUMBAI,
+        "https://www.clinicspots.com/hospitals/neurosurgery-treatment/navi-mumbai":
+          CITY.NAVI_MUMBAI,
+        "https://www.clinicspots.com/hospitals/orthopedic/navi-mumbai":
+          CITY.NAVI_MUMBAI,
+        "https://www.clinicspots.com/hospitals/heart/delhi": CITY.DELHI,
+        "https://www.clinicspots.com/hospitals/cancer/delhi": CITY.DELHI,
+        "https://www.clinicspots.com/hospitals/neurosurgery-treatment/delhi":
+          CITY.DELHI,
+        "https://www.clinicspots.com/hospitals/orthopedic/delhi": CITY.DELHI,
+        "https://www.clinicspots.com/hospitals/heart/bangalore": CITY.BANGALORE,
+        "https://www.clinicspots.com/hospitals/cancer/bangalore":
+          CITY.BANGALORE,
+        "https://www.clinicspots.com/hospitals/neurosurgery-treatment/bangalore":
+          CITY.BANGALORE,
+        "https://www.clinicspots.com/hospitals/orthopedic/bangalore":
+          CITY.BANGALORE,
+        "https://www.clinicspots.com/hospitals/heart/hyderabad": CITY.HYDERABAD,
+        "https://www.clinicspots.com/hospitals/cancer/hyderabad":
+          CITY.HYDERABAD,
+        "https://www.clinicspots.com/hospitals/neurosurgery-treatment/hyderabad":
+          CITY.HYDERABAD,
+        "https://www.clinicspots.com/hospitals/orthopedic/hyderabad":
+          CITY.HYDERABAD,
+        "https://www.clinicspots.com/hospitals/heart/chennai": CITY.CHENNAI,
+        "https://www.clinicspots.com/hospitals/cancer/chennai": CITY.CHENNAI,
+        "https://www.clinicspots.com/hospitals/neurosurgery-treatment/chennai":
+          CITY.CHENNAI,
+        "https://www.clinicspots.com/hospitals/orthopedic/chennai":
+          CITY.CHENNAI,
+      };
+      if (
+        Object.keys(urlsFromWhereToShareLeadsToApollo).includes(
+          body.lead_source_url
+        )
+      ) {
+        //setting is_reserved = true so nobody from our internal sales team can access this lead
+        body.is_reserved = 1;
+        console.log(process.env.NODE_ENV, body?.lead_form_position);
+
+        if (
+          process.env.NODE_ENV === "production" &&
+          body?.lead_form_position === "LISTING_POS_FIRST"
+        ) {
+          const apolloPayload = {
+            Name: body.lead_name,
+            Email: body.lead_email,
+            // all leads are domestic so we are splicing the (+91) code from contact number
+            countryCode: country?.phonecode,
+            Mobile: body.lead_contact.slice(3, 13),
+            comments: body.message,
+            specialityId: 0,
+            specialityName: "",
+            CityName: urlsFromWhereToShareLeadsToApollo[body?.lead_source_url],
+            Cityid: 0,
+            CountryId: "",
+            CountryName: country?.name,
+            LeadSource: "Clinicspots",
+            LeadSourceURL: body.lead_source_url,
+            utm_campaign: "",
+            utm_adgroup: "",
+            utm_term: "",
+            device: "",
+            matchtype: "",
+            feeditemid: "",
+            targetid: "",
+            network: "",
+            placement: "",
+            adposition: "",
+            sitelink: "",
+            creative: "",
+            utm_content: "",
+            utm_source: "",
+            utm_medium: "",
+            utm_id: "",
+          };
+
+          await axios
+            .post(
+              "https://uatapiservices.askapollo.com/api/Campaign/SaveLandingCampaignLeadInfoV2",
+              apolloPayload,
+              {
+                headers: {
+                  xauthtoken: config.apollo_x_auth_token,
+                },
+              }
+            )
+            .then((res) => {
+              Logger.info(res);
+            })
+            .catch((err) => {
+              Logger.fatal(err);
+            });
+        }
+      }
       const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
       // @ts-ignore
       body.country_id = country?.id ? country.id : null;
