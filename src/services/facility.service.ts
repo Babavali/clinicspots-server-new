@@ -69,7 +69,7 @@ class FacilityService {
   }
 
   async facilityDoctorsListing(
-    _facilityType: string,
+    facilityType: string,
     customPage: Page,
     xPublicUrl: string,
     facilitySlug: string,
@@ -125,7 +125,7 @@ class FacilityService {
         facilitySlug
       );
 
-      if (facilityData?.type !== _facilityType) {
+      if (facilityData?.type !== facilityType) {
         throw new NotFound("Facility type incorrect");
       }
 
@@ -182,6 +182,7 @@ class FacilityService {
           categoryObj
         ),
         categories: await this.getCategoriesOfFacility(
+          facilityType,
           facilityData.id,
           facilitySlug
         ),
@@ -198,8 +199,13 @@ class FacilityService {
     }
   }
 
-  async getCategoriesOfFacility(facilityId: number, facilitySlug: string) {
+  async getCategoriesOfFacility(
+    facilityType: string,
+    facilityId: number,
+    facilitySlug: string
+  ) {
     try {
+      const lowerCaseFacilityType = facilityType.toLowerCase();
       const categories = await getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
         .select(["slug.slug AS slug", "category.name AS name"])
@@ -233,11 +239,13 @@ class FacilityService {
         .getRawMany();
 
       let categoriesArray: any = {};
-      categoriesArray["All"] = `/hospital/${facilitySlug}/doctors`;
+      categoriesArray[
+        "All"
+      ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors`;
       categories.map((category) => {
         categoriesArray[
           category.name
-        ] = `/hospital/${facilitySlug}/doctors/${category?.slug}`;
+        ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors/${category?.slug}`;
       });
       return categoriesArray;
     } catch (error) {
@@ -704,88 +712,130 @@ class FacilityService {
   ) {
     try {
       const lowerCaseFacilityType = facilityType.toLowerCase();
-      const DocSpecCategory: any = await getQueryManager()
-        .createQueryBuilder(DoctorVisit, "dv")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
-        ])
-        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+      // const DocSpecCategory: any = await getQueryManager()
+      //   .createQueryBuilder(DoctorVisit, "dv")
+      //   .select([
+      //     "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
+      //   ])
+      //   .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+      //   .innerJoin(
+      //     SpecializationOwner,
+      //     "so",
+      //     "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+      //   )
+      //   .innerJoin(
+      //     Categorizable,
+      //     "categorizable",
+      //     "categorizable.categorizable_id = so.specialization_id AND categorizable.categorizable_type = 'Specialization'"
+      //   )
+      //   .innerJoin(Category, "cat", "cat.id = categorizable.category_id")
+      //   .where("dv.facility_id = :facilityId", { facilityId })
+      //   .groupBy("doctor.id")
+      //   .getRawMany();
+
+      // const DocSerCategory = await getQueryManager()
+      //   .createQueryBuilder(DoctorVisit, "dv")
+      //   .select([
+      //     "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
+      //   ])
+      //   .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+      //   .innerJoin(
+      //     ServiceProvider,
+      //     "serviceProvider",
+      //     "serviceProvider.service_providers_id = doctor.id AND serviceProvider.service_providers_type = 'Doctor'"
+      //   )
+      //   .innerJoin(
+      //     Categorizable,
+      //     "categorizable",
+      //     "categorizable.categorizable_id = serviceProvider.service_id AND categorizable.categorizable_type = 'Service'"
+      //   )
+      //   .innerJoin(Category, "cat", "cat.id = categorizable.category_id")
+      //   .where("dv.facility_id = :facilityId", { facilityId })
+      //   .groupBy("doctor.id")
+      //   .getRawMany();
+
+      // const catObjs = [...DocSerCategory, ...DocSpecCategory];
+      // let categories: any = [];
+      // catObjs.forEach((catObj) => {
+      //   categories.push(catObj.categories);
+      // });
+      // categories = _.flatten(categories); // arrays in arrays to single array
+      // categories = _.uniqBy(categories, "id"); // removing duplicates number
+
+      // let catIds: number[] = categories.map((obj) => {
+      //   return obj.id;
+      // });
+      // if (catIds.length > 0) {
+      //   let slugs = await getQueryManager()
+      //     .createQueryBuilder(Slug, "slug")
+      //     .select([
+      //       "JSON_ARRAYAGG(JSON_OBJECT('catId', slug.sluggable_id, 'slug', slug.slug)) AS slugs",
+      //     ])
+      //     .where(
+      //       "slug.sluggable_id IN (:...catIds) AND slug.sluggable_type = 'Category'",
+      //       { catIds }
+      //     )
+      //     .getRawMany();
+
+      //   slugs = slugs?.[0]?.slugs;
+
+      //   let links = {
+      //     All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
+      //   };
+      //   categories.forEach((obj) => {
+      //     const slug = slugs?.find((sobj) => sobj.catId === obj.id);
+      //     links[
+      //       obj.name
+      //     ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors/${slug.slug}`;
+      //   });
+      //   return links;
+      // } else {
+      //   return {
+      //     All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
+      //   };
+      // }
+      const categories = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["slug.slug AS slug", "category.name AS name"])
+        .innerJoin(
+          DoctorVisit,
+          "docVisit",
+          "docVisit.doctor_id = doctor.id AND docVisit.facility_id = :facilityId",
+          { facilityId }
+        )
         .innerJoin(
           SpecializationOwner,
-          "so",
-          "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+          "specOwner",
+          "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
         )
         .innerJoin(
           Categorizable,
           "categorizable",
-          "categorizable.categorizable_id = so.specialization_id AND categorizable.categorizable_type = 'Specialization'"
-        )
-        .innerJoin(Category, "cat", "cat.id = categorizable.category_id")
-        .where("dv.facility_id = :facilityId", { facilityId })
-        .groupBy("doctor.id")
-        .getRawMany();
-
-      const DocSerCategory = await getQueryManager()
-        .createQueryBuilder(DoctorVisit, "dv")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('id', cat.id, 'name', cat.name)) AS categories",
-        ])
-        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-        .innerJoin(
-          ServiceProvider,
-          "serviceProvider",
-          "serviceProvider.service_providers_id = doctor.id AND serviceProvider.service_providers_type = 'Doctor'"
+          "categorizable.categorizable_id = specOwner.specialization_id AND categorizable.categorizable_type = 'Specialization'"
         )
         .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.categorizable_id = serviceProvider.service_id AND categorizable.categorizable_type = 'Service'"
+          Category,
+          "category",
+          "category.id = categorizable.category_id AND category.parent_id IS NULL"
         )
-        .innerJoin(Category, "cat", "cat.id = categorizable.category_id")
-        .where("dv.facility_id = :facilityId", { facilityId })
-        .groupBy("doctor.id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("doctor.status_id=1")
         .getRawMany();
 
-      const catObjs = [...DocSerCategory, ...DocSpecCategory];
-      let categories: any = [];
-      catObjs.forEach((catObj) => {
-        categories.push(catObj.categories);
+      let categoriesArray: any = {};
+      categoriesArray[
+        "All"
+      ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors`;
+      categories.map((category) => {
+        categoriesArray[
+          category.name
+        ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors/${category?.slug}`;
       });
-      categories = _.flatten(categories); // arrays in arrays to single array
-      categories = _.uniqBy(categories, "id"); // removing duplicates number
-
-      let catIds: number[] = categories.map((obj) => {
-        return obj.id;
-      });
-      if (catIds.length > 0) {
-        let slugs = await getQueryManager()
-          .createQueryBuilder(Slug, "slug")
-          .select([
-            "JSON_ARRAYAGG(JSON_OBJECT('catId', slug.sluggable_id, 'slug', slug.slug)) AS slugs",
-          ])
-          .where(
-            "slug.sluggable_id IN (:...catIds) AND slug.sluggable_type = 'Category'",
-            { catIds }
-          )
-          .getRawMany();
-
-        slugs = slugs?.[0]?.slugs;
-
-        let links = {
-          All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
-        };
-        categories.forEach((obj) => {
-          const slug = slugs?.find((sobj) => sobj.catId === obj.id);
-          links[
-            obj.name
-          ] = `/${lowerCaseFacilityType}/${facilitySlug}/doctors/${slug.slug}`;
-        });
-        return links;
-      } else {
-        return {
-          All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
-        };
-      }
+      return categoriesArray;
     } catch (error) {
       throw error;
     }
