@@ -44,7 +44,7 @@ class LeadService {
         .select([
           "country.id AS id",
           "country.name AS name",
-          "country.phonecode AS phone_code",
+          "country.phonecode AS phonecode",
         ])
         .where("country.code = :code", {
           code: body?.lead_contact_country,
