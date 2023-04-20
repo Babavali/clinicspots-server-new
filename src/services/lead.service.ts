@@ -147,7 +147,6 @@ class LeadService {
             utm_medium: "",
             utm_id: "",
           };
-          console.log(apolloPayload);
 
           await axios
             .post(
