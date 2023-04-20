@@ -19,6 +19,15 @@ enum CITY {
   BANGALORE = "Bangalore",
   DELHI = "Delhi",
 }
+
+enum CITYID {
+  "Navi Mumbai" = 6392,
+  Chennai = 1,
+  Hyderabad = 12,
+  Bangalore = 3015,
+  Delhi = 2741,
+  Mumbai = 3989,
+}
 class LeadService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected leadRepo = container.cradle.leadRepository;
@@ -98,7 +107,6 @@ class LeadService {
       ) {
         //setting is_reserved = true so nobody from our internal sales team can access this lead
         body.is_reserved = 1;
-        console.log(process.env.NODE_ENV, body?.lead_form_position);
 
         if (
           process.env.NODE_ENV === "production" &&
@@ -114,7 +122,10 @@ class LeadService {
             specialityId: 0,
             specialityName: "",
             CityName: urlsFromWhereToShareLeadsToApollo[body?.lead_source_url],
-            Cityid: 0,
+            Cityid:
+              CITYID[
+                `${urlsFromWhereToShareLeadsToApollo[body?.lead_source_url]}`
+              ],
             CountryId: "",
             CountryName: country?.name,
             LeadSource: "Clinicspots",
@@ -136,6 +147,7 @@ class LeadService {
             utm_medium: "",
             utm_id: "",
           };
+          console.log(apolloPayload);
 
           await axios
             .post(
