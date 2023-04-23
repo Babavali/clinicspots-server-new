@@ -325,7 +325,7 @@ class BlogService {
 
   async getRelatedFaqs(faqs: any) {
     try {
-      if (faqs) {
+      if (faqs?.faqs) {
         const faqIds = _.map(faqs.faqs, "id");
         const Faqs = await getQueryManager()
           .createQueryBuilder(Faq, "faq")
@@ -779,49 +779,51 @@ class BlogService {
       //Remove Duplicate specialization ids
       specialization_ids = [...new Set(specialization_ids)];
 
-      const serviceCountryPageObj = await getQueryManager()
-        .createQueryBuilder(Service, "service")
-        .select(["slug.slug AS slug", "service.name AS name"])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-        )
-        .where(
-          "service.id IN (:...service_ids) AND service.has_country_page = 1 AND service.status_id = 1",
-          { service_ids }
-        )
-        .getRawMany();
-
-      const specializationCountryPageObj = await getQueryManager()
-        .createQueryBuilder(Specialization, "specialization")
-        .select(["slug.slug AS slug", "specialization.name AS name"])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-        )
-        .where(
-          "specialization.id IN (:...specialization_ids) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
-          {
-            specialization_ids,
-          }
-        )
-        .getRawMany();
-
-      for (let service of serviceCountryPageObj) {
-        related_doctor_listing.links[
-          `${service.name} Doctors in India`
-        ] = `/${service.slug}/india`;
+      if (service_ids.length > 0) {
+        const serviceCountryPageObj = await getQueryManager()
+          .createQueryBuilder(Service, "service")
+          .select(["slug.slug AS slug", "service.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+          )
+          .where(
+            "service.id IN (:...service_ids) AND service.has_country_page = 1 AND service.status_id = 1",
+            { service_ids }
+          )
+          .getRawMany();
+        for (let service of serviceCountryPageObj) {
+          related_doctor_listing.links[
+            `${service.name} Doctors in India`
+          ] = `/${service.slug}/india`;
+        }
       }
-      for (let specialization of specializationCountryPageObj) {
-        related_doctor_listing.links[
-          `${specialization.name} Doctors in India`
-        ] = `/${specialization.slug}/india`;
-      }
+      if (specialization_ids.length > 0) {
+        const specializationCountryPageObj = await getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select(["slug.slug AS slug", "specialization.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .where(
+            "specialization.id IN (:...specialization_ids) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
+            {
+              specialization_ids,
+            }
+          )
+          .getRawMany();
 
+        for (let specialization of specializationCountryPageObj) {
+          related_doctor_listing.links[
+            `${specialization.name} Doctors in India`
+          ] = `/${specialization.slug}/india`;
+        }
+      }
       for (let i = 0; i < tags.length; i++) {
-        if (tags[i].tag === "Turkey") {
+        if (tags[i].tag === "Turkey" && specialization_ids.length > 0) {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
@@ -859,7 +861,7 @@ class BlogService {
 
           doctors = [...doctors, ...specializations];
         }
-        if (tags[i].type === "City") {
+        if (tags[i].type === "City" && specialization_ids.length > 0) {
           const specializations = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
@@ -898,7 +900,10 @@ class BlogService {
           doctors = [...doctors, ...specializations];
           if (doctors.length > 10) break;
         } else {
-          if (tags[i].type === "Specialization") {
+          if (
+            tags[i].type === "Specialization" &&
+            specialization_ids.length > 0
+          ) {
             let specializations = await getQueryManager()
               .createQueryBuilder(Slug, "slug")
               .select([
