@@ -649,13 +649,13 @@ class CostService {
         lead_form_source: {
           source: xPublicUrl,
           service: {
-            id: serviceObj.service_id,
-            name: serviceObj.service_name,
+            id: serviceObj?.service_id,
+            name: serviceObj?.service_name,
           },
           specialization: null,
         },
-        meta_data: await serviceObj.service_meta_data,
-        keypoints: await serviceObj.service_meta_data.keypoints,
+        meta_data: await serviceObj?.service_meta_data,
+        keypoints: await serviceObj?.service_meta_data?.keypoints,
         entities: {
           service: serviceSlug ? serviceSlug : null,
           city: city ? city : null,
