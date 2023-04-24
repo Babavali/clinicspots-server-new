@@ -93,7 +93,7 @@ class BlogService {
             },
 
             categories: _.map(blog?.category_obj, "name"),
-            created_at: (blog?.created_at).toDateString(),
+            created_at: this.getLastAnsweredAttribute(blog?.created_at),
           };
         })
       );
