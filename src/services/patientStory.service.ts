@@ -7,6 +7,7 @@ import {
   Slug,
   Specialization,
   Tag,
+  Media,
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
@@ -460,9 +461,9 @@ class PatientStoryService {
             "question.author_id",
             "question.author_type",
             "question.created_at",
-            "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+            "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
             "qcategory.category_id",
-          ])
+            ])
           .innerJoin(
             "question.answers",
             "answer",
@@ -476,6 +477,11 @@ class PatientStoryService {
             "doctor.slug",
             "slug",
             "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            Media,
+            "media",
+            "doctor.id = media.entity_id AND media.entity_type = 'Doctor'"
           )
           .leftJoin(
             "question.slug",
@@ -511,7 +517,7 @@ class PatientStoryService {
           related_questions.questions.push({
             body: questions[i]?.question_body,
             slug: questions[i]?.question_slug,
-            meta_text: `${questions[i]?.patient_gender} | ${questions[i]?.patient_age}`,
+            meta_text: `${questions[i]?.patient_gender || ''}${questions[i]?.patient_gender && questions[i]?.patient_age ? ' | ' : ''}${questions[i]?.patient_age || ''}`,
             updated_at: await this.getLastAnsweredAttribute(
               questions[i].updated_at
             ),
@@ -520,7 +526,18 @@ class PatientStoryService {
               author: {
                 author_type: questions[i]?.top_answer[0]?.author_type,
                 full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
-                display_picture: "",
+                display_picture: questions[i].top_answer[0].display_pcture
+                ? {
+                    url: getImageUrl(
+                      questions[i].top_answer[0].display_pcture,
+                      "doctor_listing_desktop"
+                    ),
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                  },
                 slug: questions[i]?.top_answer[0]?.slug,
                 url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
               },
