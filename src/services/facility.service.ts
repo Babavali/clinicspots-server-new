@@ -2645,6 +2645,21 @@ class FacilityService {
                 `${categoryObj.category_name} clinics in Izmir`
               ] = `/clinics/${categorySlugString}/izmir`;
             }
+            if (city_state_country && city_state_country === 217) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Bangkok`
+              ] = `/clinics/${categorySlugString}/bangkok`;
+            }
+            if (city_state_country && city_state_country === 229) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Dubai`
+              ] = `/clinics/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} clinics in Abu Dhabi`
+              ] = `/clinics/${categorySlugString}/abu-dhabi`;
+            }
           } else {
             if (!city_state_country || city_state_country === 101) {
               result.links[`Clinics in Mumbai`] = `/clinics/mumbai`;
@@ -2662,6 +2677,13 @@ class FacilityService {
               result.links[`Clinics in Antalya`] = `/clinics/antalya`;
               result.links[`Clinics in Bursa`] = `/clinics/bursa`;
               result.links[`Clinics in Izmir`] = `/clinics/izmir`;
+            }
+            if (city_state_country && city_state_country === 217) {
+              result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
+            }
+            if (city_state_country && city_state_country === 229) {
+              result.links[`Clinics in Dubai`] = `/clinics/dubai`;
+              result.links[`Clinics in Abu Dhabi`] = `/clinics/abu-dhabi`;
             }
           }
         }
@@ -2702,7 +2724,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Kolkata`
               ] = `/hospitals/${categorySlugString}/kolkata`;
-            } else {
+            } else if (!city_state_country || city_state_country === 223) {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Istanbul`
@@ -2719,6 +2741,21 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
+            }
+            else if (!city_state_country || city_state_country === 217) {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Bangkok`
+              ] = `/hospitals/${categorySlugString}/bangkok`;
+            }
+            else {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Dubai`
+              ] = `/hospitals/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Abu Dhabi`
+              ] = `/hospitals/${categorySlugString}/abu-dhabi`;
             }
           } else {
             if (!city_state_country || city_state_country === 101) {
@@ -2737,6 +2774,13 @@ class FacilityService {
               result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
               result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
               result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
+            }
+            if (city_state_country && city_state_country === 217) {
+              result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
+            }
+            if (city_state_country && city_state_country === 229) {
+              result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
+              result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
             }
           }
         }
@@ -2799,6 +2843,21 @@ class FacilityService {
                 `${categoryObj.category_name} clinics in Izmir`
               ] = `/clinics/${categorySlugString}/izmir`;
             }
+            if (countryId === 217) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Bangkok`
+              ] = `/clinics/${categorySlugString}/bangkok`;
+            }
+            if (countryId === 229) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Dubai`
+              ] = `/clinics/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} clinics in Abu Dhabi`
+              ] = `/clinics/${categorySlugString}/abu-dhabi`;
+            }
           } else {
             if (countryId === 101) {
               result.links[`Clinics in Mumbai`] = `/clinics/mumbai`;
@@ -2816,6 +2875,13 @@ class FacilityService {
               result.links[`Clinics in Antalya`] = `/clinics/antalya`;
               result.links[`Clinics in Bursa`] = `/clinics/bursa`;
               result.links[`Clinics in Izmir`] = `/clinics/izmir`;
+            }
+            if (countryId === 217) {
+              result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
+            }
+            if (countryId === 229) {
+              result.links[`Clinics in Dubai`] = `/clinics/dubai`;
+              result.links[`Clinics in Abu Dhabi`] = `/clinics/abu-dhabi`;
             }
           }
         }
@@ -2855,7 +2921,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Kolkata`
               ] = `/hospitals/${categorySlugString}/kolkata`;
-            } else {
+            } else if (countryId === 223) {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Istanbul`
@@ -2873,6 +2939,21 @@ class FacilityService {
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
             }
+            else if (countryId === 217) {
+                let categorySlugString: any = categorySlug?.slug;
+                result.links[
+                  `${categoryObj.category_name} Hospitals in Bangkok`
+                ] = `/hospitals/${categorySlugString}/bangkok`;
+            }
+            else {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Dubai`
+              ] = `/hospitals/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Abu Dhabi`
+              ] = `/hospitals/${categorySlugString}/abu-dhabi`;
+          }
           } else {
             if (countryId === 101) {
               result.links[`Hospitals in Mumbai`] = `/hospitals/mumbai`;
@@ -2890,6 +2971,13 @@ class FacilityService {
               result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
               result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
               result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
+            }
+            if (countryId === 217) {
+              result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
+            }
+            if (countryId === 229) {
+              result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
+              result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
             }
           }
         }
@@ -2952,6 +3040,21 @@ class FacilityService {
                 `${categoryObj.category_name} clinics in Izmir`
               ] = `/clinics/${categorySlugString}/izmir`;
             }
+            if (countryId === 217) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Bangkok`
+              ] = `/clinics/${categorySlugString}/bangkok`;
+            }
+            if (countryId === 229) {
+              let categorySlugString: string | undefined = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} clinics in Dubai`
+              ] = `/clinics/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} clinics in Abu Dhabi`
+              ] = `/clinics/${categorySlugString}/abu-dhabi`;
+            }
           } else {
             if (countryId === 101) {
               result.links[`Clinics in Mumbai`] = `/clinics/mumbai`;
@@ -2969,6 +3072,13 @@ class FacilityService {
               result.links[`Clinics in Antalya`] = `/clinics/antalya`;
               result.links[`Clinics in Bursa`] = `/clinics/bursa`;
               result.links[`Clinics in Izmir`] = `/clinics/izmir`;
+            }
+            if (countryId === 217) {
+              result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
+            }
+            if (countryId === 229) {
+              result.links[`Clinics in Dubai`] = `/clinics/dubai`;
+              result.links[`Clinics in Abu Dhabi`] = `/clinics/abu-dhabi`;
             }
           }
         }
@@ -3009,7 +3119,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Kolkata`
               ] = `/hospitals/${categorySlugString}/kolkata`;
-            } else {
+            } else if (countryId === 223) {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Istanbul`
@@ -3026,6 +3136,21 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
+            }
+            else if (countryId === 217) {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Bangkok`
+              ] = `/hospitals/${categorySlugString}/bangkok`;
+            }
+            else {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Dubai`
+              ] = `/hospitals/${categorySlugString}/dubai`;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Abu Dhabi`
+              ] = `/hospitals/${categorySlugString}/abu-dhabi`;
             }
           } else {
             if (countryId === 101) {
@@ -3044,6 +3169,13 @@ class FacilityService {
               result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
               result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
               result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
+            }
+            if (countryId === 217) {
+              result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
+            }
+            if (countryId === 229) {
+              result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
+              result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
             }
           }
         }
