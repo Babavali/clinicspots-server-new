@@ -408,7 +408,6 @@ class CostService {
         serviceSlug,
         country
       );
-      console.log(categoryData?.category_id);
 
       let result = {
         title: await this.getTitle(
