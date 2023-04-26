@@ -408,6 +408,7 @@ class CostService {
         serviceSlug,
         country
       );
+      console.log(categoryData?.category_id);
 
       let result = {
         title: await this.getTitle(
@@ -422,6 +423,9 @@ class CostService {
           countryData,
           serviceObj
         ),
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         url: customPage?.url,
         keywords: !customPage?.meta_data["keywords"]
           ? `${serviceObj.service_name}, Treatment, Cost`
@@ -636,6 +640,9 @@ class CostService {
           serviceObj
         ),
         url: customPage?.url,
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage?.meta_data["keywords"].join(),

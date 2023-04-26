@@ -164,9 +164,6 @@ class LeadService {
       }
       await axios
         .post(`${config.clead_dev_url}/web-seo/add-lead`, body)
-        .then((res) => {
-          Logger.info(res);
-        })
         .catch((err) => {
           Logger.fatal(err);
         });
