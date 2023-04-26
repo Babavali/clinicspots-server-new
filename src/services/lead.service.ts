@@ -4,8 +4,6 @@ import { Country, LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
-import { PatientAccount } from "../entity/patientAccounts";
-import { PatientLead } from "../entity/patientLeads";
 import { container } from "../loaders/container";
 import EmailService from "./email.service";
 import { curly } from "node-libcurl";
@@ -46,8 +44,6 @@ class LeadService {
     }
   ) {
     try {
-      let promiseArr: any = [];
-
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
         .select([
@@ -150,11 +146,11 @@ class LeadService {
 
           await axios
             .post(
-              "https://uatapiservices.askapollo.com/api/Campaign/SaveLandingCampaignLeadInfoV2",
+              `${config.apollo.base_url}/api/Campaign/SaveLandingCampaignLeadInfoV2`,
               apolloPayload,
               {
                 headers: {
-                  xauthtoken: config.apollo_x_auth_token,
+                  xauthtoken: config.apollo.x_auth_token,
                 },
               }
             )
@@ -166,107 +162,12 @@ class LeadService {
             });
         }
       }
-      const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
-      body.country_id = country?.id ? country.id : null;
-      let category;
-      if (body.specialization_id) {
-        category = await this.specializationRepo.getSpecializationCategory(
-          body.specialization_id
-        );
-      }
-      if (!category) {
-        category = await this.serviceRepo.getServiceCategory(body.service_id);
-      }
-      body.category_id = category?.category_id;
-      const lead = await this.leadRepo.addLead(body);
-      const patientAccount = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(PatientAccount)
-        .values({
-          name: body?.lead_name,
-          // @ts-ignore
-          gender: null,
-          //@ts-ignore
-          birth_date: null,
-          //@ts-ignore
-          address: null,
-          //@ts-ignore
-          postal_code: null,
-          country_id: body.country_id,
-          //@ts-ignore
-          state_id: null,
-          //@ts-ignore
-          city_id: null,
-        })
-        .updateEntity(false)
-        .execute();
-      promiseArr.push(LeadRecord, lead);
-
-      /** Linking partner with patient lead */
-      await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(PatientLead)
-        .values({
-          lead_id: lead?.raw?.insertId,
-          patient_id: patientAccount?.raw?.insertId,
-          //@ts-ignore
-          sales_emp_id: null,
-          //@ts-ignore
-          partner_id: null,
-        })
-        .updateEntity(false)
-        .execute();
-
-      if (LeadRecord) {
-        let payload = {
-          lead_name: body?.lead_name,
-          lead_email: body?.lead_email,
-          lead_country: country?.name,
-          lead_contact: body?.lead_contact,
-          lead_source: "seo-" + body?.lead_source,
-          lead_source_url: body?.lead_source_url,
-          service: {
-            id: body?.service,
-            name: body?.service,
-          },
-          specialization: {
-            id: body?.specialization,
-            name: body?.specialization,
-          },
-          message: body?.message,
-          lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
-          form_position: body?.lead_form_position,
-          seo_ppc_flag: 0,
-          submit: "submit",
-          api_auth_token: "PS14RxJeLAUv",
-        };
-
-        const data = curly.post(
-          "https://sales.clinicspots.com/new_system_insert_lead_api.php?",
-          {
-            postFields: querystring.stringify(payload),
-            CONNECTTIMEOUT: 10,
-            SSL_VERIFYHOST: false,
-            SSL_VERIFYPEER: false,
-          }
-        );
-
-        promiseArr.push(data);
-
-        const res = await Promise.all(promiseArr);
-
-        return {
-          legacy_system: Boolean(res[2]),
-          current_system: Boolean(res[0]?.raw?.affectedRows),
-        };
-      }
-
-      return {
-        legacy_system: "Error in saving data in 3rd party service.",
-        current_system: "Error in saving data in 3rd party service.",
-      };
+      await axios
+        .post(`${config.clead_dev_url}/web-seo/add-lead`, body)
+        .catch((err) => {
+          Logger.fatal(err);
+        });
+      return true;
     } catch (err) {
       throw err;
     }

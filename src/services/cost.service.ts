@@ -421,6 +421,9 @@ class CostService {
           countryData,
           serviceObj
         ),
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         url: customPage?.url,
         keywords: !customPage?.meta_data["keywords"]
           ? `${serviceObj.service_name}, Treatment, Cost`
@@ -635,6 +638,9 @@ class CostService {
           serviceObj
         ),
         url: customPage?.url,
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage?.meta_data["keywords"].join(),
@@ -648,13 +654,13 @@ class CostService {
         lead_form_source: {
           source: xPublicUrl,
           service: {
-            id: serviceObj.service_id,
-            name: serviceObj.service_name,
+            id: serviceObj?.service_id,
+            name: serviceObj?.service_name,
           },
           specialization: null,
         },
-        meta_data: await serviceObj.service_meta_data,
-        keypoints: await serviceObj.service_meta_data.keypoints,
+        meta_data: await serviceObj?.service_meta_data,
+        keypoints: await serviceObj?.service_meta_data?.keypoints,
         entities: {
           service: serviceSlug ? serviceSlug : null,
           city: city ? city : null,
