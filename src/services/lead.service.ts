@@ -146,11 +146,11 @@ class LeadService {
 
           await axios
             .post(
-              "https://uatapiservices.askapollo.com/api/Campaign/SaveLandingCampaignLeadInfoV2",
+              `${config.apollo.base_url}/api/Campaign/SaveLandingCampaignLeadInfoV2`,
               apolloPayload,
               {
                 headers: {
-                  xauthtoken: config.apollo_x_auth_token,
+                  xauthtoken: config.apollo.x_auth_token,
                 },
               }
             )
