@@ -255,7 +255,7 @@ class BlogService {
               : [],
           display_picture: blog?.doctor?.doctor_image
             ? {
-                url: getImageUrl(blog.doctor.doctor_image, "display_picture"),
+                url: getImageUrl(blog.doctor.doctor_image, "doctor_profile_desktop"),
                 alt_text: `${blog?.doctor?.first_name}'s image`,
               }
             : {
