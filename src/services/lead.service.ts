@@ -411,7 +411,7 @@ class LeadService {
 
       const emailService1 = new EmailService();
       const from1 = "support@clinicspots.com";
-      const to1 = "support@clinicspots.com";
+      const to1 = "partners@clinicspots.com";
       const subject1 = "Hey! I'm interested in partnering with ClinicSpots.";
       const html1 = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
         Below are the details submitted by the user.<br>
