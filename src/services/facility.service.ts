@@ -39,6 +39,7 @@ import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
+import { DoctorRating } from "../entity/doctorRating.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -129,7 +130,7 @@ class FacilityService {
         throw new NotFound("Facility type incorrect");
       }
 
-      doctors?.data.map((doctor: any) => {
+      doctors?.data.map(async (doctor: any) => {
         doctor.experience = _.uniqBy(
           doctor?.experience,
           function (obj: {
@@ -151,6 +152,7 @@ class FacilityService {
         doctor.specializations = doctor?.specializations?.split(",");
         doctor.educations = doctor?.educations?.split(",");
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
+        doctor.ratings = await this.getDoctorRatings(doctor?.id);
       });
 
       metaData.doctor_text = category
@@ -194,6 +196,25 @@ class FacilityService {
         },
       };
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorRatings(doctorId: number) {
+    try {
+      let ratings = await getQueryManager()
+        .createQueryBuilder(DoctorRating, "rating")
+        .select([
+          "ROUND(AVG(rating.rating),1) AS average_rating",
+          "COUNT(rating.id) AS rating_count",
+        ])
+        .where("rating.doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+
+      ratings.average_rating = parseFloat(ratings.average_rating);
+      ratings.rating_count = parseInt(ratings.rating_count);
+      return ratings;
     } catch (error) {
       throw error;
     }

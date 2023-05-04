@@ -100,6 +100,7 @@ class FacilityRepository {
           "doctor.first_name AS first_name",
           "doctor.last_name AS last_name",
           "doctor.website AS url",
+          "doctor.info AS info",
           "doctor.gender AS gender",
           "doctor.phone AS calling_number",
           "doctor.start_year AS start_year",
