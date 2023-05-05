@@ -162,7 +162,6 @@ class LeadService {
             });
         }
       }
-      console.log(body, "server_new");
 
       await axios
         .post(`${config.clead_url}/web-seo/add-lead`, body)
