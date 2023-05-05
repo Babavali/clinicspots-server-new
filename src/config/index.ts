@@ -56,7 +56,7 @@ export default {
     searchKey: process.env.ALGOLIA_SEARCH_API,
   },
 
-  clead_dev_url: process.env.CLEAD_DEV_URL,
+  clead_url: process.env.CLEAD_URL,
   apollo: {
     base_url: process.env.APOLLO_BASE_URL,
     x_auth_token: process.env.APOLLO_X_AUTH_TOKEN,
