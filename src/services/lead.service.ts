@@ -40,6 +40,7 @@ class LeadService {
       specialization: number;
       lead_form_position: string;
       category_id: number;
+      page_title: string;
       is_reserved: number;
     }
   ) {
@@ -164,7 +165,7 @@ class LeadService {
       }
 
       await axios
-        .post(`${config.clead_url}/web-seo/add-lead`, body)
+        .post(`${config.clead_backend_url}/web-seo/add-lead`, body)
         .catch((err) => {
           Logger.fatal(err);
         });
