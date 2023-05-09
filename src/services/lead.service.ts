@@ -34,11 +34,11 @@ class LeadService {
 
   async addLead(
     body: LeadRecord & {
-      lead_contact_country: string;
-      lead_source_url: string;
+      lead_country_code: string;
+      source_url: string;
       service: number;
       specialization: number;
-      lead_form_position: string;
+      form_position: string;
       category_id: number;
       page_title: string;
       is_reserved: number;
@@ -53,7 +53,7 @@ class LeadService {
           "country.phonecode AS phonecode",
         ])
         .where("country.code = :code", {
-          code: body?.lead_contact_country,
+          code: body?.lead_country_code,
         })
         .getRawOne();
 
@@ -98,16 +98,14 @@ class LeadService {
           CITY.CHENNAI,
       };
       if (
-        Object.keys(urlsFromWhereToShareLeadsToApollo).includes(
-          body.lead_source_url
-        )
+        Object.keys(urlsFromWhereToShareLeadsToApollo).includes(body.source_url)
       ) {
         //setting is_reserved = true so nobody from our internal sales team can access this lead
         body.is_reserved = 1;
 
         if (
           process.env.NODE_ENV === "production" &&
-          body?.lead_form_position === "LISTING_POS_FIRST"
+          body?.form_position === "LISTING_POS_FIRST"
         ) {
           const apolloPayload = {
             Name: body.lead_name,
@@ -118,15 +116,13 @@ class LeadService {
             comments: body.message,
             specialityId: 0,
             specialityName: "",
-            CityName: urlsFromWhereToShareLeadsToApollo[body?.lead_source_url],
+            CityName: urlsFromWhereToShareLeadsToApollo[body?.source_url],
             Cityid:
-              CITYID[
-                `${urlsFromWhereToShareLeadsToApollo[body?.lead_source_url]}`
-              ],
+              CITYID[`${urlsFromWhereToShareLeadsToApollo[body?.source_url]}`],
             CountryId: "",
             CountryName: country?.name,
             LeadSource: "Clinicspots",
-            LeadSourceURL: body.lead_source_url,
+            LeadSourceURL: body.source_url,
             utm_campaign: "",
             utm_adgroup: "",
             utm_term: "",
@@ -175,7 +171,7 @@ class LeadService {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord & { lead_form_position: string }) {
+  async addDoctorLead(body: DoctorLeadRecord & { form_position: string }) {
     try {
       let promiseArr: any = [];
 
@@ -188,7 +184,7 @@ class LeadService {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
-          form_position: body?.lead_form_position,
+          form_position: body?.form_position,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",
         };
@@ -304,9 +300,7 @@ class LeadService {
     }
   }
 
-  async addPartnerLead(
-    body: PartnerLeadRecord & { lead_form_position: string }
-  ) {
+  async addPartnerLead(body: PartnerLeadRecord & { form_position: string }) {
     try {
       let promiseArr: any = [];
 
@@ -350,7 +344,7 @@ class LeadService {
   }
 
   async addContactUsLead(
-    body: ContactUsLeadRecord & { lead_form_position: string }
+    body: ContactUsLeadRecord & { form_position: string }
   ) {
     try {
       let promiseArr: any = [];

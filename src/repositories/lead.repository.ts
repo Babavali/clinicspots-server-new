@@ -43,9 +43,7 @@ class LeadRepository {
     }
   }
 
-  async addPartnerLead(
-    body: PartnerLeadRecord & { lead_form_position: string }
-  ) {
+  async addPartnerLead(body: PartnerLeadRecord & { form_position: string }) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -57,7 +55,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message.length > 0 ? body?.message : "",
           source: body?.source,
-          form_position: body?.lead_form_position,
+          form_position: body?.form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })
@@ -69,7 +67,7 @@ class LeadRepository {
   }
 
   async addContactUsLead(
-    body: ContactUsLeadRecord & { lead_form_position: string }
+    body: ContactUsLeadRecord & { form_position: string }
   ) {
     try {
       return await getQueryManager()
@@ -81,7 +79,7 @@ class LeadRepository {
           email: body?.email,
           phone: body?.phone,
           message: body?.message,
-          form_position: body?.lead_form_position,
+          form_position: body?.form_position,
           created_at: new Date(),
           updated_at: new Date(),
         })
