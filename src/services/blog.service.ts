@@ -93,7 +93,7 @@ class BlogService {
             },
 
             categories: _.map(blog?.category_obj, "name"),
-            created_at: (blog?.created_at).toDateString(),
+            created_at: this.getLastAnsweredAttribute(blog?.created_at),
           };
         })
       );
@@ -228,6 +228,7 @@ class BlogService {
         slug: blog?.slug || null,
         url: `/blog/${blog?.slug}`,
         title: blogTitle,
+        category_id: blog?.category_obj[0].id ? blog?.category_obj[0].id : null,
         description: blogDescription,
         banner: blog?.banner_name
           ? {

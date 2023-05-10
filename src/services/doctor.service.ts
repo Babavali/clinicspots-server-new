@@ -848,9 +848,6 @@ class DoctorService {
               links: {
                 [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
                 [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
-                [`${specialization?.adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
-                [`${specialization?.adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
-                [`${specialization?.adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
               },
             };
           }
@@ -859,12 +856,44 @@ class DoctorService {
             links: {
               [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
               [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
-              [`${service?.name} doctors in Antalya`]: `/${specializationOrService.slug}/antalya`,
-              [`${service?.name} doctors in Bursa`]: `/${specializationOrService.slug}/bursa`,
-              [`${service?.name} doctors in Izmir`]: `/${specializationOrService.slug}/izmir`,
             },
           };
-        } else {
+        } 
+        else if (country.name === "Thailand") {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+            },
+          };
+        }
+        else if (country.name === "United Arab Emirates") {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
+                [`${specialization?.adjective}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Dubai`]: `/${specializationOrService.slug}/dubai`,
+              [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+            },
+          };
+        }
+        else {
           return {
             label: "Other searched Cities",
             links: [],
@@ -907,9 +936,6 @@ class DoctorService {
               links: {
                 [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
                 [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
-                [`${specialization?.adjective}s in Antalya`]: `/${specializationOrService.slug}/antalya`,
-                [`${specialization?.adjective}s in Bursa`]: `/${specializationOrService.slug}/bursa`,
-                [`${specialization?.adjective}s in Izmir`]: `/${specializationOrService.slug}/izmir`,
               },
             };
           }
@@ -918,12 +944,44 @@ class DoctorService {
             links: {
               [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
               [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
-              [`${service?.name} doctors in Antalya`]: `/${specializationOrService.slug}/antalya`,
-              [`${service?.name} doctors in Bursa`]: `/${specializationOrService.slug}/bursa`,
-              [`${service?.name} doctors in Izmir`]: `/${specializationOrService.slug}/izmir`,
             },
           };
-        } else {
+        }
+        else if (countryOrCity === 217) {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+            },
+          };
+        }
+        else if (countryOrCity === 229) {
+          if (pageType.indexOf("specialization") > -1) {
+            return {
+              label: "Other searched Cities",
+              links: {
+                [`${specialization?.adjective}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
+                [`${specialization?.adjective}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+              },
+            };
+          }
+          return {
+            label: "Other searched Cities",
+            links: {
+              [`${service?.name} doctors in Dubai`]: `/${specializationOrService.slug}/dubai`,
+              [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+            },
+          };
+        }
+        else {
           return {
             label: "Other searched Cities",
             links: [],

@@ -4,8 +4,6 @@ import { Country, LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
-import { PatientAccount } from "../entity/patientAccounts";
-import { PatientLead } from "../entity/patientLeads";
 import { container } from "../loaders/container";
 import EmailService from "./email.service";
 import { curly } from "node-libcurl";
@@ -36,18 +34,17 @@ class LeadService {
 
   async addLead(
     body: LeadRecord & {
-      lead_contact_country: string;
-      lead_source_url: string;
+      lead_country_code: string;
+      source_url: string;
       service: number;
       specialization: number;
-      lead_form_position: string;
+      form_position: string;
       category_id: number;
+      page_title: string;
       is_reserved: number;
     }
   ) {
     try {
-      let promiseArr: any = [];
-
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
         .select([
@@ -56,7 +53,7 @@ class LeadService {
           "country.phonecode AS phonecode",
         ])
         .where("country.code = :code", {
-          code: body?.lead_contact_country,
+          code: body?.lead_country_code,
         })
         .getRawOne();
 
@@ -101,16 +98,14 @@ class LeadService {
           CITY.CHENNAI,
       };
       if (
-        Object.keys(urlsFromWhereToShareLeadsToApollo).includes(
-          body.lead_source_url
-        )
+        Object.keys(urlsFromWhereToShareLeadsToApollo).includes(body.source_url)
       ) {
         //setting is_reserved = true so nobody from our internal sales team can access this lead
         body.is_reserved = 1;
 
         if (
           process.env.NODE_ENV === "production" &&
-          body?.lead_form_position === "LISTING_POS_FIRST"
+          body?.form_position === "LISTING_POS_FIRST"
         ) {
           const apolloPayload = {
             Name: body.lead_name,
@@ -121,15 +116,13 @@ class LeadService {
             comments: body.message,
             specialityId: 0,
             specialityName: "",
-            CityName: urlsFromWhereToShareLeadsToApollo[body?.lead_source_url],
+            CityName: urlsFromWhereToShareLeadsToApollo[body?.source_url],
             Cityid:
-              CITYID[
-                `${urlsFromWhereToShareLeadsToApollo[body?.lead_source_url]}`
-              ],
+              CITYID[`${urlsFromWhereToShareLeadsToApollo[body?.source_url]}`],
             CountryId: "",
             CountryName: country?.name,
             LeadSource: "Clinicspots",
-            LeadSourceURL: body.lead_source_url,
+            LeadSourceURL: body.source_url,
             utm_campaign: "",
             utm_adgroup: "",
             utm_term: "",
@@ -166,113 +159,19 @@ class LeadService {
             });
         }
       }
-      const LeadRecord = await this.leadRepo.addLeadRecord(body, country);
-      body.country_id = country?.id ? country.id : null;
-      let category;
-      if (body.specialization_id) {
-        category = await this.specializationRepo.getSpecializationCategory(
-          body.specialization_id
-        );
-      }
-      if (!category) {
-        category = await this.serviceRepo.getServiceCategory(body.service_id);
-      }
-      body.category_id = category?.category_id;
-      const lead = await this.leadRepo.addLead(body);
-      const patientAccount = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(PatientAccount)
-        .values({
-          name: body?.lead_name,
-          // @ts-ignore
-          gender: null,
-          //@ts-ignore
-          birth_date: null,
-          //@ts-ignore
-          address: null,
-          //@ts-ignore
-          postal_code: null,
-          country_id: body.country_id,
-          //@ts-ignore
-          state_id: null,
-          //@ts-ignore
-          city_id: null,
-        })
-        .updateEntity(false)
-        .execute();
-      promiseArr.push(LeadRecord, lead);
 
-      /** Linking partner with patient lead */
-      await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(PatientLead)
-        .values({
-          lead_id: lead?.raw?.insertId,
-          patient_id: patientAccount?.raw?.insertId,
-          //@ts-ignore
-          sales_emp_id: null,
-          //@ts-ignore
-          partner_id: null,
-        })
-        .updateEntity(false)
-        .execute();
-
-      if (LeadRecord) {
-        let payload = {
-          lead_name: body?.lead_name,
-          lead_email: body?.lead_email,
-          lead_country: country?.name,
-          lead_contact: body?.lead_contact,
-          lead_source: "seo-" + body?.lead_source,
-          lead_source_url: body?.lead_source_url,
-          service: {
-            id: body?.service,
-            name: body?.service,
-          },
-          specialization: {
-            id: body?.specialization,
-            name: body?.specialization,
-          },
-          message: body?.message,
-          lead_type_flag: body?.lead_contact_country === "IN" ? 0 : 1,
-          form_position: body?.lead_form_position,
-          seo_ppc_flag: 0,
-          submit: "submit",
-          api_auth_token: "PS14RxJeLAUv",
-        };
-
-        const data = curly.post(
-          "https://sales.clinicspots.com/new_system_insert_lead_api.php?",
-          {
-            postFields: querystring.stringify(payload),
-            CONNECTTIMEOUT: 10,
-            SSL_VERIFYHOST: false,
-            SSL_VERIFYPEER: false,
-          }
-        );
-
-        promiseArr.push(data);
-
-        const res = await Promise.all(promiseArr);
-
-        return {
-          legacy_system: Boolean(res[2]),
-          current_system: Boolean(res[0]?.raw?.affectedRows),
-        };
-      }
-
-      return {
-        legacy_system: "Error in saving data in 3rd party service.",
-        current_system: "Error in saving data in 3rd party service.",
-      };
+      await axios
+        .post(`${config.clead_backend_url}/web-seo/add-lead`, body)
+        .catch((err) => {
+          Logger.fatal(err);
+        });
+      return true;
     } catch (err) {
       throw err;
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord & { lead_form_position: string }) {
+  async addDoctorLead(body: DoctorLeadRecord & { form_position: string }) {
     try {
       let promiseArr: any = [];
 
@@ -285,7 +184,7 @@ class LeadService {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
-          form_position: body?.lead_form_position,
+          form_position: body?.form_position,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",
         };
@@ -401,9 +300,7 @@ class LeadService {
     }
   }
 
-  async addPartnerLead(
-    body: PartnerLeadRecord & { lead_form_position: string }
-  ) {
+  async addPartnerLead(body: PartnerLeadRecord & { form_position: string }) {
     try {
       let promiseArr: any = [];
 
@@ -447,7 +344,7 @@ class LeadService {
   }
 
   async addContactUsLead(
-    body: ContactUsLeadRecord & { lead_form_position: string }
+    body: ContactUsLeadRecord & { form_position: string }
   ) {
     try {
       let promiseArr: any = [];

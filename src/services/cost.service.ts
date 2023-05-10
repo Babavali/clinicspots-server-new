@@ -97,8 +97,7 @@ class CostService {
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         breadcrumbs: {
           Home: "/",
-          Cost: "/cost",
-          [countryData.country_name]: `/cost/${countrySlugObj.slug}`,
+          Cost: `/cost/${countrySlugObj.slug}`,
           [categoryData?.category_name]: `/cost-list/${categorySlugObj.slug}/${countrySlugObj.slug}`,
         },
         lead_form_source: {
@@ -422,6 +421,9 @@ class CostService {
           countryData,
           serviceObj
         ),
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         url: customPage?.url,
         keywords: !customPage?.meta_data["keywords"]
           ? `${serviceObj.service_name}, Treatment, Cost`
@@ -479,9 +481,9 @@ class CostService {
         top_cities_cost: await this.getTopCitiesCost(serviceSlug),
         keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
-          min: `$${cost?.min}`,
-          max: `$${cost?.max}`,
-          avg: `$${cost?.avg}`,
+          min: cost?.min ? `$${cost.min}` : null,
+          max: cost?.max ? `$${cost.max}` : null,
+          avg: cost?.avg ? `$${cost.avg}` : null,
         },
         top_content: customPage?.meta_data?.top_content,
         main_content: customPage?.meta_data?.main_content,
@@ -636,6 +638,9 @@ class CostService {
           serviceObj
         ),
         url: customPage?.url,
+        category_id: categoryData?.category_id
+          ? categoryData?.category_id
+          : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage?.meta_data["keywords"].join(),
@@ -1066,11 +1071,12 @@ class CostService {
     country: string
   ) {
     try {
+      const treatmentText = serviceObj?.service_name.includes("Treatment") ? "" : " Treatment";
       return {
         Home: "/",
         Cost: `/cost/${country}`,
         [`${categoryData?.category_name}`]: `/cost-list/${categoryData?.category_slug}/${country}`,
-        [`${serviceObj?.service_name} Treatment`]: customPage?.url,
+        [`${serviceObj?.service_name}${treatmentText}`]: customPage?.url,
       };
     } catch (error) {
       throw error;
@@ -1107,8 +1113,8 @@ class CostService {
           "question.author_id",
           "question.author_type",
           "question.created_at",
-          "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
-          "qcategory.category_id",
+          "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'updated_at',answer.updated_at, 'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
+          "qcategory.category_id"
         ])
         .innerJoin(
           "question.answers",
@@ -1158,22 +1164,23 @@ class CostService {
           body: questions[i].question_body,
           slug: questions[i].question_slug,
           meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
+          updated_at: this.getLastEditAttribute(new Date(questions[i].top_answer[0].updated_at)),
           top_answer: {
             body: questions[i].top_answer[0].body,
             author: {
               author_type: questions[i].top_answer[0].author_type,
               full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
-              display_picture: questions[0].top_answer[0].display_pcture
+              display_picture: questions[i].top_answer[0].display_pcture
                 ? {
                     url: getImageUrl(
-                      questions[0].top_answer[0].display_pcture,
+                      questions[i].top_answer[0].display_pcture,
                       "doctor_listing_desktop"
                     ),
-                    alt_text: `${questions[0].top_answer[0].first_name}'s logo`,
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
                   }
                 : {
                     url: null,
-                    alt_text: `${questions[0].top_answer[0].first_name}'s logo`,
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
                   },
             },
 
@@ -1188,6 +1195,44 @@ class CostService {
       throw new DbException({
         message: err?.message,
       });
+    }
+  }
+
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at?.getDate() === 1)
+        return `${updated_at?.getDate()}st ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 2)
+        return `${updated_at?.getDate()}nd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else if (updated_at?.getDate() === 3)
+        return `${updated_at?.getDate()}rd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+      else
+        return `${updated_at?.getDate()}th ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
+    } catch (error) {
+      throw error;
     }
   }
 
