@@ -18,6 +18,7 @@ import {
   Taggable,
   QuestionCategory,
   Slug,
+  State,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
@@ -478,7 +479,7 @@ class CostService {
           country
         ),
         meta_data: await serviceObj?.service_meta_data,
-        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
+        top_cities_cost: await this.getTopCitiesCost(serviceSlug, countryData),
         keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
           min: cost?.min ? `$${cost.min}` : null,
@@ -695,7 +696,7 @@ class CostService {
           customPage,
           country
         ),
-        top_cities_cost: await this.getTopCitiesCost(serviceSlug),
+        top_cities_cost: await this.getTopCitiesCost(serviceSlug, countryData),
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
@@ -849,10 +850,10 @@ class CostService {
   }
 
   //top cities cost
-  async getTopCitiesCost(serviceSlug: string) {
-    let service = await this.slugrepo.getSlugBySlug(serviceSlug);
-
+  async getTopCitiesCost(serviceSlug: string, countryData) {
     try {
+      let service = await this.slugrepo.getSlugBySlug(serviceSlug);
+
       const topcost = await getQueryManager()
         .createQueryBuilder(Cost, "cost")
         .select([
@@ -868,6 +869,12 @@ class CostService {
           Slug,
           "slug",
           "slug.sluggable_type ='City' AND slug.sluggable_id = cost.location_id"
+        )
+        .innerJoin(
+          State,
+          "state",
+          "state.id = city.state_id AND state.country_id = :countryId",
+          { countryId: countryData?.country_id }
         )
         .where(
           "cost.costable_id = :serviceId AND cost.costable_type = 'Service'",
