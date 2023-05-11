@@ -479,7 +479,11 @@ class CostService {
           country
         ),
         meta_data: await serviceObj?.service_meta_data,
-        top_cities_cost: await this.getTopCitiesCost(serviceSlug, countryData),
+        top_cities_cost: await this.getTopCitiesCost(
+          serviceSlug,
+          countryData,
+          countrySlugObj
+        ),
         keypoints: await serviceObj?.service_meta_data?.keypoints,
         page_cost: {
           min: cost?.min ? `$${cost.min}` : null,
@@ -608,7 +612,7 @@ class CostService {
       const serviceObj = await this.serviceRepository.getServiceBySlug(
         serviceSlug
       );
-
+      const countrySlugObj: any = await this.slugRepo.getSlugBySlug(country);
       const cityData = await this.cityRepository.getCityBySlug(city);
       const countryData = await this.countryRepository.getCountryBySlug(
         country
@@ -696,7 +700,11 @@ class CostService {
           customPage,
           country
         ),
-        top_cities_cost: await this.getTopCitiesCost(serviceSlug, countryData),
+        top_cities_cost: await this.getTopCitiesCost(
+          serviceSlug,
+          countryData,
+          countrySlugObj
+        ),
         page_cost: {
           min: `$${cost.min}`,
           max: `$${cost.max}`,
@@ -850,7 +858,7 @@ class CostService {
   }
 
   //top cities cost
-  async getTopCitiesCost(serviceSlug: string, countryData) {
+  async getTopCitiesCost(serviceSlug: string, countryData, countrySlugObj) {
     try {
       let service = await this.slugrepo.getSlugBySlug(serviceSlug);
 
@@ -885,11 +893,12 @@ class CostService {
         .andWhere("cost.location_type = 'City'")
         .getRawMany();
       let result: any = [];
+
       topcost.forEach((obj) => {
         result.push({
           name: obj.name,
           cost_page_url: obj.page_id
-            ? `/cost/${serviceSlug}/india/${obj.citySlug}`
+            ? `/cost/${serviceSlug}/${countrySlugObj?.slug}/${obj.citySlug}`
             : null,
           cost: {
             min: `$${obj.min}`,
