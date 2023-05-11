@@ -20,7 +20,7 @@ class CostRepository {
         .where("page.type = 'custom_cost_page' AND page.is_active = 1")
         .getRawMany();
       let costCategoryPages: any[] = [];
-      for (const costPage of allCostPages) {
+      for (let costPage of allCostPages) {
         if (
           costPage?.meta_data?.category?.id === category.sluggable_id &&
           costPage?.meta_data?.path_params?.country_id === country.sluggable_id

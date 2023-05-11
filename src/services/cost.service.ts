@@ -525,9 +525,9 @@ class CostService {
 
   async getRelatedFaqs(faqs: any) {
     try {
-      if (faqs?.faqs) {
+      if (faqs?.faqs?.length > 0) {
         const faqsArr = faqs?.faqs[0];
-        if (Object.keys(faqsArr).length > 0) {
+        if (Object.keys(faqsArr)?.length > 0) {
           const faqIds = _.map(faqsArr, "id");
 
           const Faqs = await getQueryManager()
@@ -1071,7 +1071,9 @@ class CostService {
     country: string
   ) {
     try {
-      const treatmentText = serviceObj?.service_name.includes("Treatment") ? "" : " Treatment";
+      const treatmentText = serviceObj?.service_name.includes("Treatment")
+        ? ""
+        : " Treatment";
       return {
         Home: "/",
         Cost: `/cost/${country}`,
@@ -1114,7 +1116,7 @@ class CostService {
           "question.author_type",
           "question.created_at",
           "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'updated_at',answer.updated_at, 'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
-          "qcategory.category_id"
+          "qcategory.category_id",
         ])
         .innerJoin(
           "question.answers",
@@ -1164,7 +1166,9 @@ class CostService {
           body: questions[i].question_body,
           slug: questions[i].question_slug,
           meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
-          updated_at: this.getLastEditAttribute(new Date(questions[i].top_answer[0].updated_at)),
+          updated_at: this.getLastEditAttribute(
+            new Date(questions[i].top_answer[0].updated_at)
+          ),
           top_answer: {
             body: questions[i].top_answer[0].body,
             author: {
