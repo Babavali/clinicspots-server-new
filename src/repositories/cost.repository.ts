@@ -7,6 +7,7 @@ import { container } from "../loaders/container";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
+
   async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
       const allCostPages = await getQueryManager()
@@ -17,9 +18,13 @@ class CostRepository {
           "page.url AS url",
           "page.title AS title",
         ])
+        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
         .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+        .andWhere("cost.location_type = 'Country'")
         .getRawMany();
+
       let costCategoryPages: any[] = [];
+
       for (let costPage of allCostPages) {
         if (
           costPage?.meta_data?.category?.id === category.sluggable_id &&
@@ -61,11 +66,12 @@ class CostRepository {
               }
             )
             .getRawOne();
-          costPage.service = service;
-          costCategoryPages.push(costPage);
+          if (service) {
+            costPage.service = service;
+            costCategoryPages.push(costPage);
+          }
         }
       }
-
       return costCategoryPages;
     } catch (error: any) {
       throw new DbException({
@@ -84,7 +90,9 @@ class CostRepository {
           "page.url AS url",
           "page.title AS title",
         ])
+        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
         .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+        .andWhere("cost.location_type = 'Country'")
         .getRawMany();
 
       let categoriesOfCostPages: string[] = [];
