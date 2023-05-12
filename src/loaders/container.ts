@@ -31,6 +31,9 @@ import SearchController from "../controllers/search.controller";
 import ServiceRepository from "../repositories/service.repository";
 import ClinicController from "../controllers/clinic.controller";
 import FacilityController from "../controllers/facilityListing.controller";
+import QuestionAnswerController from "../controllers/questionAnswer.controller";
+import QuestionAnswerService from "../services/questionAnswer.service";
+import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -52,10 +55,12 @@ const registrations = {
   cityRepository: asClass(CityRepository).classic().singleton(),
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
+  quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
   /**
    * Services
    */
   doctorService: asClass(DoctorService).classic().singleton(),
+  quesAnsService: asClass(QuestionAnswerService).classic().singleton(),
   facilityService: asClass(FacilityService).classic().singleton(),
   blogService: asClass(BlogService).classic().singleton(),
   patientStoryService: asClass(PatientStoryService).classic().singleton(),
@@ -68,6 +73,7 @@ const registrations = {
    * Controllers
    */
   doctorController: asClass(DoctorController).classic().singleton(),
+  quesAnsController: asClass(QuestionAnswerController).classic().singleton(),
   hospitalController: asClass(HospitalController).classic().singleton(),
   clinicController: asClass(ClinicController).classic().singleton(),
   facilityController: asClass(FacilityController).classic().singleton(),
