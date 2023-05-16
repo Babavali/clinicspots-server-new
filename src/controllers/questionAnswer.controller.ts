@@ -8,6 +8,7 @@ import {
 } from "../utils/responses.util";
 import { Page } from "../entity";
 import { PageOptionsDto } from "../dtos";
+import { QUESTIONLISTINGTYPE } from "../utils/listingType.util";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -44,7 +45,9 @@ class QuestionAnswerController {
         perPage: parseInt(req.query?.per_page as string, 10) || 15,
       });
       let result: any = {};
-      if (pageType.includes("all_questions_listing")) {
+      if (
+        pageType.includes(QUESTIONLISTINGTYPE.ALL_QUESTIONS_LISTING.valueOf())
+      ) {
         result = await this.quesAnsService.questionListing(
           pageType,
           req.page,

@@ -82,8 +82,6 @@ export default class QuestionAnswerService {
         })
       );
 
-      // questionAnswers = questionAnswers.data.map((question) => {});
-
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,
@@ -95,7 +93,8 @@ export default class QuestionAnswerService {
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
         robots: this.robots(page, questionAnswers),
         canonical_url: getCanonicalUrl(page, xPublicUrl),
-        page_heading: page?.meta_data?.page_heading || null,
+        page_heading:
+          page?.meta_data?.page_heading || "Healthcare & Treatments",
         bottom_content: page?.meta_data?.bottom_content || null,
         total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,
         hospital_link: {
@@ -133,11 +132,10 @@ export default class QuestionAnswerService {
         categorySlug
       );
 
-      let questionAnswers: any =
-        await this.questionAnswerRepo.questionCategoryListing(
-          categorySlugObj,
-          pageOptionsDto
-        );
+      let questionAnswers: any = await this.questionAnswerRepo.questionListing(
+        pageOptionsDto,
+        categorySlugObj
+      );
 
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
@@ -197,7 +195,6 @@ export default class QuestionAnswerService {
         })
       );
 
-      // questionAnswers = questionAnswers.data.map((question) => {});
       const categorySpecialization =
         await this.categoryRepo.getSpecializationOfCategory(
           categoryObj?.category_id
