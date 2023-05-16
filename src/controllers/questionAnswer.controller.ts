@@ -10,8 +10,22 @@ import { Page } from "../entity";
 import { PageOptionsDto } from "../dtos";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
+  protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   constructor() {
     this.questionListing = this.questionListing.bind(this);
+  }
+
+  protected validationRules() {
+    return {
+      all_questions_listing: {
+        sluggable_types: [],
+        with_sluggable: true,
+      },
+      category_questions_listing: {
+        sluggable_types: ["Category"],
+        with_sluggable: true,
+      },
+    };
   }
 
   async questionListing(
@@ -19,11 +33,21 @@ class QuestionAnswerController {
     res: Response
   ) {
     try {
+      const { pageType } = await this.validatePageSlugs.execute(
+        req.originalUrl,
+        req.params,
+        this.validationRules()
+      );
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 20,
+        perPage: parseInt(req.query?.per_page as string, 10) || 15,
       });
-      const result = await this.quesAnsService.questionListing(pageOptionsDto);
+      const result = await this.quesAnsService.questionListing(
+        pageType,
+        req.page,
+        req.xPublicUrl,
+        pageOptionsDto
+      );
       return sendResponse(
         res,
         { success: true, data: result },
