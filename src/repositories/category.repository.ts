@@ -1,4 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
+import { Specialization } from "../entity";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { Slug } from "../entity/slug.entity";
@@ -111,6 +112,24 @@ class CategoryRepository {
         return obj.specialization_id;
       });
       return SpecializationIds;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getSpecializationOfCategory(categoryId: number) {
+    try {
+      let Specializations = await getQueryManager()
+        .createQueryBuilder(Categorizable, "cbl")
+        .select(["cbl.categorizable_id AS id", "spec.name AS name"])
+        .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
+        .where(
+          "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
+          { categoryId }
+        )
+        .getRawOne();
+
+      return Specializations;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

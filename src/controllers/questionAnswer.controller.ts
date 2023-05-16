@@ -38,16 +38,29 @@ class QuestionAnswerController {
         req.params,
         this.validationRules()
       );
+
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 15,
       });
-      const result = await this.quesAnsService.questionListing(
-        pageType,
-        req.page,
-        req.xPublicUrl,
-        pageOptionsDto
-      );
+      let result: any = {};
+      if (pageType.includes("all_questions_listing")) {
+        result = await this.quesAnsService.questionListing(
+          pageType,
+          req.page,
+          req.xPublicUrl,
+          pageOptionsDto
+        );
+      } else {
+        const categorySlug = req?.params?.category_slug;
+        result = await this.quesAnsService.questionCategoryListing(
+          pageType,
+          req.page,
+          req.xPublicUrl,
+          pageOptionsDto,
+          categorySlug
+        );
+      }
       return sendResponse(
         res,
         { success: true, data: result },
