@@ -684,6 +684,8 @@ class DoctorService {
 
   async getListingFaqs(specializationOrService: Slug) {
     try {
+      console.log(specializationOrService);
+
       if (specializationOrService.sluggable_type === "Specialization") {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
@@ -701,6 +703,7 @@ class DoctorService {
             }
           )
           .andWhere("faq.status_id = 1")
+          .orderBy("faq.updated_at", "DESC")
           .limit(8)
           .getRawMany();
         return { label: "Frequently Asked Questions", data: faqs };
@@ -718,6 +721,7 @@ class DoctorService {
             serviceId: specializationOrService.sluggable_id,
           })
           .andWhere("faq.status_id = 1")
+          .orderBy("faq.updated_at", "DESC")
           .limit(8)
           .getRawMany();
         return { label: "Frequently Asked Questions", data: faqs };
@@ -858,8 +862,7 @@ class DoctorService {
               [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
             },
           };
-        } 
-        else if (country.name === "Thailand") {
+        } else if (country.name === "Thailand") {
           if (pageType.indexOf("specialization") > -1) {
             return {
               label: "Other searched Cities",
@@ -874,8 +877,7 @@ class DoctorService {
               [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
             },
           };
-        }
-        else if (country.name === "United Arab Emirates") {
+        } else if (country.name === "United Arab Emirates") {
           if (pageType.indexOf("specialization") > -1) {
             return {
               label: "Other searched Cities",
@@ -892,8 +894,7 @@ class DoctorService {
               [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
             },
           };
-        }
-        else {
+        } else {
           return {
             label: "Other searched Cities",
             links: [],
@@ -946,8 +947,7 @@ class DoctorService {
               [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
             },
           };
-        }
-        else if (countryOrCity === 217) {
+        } else if (countryOrCity === 217) {
           if (pageType.indexOf("specialization") > -1) {
             return {
               label: "Other searched Cities",
@@ -962,8 +962,7 @@ class DoctorService {
               [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
             },
           };
-        }
-        else if (countryOrCity === 229) {
+        } else if (countryOrCity === 229) {
           if (pageType.indexOf("specialization") > -1) {
             return {
               label: "Other searched Cities",
@@ -980,8 +979,7 @@ class DoctorService {
               [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
             },
           };
-        }
-        else {
+        } else {
           return {
             label: "Other searched Cities",
             links: [],
