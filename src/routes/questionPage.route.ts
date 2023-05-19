@@ -1,0 +1,9 @@
+import { Router } from "express";
+import { container } from "../loaders/container";
+const router = Router();
+
+const quesAnsController = container.cradle.quesAnsController;
+//@ts-ignore
+router.get("/:question_slug", quesAnsController.questionPage);
+
+export default router;

@@ -3,9 +3,8 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Category, Page, Slug } from "../entity";
+import { Page } from "../entity";
 import { getCanonicalUrl } from "./canonical.service";
-import { getQueryManager } from "../core/dataLayes/manager";
 
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
@@ -13,6 +12,18 @@ export default class QuestionAnswerService {
   protected specRepo = container.cradle.specializationRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
+
+  async questionPage(_page: Page, _xPublicUrl: string, questionSlug: string) {
+    try {
+      const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
+      let result = await this.questionAnswerRepo.questionPage(slugObj);
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
   async questionListing(
     pageType: string,
     page: Page,
@@ -105,7 +116,7 @@ export default class QuestionAnswerService {
           Home: "/",
           Questions: "/questions",
         },
-        relevant_links: await this.getRelevantLinks(),
+        relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
         lead_form_source: {
           source: "questions_hub_page",
           service: null,
@@ -226,7 +237,7 @@ export default class QuestionAnswerService {
           categoryObj.category_parent_id,
           categorySlug
         ),
-        relevant_links: await this.getRelevantLinks(
+        relevant_links: await this.questionAnswerRepo.getRelevantLinks(
           categorySlugObj?.sluggable_id
         ),
         lead_form_source: {
@@ -264,53 +275,6 @@ export default class QuestionAnswerService {
         Questions: "/questions",
         [categoryName]: `/questions/${categorySlug}`,
       };
-    } catch (error: any) {
-      Logger.log(error?.message);
-      throw error;
-    }
-  }
-
-  async getRelevantLinks(categoryId?: number) {
-    try {
-      let categories;
-      if (categoryId) {
-        categories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select(["category.name AS name", "categorySlug.slug AS slug"])
-          .addSelect(
-            "(select Count(DISTINCT(question.id)) from question_category questionCat INNER JOIN questions question ON question.id = questionCat.question_id where questionCat.category_id = category.id AND question.status_id = 1)",
-            "questions_count"
-          )
-          .innerJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id = :categoryId", { categoryId })
-          .getRawMany();
-      } else {
-        categories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select(["category.name AS name", "categorySlug.slug AS slug"])
-          .addSelect(
-            "(select Count(DISTINCT(question.id)) from question_category question where question.category_id = category.id)",
-            "questions_count"
-          )
-          .innerJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id IS NULL")
-          .getRawMany();
-      }
-      const links: any = {};
-
-      categories.forEach((category) => {
-        if (category.questions_count >= 3)
-          links[`${category.name}`] = `/questions/${category.slug}`;
-      });
-      return links;
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;

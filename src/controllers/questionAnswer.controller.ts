@@ -14,6 +14,7 @@ class QuestionAnswerController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   constructor() {
     this.questionListing = this.questionListing.bind(this);
+    this.questionPage = this.questionPage.bind(this);
   }
 
   protected validationRules() {
@@ -64,6 +65,33 @@ class QuestionAnswerController {
           categorySlug
         );
       }
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
+  }
+
+  async questionPage(
+    req: Request & { page: Page; xPublicUrl: string },
+    res: Response
+  ) {
+    try {
+      // const { pageType } = await this.validatePageSlugs.execute(
+      //   req.originalUrl,
+      //   req.params,
+      //   this.validationRules()
+      // );
+      const questionSlug = req?.params?.question_slug;
+      const result = await this.quesAnsService.questionPage(
+        req.page,
+        req.xPublicUrl,
+        questionSlug
+      );
       return sendResponse(
         res,
         { success: true, data: result },

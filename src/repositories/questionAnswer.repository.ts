@@ -108,6 +108,92 @@ class QuestionAnswerRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  async questionPage(slugObj: Slug | null) {
+    try {
+      const question = await getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.anonymity AS anonymity",
+          "question.status_id AS status_id",
+          "question.created_at AS created_at",
+          "question.updated_at AS updated_at",
+          "question.source_url AS source_url",
+          "question.author_id AS author_id",
+          "question.author_type AS author_type",
+          "slug.slug AS slug",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "JSON_ARRAYAGG(answer.body) AS answers",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
+          "answers_count"
+        )
+        .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
+        .leftJoin(Answer, "answer", "answer.question_id = question.id")
+        .where("question.id = :questionId", {
+          questionId: slugObj?.sluggable_id,
+        })
+        .andWhere("question.status_id = 1 AND answer.status_id = 1")
+        .groupBy("question.id")
+        .getRawMany();
+      return question;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getRelevantLinks(categoryId?: number) {
+    try {
+      let categories;
+      if (categoryId) {
+        categories = await getQueryManager()
+          .createQueryBuilder(Category, "category")
+          .select(["category.name AS name", "categorySlug.slug AS slug"])
+          .addSelect(
+            "(select Count(DISTINCT(question.id)) from question_category questionCat INNER JOIN questions question ON question.id = questionCat.question_id where questionCat.category_id = category.id AND question.status_id = 1)",
+            "questions_count"
+          )
+          .innerJoin(
+            Slug,
+            "categorySlug",
+            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+          )
+          .where("category.parent_id = :categoryId", { categoryId })
+          .getRawMany();
+      } else {
+        categories = await getQueryManager()
+          .createQueryBuilder(Category, "category")
+          .select(["category.name AS name", "categorySlug.slug AS slug"])
+          .addSelect(
+            "(select Count(DISTINCT(question.id)) from question_category question where question.category_id = category.id)",
+            "questions_count"
+          )
+          .innerJoin(
+            Slug,
+            "categorySlug",
+            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+          )
+          .where("category.parent_id IS NULL")
+          .getRawMany();
+      }
+      const links: any = {};
+
+      categories.forEach((category) => {
+        if (category.questions_count >= 3)
+          links[`${category.name}`] = `/questions/${category.slug}`;
+      });
+      return links;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
 }
 
 export default QuestionAnswerRepository;
