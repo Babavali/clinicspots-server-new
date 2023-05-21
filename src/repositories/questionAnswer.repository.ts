@@ -127,7 +127,8 @@ class QuestionAnswerRepository {
           "slug.slug AS slug",
           "question.patient_age AS patient_age",
           "question.patient_gender AS patient_gender",
-          "JSON_ARRAYAGG(answer.body) AS answers",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
         ])
         .addSelect(
           "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
@@ -135,6 +136,21 @@ class QuestionAnswerRepository {
         )
         .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
         .leftJoin(Answer, "answer", "answer.question_id = question.id")
+        .leftJoin(
+          QuestionCategory,
+          "quesCategory",
+          "quesCategory.question_id = question.id"
+        )
+        .leftJoin(
+          Category,
+          "category",
+          "category.id = quesCategory.category_id"
+        )
+        .leftJoin(
+          Slug,
+          "categorySlug",
+          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+        )
         .where("question.id = :questionId", {
           questionId: slugObj?.sluggable_id,
         })
