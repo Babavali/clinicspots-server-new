@@ -168,9 +168,7 @@ export default class QuestionAnswerService {
           Logger.info(res);
           return res;
         })
-        .catch((err) => {
-          Logger.fatal(err);
-        });
+        .catch(() => {});
       return [];
     } catch (error: any) {
       Logger.log(error?.message);
