@@ -674,15 +674,23 @@ export default class QuestionAnswerService {
             question?.updated_at
           );
 
-          const date = new Date();
-          let currentYear = date.getFullYear();
-
-          let specializationsArray: string[] = [];
-          const specializations =
-            await this.docService.getDoctorSpecializations(question?.doctor_id);
-          specializations.forEach((specialization) => {
-            specializationsArray.push(specialization.adjective);
-          });
+          let author: any = {};
+          if (question.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(
+              question.author_id
+            );
+          } else {
+            author = await this.docRepo.getDoctorById(question.author_id);
+          }
+          const doctorSpecializations =
+            question.author_type === "Doctor"
+              ? await this.docService.getDoctorSpecializations(author.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization.adjective;
+            }
+          );
 
           return {
             id: question.id,
@@ -703,24 +711,47 @@ export default class QuestionAnswerService {
                 ? `Answered on ${answeredOnText}`
                 : null,
               author: {
-                author_type: question.answer_author_type,
-                full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-                display_picture: question?.media_name
+                author_type: question.author_type,
+                full_name:
+                  question.author_type === "Doctor"
+                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                    : `${author?.first_name} ${author?.last_name}`,
+                bio: null,
+                slug: author?.slug || null,
+                url: author?.slug ? `/doctor/${author?.slug}` : null,
+                phone: author?.phone || null,
+                experience:
+                  this.getDoctorExperience(author?.start_year) || null,
+                display_picture: author?.media
                   ? {
-                      url: getImageUrl(question?.media_name, "display_picture"),
-                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                      url: getImageUrl(author?.media, "display_picture"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {
                       url: null,
-                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
-                slug: question.docSlug,
-                url: `/doctor/${question.docSlug}`,
-                experience: `${
-                  currentYear - question.start_year
-                } years of experience`,
-                specializations: specializationsArray,
+                specializations: specializations,
               },
+              // author: {
+              //   author_type: question.answer_author_type,
+              //   full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+              //   display_picture: question?.media_name
+              //     ? {
+              //         url: getImageUrl(question?.media_name, "display_picture"),
+              //         alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+              //       }
+              //     : {
+              //         url: null,
+              //         alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+              //       },
+              //   slug: question.docSlug,
+              //   url: `/doctor/${question.docSlug}`,
+              //   experience: `${
+              //     currentYear - question.start_year
+              //   } years of experience`,
+              //   specializations: specializationsArray,
+              // },
             },
           };
         })
@@ -787,16 +818,23 @@ export default class QuestionAnswerService {
             question?.updated_at
           );
 
-          const date = new Date();
-          let currentYear = date.getFullYear();
-
-          let specializationsArray: string[] = [];
-          const specializations =
-            await this.docService.getDoctorSpecializations(question?.doctor_id);
-          specializations.forEach((specialization) => {
-            specializationsArray.push(specialization.adjective);
-          });
-
+          let author: any = {};
+          if (question.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(
+              question.author_id
+            );
+          } else {
+            author = await this.docRepo.getDoctorById(question.author_id);
+          }
+          const doctorSpecializations =
+            question.author_type === "Doctor"
+              ? await this.docService.getDoctorSpecializations(author.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization.adjective;
+            }
+          );
           return {
             id: question.id,
             title: question.title,
@@ -816,23 +854,27 @@ export default class QuestionAnswerService {
                 ? `Answered on ${answeredOnText}`
                 : null,
               author: {
-                author_type: question.answer_author_type,
-                full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-                display_picture: question?.media_name
+                author_type: question.author_type,
+                full_name:
+                  question.author_type === "Doctor"
+                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                    : `${author?.first_name} ${author?.last_name}`,
+                bio: null,
+                slug: author?.slug || null,
+                url: author?.slug ? `/doctor/${author?.slug}` : null,
+                phone: author?.phone || null,
+                experience:
+                  this.getDoctorExperience(author?.start_year) || null,
+                display_picture: author?.media
                   ? {
-                      url: getImageUrl(question?.media_name, "display_picture"),
-                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                      url: getImageUrl(author?.media, "display_picture"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {
                       url: null,
-                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
-                slug: question.docSlug,
-                url: `/doctor/${question.docSlug}`,
-                experience: `${
-                  currentYear - question.start_year
-                } years of experience`,
-                specializations: specializationsArray,
+                specializations: specializations,
               },
             },
           };
