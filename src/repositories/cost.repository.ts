@@ -8,6 +8,25 @@ import { container } from "../loaders/container";
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
 
+  async getCostFromServiceIds(serviceIds: number[]) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Cost, "cost")
+        .select(["cost_page_id", "avg", "page.url", "service.name"])
+        .where("cost.costable_id IN (:...serviceIds)", { serviceIds })
+        .andWhere("costable_type = 'Service'")
+        .andWhere("location_type = 'Country' and location_id = 101")
+        .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+        .innerJoin(Service, "service", "service.id = cost.costable_id")
+        .limit(10)
+        .getRawMany();
+    } catch (error: any) {
+      throw new DbException({
+        message: error?.message,
+      });
+    }
+  }
+
   async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
       const allCostPages = await getQueryManager()

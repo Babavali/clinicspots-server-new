@@ -40,6 +40,7 @@ class DoctorRepository {
           "doctor.email AS email",
           "doctor.start_year AS start_year",
           "media.name AS media",
+          "doctor.status_id AS status_id",
         ])
         .innerJoin(
           Slug,

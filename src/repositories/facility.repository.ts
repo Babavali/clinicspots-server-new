@@ -3,6 +3,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Area,
+  City,
   Doctor,
   DoctorEducation,
   DoctorVisit,
@@ -21,6 +22,35 @@ import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
+
+  async getFacilityByTag(tag: string, id: number, categoryIds: number[]) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select([
+          "city.name AS name",
+          "slug.slug AS city_slug",
+          "category_slug.slug AS category_slug",
+          "category.name AS category_name",
+        ])
+        .where("city.name=:name and city.id=:id", {
+          name: tag,
+          id: id,
+        })
+        .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
+        .leftJoin(
+          Slug,
+          "category_slug",
+          "category_slug.sluggable_id IN (:...categoryIds) and category_slug.sluggable_type = 'Category'",
+          { categoryIds }
+        )
+        .leftJoin("category_slug.category", "category")
+        .limit(8)
+        .getRawMany();
+    } catch (e: any) {
+      throw new DbException({ message: e?.message });
+    }
+  }
 
   async addRating(facilityId: number, _rating: number) {
     try {

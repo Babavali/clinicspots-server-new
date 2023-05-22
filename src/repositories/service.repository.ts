@@ -21,6 +21,26 @@ class ServiceRepository {
     }
   }
 
+  async getServiceCountryPage(serviceIds: number[]) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Service, "service")
+        .select(["slug.slug AS slug", "service.name AS name"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+        )
+        .where(
+          "service.id IN (:...serviceIds) AND service.has_country_page = 1 AND service.status_id = 1",
+          { serviceIds }
+        )
+        .getRawMany();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getServiceById(serviceId: number) {
     try {
       const service = await getQueryManager()

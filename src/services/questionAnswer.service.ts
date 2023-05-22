@@ -3,18 +3,7 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import {
-  Blog,
-  Categorizable,
-  City,
-  Cost,
-  Media,
-  Page,
-  Service,
-  Slug,
-  Specialization,
-  State,
-} from "../entity";
+import { Page, Slug, Specialization, State } from "../entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
@@ -25,12 +14,20 @@ export default class QuestionAnswerService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected specRepo = container.cradle.specializationRepo;
+  protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
   protected employeeRepo = container.cradle.employeeRepo;
   protected docRepo = container.cradle.doctorRepo;
+  protected costRepo = container.cradle.costRepository;
+  protected facilityRepo = container.cradle.facilityRepo;
 
-  async questionPage(page: Page, xPublicUrl: string, questionSlug: string) {
+  async questionPage(
+    page: Page,
+    xPublicUrl: string,
+    questionSlug: string,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
       const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
       let QuestionObj: any = await this.questionAnswerRepo.questionPage(
@@ -95,11 +92,15 @@ export default class QuestionAnswerService {
 
       const category_ids = _.map(result?.category, "id");
 
-      const answersArr = await this.getAnswersOfQuestion(result.id);
+      const answersArr = await this.getAnswersOfQuestion(
+        result.id,
+        pageOptionsDto
+      );
+
       return {
         question: data,
         answers_count: result.answers_count,
-        answers: answersArr,
+        answers: { data: answersArr.data, meta: answersArr.meta },
         title: result?.title
           ? `${result.title.substring(0, 65)} | ClinicSpots`
           : `${result.body.substring(0, 65)} | ClinicSpots`,
@@ -178,33 +179,7 @@ export default class QuestionAnswerService {
 
   async getRelatedBlogs(categoryIds: number[]) {
     try {
-      const blogPages = await getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
-        ])
-        .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
-        .where("slug.sluggable_type = 'Blog'")
-        .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
-          { categoryIds }
-        )
-        .innerJoin(Page, "page", "page.id = blog.page_id")
-        .leftJoin(
-          Media,
-          "media",
-          "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
-        )
-        .andWhere("page.is_active = true")
-
-        .andWhere(
-          "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
-        )
-        .groupBy("blog.id")
-        .limit(5)
-        .getRawMany();
+      const blogPages = await this.blogRepo.getRelatedBlogs(categoryIds);
 
       let result: any = [];
       blogPages.forEach((blog: any) => {
@@ -262,19 +237,8 @@ export default class QuestionAnswerService {
       specialization_ids = [...new Set(specialization_ids)];
 
       if (service_ids.length > 0) {
-        const serviceCountryPageObj = await getQueryManager()
-          .createQueryBuilder(Service, "service")
-          .select(["slug.slug AS slug", "service.name AS name"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-          )
-          .where(
-            "service.id IN (:...service_ids) AND service.has_country_page = 1 AND service.status_id = 1",
-            { service_ids }
-          )
-          .getRawMany();
+        const serviceCountryPageObj =
+          await this.serviceRepo.getServiceCountryPage(service_ids);
         for (let service of serviceCountryPageObj) {
           related_doctor_listing.links[
             `${service.name} Doctors in India`
@@ -282,25 +246,9 @@ export default class QuestionAnswerService {
         }
       }
 
-      // if (related_doctor_listing.links.length > 4) {
-      //   return related_doctor_listing;
-      // }
       if (specialization_ids.length > 0) {
-        const specializationCountryPageObj = await getQueryManager()
-          .createQueryBuilder(Specialization, "specialization")
-          .select(["slug.slug AS slug", "specialization.name AS name"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-          )
-          .where(
-            "specialization.id IN (:...specialization_ids) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
-            {
-              specialization_ids,
-            }
-          )
-          .getRawMany();
+        const specializationCountryPageObj =
+          await this.specRepo.getSpecializationCountryPage(specialization_ids);
 
         for (let specialization of specializationCountryPageObj) {
           related_doctor_listing.links[
@@ -336,10 +284,6 @@ export default class QuestionAnswerService {
               "specialization.id = specialization_slug.sluggable_id"
             )
             .leftJoin(State, "state", "state.country_id = 223")
-            // .where("city.name=:name and city.id=:id", {
-            //   name: tags[i].tag,
-            //   id: tags[i].id,
-            // })
             .where(
               "specialization.status_id = 1 AND specialization.has_city_page = 1"
             )
@@ -474,28 +418,11 @@ export default class QuestionAnswerService {
           return related_facility_listing;
         }
         if (tags[i].type === "City") {
-          facilities = await getQueryManager()
-            .createQueryBuilder(City, "city")
-            .select([
-              "city.name AS name",
-              "slug.slug AS city_slug",
-              "category_slug.slug AS category_slug",
-              "category.name AS category_name",
-            ])
-            .where("city.name=:name and city.id=:id", {
-              name: tags[i].tag,
-              id: tags[i].id,
-            })
-            .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
-            .leftJoin(
-              Slug,
-              "category_slug",
-              "category_slug.sluggable_id IN (:...category_ids) and category_slug.sluggable_type = 'Category'",
-              { category_ids }
-            )
-            .leftJoin("category_slug.category", "category")
-            .limit(8)
-            .getRawMany();
+          facilities = await this.facilityRepo.getFacilityByTag(
+            tags[i].tag,
+            tags[i].id,
+            category_ids
+          );
         }
       }
       if (facilities.length > 2) {
@@ -531,16 +458,7 @@ export default class QuestionAnswerService {
         const serviceIds = await this.categoryRepo.getCategoryServiceIds(
           category?.id
         );
-        const costPages = await getQueryManager()
-          .createQueryBuilder(Cost, "cost")
-          .select(["cost_page_id", "avg", "page.url", "service.name"])
-          .where("cost.costable_id IN (:...serviceIds)", { serviceIds })
-          .andWhere("costable_type = 'Service'")
-          .andWhere("location_type = 'Country' and location_id = 101")
-          .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-          .innerJoin(Service, "service", "service.id = cost.costable_id")
-          .limit(10)
-          .getRawMany();
+        const costPages = await this.costRepo.getCostFromServiceIds(serviceIds);
 
         if (costPages.length > 2) {
           for (let i = 0; i < costPages.length; i++) {
@@ -557,14 +475,18 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getAnswersOfQuestion(questionId: number) {
+  async getAnswersOfQuestion(
+    questionId: number,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
       const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
-        questionId
+        questionId,
+        pageOptionsDto
       );
 
-      const data = await Promise.all(
-        answers.map(async (obj) => {
+      let data = await Promise.all(
+        answers.data.map(async (obj) => {
           let author: any = {};
           if (obj.author_type === "Employee") {
             author = await this.employeeRepo.getEmployeeById(obj.author_id);
@@ -593,8 +515,11 @@ export default class QuestionAnswerService {
                   ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
                   : `${author?.first_name} ${author?.last_name}`,
               bio: null,
-              slug: author?.slug || null,
-              url: author?.slug ? `/doctor/${author?.slug}` : null,
+              slug: (author?.status_id && author?.slug) || null,
+              url:
+                author?.status_id && author?.slug
+                  ? `/doctor/${author?.slug}`
+                  : null,
               phone: author?.phone || null,
               experience: this.getDoctorExperience(author?.start_year) || null,
               display_picture: author?.media
@@ -611,7 +536,10 @@ export default class QuestionAnswerService {
           };
         })
       );
-      return data;
+      return {
+        data: data,
+        meta: answers.meta,
+      };
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;
@@ -717,8 +645,11 @@ export default class QuestionAnswerService {
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
                     : `${author?.first_name} ${author?.last_name}`,
                 bio: null,
-                slug: author?.slug || null,
-                url: author?.slug ? `/doctor/${author?.slug}` : null,
+                slug: (author?.status_id && author?.slug) || null,
+                url:
+                  author?.status_id && author?.slug
+                    ? `/doctor/${author?.slug}`
+                    : null,
                 phone: author?.phone || null,
                 experience:
                   this.getDoctorExperience(author?.start_year) || null,
@@ -733,25 +664,6 @@ export default class QuestionAnswerService {
                     },
                 specializations: specializations,
               },
-              // author: {
-              //   author_type: question.answer_author_type,
-              //   full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-              //   display_picture: question?.media_name
-              //     ? {
-              //         url: getImageUrl(question?.media_name, "display_picture"),
-              //         alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-              //       }
-              //     : {
-              //         url: null,
-              //         alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-              //       },
-              //   slug: question.docSlug,
-              //   url: `/doctor/${question.docSlug}`,
-              //   experience: `${
-              //     currentYear - question.start_year
-              //   } years of experience`,
-              //   specializations: specializationsArray,
-              // },
             },
           };
         })
@@ -860,8 +772,11 @@ export default class QuestionAnswerService {
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
                     : `${author?.first_name} ${author?.last_name}`,
                 bio: null,
-                slug: author?.slug || null,
-                url: author?.slug ? `/doctor/${author?.slug}` : null,
+                slug: (author?.status_id && author?.slug) || null,
+                url:
+                  author?.status_id && author?.slug
+                    ? `/doctor/${author?.slug}`
+                    : null,
                 phone: author?.phone || null,
                 experience:
                   this.getDoctorExperience(author?.start_year) || null,

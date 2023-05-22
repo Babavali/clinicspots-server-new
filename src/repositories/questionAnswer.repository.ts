@@ -86,9 +86,12 @@ class QuestionAnswerRepository {
     }
   }
 
-  async getAnswersOfQuestion(questionId: number) {
+  async getAnswersOfQuestion(
+    questionId: number,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
-      const answers = await getQueryManager()
+      const answers = getQueryManager()
         .createQueryBuilder(Answer, "answer")
         .select([
           "answer.id AS id",
@@ -98,10 +101,17 @@ class QuestionAnswerRepository {
           "answer.updated_at AS updated_at",
         ])
         .where("answer.question_id = :questionId", { questionId })
-        .andWhere("answer.status_id = 1")
+        .andWhere("answer.status_id = 1");
+
+      let result = await answers
         .orderBy("answer.updated_at", "DESC")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
         .getRawMany();
-      return answers;
+
+      const total = await answers.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(result, pageMetaDto);
     } catch (error: any) {
       Logger.log(error);
       throw new DbException({ message: error?.message });
