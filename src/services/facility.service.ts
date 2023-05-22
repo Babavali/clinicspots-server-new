@@ -1273,11 +1273,13 @@ class FacilityService {
       const relatedCostPages = await this.relatedCostPages(
         category,
         city_state_country,
-        pageType
+        pageType,
+        area
       );
       const CityStateCountrySlug = await this.getSlugOfLocationType(
         pageType,
-        city_state_country
+        city_state_country,
+        area
       );
       const CategorySlug = await this.slugRepo.getSlugOfCategory(
         category?.category_id
@@ -1840,7 +1842,8 @@ class FacilityService {
   async relatedCostPages(
     category: { category_id: number; category_name: string },
     cityStateCountry: number,
-    pageType: string
+    pageType: string,
+    area: number
   ) {
     try {
       let costPage: any;
@@ -1851,7 +1854,8 @@ class FacilityService {
       if (category) {
         let cityStateCountryName = await this.getSlugOfLocationType(
           pageType,
-          cityStateCountryIdOrName
+          cityStateCountryIdOrName,
+          area
         );
         let capitalizedName = _.capitalize(cityStateCountryName?.slug);
         let result = {
@@ -2762,14 +2766,12 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
-            }
-            else if (!city_state_country || city_state_country === 217) {
+            } else if (!city_state_country || city_state_country === 217) {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Bangkok`
               ] = `/hospitals/${categorySlugString}/bangkok`;
-            }
-            else {
+            } else {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Dubai`
@@ -2959,14 +2961,12 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
-            }
-            else if (countryId === 217) {
-                let categorySlugString: any = categorySlug?.slug;
-                result.links[
-                  `${categoryObj.category_name} Hospitals in Bangkok`
-                ] = `/hospitals/${categorySlugString}/bangkok`;
-            }
-            else {
+            } else if (countryId === 217) {
+              let categorySlugString: any = categorySlug?.slug;
+              result.links[
+                `${categoryObj.category_name} Hospitals in Bangkok`
+              ] = `/hospitals/${categorySlugString}/bangkok`;
+            } else {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Dubai`
@@ -2974,7 +2974,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Abu Dhabi`
               ] = `/hospitals/${categorySlugString}/abu-dhabi`;
-          }
+            }
           } else {
             if (countryId === 101) {
               result.links[`Hospitals in Mumbai`] = `/hospitals/mumbai`;
@@ -3157,14 +3157,12 @@ class FacilityService {
               result.links[
                 `${categoryObj.category_name} Hospitals in Izmir`
               ] = `/hospitals/${categorySlugString}/izmir`;
-            }
-            else if (countryId === 217) {
+            } else if (countryId === 217) {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Bangkok`
               ] = `/hospitals/${categorySlugString}/bangkok`;
-            }
-            else {
+            } else {
               let categorySlugString: any = categorySlug?.slug;
               result.links[
                 `${categoryObj.category_name} Hospitals in Dubai`
@@ -3208,7 +3206,11 @@ class FacilityService {
     }
   }
 
-  async getSlugOfLocationType(pageType: string, cityStateCountry: number) {
+  async getSlugOfLocationType(
+    pageType: string,
+    cityStateCountry: number,
+    area
+  ) {
     try {
       if (
         [
@@ -3250,7 +3252,7 @@ class FacilityService {
           FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
         ].includes(pageType)
       )
-        return this.slugRepo.getSlugOfArea(cityStateCountry);
+        return this.slugRepo.getSlugOfArea(area.id);
     } catch (error) {
       throw error;
     }

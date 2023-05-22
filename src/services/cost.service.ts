@@ -19,6 +19,8 @@ import {
   QuestionCategory,
   Slug,
   State,
+  ServiceProvider,
+  DoctorVisit,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
@@ -504,7 +506,7 @@ class CostService {
           country,
           serviceObj,
           countryData,
-          { city_name: null },
+          { city_id: null, city_name: null },
           customPage
         ),
         side_links: this.sideLinks(customPage),
@@ -919,9 +921,9 @@ class CostService {
     serviceSlug: string,
     citySlug: string | null,
     countrySlug: string,
-    serviceObj: { service_name: string },
-    countryData: { country_name: string },
-    cityData: { city_name: string | null },
+    serviceObj: { service_id: number; service_name: string },
+    countryData: { country_id: number; country_name: string },
+    cityData: { city_id: number | null; city_name: string | null },
     customPage: Page
   ) {
     try {
@@ -929,8 +931,6 @@ class CostService {
       let viewMoreLink = "";
       let cityLinks: any = {};
       let doctors: any = [];
-      // const city = citySlug;
-      // const country = countrySlug;
 
       if (citySlug) {
         title = `Top ${serviceObj.service_name} Doctors in ${countryData.country_name}, ${cityData.city_name}`;
@@ -959,29 +959,30 @@ class CostService {
         });
       }
 
-      // const customDoctors =
-      //   customPage.meta_data["doctors_section"]["doctors"]?.map(
-      //     (doctor: any) => doctor.id
-      //   ) || [];
-      // const customDoctorListing = await getQueryManager()
-      //   .createQueryBuilder(Page, "page")
-      //   .select("page.meta_data")
-      //   .where({
-      //     url: viewMoreLink,
-      //     type: "custom_doctor_listing",
-      //     is_active: true,
-      //   })
-      //   .getRawOne();
+      const customDoctors =
+        customPage.meta_data["doctors_section"]["doctors"]?.map(
+          (doctor: any) => doctor.id
+        ) || [];
 
-      // let custom_doctor_listing_ids = [];
-      // if (customDoctorListing) {
-      //   custom_doctor_listing_ids =
-      //     customDoctorListing.meta_data.ordered_doctors.map(
-      //       (d: { id: any }) => d.id
-      //     );
-      // }
+      const customDoctorListing = await getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select("page.meta_data")
+        .where({
+          url: viewMoreLink,
+          type: "custom_doctor_listing",
+          is_active: 1,
+        })
+        .getRawOne();
 
-      doctors = await getQueryManager()
+      let custom_doctor_listing_ids = [];
+      if (customDoctorListing) {
+        custom_doctor_listing_ids =
+          customDoctorListing?.meta_data?.ordered_doctors.map(
+            (d: { id: any }) => d.id
+          );
+      }
+
+      doctors = getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
         .select([
           "doctor.id",
@@ -1005,9 +1006,53 @@ class CostService {
           "media",
           "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
         )
-        .where("doctor.status_id = :statusId", { statusId: 1 })
-        .limit(3)
-        .getRawMany();
+        .where("doctor.status_id = 1");
+      if (custom_doctor_listing_ids?.length > 0) {
+        doctors = doctors.andWhere("doctor.id IN (:...ids)", {
+          ids: custom_doctor_listing_ids,
+        });
+      }
+
+      if (customDoctors?.length > 0) {
+        doctors = doctors.andWhere("doctor.id IN (:...ids)", {
+          ids: customDoctors,
+        });
+      }
+
+      if (
+        customDoctors.length === 0 &&
+        custom_doctor_listing_ids.length === 0
+      ) {
+        doctors = doctors
+          .innerJoin(
+            ServiceProvider,
+            "service",
+            "service.service_providers_type = 'Doctor' AND service.service_id = :service_id",
+            { service_id: serviceObj?.service_id }
+          )
+          .andWhere("doctor.id IN (:...ids)", {
+            ids: custom_doctor_listing_ids,
+          });
+      }
+      if (countrySlug) {
+        doctors = doctors
+          .innerJoin(Facility, "facility", "facility.country_id = :countryId", {
+            countryId: countryData?.country_id,
+          })
+          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id");
+        // .andWhere("doctor.id = dv.doctor_id");
+      }
+      if (citySlug) {
+        doctors = doctors
+          .innerJoin(Facility, "facility", "facility.city_id = :cityId", {
+            cityId: cityData?.city_id,
+          })
+          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id");
+        // .andWhere("doctor.id = dv.doctor_id");
+      }
+
+      console.log(await doctors.limit(3).getSql());
+      doctors = await doctors.limit(3).getRawMany();
 
       let result: any = [];
       const date = new Date();
@@ -1036,7 +1081,7 @@ class CostService {
               },
         });
       });
-
+      result = _.uniqBy(result, "slug");
       const section = {
         title: title,
         view_more_link: viewMoreLink,
