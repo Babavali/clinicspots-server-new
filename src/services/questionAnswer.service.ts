@@ -3,20 +3,162 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Page } from "../entity";
+import { Cost, Page } from "../entity";
 import { getCanonicalUrl } from "./canonical.service";
+import { getQueryManager } from "../core/dataLayes/manager";
 
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected serviceRepo = container.cradle.serviceRepository;
   protected specRepo = container.cradle.specializationRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
 
-  async questionPage(_page: Page, _xPublicUrl: string, questionSlug: string) {
+  async questionPage(page: Page, xPublicUrl: string, questionSlug: string) {
     try {
       const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
-      let result = await this.questionAnswerRepo.questionPage(slugObj);
+      let result: any = await this.questionAnswerRepo.questionPage(slugObj);
+      const data = await Promise.all(
+        result.map(async (obj) => {
+          return {
+            id: obj.id,
+            title: obj.title,
+            body: obj.body,
+            slug: obj.slug,
+            anonymity: obj.anonymity === 1 ? true : false,
+            source_url: obj.source_url,
+            status:
+              obj.status_id === 1
+                ? "Published"
+                : obj.status_id === 2
+                ? "Trashed"
+                : "Under Review",
+            meta_text:
+              obj?.patient_age && obj.patient_gender
+                ? `${obj?.patient_gender} | ${obj?.patient_age}`
+                : null,
+            answers_count: obj.answers_count,
+            categories: await this.getCategoryObj(obj.category),
+          };
+        })
+      );
+      console.log(result);
+      const specialization =
+        await this.categoryRepo.getSpecializationOfCategory(
+          result[0].category[0].id
+        );
+      return {
+        question: data,
+        answers_count: result[0].answers_count,
+        //todo
+        answers: this.getAnswersOfQuestion(result[0].id),
+        title: result[0]?.title
+          ? `${result[0].substring(0, 65)} | ClinicSpots`
+          : `${result[0].body.substring(0, 65)} | ClinicSpots`,
+        //todo
+        // description:this.getDescription(),
+        canonical_url: getCanonicalUrl(page, xPublicUrl),
+        lead_form_source: {
+          source: result[0].slug,
+          service: null,
+          specialization: {
+            id: specialization?.id,
+            name: specialization?.name,
+          },
+        },
+        breadcrumbs: {
+          Home: "/",
+          Questions: "/questions",
+          [`${result[0].body.substring(0, 65)}`]: `/question/${result[0].slug}`,
+        },
+        related_cost_pages: await this.relatedCostPages(result[0].category[0]),
+      };
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async relatedCostPages(category: { id: number; name: string }) {
+    try {
+      console.log(category);
+      let costPage: any;
+      if (category) {
+        let capitalizedName = "India";
+        let result = {
+          label: `Cost of Treatment in ${capitalizedName}`,
+          links: [],
+        };
+        const serviceIds = await this.categoryRepo.getCategoryServiceIds(
+          category?.id
+        );
+        costPage = await getQueryManager()
+          .createQueryBuilder(Cost, "cost")
+          .select("cost_page_id", "avg")
+          .where("cost.costable_id IN (:...id)", { id: serviceIds })
+          .andWhere('costable_type = "Service"')
+          .andWhere('location_type = "Country"')
+          .andWhere("location_id = :locid", {
+            locid: 101,
+          })
+          .getRawMany();
+        console.log(costPage);
+
+        let page;
+        if (costPage) {
+          page = getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .where("page.id=:id", { id: costPage.cost_page_id });
+          result.links[`${category.name} - ${costPage.avg}`] = page.url;
+        }
+        return result;
+      }
+      return { label: "Cost of Treatment", links: [] };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getAnswersOfQuestion(_questionId: number) {
+    try {
+      // const answers = await this.questionAnswerRepo.getAnswersOfQuestion(questionId);
+      // const data = await Promise.all(
+      //   answers.map(async (obj) => {
+      //     return {
+      //       id: obj.id,
+      //       body: obj.body,
+      //       slug: obj.slug,
+      //       status:
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getCategoryObj(category) {
+    try {
+      let result: any = [];
+      category?.forEach(async (obj) => {
+        const categoryObj = await this.categoryRepo.getCategoryById(obj.id);
+
+        result.push({
+          id: categoryObj.category_id,
+          name: categoryObj.category_name,
+          slug: {
+            slug: categoryObj.category_slug,
+            entity_type: "Category",
+          },
+          parent_id: categoryObj.category_parent_id,
+          facility_listing_type: categoryObj.category_facility_listing_type,
+          deleted_at: categoryObj.category_deleted_at,
+          trashed: categoryObj.category_deleted_at ? true : false,
+          services: [],
+          specializations: [],
+        });
+      });
+      console.log(result);
+
       return result;
     } catch (error: any) {
       Logger.log(error?.message);

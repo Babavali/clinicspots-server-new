@@ -32,6 +32,7 @@ class ServiceRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
   async getServiceCategory(serId: number) {
     try {
       const service = await getQueryManager()
