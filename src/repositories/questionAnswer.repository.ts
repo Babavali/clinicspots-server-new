@@ -109,6 +109,28 @@ class QuestionAnswerRepository {
     }
   }
 
+  async getAnswersOfQuestion(questionId: number) {
+    try {
+      const answers = await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select([
+          "answer.id AS id",
+          "answer.body AS body",
+          "answer.author_id AS author_id",
+          "answer.author_type AS author_type",
+          "answer.updated_at AS updated_at",
+        ])
+        .where("answer.question_id = :questionId", { questionId })
+        .andWhere("answer.status_id = 1")
+        .orderBy("answer.updated_at", "DESC")
+        .getRawMany();
+      return answers;
+    } catch (error: any) {
+      Logger.log(error);
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async questionPage(slugObj: Slug | null) {
     try {
       const question = await getQueryManager()

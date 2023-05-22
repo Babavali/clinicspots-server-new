@@ -52,7 +52,7 @@ export default class QuestionAnswerService {
         question: data,
         answers_count: result[0].answers_count,
         //todo
-        answers: this.getAnswersOfQuestion(result[0].id),
+        answers: await this.getAnswersOfQuestion(result[0].id),
         title: result[0]?.title
           ? `${result[0].substring(0, 65)} | ClinicSpots`
           : `${result[0].body.substring(0, 65)} | ClinicSpots`,
@@ -120,16 +120,25 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getAnswersOfQuestion(_questionId: number) {
+  async getAnswersOfQuestion(questionId: number) {
     try {
-      // const answers = await this.questionAnswerRepo.getAnswersOfQuestion(questionId);
-      // const data = await Promise.all(
-      //   answers.map(async (obj) => {
-      //     return {
-      //       id: obj.id,
-      //       body: obj.body,
-      //       slug: obj.slug,
-      //       status:
+      const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
+        questionId
+      );
+
+      const data = await Promise.all(
+        answers.map(async (obj) => {
+          return {
+            id: obj.id,
+            body: obj.body,
+            last_update_text: this.getLastAnsweredAttribute(obj.updated_at),
+            author: {
+              author_type: obj.author_type,
+            },
+          };
+        })
+      );
+      return data;
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;
