@@ -3,10 +3,10 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
   Category,
-  Doctor,
   Question,
   QuestionCategory,
   Slug,
+  Taggable,
 } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import Logger from "../loaders/logger";
@@ -28,17 +28,10 @@ class QuestionAnswerRepository {
           "answer.updated_at AS updated_at",
           "slug.slug AS slug",
           "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
-          "doctor.id AS doctor_id",
-          "doctor.first_name AS first_name",
-          "doctor.last_name AS last_name",
           "question.anonymity AS anonymity",
-          "doctor.start_year AS start_year",
-          "docSlug.slug AS docSlug",
-          "doctor.title_name AS title_name",
           "answer.body AS answer_body",
           "answer.author_type AS answer_author_type",
           "answer.author_id AS answer_author_id",
-          "docSlug.slug AS docSlug",
           "media.name AS media_name",
           "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
         ])
@@ -70,21 +63,6 @@ class QuestionAnswerRepository {
           Slug,
           "categorySlug",
           "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-        )
-        .leftJoin(
-          Doctor,
-          "doctor",
-          "doctor.id = answer.author_id AND answer.author_type = 'Doctor'"
-        )
-        .leftJoin(
-          Slug,
-          "docSlug",
-          "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
         )
         .where("question.status_id = 1 AND answer.status_id = 1");
       if (categoryObj) {
@@ -151,6 +129,7 @@ class QuestionAnswerRepository {
           "question.patient_gender AS patient_gender",
           "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
           "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
+          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
         ])
         .addSelect(
           "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
@@ -173,6 +152,12 @@ class QuestionAnswerRepository {
           "categorySlug",
           "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
         )
+        .leftJoin(
+          Taggable,
+          "taggable",
+          "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
+        )
+        .leftJoin("taggable.tag", "tag")
         .where("question.id = :questionId", {
           questionId: slugObj?.sluggable_id,
         })

@@ -3,9 +3,22 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Cost, Page } from "../entity";
+import {
+  Blog,
+  Categorizable,
+  City,
+  Cost,
+  Media,
+  Page,
+  Service,
+  Slug,
+  Specialization,
+  State,
+} from "../entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { getQueryManager } from "../core/dataLayes/manager";
+import axios from "axios";
+import config from "../config";
 
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
@@ -14,13 +27,45 @@ export default class QuestionAnswerService {
   protected specRepo = container.cradle.specializationRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
+  protected employeeRepo = container.cradle.employeeRepo;
+  protected docRepo = container.cradle.doctorRepo;
 
   async questionPage(page: Page, xPublicUrl: string, questionSlug: string) {
     try {
       const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
-      let result: any = await this.questionAnswerRepo.questionPage(slugObj);
+      let QuestionObj: any = await this.questionAnswerRepo.questionPage(
+        slugObj
+      );
+      let result = QuestionObj[0];
+
+      result.category = _.uniqBy(
+        result?.category,
+        function (obj: { id: number; name: string; slug: string }) {
+          return obj.id;
+        }
+      ).map((cat) => {
+        return {
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+        };
+      });
+
+      result.tag = _.uniqBy(
+        result?.tag,
+        function (obj: { id: number; tag: string; tag_id: number }) {
+          return obj.id;
+        }
+      ).map((tag) => {
+        return {
+          id: tag.id,
+          tag: tag.tag,
+          tag_id: tag.tag_id,
+        };
+      });
+
       const data = await Promise.all(
-        result.map(async (obj) => {
+        QuestionObj.map(async (obj) => {
           return {
             id: obj.id,
             title: obj.title,
@@ -43,24 +88,25 @@ export default class QuestionAnswerService {
           };
         })
       );
-      console.log(result);
       const specialization =
         await this.categoryRepo.getSpecializationOfCategory(
-          result[0].category[0].id
+          result.category[0].id
         );
+
+      const category_ids = _.map(result?.category, "id");
+
+      const answersArr = await this.getAnswersOfQuestion(result.id);
       return {
         question: data,
-        answers_count: result[0].answers_count,
-        //todo
-        answers: await this.getAnswersOfQuestion(result[0].id),
-        title: result[0]?.title
-          ? `${result[0].substring(0, 65)} | ClinicSpots`
-          : `${result[0].body.substring(0, 65)} | ClinicSpots`,
-        //todo
-        // description:this.getDescription(),
+        answers_count: result.answers_count,
+        answers: answersArr,
+        title: result?.title
+          ? `${result.title.substring(0, 65)} | ClinicSpots`
+          : `${result.body.substring(0, 65)} | ClinicSpots`,
+        description: answersArr[0]?.body?.replace(/\n/g, " ").substring(0, 155),
         canonical_url: getCanonicalUrl(page, xPublicUrl),
         lead_form_source: {
-          source: result[0].slug,
+          source: result.slug,
           service: null,
           specialization: {
             id: specialization?.id,
@@ -70,9 +116,21 @@ export default class QuestionAnswerService {
         breadcrumbs: {
           Home: "/",
           Questions: "/questions",
-          [`${result[0].body.substring(0, 65)}`]: `/question/${result[0].slug}`,
+          [`${result.body.substring(0, 65)}`]: `/question/${result.slug}`,
         },
-        related_cost_pages: await this.relatedCostPages(result[0].category[0]),
+        related_cost_pages: await this.relatedCostPages(result.category[0]),
+        related_questions:
+          (await this.relatedQuestions(result.body, result.category)) || [],
+        related_facility_listing: await this.getRelatedFacilityListing(
+          category_ids,
+          result.tag,
+          result.category
+        ),
+        related_doctor_listing: await this.getRelatedDoctorListing(
+          category_ids,
+          result.tag
+        ),
+        related_blogs: await this.getRelatedBlogs(category_ids),
       };
     } catch (error: any) {
       Logger.log(error?.message);
@@ -80,39 +138,420 @@ export default class QuestionAnswerService {
     }
   }
 
+  async relatedQuestions(
+    body: string,
+    category: {
+      id: number;
+      name: string;
+      slug: string;
+    }[]
+  ) {
+    try {
+      const categoriesCsvStr: string = category
+        .map((category) => category.name)
+        .join(",");
+      await axios({
+        method: "post",
+        url: `${config.enterprise_search.url}/api/as/v1/engines/search-questions/search`,
+        data: {
+          query: body.substring(0, 125),
+          precision: 1,
+          page: { size: 13 },
+          filters: { categories: [categoriesCsvStr] },
+        },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${config.enterprise_search.api_key}`,
+        },
+      })
+        .then((res) => {
+          Logger.info(res);
+          return res;
+        })
+        .catch((err) => {
+          Logger.fatal(err);
+        });
+      return [];
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getRelatedBlogs(categoryIds: number[]) {
+    try {
+      const blogPages = await getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
+        ])
+        .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
+        .where("slug.sluggable_type = 'Blog'")
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
+          { categoryIds }
+        )
+        .innerJoin(Page, "page", "page.id = blog.page_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+        )
+        .andWhere("page.is_active = true")
+
+        .andWhere(
+          "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
+        )
+        .groupBy("blog.id")
+        .limit(5)
+        .getRawMany();
+
+      let result: any = [];
+      blogPages.forEach((blog: any) => {
+        result.push({
+          id: blog.id,
+          label: blog.title,
+          description: blog.description,
+          url: `/blog/${blog?.blog_slug}`,
+          banner: {
+            url: blog?.name ? getImageUrl(blog.name) : null,
+            alt_text: "Blog Banner Image",
+          },
+          slug: blog.blog_slug,
+        });
+      });
+
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getRelatedDoctorListing(
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[]
+  ) {
+    try {
+      let related_doctor_listing: any = {
+        label: "Related Doctors",
+        links: {},
+      };
+      let service_ids: number[] = [];
+      let doctors: any = [];
+      for (let i = 0; i < category_ids.length; i++) {
+        service_ids = [
+          ...service_ids,
+          ...(await this.categoryRepo.getCategoryServiceIds(category_ids[i])),
+        ];
+      }
+
+      //Remove Duplicate service ids
+      service_ids = [...new Set(service_ids)];
+      let specialization_ids: number[] = [];
+      for (let i = 0; i < category_ids.length; i++) {
+        specialization_ids = [
+          ...specialization_ids,
+          ...(await this.categoryRepo.getCategorySpecializationIds(
+            category_ids[i]
+          )),
+        ];
+      }
+
+      //Remove Duplicate specialization ids
+      specialization_ids = [...new Set(specialization_ids)];
+
+      if (service_ids.length > 0) {
+        const serviceCountryPageObj = await getQueryManager()
+          .createQueryBuilder(Service, "service")
+          .select(["slug.slug AS slug", "service.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+          )
+          .where(
+            "service.id IN (:...service_ids) AND service.has_country_page = 1 AND service.status_id = 1",
+            { service_ids }
+          )
+          .getRawMany();
+        for (let service of serviceCountryPageObj) {
+          related_doctor_listing.links[
+            `${service.name} Doctors in India`
+          ] = `/${service.slug}/india`;
+        }
+      }
+
+      // if (related_doctor_listing.links.length > 4) {
+      //   return related_doctor_listing;
+      // }
+      if (specialization_ids.length > 0) {
+        const specializationCountryPageObj = await getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select(["slug.slug AS slug", "specialization.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .where(
+            "specialization.id IN (:...specialization_ids) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
+            {
+              specialization_ids,
+            }
+          )
+          .getRawMany();
+
+        for (let specialization of specializationCountryPageObj) {
+          related_doctor_listing.links[
+            `${specialization.name} Doctors in India`
+          ] = `/${specialization.slug}/india`;
+        }
+      }
+
+      for (let i = 0; i < tags.length; i++) {
+        if (tags[i].tag === "Turkey" && specialization_ids.length > 0) {
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "specialization_slug.slug AS specialization_slug",
+              "specialization.name AS specialization_name",
+            ])
+            .where(
+              "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
+            )
+            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
+            .innerJoin(
+              Slug,
+              "specialization_slug",
+              "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+              { specialization_ids }
+            )
+            .leftJoin(
+              Specialization,
+              "specialization",
+              "specialization.id = specialization_slug.sluggable_id"
+            )
+            .leftJoin(State, "state", "state.country_id = 223")
+            // .where("city.name=:name and city.id=:id", {
+            //   name: tags[i].tag,
+            //   id: tags[i].id,
+            // })
+            .where(
+              "specialization.status_id = 1 AND specialization.has_city_page = 1"
+            )
+            .limit(4)
+            .getRawMany();
+
+          doctors = [...doctors, ...specializations];
+        }
+        if (tags[i].type === "City" && specialization_ids.length > 0) {
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "specialization_slug.slug AS specialization_slug",
+              "specialization.name AS specialization_name",
+            ])
+            .where(
+              "(Count(DISTINCT(dv.doctor_id)) from doctor_visits dv inner join facilities f on dv.facility_id = f.id where f.city_id = city.id) > 4"
+            )
+            .leftJoin("slug.city", "city", "slug.sluggable_type = 'City'")
+            .leftJoin(
+              Slug,
+              "specialization_slug",
+              "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+              { specialization_ids }
+            )
+            .leftJoin(
+              Specialization,
+              "specialization",
+              "specialization.id = specialization_slug.sluggable_id"
+            )
+
+            .where("city.name=:name and city.id=:id", {
+              name: tags[i].tag,
+              id: tags[i].id,
+            })
+            .andWhere(
+              "specialization.status_id = 1 AND specialization.has_city_page = 1"
+            )
+            .limit(4)
+            .getRawMany();
+
+          doctors = [...doctors, ...specializations];
+          if (doctors.length > 10) break;
+        } else {
+          if (
+            tags[i].type === "Specialization" &&
+            specialization_ids.length > 0
+          ) {
+            let specializations = await getQueryManager()
+              .createQueryBuilder(Slug, "slug")
+              .select([
+                "specialization_slug.slug AS specialization_slug",
+                "specialization.name AS specialization_name",
+              ])
+
+              .leftJoin(
+                Slug,
+                "specialization_slug",
+                "specialization_slug.sluggable_id IN (:...specialization_ids) and specialization_slug.sluggable_type = 'Specialization'",
+                { specialization_ids }
+              )
+              .leftJoin(
+                Specialization,
+                "specialization",
+                "specialization.id = specialization_slug.sluggable_id"
+              )
+
+              .andWhere("specialization.status_id = 1")
+              .limit(4)
+              .getRawMany();
+
+            doctors = [...doctors, ...specializations];
+            if (doctors.length > 10) break;
+          }
+        }
+      }
+      doctors = [...new Set(doctors)];
+      const doctorsLength = doctors.length > 10 ? 10 : doctors.length;
+
+      for (let i = 0; i < doctorsLength; i++) {
+        const doctor = doctors[i];
+        if (doctor.city_slug && doctor.service_name) {
+          related_doctor_listing.label = `${doctor.service_name} Doctors in ${doctor.name}`;
+          related_doctor_listing.links[
+            `${doctor?.service_name}`
+          ] = `/${doctor.service_slug}/${doctor.city_slug}`;
+        } else if (doctor.city_slug && doctor.specialization_slug) {
+          related_doctor_listing.label = `${doctor.specialization_slug} Doctors in ${doctor.name}`;
+          related_doctor_listing.links[
+            `${doctor.specialization_name}`
+          ] = `/${doctor.specialization_slug}/${doctor.name}`;
+        } else {
+          related_doctor_listing.links[
+            `${
+              doctor.service_name || doctor.specialization_name
+            } Doctors in India`
+          ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
+        }
+      }
+
+      related_doctor_listing.links = Object.fromEntries(
+        Object.entries(related_doctor_listing.links).slice(0, 6)
+      );
+
+      return related_doctor_listing;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getRelatedFacilityListing(
+    category_ids: number[],
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    category_obj: { name: string; slug: string; id: number }[]
+  ) {
+    try {
+      let related_facility_listing: any = {
+        label: "Relevant Hospitals",
+        links: {},
+      };
+      let facilities: any = [];
+      for (let i = 0; i < tags.length; i++) {
+        if (tags[i].tag === "Turkey") {
+          for (let i = 0; i < category_obj.length; i++) {
+            related_facility_listing.links[
+              `${category_obj[i].name} Hospitals in Turkey`
+            ] = `/hospitals/${category_obj[i].slug}/turkey`;
+          }
+          return related_facility_listing;
+        }
+        if (tags[i].type === "City") {
+          facilities = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select([
+              "city.name AS name",
+              "slug.slug AS city_slug",
+              "category_slug.slug AS category_slug",
+              "category.name AS category_name",
+            ])
+            .where("city.name=:name and city.id=:id", {
+              name: tags[i].tag,
+              id: tags[i].id,
+            })
+            .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
+            .leftJoin(
+              Slug,
+              "category_slug",
+              "category_slug.sluggable_id IN (:...category_ids) and category_slug.sluggable_type = 'Category'",
+              { category_ids }
+            )
+            .leftJoin("category_slug.category", "category")
+            .limit(8)
+            .getRawMany();
+        }
+      }
+      if (facilities.length > 2) {
+        for (let i = 0; i < facilities.length; i++) {
+          related_facility_listing.links[
+            `${facilities[i].category_name} Hospitals in ${facilities[i].name}`
+          ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
+        }
+      } else {
+        for (let i = 0; i < category_obj.length; i++) {
+          related_facility_listing.links[
+            `${category_obj[i].name} Hospitals in India`
+          ] = `/hospitals/${category_obj[i].slug}/india`;
+        }
+      }
+
+      return related_facility_listing;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
   async relatedCostPages(category: { id: number; name: string }) {
     try {
-      console.log(category);
-      let costPage: any;
       if (category) {
-        let capitalizedName = "India";
-        let result = {
-          label: `Cost of Treatment in ${capitalizedName}`,
-          links: [],
+        let related_cost_pages: {
+          label: string;
+          links: { [key: string]: string };
+        } = {
+          label: "Related Treatment Cost",
+          links: {},
         };
         const serviceIds = await this.categoryRepo.getCategoryServiceIds(
           category?.id
         );
-        costPage = await getQueryManager()
+        const costPages = await getQueryManager()
           .createQueryBuilder(Cost, "cost")
-          .select("cost_page_id", "avg")
-          .where("cost.costable_id IN (:...id)", { id: serviceIds })
-          .andWhere('costable_type = "Service"')
-          .andWhere('location_type = "Country"')
-          .andWhere("location_id = :locid", {
-            locid: 101,
-          })
+          .select(["cost_page_id", "avg", "page.url", "service.name"])
+          .where("cost.costable_id IN (:...serviceIds)", { serviceIds })
+          .andWhere("costable_type = 'Service'")
+          .andWhere("location_type = 'Country' and location_id = 101")
+          .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+          .innerJoin(Service, "service", "service.id = cost.costable_id")
+          .limit(10)
           .getRawMany();
-        console.log(costPage);
 
-        let page;
-        if (costPage) {
-          page = getQueryManager()
-            .createQueryBuilder(Page, "page")
-            .where("page.id=:id", { id: costPage.cost_page_id });
-          result.links[`${category.name} - ${costPage.avg}`] = page.url;
+        if (costPages.length > 2) {
+          for (let i = 0; i < costPages.length; i++) {
+            related_cost_pages.links[
+              `${costPages[i].service_name} - $${costPages[i].avg}`
+            ] = costPages[i].page_url;
+          }
         }
-        return result;
+        return related_cost_pages;
       }
       return { label: "Cost of Treatment", links: [] };
     } catch (error: any) {
@@ -128,12 +567,48 @@ export default class QuestionAnswerService {
 
       const data = await Promise.all(
         answers.map(async (obj) => {
+          let author: any = {};
+          if (obj.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(obj.author_id);
+          } else {
+            author = await this.docRepo.getDoctorById(obj.author_id);
+          }
+          const doctorSpecializations =
+            obj.author_type === "Doctor"
+              ? await this.docService.getDoctorSpecializations(author.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization.adjective;
+            }
+          );
           return {
             id: obj.id,
             body: obj.body,
-            last_update_text: this.getLastAnsweredAttribute(obj.updated_at),
+            last_update_text: `Answered on ${this.getLastAnsweredAttribute(
+              obj.updated_at
+            )}`,
             author: {
               author_type: obj.author_type,
+              full_name:
+                obj.author_type === "Doctor"
+                  ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                  : `${author?.first_name} ${author?.last_name}`,
+              bio: null,
+              slug: author?.slug || null,
+              url: author?.slug ? `/doctor/${author?.slug}` : null,
+              phone: author?.phone || null,
+              experience: this.getDoctorExperience(author?.start_year) || null,
+              display_picture: author?.media
+                ? {
+                    url: getImageUrl(author?.media, "display_picture"),
+                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                  },
+              specializations: specializations,
             },
           };
         })
@@ -143,6 +618,13 @@ export default class QuestionAnswerService {
       Logger.log(error?.message);
       throw error;
     }
+  }
+
+  getDoctorExperience(start_year: number) {
+    const experienceYear = new Date().getFullYear() - start_year;
+    return experienceYear > 1
+      ? `${experienceYear} years of experience`
+      : `${experienceYear} year of experience`;
   }
 
   async getCategoryObj(category) {
@@ -166,7 +648,9 @@ export default class QuestionAnswerService {
           specializations: [],
         });
       });
-      console.log(result);
+      // result = result
+      // result = _.uniq(result, "id");
+      result = _.uniqWith(result, _.isEqual);
 
       return result;
     } catch (error: any) {
@@ -449,36 +933,36 @@ export default class QuestionAnswerService {
   getLastAnsweredAttribute(updated_at: Date) {
     try {
       const monthNames = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
+        "January",
+        "February",
+        "March",
+        "April",
         "May",
         "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
+        "July ",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
       ];
 
       if (updated_at?.getDate() === 1)
         return `${updated_at?.getDate()}st ${
           monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        } ${updated_at?.getFullYear()}`;
       else if (updated_at?.getDate() === 2)
         return `${updated_at?.getDate()}nd ${
           monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        } ${updated_at?.getFullYear()}`;
       else if (updated_at?.getDate() === 3)
         return `${updated_at?.getDate()}rd ${
           monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        } ${updated_at?.getFullYear()}`;
       else
         return `${updated_at?.getDate()}th ${
           monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        } ${updated_at?.getFullYear()}`;
     } catch (error) {
       throw error;
     }

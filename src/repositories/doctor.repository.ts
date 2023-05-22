@@ -13,6 +13,7 @@ import {
   City,
   Page,
   DoctorPhone,
+  Slug,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -24,6 +25,38 @@ class DoctorRepository {
   protected areaRepo = container.cradle.areaRepo;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
+
+  async getDoctorById(docId: number) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id AS id",
+          "doctor.title_name AS title_name",
+          "doctor.first_name AS first_name",
+          "doctor.last_name AS last_name",
+          "slug.slug AS slug",
+          "doctor.phone AS phone",
+          "doctor.email AS email",
+          "doctor.start_year AS start_year",
+          "media.name AS media",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+        )
+        .leftJoin(
+          "doctor.media",
+          "media",
+          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+        )
+        .where("doctor.id = :docId", { docId })
+        .getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
 
   async addRating(doctorId: number, rating: number) {
     try {

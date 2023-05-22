@@ -81,11 +81,6 @@ class QuestionAnswerController {
     res: Response
   ) {
     try {
-      // const { pageType } = await this.validatePageSlugs.execute(
-      //   req.originalUrl,
-      //   req.params,
-      //   this.validationRules()
-      // );
       const questionSlug = req?.params?.question_slug;
       const result = await this.quesAnsService.questionPage(
         req.page,

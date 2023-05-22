@@ -34,6 +34,7 @@ import FacilityController from "../controllers/facilityListing.controller";
 import QuestionAnswerController from "../controllers/questionAnswer.controller";
 import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
+import EmployeeRepository from "../repositories/employee.repository";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -47,6 +48,7 @@ const registrations = {
   facilityRepo: asClass(FacilityRepository).classic().singleton(),
   areaRepo: asClass(AreaRepository).classic().singleton(),
   locationRepo: asClass(LocationRepository).classic().singleton(),
+  employeeRepo: asClass(EmployeeRepository).classic().singleton(),
   leadRepository: asClass(LeadRepository).classic().singleton(),
   blogRepo: asClass(BlogRepository).classic().singleton(),
   patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
