@@ -977,7 +977,7 @@ class CostService {
       let custom_doctor_listing_ids = [];
       if (customDoctorListing) {
         custom_doctor_listing_ids =
-          customDoctorListing?.meta_data?.ordered_doctors.map(
+          customDoctorListing?.meta_data?.ordered_doctors?.map(
             (d: { id: any }) => d.id
           );
       }
@@ -1007,51 +1007,46 @@ class CostService {
           "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
         )
         .where("doctor.status_id = 1");
-      if (custom_doctor_listing_ids?.length > 0) {
-        doctors = doctors.andWhere("doctor.id IN (:...ids)", {
+      if (custom_doctor_listing_ids && custom_doctor_listing_ids?.length > 0) {
+        doctors.orWhere("doctor.id IN (:...ids)", {
           ids: custom_doctor_listing_ids,
         });
       }
 
-      if (customDoctors?.length > 0) {
-        doctors = doctors.andWhere("doctor.id IN (:...ids)", {
+      if (customDoctors && customDoctors?.length > 0) {
+        doctors.orWhere("doctor.id IN (:...ids)", {
           ids: customDoctors,
         });
       }
 
       if (
-        customDoctors.length === 0 &&
-        custom_doctor_listing_ids.length === 0
+        (!customDoctors || customDoctors?.length === 0) &&
+        (!custom_doctor_listing_ids || custom_doctor_listing_ids?.length === 0)
       ) {
-        doctors = doctors
-          .innerJoin(
-            ServiceProvider,
-            "service",
-            "service.service_providers_type = 'Doctor' AND service.service_id = :service_id",
-            { service_id: serviceObj?.service_id }
-          )
-          .andWhere("doctor.id IN (:...ids)", {
-            ids: custom_doctor_listing_ids,
-          });
+        doctors.innerJoin(
+          ServiceProvider,
+          "service",
+          "service.service_providers_type = 'Doctor' AND service.service_id = :service_id",
+          { service_id: serviceObj?.service_id }
+        );
       }
       if (countrySlug) {
-        doctors = doctors
+        doctors
           .innerJoin(Facility, "facility", "facility.country_id = :countryId", {
             countryId: countryData?.country_id,
           })
-          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id");
-        // .andWhere("doctor.id = dv.doctor_id");
+          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
+          .orWhere("doctor.id = dv.doctor_id");
       }
       if (citySlug) {
-        doctors = doctors
+        doctors
           .innerJoin(Facility, "facility", "facility.city_id = :cityId", {
             cityId: cityData?.city_id,
           })
-          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id");
-        // .andWhere("doctor.id = dv.doctor_id");
+          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
+          .orWhere("doctor.id = dv.doctor_id");
       }
 
-      console.log(await doctors.limit(3).getSql());
       doctors = await doctors.limit(3).getRawMany();
 
       let result: any = [];
