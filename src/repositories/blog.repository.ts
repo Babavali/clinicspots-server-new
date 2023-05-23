@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Blog, Doctor, Slug } from "../entity";
+import { Blog, Categorizable, Doctor, Media, Page, Slug } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 class BlogRepository {
@@ -69,6 +69,42 @@ class BlogRepository {
         .getRawOne();
 
       return blogPage;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getRelatedBlogs(categoryIds: number[]) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
+        ])
+        .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
+        .where("slug.sluggable_type = 'Blog'")
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
+          { categoryIds }
+        )
+        .innerJoin(Page, "page", "page.id = blog.page_id")
+        .leftJoin(
+          Media,
+          "media",
+          "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+        )
+        .andWhere("page.is_active = true")
+
+        .andWhere(
+          "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
+        )
+        .groupBy("blog.id")
+        .limit(5)
+        .getRawMany();
     } catch (err: any) {
       throw new DbException({
         message: err?.message,

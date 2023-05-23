@@ -28,3 +28,8 @@ export enum FACILITYLISTINGTYPE {
   HOSPITAL_AREA_LISTING = "hospital_area_listing",
   CLINIC_AREA_LISTING = "clinic_area_listing",
 }
+
+export enum QUESTIONLISTINGTYPE {
+  ALL_QUESTIONS_LISTING = "all_questions_listing",
+  CATEGORY_QUESTIONS_LISTING = "category_questions_listing",
+}

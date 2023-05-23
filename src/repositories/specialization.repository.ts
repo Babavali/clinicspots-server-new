@@ -16,6 +16,28 @@ class SpecializationRepository {
     }
   }
 
+  async getSpecializationCountryPage(specializationIds: number[]) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Specialization, "specialization")
+        .select(["slug.slug AS slug", "specialization.name AS name"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+        )
+        .where(
+          "specialization.id IN (:...specializationIds) AND specialization.has_country_page = 1 AND specialization.status_id = 1",
+          {
+            specializationIds,
+          }
+        )
+        .getRawMany();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getSpecializationCategory(specId: number) {
     try {
       const specialization = await getQueryManager()

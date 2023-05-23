@@ -7,7 +7,7 @@ export function getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
     // remove 0 from beginning of page number
     const urlWithZeroRemoved = xPublicUrl?.replace(
       /\?page=0*([1-9]\d*)/g,
-      "/page=$1"
+      "?page=$1"
     );
     const urlWithoutEndSlash = urlWithZeroRemoved.replace(/\/+$/, "");
 

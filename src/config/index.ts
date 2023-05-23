@@ -56,6 +56,11 @@ export default {
     searchKey: process.env.ALGOLIA_SEARCH_API,
   },
 
+  enterprise_search: {
+    url: process.env.ENTERPRISE_SEARCH_URL,
+    api_key: process.env.ENTERPRISE_SEARCH_API_KEY,
+  },
+
   clead_backend_url: process.env.CLEAD_BACKEND_URL,
   apollo: {
     base_url: process.env.APOLLO_BASE_URL,

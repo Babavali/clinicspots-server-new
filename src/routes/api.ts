@@ -10,9 +10,11 @@ import patientStoryPage from "./patientStoryPage.route";
 import costPage from "./costPage.route";
 import patientStoryLisiting from "./patientStoryListing.route";
 import costCategoryListing from "./costCategoryListing.route";
+import questionListing from "./questionListing.route";
 import blog from "./blog.route";
 import leads from "./lead.route";
 import search from "./search.route";
+import questionPage from "./questionPage.route";
 
 router.use("/doctor", doctor);
 router.use("/doctors", doctorLisitng);
@@ -28,5 +30,7 @@ router.use("/patient-stories", patientStoryLisiting);
 router.use("/blogs", blog);
 router.use("/lead", leads);
 router.use("/search", search);
+router.use("/questions", questionListing);
+router.use("/question", questionPage);
 
 export default router;

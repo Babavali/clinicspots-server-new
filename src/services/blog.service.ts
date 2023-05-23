@@ -256,7 +256,10 @@ class BlogService {
               : [],
           display_picture: blog?.doctor?.doctor_image
             ? {
-                url: getImageUrl(blog.doctor.doctor_image, "doctor_profile_desktop"),
+                url: getImageUrl(
+                  blog.doctor.doctor_image,
+                  "doctor_profile_desktop"
+                ),
                 alt_text: `${blog?.doctor?.first_name}'s image`,
               }
             : {
@@ -1119,9 +1122,7 @@ class BlogService {
               .andWhere("costable_type = 'Service'")
               .andWhere("location_type = 'Country' and location_id = 223")
               .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-              .innerJoin(Service, "service", "service.id = cost.costable_id", {
-                service_ids,
-              })
+              .innerJoin(Service, "service", "service.id = cost.costable_id")
               .limit(10)
               .getRawMany();
 
