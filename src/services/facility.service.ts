@@ -888,6 +888,31 @@ class FacilityService {
         )
         .limit(10)
         .getRawMany();
+      if (nearbyFacilities.length < 8) {
+        nearbyFacilities = [
+          ...nearbyFacilities,
+          await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select(["facility.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              "facility.slug",
+              "slug",
+              "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+            )
+            .where(
+              "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+              {
+                cityId,
+                type,
+              }
+            )
+            .andWhere(
+              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+            )
+            .limit(10)
+            .getRawMany(),
+        ];
+      }
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
         return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
