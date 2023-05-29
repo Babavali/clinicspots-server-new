@@ -93,6 +93,9 @@ export class Facility {
   @DeleteDateColumn()
   deleted_at: Date;
 
+  @Column()
+  is_mt_associated: number;
+
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)

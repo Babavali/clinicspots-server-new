@@ -627,8 +627,8 @@ class FacilityService {
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
         nearby_facilities: await this.getNearbyFacilitiesOfProfile(
-          facility?.area?.meta_data?.nearby_localities,
-          facility?.type
+          facility?.type,
+          facility?.city_id
         ),
         categories: await this.getDoctorCategoryLinks(
           facilityType,
@@ -862,39 +862,37 @@ class FacilityService {
     }
   }
 
-  async getNearbyFacilitiesOfProfile(
-    nearbyLocalities: {
-      id: number;
-    }[],
-    type: string
-  ) {
+  async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
     try {
       let arr = {
         label: `Nearby ${type}s`,
         links: {},
       };
-      let ids: number[] = [];
-      if (nearbyLocalities?.length > 0) {
-        ids = nearbyLocalities.map(function (locality: { id: number }) {
-          return locality.id;
-        });
-        let nearbyFacilities = await getQueryManager()
-          .createQueryBuilder(Facility, "facility")
-          .select(["facility.name AS name", "slug.slug AS slug"])
-          .leftJoin("facility.slug", "slug", "slug.sluggable_id = facility.id")
-          .where("facility.area_id IN (:...ids)", { ids })
-          .andWhere("facility.type = :type", { type })
-          .andWhere("facility.status_id = 1")
-          .andWhere("slug.sluggable_type = 'facility'")
-          .limit(10)
-          .getRawMany();
+      let nearbyFacilities = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select(["facility.name AS name", "slug.slug AS slug"])
+        .innerJoin(
+          "facility.slug",
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+        )
+        .where(
+          "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+          {
+            cityId,
+            type,
+          }
+        )
+        .andWhere(
+          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+        )
+        .limit(10)
+        .getRawMany();
 
-        nearbyFacilities = nearbyFacilities.map((obj) => {
-          return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
-        });
-        return arr;
-      }
-      return [];
+      nearbyFacilities = nearbyFacilities.map((obj) => {
+        return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
+      });
+      return arr;
     } catch (error) {
       throw error;
     }
