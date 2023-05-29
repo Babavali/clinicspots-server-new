@@ -1029,19 +1029,17 @@ class CostService {
           "service.service_providers_type = 'Doctor' AND service.service_id = :service_id",
           { service_id: serviceObj?.service_id }
         );
-      }
-      if (countrySlug) {
-        doctors
-          .innerJoin(Facility, "facility", "facility.country_id = :countryId", {
-            countryId: countryData?.country_id,
-          })
-          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
-          .orWhere("doctor.id = dv.doctor_id");
-      }
-      if (citySlug) {
+      } else if (citySlug) {
         doctors
           .innerJoin(Facility, "facility", "facility.city_id = :cityId", {
             cityId: cityData?.city_id,
+          })
+          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
+          .orWhere("doctor.id = dv.doctor_id");
+      } else if (countrySlug) {
+        doctors
+          .innerJoin(Facility, "facility", "facility.country_id = :countryId", {
+            countryId: countryData?.country_id,
           })
           .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
           .orWhere("doctor.id = dv.doctor_id");
