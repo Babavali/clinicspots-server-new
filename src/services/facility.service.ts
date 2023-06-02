@@ -658,14 +658,19 @@ class FacilityService {
 
       const description = customPage?.description
         ? customPage?.description
-        : `${facility?.name}, is a super specialty ${
-            accreditations.slice(0, -1).join(" ,") +
-            " and " +
-            accreditations.slice(-1)
-          } accredited hospital in ${cityName}, ${
-            facility?.country_name
-          }. Since its establishment ${
-            facility?.established_in ? "in " + facility.established_in : ""
+        : `${facility?.name}, is a super specialty${
+            accreditations.length > 1
+              ? " " +
+                accreditations.slice(0, -1).join(",") +
+                " and " +
+                accreditations.slice(-1)
+              : accreditations.join(",")
+          } ${
+            accreditations.length > 0
+              ? "accredited hospital in " + cityName
+              : "hospital in " + cityName
+          }, ${facility?.country_name}. Since its establishment${
+            facility?.established_in ? " in " + facility.established_in : ""
           }, ${
             facility?.name
           } has ensured top-notch quality care. Book your appointment online today on your journey towards recovery and experience outstanding medical treatment at ${
