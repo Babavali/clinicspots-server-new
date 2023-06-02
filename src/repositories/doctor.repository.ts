@@ -332,7 +332,7 @@ class DoctorRepository {
             `field(doctor.id, ${ResultedDoctorIds})`
           );
         } else {
-          doctorsArr = doctorsArr.orderBy("doctor.start_year", "DESC");
+          doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
         }
 
         doctorsArr = await doctorsArr
