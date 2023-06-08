@@ -960,7 +960,7 @@ class CostService {
       }
 
       const customDoctors =
-        customPage.meta_data["doctors_section"]["doctors"]?.map(
+        customPage?.meta_data["doctors_section"]["doctors"]?.map(
           (doctor: any) => doctor.id
         ) || [];
 

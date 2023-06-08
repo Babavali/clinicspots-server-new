@@ -228,7 +228,9 @@ class BlogService {
         slug: blog?.slug || null,
         url: `/blog/${blog?.slug}`,
         title: blogTitle,
-        category_id: blog?.category_obj[0].id ? blog?.category_obj[0].id : null,
+        category_id: blog?.category_obj[0]?.id
+          ? blog?.category_obj[0].id
+          : null,
         description: blogDescription,
         banner: blog?.banner_name
           ? {

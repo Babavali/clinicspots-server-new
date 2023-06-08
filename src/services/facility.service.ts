@@ -637,6 +637,9 @@ class FacilityService {
         ),
         ratings: await this.getFacilityRatings(facility?.id),
       };
+      const accreditations = [
+        ..._.map(facility?.accreditations, "abbreviation"),
+      ];
 
       const breadcrumbs = this.getBreadcrumbsOfProfile({
         facilityType: facility?.type,
@@ -655,9 +658,24 @@ class FacilityService {
 
       const description = customPage?.description
         ? customPage?.description
-        : areaName
-        ? `${facility?.name}, ${areaName}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`
-        : `${facility?.name}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`;
+        : `${facility?.name}, is a super specialty${
+            accreditations.length > 1
+              ? " " +
+                accreditations.slice(0, -1).join(",") +
+                " and " +
+                accreditations.slice(-1)
+              : accreditations.join(",")
+          } ${
+            accreditations.length > 0
+              ? "accredited hospital in " + cityName
+              : "hospital in " + cityName
+          }, ${facility?.country_name}. Since its establishment${
+            facility?.established_in ? " in " + facility.established_in : ""
+          }, ${
+            facility?.name
+          } has ensured top-notch quality care. Book your appointment online today on your journey towards recovery and experience outstanding medical treatment at ${
+            facility?.name
+          }.`;
 
       const leadFormSourceOfProfile = this.leadFormSourceOfProfile({
         facilityCity: facility?.city_name,
@@ -1177,7 +1195,7 @@ class FacilityService {
     [key: string]: string;
   }) {
     try {
-      let breadcrumbs = {
+      let breadcrumbs: any = {
         Home: "/",
       };
       if (facilityType === facilityTypes.CLINIC) {
@@ -3560,7 +3578,7 @@ class FacilityService {
   ) {
     try {
       let listingType = pageType;
-      let breadcrumbs = {};
+      let breadcrumbs: any = {};
       breadcrumbs["Home"] = "/";
       if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         breadcrumbs["Hospitals"] = "/hospitals";
