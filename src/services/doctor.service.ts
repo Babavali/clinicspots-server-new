@@ -997,7 +997,7 @@ class DoctorService {
     areaSlug: Slug
   ) {
     try {
-      let breadcrumbs = {};
+      let breadcrumbs: any = {};
       const slug = specializationOrServiceSlug?.slug;
 
       if (["specialization_country", "service_country"].includes(pageType)) {
@@ -2030,7 +2030,7 @@ class DoctorService {
     city_slug: string
   ) {
     try {
-      let breadcrumbs = {};
+      let breadcrumbs: any = {};
       if (specializations.length > 0) {
         breadcrumbs["Home"] = "/";
         breadcrumbs[specializations[0].adjective + " in " + city_name] =

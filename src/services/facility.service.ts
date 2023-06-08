@@ -1195,7 +1195,7 @@ class FacilityService {
     [key: string]: string;
   }) {
     try {
-      let breadcrumbs = {
+      let breadcrumbs: any = {
         Home: "/",
       };
       if (facilityType === facilityTypes.CLINIC) {
@@ -3578,7 +3578,7 @@ class FacilityService {
   ) {
     try {
       let listingType = pageType;
-      let breadcrumbs = {};
+      let breadcrumbs: any = {};
       breadcrumbs["Home"] = "/";
       if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         breadcrumbs["Hospitals"] = "/hospitals";
