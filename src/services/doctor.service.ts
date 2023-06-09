@@ -71,6 +71,7 @@ class DoctorService {
   protected slugRepo = container.cradle.slugRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected areaRepo = container.cradle.areaRepo;
+  protected countryRepo = container.cradle.countryRepository;
   protected specializationRepo = container.cradle.specializationRepo;
   protected leadRepository = container.cradle.leadRepository;
 
@@ -331,7 +332,11 @@ class DoctorService {
           countryOrCity
         ),
         custom_links: await this.getCustomListingLinks(customPage),
-        faqs: await this.getListingFaqs(specializationOrService),
+        faqs: await this.getListingFaqs(
+          specializationOrService,
+          countryOrCity,
+          metaData
+        ),
         related_questions: await this.getRelatedQuestions(
           specialization,
           service,
@@ -682,8 +687,17 @@ class DoctorService {
     }
   }
 
-  async getListingFaqs(specializationOrService: Slug) {
+  async getListingFaqs(
+    specializationOrService: Slug,
+    _countryOrCity: number,
+    _metaData
+  ) {
     try {
+      // console.log(countryOrCity, metaData);
+      // const country =
+      //   metaData?.country.length > 0
+      //     ? await this.countryRepo.getCountryBySlug(metaData?.country)
+      //     : await this.countryRepo.getCountryByCity(countryOrCity);
       if (specializationOrService.sluggable_type === "Specialization") {
         const faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
