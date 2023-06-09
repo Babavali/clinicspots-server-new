@@ -619,7 +619,17 @@ export default class QuestionAnswerService {
               return specialization.adjective;
             }
           );
-
+          question.category = _.uniqBy(
+            question?.category,
+            function (obj: { name: string; slug: string }) {
+              return obj.name;
+            }
+          ).map((ques) => {
+            return {
+              name: ques.name,
+              slug: ques.slug,
+            };
+          });
           return {
             id: question.id,
             title: question.title,
