@@ -626,11 +626,10 @@ export default class QuestionAnswerService {
             body: question.body,
             slug: question.slug,
             anonymity: question.anonymity === 1 ? true : false,
-            meta_text: `${
+            meta_text:
               question.patient_age && question.patient_gender
-                ? `${question.patient_gender} | ${question.patient_age}`
-                : null
-            }`,
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
             answers_count: question.answers_count,
             categories: question?.category,
             top_answer: {
@@ -753,11 +752,10 @@ export default class QuestionAnswerService {
             body: question.body,
             slug: question.slug,
             anonymity: question.anonymity === 1 ? true : false,
-            meta_text: `${
+            meta_text:
               question.patient_age && question.patient_gender
-                ? `${question.patient_gender} | ${question.patient_age}`
-                : null
-            }`,
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
             answers_count: question.answers_count,
             categories: question?.category,
             top_answer: {
