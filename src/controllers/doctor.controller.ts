@@ -22,22 +22,7 @@ class DoctorController {
     this.getDoctorBySlug = this.getDoctorBySlug.bind(this);
     this.listing = this.listing.bind(this);
     this.addRating = this.addRating.bind(this);
-  }
-
-  async addRating(req: Request, res: Response) {
-    try {
-      const doctorSlug = req.params.doctorSlug;
-      const rating = req.body.rating;
-      const result = await this.doctorService.addRating(doctorSlug, rating);
-      return sendResponse(
-        res,
-        { success: true, data: result },
-        { statusCode: ResponseStatus.OK }
-      );
-    } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
-    }
+    this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
   }
 
   protected validationRules() {
@@ -183,6 +168,44 @@ class DoctorController {
         },
       },
     };
+  }
+
+  async addRating(req: Request, res: Response) {
+    try {
+      const doctorSlug = req.params.doctorSlug;
+      const rating = req.body.rating;
+      const result = await this.doctorService.addRating(doctorSlug, rating);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      if (!(err instanceof NotFound)) Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
+  }
+
+  async getDoctorAnswers(
+    req: Request & { page: Page; xPublicUrl: string },
+    res: Response
+  ) {
+    try {
+      const result = await this.doctorService.getDoctorAnswers(
+        req.page,
+        req.xPublicUrl,
+        req?.params?.doctorSlug
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      if (!(err instanceof NotFound)) Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
   }
 
   async listing(
