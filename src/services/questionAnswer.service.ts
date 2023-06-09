@@ -524,7 +524,7 @@ export default class QuestionAnswerService {
               experience: this.getDoctorExperience(author?.start_year) || null,
               display_picture: author?.media
                 ? {
-                    url: getImageUrl(author?.media, "display_picture"),
+                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
                     alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                   }
                 : {
@@ -655,7 +655,7 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                      url: getImageUrl(author?.media, "display_picture"),
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
                       alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {
@@ -782,7 +782,7 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                      url: getImageUrl(author?.media, "display_picture"),
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
                       alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {

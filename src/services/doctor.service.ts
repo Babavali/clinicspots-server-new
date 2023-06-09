@@ -256,7 +256,7 @@ class DoctorService {
             website: doctor?.website,
             display_picture: doctor?.media
               ? {
-                  url: getImageUrl(doctor.media, "facility_profile_desktop"),
+                  url: getImageUrl(doctor.media, "doctor_listing_desktop"),
                   alt_text: `${doctor.first_name}'s logo`,
                 }
               : {},
@@ -1754,7 +1754,7 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "facility_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
               alt_text: `${doctor.first_name}'s logo`,
             }
           : {},
@@ -1925,7 +1925,7 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "facility_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
               alt_text: `${doctor.first_name}'s logo`,
             }
           : {},
