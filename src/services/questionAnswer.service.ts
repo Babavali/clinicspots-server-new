@@ -98,7 +98,7 @@ export default class QuestionAnswerService {
       );
 
       return {
-        question: data,
+        question: data[0],
         answers_count: result.answers_count,
         answers: { data: answersArr.data, meta: answersArr.meta },
         title: result?.title
