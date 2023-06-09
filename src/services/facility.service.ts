@@ -627,8 +627,8 @@ class FacilityService {
         specializations: await this.getSpecializationsOfProfile(facility?.id),
         doctors: await this.getDoctorsOfProfile(facility?.id),
         nearby_facilities: await this.getNearbyFacilitiesOfProfile(
-          facility?.area?.meta_data?.nearby_localities,
-          facility?.type
+          facility?.type,
+          facility?.city_id
         ),
         categories: await this.getDoctorCategoryLinks(
           facilityType,
@@ -637,6 +637,9 @@ class FacilityService {
         ),
         ratings: await this.getFacilityRatings(facility?.id),
       };
+      const accreditations = [
+        ..._.map(facility?.accreditations, "abbreviation"),
+      ];
 
       const breadcrumbs = this.getBreadcrumbsOfProfile({
         facilityType: facility?.type,
@@ -655,9 +658,24 @@ class FacilityService {
 
       const description = customPage?.description
         ? customPage?.description
-        : areaName
-        ? `${facility?.name}, ${areaName}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`
-        : `${facility?.name}, ${cityName}. Find doctors in ${facility?.name}, send enquiry & get an online opinion from medical experts.`;
+        : `${facility?.name}, is a super specialty${
+            accreditations.length > 1
+              ? " " +
+                accreditations.slice(0, -1).join(",") +
+                " and " +
+                accreditations.slice(-1)
+              : accreditations.join(",")
+          } ${
+            accreditations.length > 0
+              ? "accredited hospital in " + cityName
+              : "hospital in " + cityName
+          }, ${facility?.country_name}. Since its establishment${
+            facility?.established_in ? " in " + facility.established_in : ""
+          }, ${
+            facility?.name
+          } has ensured top-notch quality care. Book your appointment online today on your journey towards recovery and experience outstanding medical treatment at ${
+            facility?.name
+          }.`;
 
       const leadFormSourceOfProfile = this.leadFormSourceOfProfile({
         facilityCity: facility?.city_name,
@@ -862,39 +880,62 @@ class FacilityService {
     }
   }
 
-  async getNearbyFacilitiesOfProfile(
-    nearbyLocalities: {
-      id: number;
-    }[],
-    type: string
-  ) {
+  async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
     try {
       let arr = {
         label: `Nearby ${type}s`,
         links: {},
       };
-      let ids: number[] = [];
-      if (nearbyLocalities?.length > 0) {
-        ids = nearbyLocalities.map(function (locality: { id: number }) {
-          return locality.id;
-        });
-        let nearbyFacilities = await getQueryManager()
-          .createQueryBuilder(Facility, "facility")
-          .select(["facility.name AS name", "slug.slug AS slug"])
-          .leftJoin("facility.slug", "slug", "slug.sluggable_id = facility.id")
-          .where("facility.area_id IN (:...ids)", { ids })
-          .andWhere("facility.type = :type", { type })
-          .andWhere("facility.status_id = 1")
-          .andWhere("slug.sluggable_type = 'facility'")
-          .limit(10)
-          .getRawMany();
-
-        nearbyFacilities = nearbyFacilities.map((obj) => {
-          return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
-        });
-        return arr;
+      let nearbyFacilities = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select(["facility.name AS name", "slug.slug AS slug"])
+        .innerJoin(
+          "facility.slug",
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+        )
+        .where(
+          "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+          {
+            cityId,
+            type,
+          }
+        )
+        .andWhere(
+          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+        )
+        .limit(10)
+        .getRawMany();
+      if (nearbyFacilities.length < 8) {
+        nearbyFacilities = [
+          ...nearbyFacilities,
+          await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select(["facility.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              "facility.slug",
+              "slug",
+              "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+            )
+            .where(
+              "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+              {
+                cityId,
+                type,
+              }
+            )
+            .andWhere(
+              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+            )
+            .limit(10)
+            .getRawMany(),
+        ];
       }
-      return [];
+
+      nearbyFacilities = nearbyFacilities.map((obj) => {
+        return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
+      });
+      return arr;
     } catch (error) {
       throw error;
     }
@@ -1154,7 +1195,7 @@ class FacilityService {
     [key: string]: string;
   }) {
     try {
-      let breadcrumbs = {
+      let breadcrumbs: any = {
         Home: "/",
       };
       if (facilityType === facilityTypes.CLINIC) {
@@ -3537,7 +3578,7 @@ class FacilityService {
   ) {
     try {
       let listingType = pageType;
-      let breadcrumbs = {};
+      let breadcrumbs: any = {};
       breadcrumbs["Home"] = "/";
       if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
         breadcrumbs["Hospitals"] = "/hospitals";

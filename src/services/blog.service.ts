@@ -133,12 +133,12 @@ class BlogService {
     try {
       let blog = await this.blogRepo.getBlogBySlug(blogSlug);
 
-      if (!blog?.id) {
+      if (!blog?.id && customPage?.id) {
         blog = await this.blogRepo.getRedirectedBlogByCustomPage(
           customPage?.id
         );
       }
-      if (!blog) {
+      if (!blog?.id) {
         throw new NotFound({ message: "Page not found" });
       }
       blog.category_obj = _.uniqBy(
@@ -228,7 +228,9 @@ class BlogService {
         slug: blog?.slug || null,
         url: `/blog/${blog?.slug}`,
         title: blogTitle,
-        category_id: blog?.category_obj[0].id ? blog?.category_obj[0].id : null,
+        category_id: blog?.category_obj[0]?.id
+          ? blog?.category_obj[0].id
+          : null,
         description: blogDescription,
         banner: blog?.banner_name
           ? {
