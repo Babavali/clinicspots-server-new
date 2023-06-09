@@ -98,7 +98,7 @@ export default class QuestionAnswerService {
       );
 
       return {
-        question: data,
+        question: data[0],
         answers_count: result.answers_count,
         answers: { data: answersArr.data, meta: answersArr.meta },
         title: result?.title
@@ -524,7 +524,7 @@ export default class QuestionAnswerService {
               experience: this.getDoctorExperience(author?.start_year) || null,
               display_picture: author?.media
                 ? {
-                    url: getImageUrl(author?.media, "display_picture"),
+                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
                     alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                   }
                 : {
@@ -619,18 +619,27 @@ export default class QuestionAnswerService {
               return specialization.adjective;
             }
           );
-
+          question.category = _.uniqBy(
+            question?.category,
+            function (obj: { name: string; slug: string }) {
+              return obj.name;
+            }
+          ).map((ques) => {
+            return {
+              name: ques.name,
+              slug: ques.slug,
+            };
+          });
           return {
             id: question.id,
             title: question.title,
             body: question.body,
             slug: question.slug,
             anonymity: question.anonymity === 1 ? true : false,
-            meta_text: `${
+            meta_text:
               question.patient_age && question.patient_gender
-                ? `${question.patient_gender} | ${question.patient_age}`
-                : null
-            }`,
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
             answers_count: question.answers_count,
             categories: question?.category,
             top_answer: {
@@ -655,7 +664,7 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                      url: getImageUrl(author?.media, "display_picture"),
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
                       alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {
@@ -753,11 +762,10 @@ export default class QuestionAnswerService {
             body: question.body,
             slug: question.slug,
             anonymity: question.anonymity === 1 ? true : false,
-            meta_text: `${
+            meta_text:
               question.patient_age && question.patient_gender
-                ? `${question.patient_gender} | ${question.patient_age}`
-                : null
-            }`,
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
             answers_count: question.answers_count,
             categories: question?.category,
             top_answer: {
@@ -782,7 +790,7 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                      url: getImageUrl(author?.media, "display_picture"),
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
                       alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
                     }
                   : {
