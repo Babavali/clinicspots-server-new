@@ -332,11 +332,7 @@ class DoctorService {
           countryOrCity
         ),
         custom_links: await this.getCustomListingLinks(customPage),
-        faqs: await this.getListingFaqs(
-          specializationOrService,
-          countryOrCity,
-          metaData
-        ),
+        faqs: await this.getListingFaqs(specializationOrService, metaData),
         related_questions: await this.getRelatedQuestions(
           specialization,
           service,
@@ -687,21 +683,13 @@ class DoctorService {
     }
   }
 
-  async getListingFaqs(
-    specializationOrService: Slug,
-    _countryOrCity: number,
-    _metaData
-  ) {
+  async getListingFaqs(specializationOrService: Slug, metaData) {
     try {
-      // console.log(countryOrCity, metaData);
-      // const country =
-      //   metaData?.country.length > 0
-      //     ? await this.countryRepo.getCountryBySlug(metaData?.country)
-      //     : await this.countryRepo.getCountryByCity(countryOrCity);
+      let faqs;
       if (specializationOrService.sluggable_type === "Specialization") {
-        const faqs = await getQueryManager()
+        faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
-          .select(["faq.question AS question", "faq.answer AS answer"])
+          .select(["faq.id AS id"])
           .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
           .innerJoin(
             Faq,
@@ -716,11 +704,9 @@ class DoctorService {
           )
           .andWhere("faq.status_id = 1")
           .orderBy("faq.updated_at", "DESC")
-          .limit(8)
           .getRawMany();
-        return { label: "Frequently Asked Questions", data: faqs };
       } else {
-        const faqs = await getQueryManager()
+        faqs = await getQueryManager()
           .createQueryBuilder(Tag, "tag")
           .select(["faq.question AS question", "faq.answer AS answer"])
           .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
@@ -736,8 +722,72 @@ class DoctorService {
           .orderBy("faq.updated_at", "DESC")
           .limit(8)
           .getRawMany();
-        return { label: "Frequently Asked Questions", data: faqs };
       }
+
+      const faqIds = [...new Set(faqs.map((faq) => faq.id))];
+      let faqObj: any = [];
+      for (let index = 0; index < faqIds.length; index++) {
+        const element = faqIds[index];
+
+        const tags = await getQueryManager()
+          .createQueryBuilder(Taggable, "taggable")
+          .select([
+            "taggable.taggable_id AS faq_id",
+            "JSON_ARRAYAGG(tag.tag) AS tags",
+            "faq.question AS question",
+            "faq.answer AS answer",
+          ])
+          .innerJoin(Tag, "tag", "tag.id = taggable.tag_id")
+          .innerJoin(Faq, "faq", "faq.id = :element", { element })
+          .where("taggable.taggable_id =:faqIds", { faqIds: element })
+          .andWhere("taggable.taggable_type = 'Faq'")
+          .getRawMany();
+        faqObj.push(tags[0]);
+      }
+
+      const faqsConstObj = faqObj;
+      faqObj = [];
+
+      if (metaData?.area.length > 0) {
+        const area = metaData?.area;
+        const inputTags = [area.trim()];
+        faqObj = [
+          ...faqObj,
+          ...faqsConstObj.filter((obj) => {
+            const objTags = obj.tags;
+            return inputTags.every((tag) => objTags.includes(tag));
+          }),
+        ];
+      }
+      if (metaData?.country.length > 0) {
+        const country = metaData?.country;
+        const inputTags = [country.trim()];
+        faqObj = [
+          ...faqObj,
+          ...faqsConstObj.filter((obj) => {
+            const objTags = obj.tags;
+            return inputTags.every((tag) => objTags.includes(tag));
+          }),
+        ];
+      }
+      if (metaData?.city.length > 0) {
+        const city = metaData?.city;
+        const inputTags = [city.trim()];
+
+        faqObj = [
+          ...faqObj,
+          ...faqsConstObj.filter((obj) => {
+            const objTags = obj.tags;
+            return inputTags.every((tag) => objTags.includes(tag));
+          }),
+        ];
+      }
+      if (faqObj.length < 8) {
+        faqObj = [...new Set([...faqObj, ...faqsConstObj])];
+        faqObj = faqObj.slice(0, 8);
+      }
+
+      return { data: faqObj, label: "Frequently Asked Questions" };
     } catch (error: any) {
       throw error;
     }
