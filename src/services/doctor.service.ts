@@ -742,10 +742,11 @@ class DoctorService {
           .where("taggable.taggable_id =:faqIds", { faqIds: element })
           .andWhere("taggable.taggable_type = 'Faq'")
           .getRawMany();
-        faqObj.push(tags[0]);
+        tags[0].faq_id ? faqObj.push(tags[0]) : null;
       }
 
       const faqsConstObj = faqObj;
+
       faqObj = [];
 
       if (metaData?.area.length > 0) {
