@@ -7,6 +7,7 @@ import { container } from "../loaders/container";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
+  protected locationRepo = container.cradle.locationRepo;
 
   async getCostFromServiceIds(serviceIds: number[]) {
     try {
@@ -103,19 +104,44 @@ class CostRepository {
 
   async getCostCountryListingPage(slugs: Slug) {
     try {
-      const costPages = await getQueryManager()
-        .createQueryBuilder(Page, "page")
-        .select([
-          "page.id AS id",
-          "page.meta_data AS meta_data",
-          "page.url AS url",
-          "page.title AS title",
-        ])
-        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-        .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-        .andWhere("cost.location_type = 'Country'")
-        .getRawMany();
+      let costPages;
+      if (slugs.slug === "united-arab-emirates") {
+        const cityIds = await this.locationRepo.getCityIdsByCountryId(
+          slugs.sluggable_id
+        );
 
+        costPages = await getQueryManager()
+          .createQueryBuilder(Page, "page")
+          .select([
+            "page.id AS id",
+            "page.meta_data AS meta_data",
+            "page.url AS url",
+            "page.title AS title",
+          ])
+          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+          .andWhere(
+            "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
+            { locId: cityIds }
+          )
+          .getRawMany();
+      } else {
+        costPages = await getQueryManager()
+          .createQueryBuilder(Page, "page")
+          .select([
+            "page.id AS id",
+            "page.meta_data AS meta_data",
+            "page.url AS url",
+            "page.title AS title",
+          ])
+          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+          .andWhere(
+            "cost.location_type = 'Country' AND cost.location_id =:locId",
+            { locId: slugs.sluggable_id }
+          )
+          .getRawMany();
+      }
       let categoriesOfCostPages: string[] = [];
       for (const costPage of costPages) {
         if (costPage?.meta_data?.category?.id)
@@ -146,27 +172,51 @@ class CostRepository {
           },
           services: [],
         };
+
         section.category.name = categories[i].category_name;
         section.category.url = `/cost-list/${categories[i].slug_slug}/${country}`;
         for (let j = 0; j < costPages.length; j++) {
-          if (
-            costPages[j].meta_data.category.id === categories[i].category_id &&
-            costPages[j].meta_data.path_params.country_id ===
-              slugs.sluggable_id &&
-            !costPages[j].meta_data.path_params.city_id
-          ) {
-            const service = await getQueryManager()
-              .createQueryBuilder(Service, "service")
-              .select(["service.name AS name"])
-              .where("service.id = :serviceId", {
-                serviceId: costPages[j].meta_data.path_params.service_id,
-              })
-              .getRawOne();
+          if (slugs.sluggable_id !== 229) {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id &&
+              !costPages[j].meta_data.path_params.city_id
+            ) {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select(["service.name AS name"])
+                .where("service.id = :serviceId", {
+                  serviceId: costPages[j].meta_data.path_params.service_id,
+                })
+                .getRawOne();
 
-            section.services.push({
-              name: service.name,
-              url: costPages[j].url,
-            });
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
+          } else {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id
+            ) {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select(["service.name AS name"])
+                .where("service.id = :serviceId", {
+                  serviceId: costPages[j].meta_data.path_params.service_id,
+                })
+                .getRawOne();
+
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
           }
         }
         if (section.services.length > 0) result.push(section);
