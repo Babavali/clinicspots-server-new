@@ -81,7 +81,9 @@ export default class QuestionAnswerService {
                 ? `${obj?.patient_gender} | ${obj?.patient_age}`
                 : null,
             answers_count: obj.answers_count,
-            categories: await this.getCategoryObj(obj.category),
+            categories: obj.category
+              ? await this.getCategoryObj(obj.category)
+              : null,
           };
         })
       );
@@ -407,38 +409,39 @@ export default class QuestionAnswerService {
         label: "Relevant Hospitals",
         links: {},
       };
-      let facilities: any = [];
-      for (let i = 0; i < tags.length; i++) {
-        if (tags[i].tag === "Turkey") {
+      if (category_obj[0].id) {
+        let facilities: any = [];
+        for (let i = 0; i < tags.length; i++) {
+          if (tags[i].tag === "Turkey") {
+            for (let i = 0; i < category_obj.length; i++) {
+              related_facility_listing.links[
+                `${category_obj[i].name} Hospitals in Turkey`
+              ] = `/hospitals/${category_obj[i].slug}/turkey`;
+            }
+            return related_facility_listing;
+          }
+          if (tags[i].type === "City") {
+            facilities = await this.facilityRepo.getFacilityByTag(
+              tags[i].tag,
+              tags[i].id,
+              category_ids
+            );
+          }
+        }
+        if (facilities.length > 2) {
+          for (let i = 0; i < facilities.length; i++) {
+            related_facility_listing.links[
+              `${facilities[i].category_name} Hospitals in ${facilities[i].name}`
+            ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
+          }
+        } else {
           for (let i = 0; i < category_obj.length; i++) {
             related_facility_listing.links[
-              `${category_obj[i].name} Hospitals in Turkey`
-            ] = `/hospitals/${category_obj[i].slug}/turkey`;
+              `${category_obj[i].name} Hospitals in India`
+            ] = `/hospitals/${category_obj[i].slug}/india`;
           }
-          return related_facility_listing;
-        }
-        if (tags[i].type === "City") {
-          facilities = await this.facilityRepo.getFacilityByTag(
-            tags[i].tag,
-            tags[i].id,
-            category_ids
-          );
         }
       }
-      if (facilities.length > 2) {
-        for (let i = 0; i < facilities.length; i++) {
-          related_facility_listing.links[
-            `${facilities[i].category_name} Hospitals in ${facilities[i].name}`
-          ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
-        }
-      } else {
-        for (let i = 0; i < category_obj.length; i++) {
-          related_facility_listing.links[
-            `${category_obj[i].name} Hospitals in India`
-          ] = `/hospitals/${category_obj[i].slug}/india`;
-        }
-      }
-
       return related_facility_listing;
     } catch (err: any) {
       throw err;
@@ -558,21 +561,22 @@ export default class QuestionAnswerService {
       let result: any = [];
       category?.forEach(async (obj) => {
         const categoryObj = await this.categoryRepo.getCategoryById(obj.id);
-
-        result.push({
-          id: categoryObj.category_id,
-          name: categoryObj.category_name,
-          slug: {
-            slug: categoryObj.category_slug,
-            entity_type: "Category",
-          },
-          parent_id: categoryObj.category_parent_id,
-          facility_listing_type: categoryObj.category_facility_listing_type,
-          deleted_at: categoryObj.category_deleted_at,
-          trashed: categoryObj.category_deleted_at ? true : false,
-          services: [],
-          specializations: [],
-        });
+        if (categoryObj?.category_id) {
+          result.push({
+            id: categoryObj.category_id,
+            name: categoryObj.category_name,
+            slug: {
+              slug: categoryObj.category_slug,
+              entity_type: "Category",
+            },
+            parent_id: categoryObj.category_parent_id,
+            facility_listing_type: categoryObj.category_facility_listing_type,
+            deleted_at: categoryObj.category_deleted_at,
+            trashed: categoryObj.category_deleted_at ? true : false,
+            services: [],
+            specializations: [],
+          });
+        }
       });
       // result = result
       // result = _.uniq(result, "id");
