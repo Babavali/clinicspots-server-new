@@ -142,6 +142,9 @@ class CostRepository {
           )
           .getRawMany();
       }
+      if (costPages.length === 0) {
+        return [];
+      }
       let categoriesOfCostPages: string[] = [];
       for (const costPage of costPages) {
         if (costPage?.meta_data?.category?.id)
