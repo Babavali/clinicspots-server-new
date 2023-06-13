@@ -20,6 +20,7 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { DoctorRating } from "../entity/doctorRating.entity";
+import { DoctorReview } from "../entity/doctorReview";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -69,6 +70,22 @@ class DoctorRepository {
           doctor_id: doctorId,
           rating: rating,
           created_at: new Date(),
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async addReview(doctorId: number, review: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(DoctorReview)
+        .values({
+          doctor_id: doctorId,
+          review: review,
         })
         .execute();
     } catch (error: any) {

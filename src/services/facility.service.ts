@@ -69,6 +69,17 @@ class FacilityService {
     }
   }
 
+  async addReview(facilitySlug: string, review: string) {
+    try {
+      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
+
+      await this.facilityRepo.addReview(facility.sluggable_id, review);
+      return true;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async facilityDoctorsListing(
     facilityType: string,
     customPage: Page,

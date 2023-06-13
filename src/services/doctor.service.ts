@@ -95,6 +95,18 @@ class DoctorService {
     }
   }
 
+  async addReview(doctorSlug: string, review: string) {
+    try {
+      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
+
+      await this.doctorRepo.addReview(doctor.sluggable_id, review);
+
+      return true;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getDoctorListing(
     {
       specializationOrService,

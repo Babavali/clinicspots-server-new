@@ -20,6 +20,7 @@ import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
+import { FacilityReview } from "../entity/facilityReview.entity";
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
@@ -61,6 +62,23 @@ class FacilityRepository {
         .values({
           facility_id: facilityId,
           rating: _rating,
+          created_at: new Date(),
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async addReview(facilityId: number, review: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityReview)
+        .values({
+          facility_id: facilityId,
+          review: review,
           created_at: new Date(),
         })
         .execute();
