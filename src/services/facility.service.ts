@@ -1246,9 +1246,16 @@ class FacilityService {
         pageOptionsDto
       );
       let result: any = [];
+      let ratingsTotal = 0;
+      let ratingsCount = 0;
       if (facilities.data.length > 0) {
         result = await Promise.all(
           facilities.data.map(async (facility) => {
+            const rating = await this.getFacilityRatings(facility?.id);
+            if (rating?.average_rating) {
+              ratingsTotal += rating?.average_rating;
+              ratingsCount += 1;
+            }
             return {
               type: facility?.type,
               name: facility?.name,
@@ -1304,7 +1311,7 @@ class FacilityService {
                 name: facility?.country_name,
               },
               amenities: await this.getFacilityAmenity(facility?.id),
-              ratings: await this.getFacilityRatings(facility?.id),
+              ratings: rating,
             };
           })
         );
@@ -1384,6 +1391,10 @@ class FacilityService {
 
       return {
         facilities: result,
+        ratings: {
+          average_rating: Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
+          rating_count: ratingsCount,
+        },
         listing_type: pageType,
         meta: facilities.meta,
         breadcrumbs,

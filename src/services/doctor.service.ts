@@ -163,7 +163,8 @@ class DoctorService {
         { specializationOrService, countryOrCity, area, pageType },
         pageOptionsDto
       );
-
+      let ratingsTotal = 0;
+      let ratingsCount = 0;
       const result: any = await Promise.all(
         doctors.data.map(async (doctor) => {
           doctor.memberships = [...new Set(doctor.memberships)];
@@ -239,7 +240,11 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility) => facility.id != null
           );
-
+          const rating = await this.getDoctorRatings(doctor?.id);
+          if (rating?.average_rating) {
+            ratingsTotal += rating?.average_rating;
+            ratingsCount += 1;
+          }
           // if (doctor?.facilities?.length > 0)
           return {
             id: doctor.id,
@@ -270,7 +275,7 @@ class DoctorService {
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
             facilities: await this.getFacilitiesVisited(doctor?.facilities),
-            ratings: await this.getDoctorRatings(doctor?.id),
+            ratings: rating,
           };
         })
       );
@@ -279,6 +284,10 @@ class DoctorService {
         doctors: {
           data: result,
           meta: doctors.meta,
+        },
+        ratings: {
+          average_rating: Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
+          rating_count: ratingsCount,
         },
         listing_type: pageType,
         title: this.getListingPageTitle(customPage, metaData),
