@@ -60,32 +60,29 @@ class DoctorRepository {
     }
   }
 
-  async addRating(doctorId: number, rating: number) {
+  async addReview(doctorId: number, body: DoctorReview & DoctorRating) {
     try {
-      return await getQueryManager()
+      await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(DoctorRating)
         .values({
           doctor_id: doctorId,
-          rating: rating,
+          rating: body.rating,
           created_at: new Date(),
         })
         .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
 
-  async addReview(doctorId: number, review: string) {
-    try {
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(DoctorReview)
         .values({
           doctor_id: doctorId,
-          review: review,
+          review: body.review,
+          full_name: body.full_name,
+          anonymity: body.anonymity,
+          service_id: body.service_id,
         })
         .execute();
     } catch (error: any) {

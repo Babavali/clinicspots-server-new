@@ -53,32 +53,29 @@ class FacilityRepository {
     }
   }
 
-  async addRating(facilityId: number, _rating: number) {
+  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
     try {
-      return await getQueryManager()
+      await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(FacilityRating)
         .values({
           facility_id: facilityId,
-          rating: _rating,
+          rating: body.rating,
           created_at: new Date(),
         })
         .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
 
-  async addReview(facilityId: number, review: string) {
-    try {
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(FacilityReview)
         .values({
           facility_id: facilityId,
-          review: review,
+          review: body.review,
+          full_name: body.full_name,
+          service_id: body.service_id,
+          anonymity: body.anonymity,
           created_at: new Date(),
         })
         .execute();

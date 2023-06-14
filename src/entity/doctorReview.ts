@@ -17,6 +17,15 @@ export class DoctorReview {
   @Column()
   review!: string;
 
+  @Column()
+  full_name!: string;
+
+  @Column()
+  service_id!: number;
+
+  @Column()
+  anonymity!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 

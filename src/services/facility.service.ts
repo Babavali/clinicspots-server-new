@@ -32,7 +32,6 @@ enum facilityTypes {
 }
 
 import { FacilityRating } from "../entity/facilityRating.entity";
-import BadRequestException from "../exceptions/badRequest.exception";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
@@ -40,6 +39,7 @@ import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorRating } from "../entity/doctorRating.entity";
+import { FacilityReview } from "../entity/facilityReview.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -49,31 +49,19 @@ class FacilityService {
   protected leadRepository = container.cradle.leadRepository;
 
   /** Profile */
-  async addRating(facilitySlug: string, rating: number) {
+
+  async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       if (
-        rating === Rating.ONE ||
-        rating === Rating.TWO ||
-        rating === Rating.THREE ||
-        rating === Rating.FOUR ||
-        rating === Rating.FIVE
+        body.rating === Rating.ONE ||
+        body.rating === Rating.TWO ||
+        body.rating === Rating.THREE ||
+        body.rating === Rating.FOUR ||
+        body.rating === Rating.FIVE
       ) {
-        await this.facilityRepo.addRating(facility.sluggable_id, rating);
-      } else {
-        throw new BadRequestException({ message: "Invalid Rating" });
+        await this.facilityRepo.addReview(facility.sluggable_id, body);
       }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async addReview(facilitySlug: string, review: string) {
-    try {
-      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-
-      await this.facilityRepo.addReview(facility.sluggable_id, review);
       return true;
     } catch (error) {
       throw error;

@@ -33,6 +33,7 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
+import { DoctorReview } from "../entity/doctorReview";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -75,32 +76,20 @@ class DoctorService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected leadRepository = container.cradle.leadRepository;
 
-  async addRating(doctorSlug: string, rating: number) {
+  async addReview(doctorSlug: string, body: DoctorReview & DoctorRating) {
     try {
       const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
       if (
-        rating === Rating.ONE ||
-        rating === Rating.TWO ||
-        rating === Rating.THREE ||
-        rating === Rating.FOUR ||
-        rating === Rating.FIVE
+        body.rating === Rating.ONE ||
+        body.rating === Rating.TWO ||
+        body.rating === Rating.THREE ||
+        body.rating === Rating.FOUR ||
+        body.rating === Rating.FIVE
       ) {
-        await this.doctorRepo.addRating(doctor.sluggable_id, rating);
+        await this.doctorRepo.addReview(doctor.sluggable_id, body);
       } else {
         throw new BadRequestException({ message: "Invalid Rating" });
       }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async addReview(doctorSlug: string, review: string) {
-    try {
-      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
-
-      await this.doctorRepo.addReview(doctor.sluggable_id, review);
-
       return true;
     } catch (error) {
       throw error;

@@ -12,7 +12,6 @@ router.get(
   hospitalController.facilityDoctorsListing
 );
 
-router.post("/:facility_slug/rating", hospitalController.addRating);
 router.post("/:facility_slug/review", hospitalController.addReview);
 
 export default router;
