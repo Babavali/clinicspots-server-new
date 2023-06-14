@@ -2115,7 +2115,7 @@ class DoctorService {
         .where("review.doctor_id = :doctorId", { doctorId })
         .getRawOne();
 
-      return reviews?.reviews.length > 0 ? reviews?.reviews : null;
+      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }

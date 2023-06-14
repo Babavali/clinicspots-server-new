@@ -728,7 +728,7 @@ class FacilityService {
         .where("review.facility_id = :facilityId", { facilityId })
         .getRawOne();
 
-      return reviews?.reviews.length > 0 ? reviews?.reviews : null;
+      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }
