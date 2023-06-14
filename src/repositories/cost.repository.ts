@@ -32,19 +32,42 @@ class CostRepository {
 
   async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
-      const allCostPages = await getQueryManager()
-        .createQueryBuilder(Page, "page")
-        .select([
-          "page.id AS id",
-          "page.meta_data AS meta_data",
-          "page.url AS url",
-          "page.title AS title",
-        ])
-        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-        .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-        .andWhere("cost.location_type = 'Country'")
-        .getRawMany();
+      let allCostPages;
+      let cityIds;
+      if (country.slug === "united-arab-emirates") {
+        cityIds = await this.locationRepo.getCityIdsByCountryId(
+          country.sluggable_id
+        );
 
+        allCostPages = await getQueryManager()
+          .createQueryBuilder(Page, "page")
+          .select([
+            "page.id AS id",
+            "page.meta_data AS meta_data",
+            "page.url AS url",
+            "page.title AS title",
+          ])
+          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+          .andWhere(
+            "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
+            { locId: cityIds }
+          )
+          .getRawMany();
+      } else {
+        allCostPages = await getQueryManager()
+          .createQueryBuilder(Page, "page")
+          .select([
+            "page.id AS id",
+            "page.meta_data AS meta_data",
+            "page.url AS url",
+            "page.title AS title",
+          ])
+          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+          .andWhere("cost.location_type = 'Country'")
+          .getRawMany();
+      }
       let costCategoryPages: any[] = [];
 
       for (let costPage of allCostPages) {
@@ -52,45 +75,90 @@ class CostRepository {
           costPage?.meta_data?.category?.id === category.sluggable_id &&
           costPage?.meta_data?.path_params?.country_id === country.sluggable_id
         ) {
-          const service = await getQueryManager()
-            .createQueryBuilder(Service, "service")
-            .select([
-              "service.id AS service_id",
-              "service.name AS service_name",
-              "service.description AS service_description",
-              "cost.id",
-              "cost.costable_id",
-              "cost.costable_type",
-              "cost.location_id",
-              "cost.location_type",
-              "media.name AS media_name",
-              "cost.min",
-              "cost.max",
-              "cost.avg",
-            ])
-            .leftJoin(
-              Cost,
-              "cost",
-              "cost.costable_id = service.id AND cost.costable_type = 'Service'"
-            )
-            .leftJoin(
-              Media,
-              "media",
-              "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
-            )
-            .where("service.id = :serviceId", {
-              serviceId: costPage.meta_data.path_params.service_id,
-            })
-            .andWhere(
-              "cost.location_id = :location AND cost.location_type = 'Country'",
-              {
-                location: country.sluggable_id,
-              }
-            )
-            .getRawOne();
-          if (service) {
-            costPage.service = service;
-            costCategoryPages.push(costPage);
+          if (country.slug === "united-arab-emirates") {
+            const service = await getQueryManager()
+              .createQueryBuilder(Service, "service")
+              .select([
+                "service.id AS service_id",
+                "service.name AS service_name",
+                "service.description AS service_description",
+                "cost.id",
+                "cost.costable_id",
+                "cost.costable_type",
+                "cost.location_id",
+                "cost.location_type",
+                "media.name AS media_name",
+                "cost.min",
+                "cost.max",
+                "cost.avg",
+              ])
+              .leftJoin(
+                Cost,
+                "cost",
+                "cost.costable_id = service.id AND cost.costable_type = 'Service'"
+              )
+              .leftJoin(
+                Media,
+                "media",
+                "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
+              )
+              .where("service.id = :serviceId", {
+                serviceId: costPage.meta_data.path_params.service_id,
+              })
+              .andWhere(
+                "cost.location_id IN (:...location) AND cost.location_type = 'City'",
+                {
+                  location: cityIds,
+                }
+              )
+              .getRawOne();
+
+            if (service) {
+              costPage.service = service;
+              costCategoryPages.push(costPage);
+            }
+          } else {
+            const service = await getQueryManager()
+              .createQueryBuilder(Service, "service")
+              .select([
+                "service.id AS service_id",
+                "service.name AS service_name",
+                "service.description AS service_description",
+                "cost.id",
+                "cost.costable_id",
+                "cost.costable_type",
+                "cost.location_id",
+                "cost.location_type",
+                "media.name AS media_name",
+                "cost.min",
+                "cost.max",
+                "cost.avg",
+              ])
+              .leftJoin(
+                Cost,
+                "cost",
+                "cost.costable_id = service.id AND cost.costable_type = 'Service'"
+              )
+              .leftJoin(
+                Media,
+                "media",
+                "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
+              )
+              .where("service.id = :serviceId", {
+                serviceId: costPage.meta_data.path_params.service_id,
+              })
+              .andWhere(
+                "cost.location_id = :location AND cost.location_type = 'Country'",
+                {
+                  location: country.sluggable_id,
+                }
+              )
+              .getRawOne();
+
+            if (service) {
+              costPage.service = service;
+              costCategoryPages.push(costPage);
+            }
           }
         }
       }

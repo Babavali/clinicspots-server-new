@@ -87,7 +87,7 @@ class CostService {
         res.push(data);
       });
 
-      return {
+      const result = {
         cost_pages: res,
         listing_type: pageType,
         title: this.getCostCategoryListingTitle(
@@ -120,6 +120,8 @@ class CostService {
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
       };
+
+      return result;
     } catch (error) {
       console.log("error", error);
     }
