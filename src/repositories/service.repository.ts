@@ -53,6 +53,21 @@ class ServiceRepository {
     }
   }
 
+  async searchServices(keyword: string) {
+    try {
+      const service = await getQueryManager()
+        .createQueryBuilder(Service, "service")
+        .select(["service.id AS id", "service.name AS name"])
+        .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .getRawMany();
+      console.log(service);
+
+      return service;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getServiceCategory(serId: number) {
     try {
       const service = await getQueryManager()

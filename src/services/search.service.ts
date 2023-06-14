@@ -1,8 +1,11 @@
 const algoliasearch = require("algoliasearch");
 import config from "../config";
+import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 
 export default class SearchService {
+  protected serviceRepo = container.cradle.serviceRepository;
+
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
     const client = algoliasearch(
@@ -39,5 +42,14 @@ export default class SearchService {
       .catch((err: any) => {
         Logger.error(err);
       });
+  }
+
+  async searchServices(keyword: string) {
+    try {
+      return this.serviceRepo.searchServices(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
   }
 }

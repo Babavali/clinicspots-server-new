@@ -5,5 +5,6 @@ const router = Router();
 const searchController = container.cradle.searchController;
 
 router.get("/", searchController.search);
+router.get("/services", searchController.searchServices);
 
 export default router;
