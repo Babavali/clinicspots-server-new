@@ -162,7 +162,7 @@ class CostService {
 
   async getCostCategoryCountries() {
     try {
-      const countries = ["India", "Turkey"];
+      const countries = ["India", "Turkey", "Thailand", "United Arab Emirates"];
       const res = await getQueryManager()
         .createQueryBuilder(Country, "country")
         .select(["slug.slug AS slug", "country.name AS name"])
