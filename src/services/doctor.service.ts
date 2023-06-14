@@ -96,6 +96,26 @@ class DoctorService {
     }
   }
 
+  async addRating(doctorSlug: string, rating: number) {
+    try {
+      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
+      if (
+        rating === Rating.ONE ||
+        rating === Rating.TWO ||
+        rating === Rating.THREE ||
+        rating === Rating.FOUR ||
+        rating === Rating.FIVE
+      ) {
+        await this.doctorRepo.addRating(doctor.sluggable_id, rating);
+      } else {
+        throw new BadRequestException({ message: "Invalid Rating" });
+      }
+      return true;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getDoctorListing(
     {
       specializationOrService,

@@ -53,6 +53,23 @@ class FacilityRepository {
     }
   }
 
+  async addRating(facilityId: number, _rating: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityRating)
+        .values({
+          facility_id: facilityId,
+          rating: _rating,
+          created_at: new Date(),
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
     try {
       const rating = await getQueryManager()
