@@ -25,6 +25,7 @@ import {
   State,
   City,
   FacilityAmenity,
+  Service,
 } from "../entity";
 enum facilityTypes {
   HOSPITAL = "Hospital",
@@ -635,6 +636,7 @@ class FacilityService {
           facility?.slug
         ),
         ratings: await this.getFacilityRatings(facility?.id),
+        reviews: await this.getFacilityReviews(facility?.id),
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
@@ -709,6 +711,23 @@ class FacilityService {
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFacilityReviews(facilityId: number) {
+    try {
+      let reviews = await getQueryManager()
+        .createQueryBuilder(FacilityReview, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name',service.name)) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .where("review.facility_id = :facilityId", { facilityId })
+        .getRawOne();
+
+      return reviews?.reviews.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }

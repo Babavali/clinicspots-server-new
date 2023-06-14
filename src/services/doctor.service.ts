@@ -1836,6 +1836,7 @@ class DoctorService {
         specializations: await this.getDoctorSpecializations(doctor?.id),
         services: await this.getDoctorServices(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id),
+        reviews: await this.getDoctorReviews(doctor?.id),
       };
 
       const facilities = await this.getFacility(
@@ -2097,6 +2098,23 @@ class DoctorService {
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorReviews(doctorId: number) {
+    try {
+      let reviews = await getQueryManager()
+        .createQueryBuilder(DoctorReview, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name',service.name)) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .where("review.doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+
+      return reviews?.reviews.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }
