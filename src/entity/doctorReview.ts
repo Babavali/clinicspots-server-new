@@ -26,6 +26,9 @@ export class DoctorReview {
   @Column()
   anonymity!: number;
 
+  @Column()
+  rating_id!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 

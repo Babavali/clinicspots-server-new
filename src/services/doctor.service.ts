@@ -2108,9 +2108,10 @@ class DoctorService {
       let reviews = await getQueryManager()
         .createQueryBuilder(DoctorReview, "review")
         .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name',service.name)) AS reviews",
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name',service.name,  'rating', rating.rating)) AS reviews",
         ])
         .leftJoin(Service, "service", "service.id = review.service_id")
+        .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
         .where("review.doctor_id = :doctorId", { doctorId })
         .getRawOne();
 

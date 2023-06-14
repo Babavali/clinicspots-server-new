@@ -62,7 +62,7 @@ class DoctorRepository {
 
   async addReview(doctorId: number, body: DoctorReview & DoctorRating) {
     try {
-      await getQueryManager()
+      const rating = await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(DoctorRating)
@@ -83,6 +83,7 @@ class DoctorRepository {
           full_name: body.full_name,
           anonymity: body.anonymity,
           service_id: body.service_id,
+          rating_id: rating?.raw?.insertId,
         })
         .execute();
     } catch (error: any) {

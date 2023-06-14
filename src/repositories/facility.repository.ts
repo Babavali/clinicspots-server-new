@@ -55,7 +55,7 @@ class FacilityRepository {
 
   async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
     try {
-      await getQueryManager()
+      const rating = await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(FacilityRating)
@@ -76,6 +76,7 @@ class FacilityRepository {
           full_name: body.full_name,
           service_id: body.service_id,
           anonymity: body.anonymity,
+          rating_id: rating?.raw?.insertId,
           created_at: new Date(),
         })
         .execute();
