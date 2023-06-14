@@ -710,9 +710,9 @@ class CostService {
           countrySlugObj
         ),
         page_cost: {
-          min: `$${cost.min}`,
-          max: `$${cost.max}`,
-          avg: `$${cost.avg}`,
+          min: cost?.min ? `$${cost.min}` : null,
+          max: cost?.max ? `$${cost.max}` : null,
+          avg: cost?.avg ? `$${cost.avg}` : null,
         },
         top_content: customPage?.meta_data?.top_content,
         main_content: customPage?.meta_data?.main_content,

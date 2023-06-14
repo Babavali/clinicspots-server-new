@@ -341,6 +341,9 @@ class CostRepository {
 
   async cityCostPage(serviceSlug: string, _country: string, city: string) {
     try {
+      const citySlugObj = await this.slugRepo.getSlugBySlug(city);
+      const serviceSlugObj = await this.slugRepo.getSlugBySlug(serviceSlug);
+
       const cost = await getQueryManager()
         .createQueryBuilder(Cost, "cost")
         .select([
@@ -353,14 +356,20 @@ class CostRepository {
         .innerJoin(
           City,
           "city",
-          "cost.location_id = city.id AND city.name = :name",
-          { name: city }
+          "cost.location_id = city.id AND city.id = :cityId",
+          { cityId: citySlugObj?.sluggable_id }
         )
-        .where("cost.location_type = 'City'")
-        .leftJoin("cost.slug", "slug", "slug.slug = :serviceSlug", {
+        .leftJoin(Slug, "slug", "slug.slug = :serviceSlug", {
           serviceSlug,
         })
+        .where("cost.location_type = 'City'")
+        .andWhere("cost.costable_type = 'Service'")
+        .andWhere("cost.costable_id = :serviceId", {
+          serviceId: serviceSlugObj?.sluggable_id,
+        })
         .getRawOne();
+      console.log(cost);
+
       return cost;
     } catch (err: any) {
       throw new DbException({
