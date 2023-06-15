@@ -1173,7 +1173,7 @@ class DoctorService {
         //   geoText = metaData.country;
         // }
         return `10 Best ${typeText} in ${
-          metaData.geo_text ? metaData : "& Nearby"
+          metaData.geo_text ? metaData.geo_text : "& Nearby"
         } - Near Me ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
