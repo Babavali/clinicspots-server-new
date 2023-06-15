@@ -1151,27 +1151,27 @@ class DoctorService {
     }
   }
 
-  getPageHeading(customPage: Page, metaData: MetaData, pageType: string) {
+  getPageHeading(customPage: Page, metaData: MetaData, _pageType: string) {
     try {
       if (customPage?.meta_data?.page_heading) {
         return customPage?.meta_data?.page_heading;
       } else {
         let typeText = metaData.type_text;
-        let geoText = metaData.geo_text;
+        // let geoText = metaData.geo_text;
 
-        if (metaData?.area && metaData?.area?.length > 0) {
-          geoText = `${metaData.area} & nearby areas in ${metaData.city}`;
-        }
+        // if (metaData?.area && metaData?.area?.length > 0) {
+        //   geoText = `${metaData.area} & nearby areas in ${metaData.city}`;
+        // }
 
-        if (
-          [
-            DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
-            DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
-            DOCTORLISTINGTYPE.CATEGORY_COUNTRY.valueOf(),
-          ].includes(pageType)
-        ) {
-          geoText = metaData.country;
-        }
+        // if (
+        //   [
+        //     DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
+        //     DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
+        //     DOCTORLISTINGTYPE.CATEGORY_COUNTRY.valueOf(),
+        //   ].includes(pageType)
+        // ) {
+        //   geoText = metaData.country;
+        // }
         return `10 Best ${typeText} in ${
           metaData.geo_text ? metaData : "& Nearby"
         } - Near Me ${new Date().getFullYear()}`;
