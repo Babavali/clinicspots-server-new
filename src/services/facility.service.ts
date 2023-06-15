@@ -1293,9 +1293,10 @@ class FacilityService {
         result = await Promise.all(
           facilities.data.map(async (facility) => {
             const rating = await this.getFacilityRatings(facility?.id);
+
             if (rating?.average_rating) {
-              ratingsTotal += rating?.average_rating;
-              ratingsCount += 1;
+              ratingsTotal += rating?.average_rating * rating?.rating_count;
+              ratingsCount += rating?.rating_count;
             }
             return {
               type: facility?.type,

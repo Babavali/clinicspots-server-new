@@ -262,8 +262,8 @@ class DoctorService {
           );
           const rating = await this.getDoctorRatings(doctor?.id);
           if (rating?.average_rating) {
-            ratingsTotal += rating?.average_rating;
-            ratingsCount += 1;
+            ratingsTotal += rating?.average_rating * rating?.rating_count;
+            ratingsCount += rating?.rating_count;
           }
           // if (doctor?.facilities?.length > 0)
           return {

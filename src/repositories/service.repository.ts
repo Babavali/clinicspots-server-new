@@ -60,7 +60,6 @@ class ServiceRepository {
         .select(["service.id AS id", "service.name AS name"])
         .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
         .getRawMany();
-      console.log(service);
 
       return service;
     } catch (error: any) {
