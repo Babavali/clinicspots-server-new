@@ -1172,7 +1172,9 @@ class DoctorService {
         ) {
           geoText = metaData.country;
         }
-        return `${typeText} in ${geoText}`;
+        return `10 Best ${typeText} in ${
+          metaData.geo_text ? metaData : "& Nearby"
+        } - Near Me ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
       throw error;
