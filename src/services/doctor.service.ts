@@ -914,14 +914,14 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-                [`${specialization?.name}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
-                [`${specialization?.name}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-                [`${specialization?.name}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
-                [`${specialization?.name}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-                [`${specialization?.name}s in Pune`]: `/${specializationOrService.slug}/pune`,
-                [`${specialization?.name}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-                [`${specialization?.name}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+                [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+                [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
+                [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+                [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
+                [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+                [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
+                [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+                [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
               },
             };
           }
@@ -943,8 +943,8 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-                [`${specialization?.name}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+                [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+                [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
               },
             };
           }
@@ -960,7 +960,7 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+                [`${specialization?.adjective}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
               },
             };
           }
@@ -975,8 +975,8 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
-                [`${specialization?.name}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+                [`${specialization?.adjective}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
+                [`${specialization?.adjective}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
               },
             };
           }
@@ -999,14 +999,14 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-                [`${specialization?.name}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
-                [`${specialization?.name}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-                [`${specialization?.name}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
-                [`${specialization?.name}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-                [`${specialization?.name}s in Pune`]: `/${specializationOrService.slug}/pune`,
-                [`${specialization?.name}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-                [`${specialization?.name}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+                [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
+                [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
+                [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
+                [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
+                [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
+                [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
+                [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
+                [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
               },
             };
           }
@@ -1028,8 +1028,8 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-                [`${specialization?.name}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+                [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
+                [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
               },
             };
           }
@@ -1045,7 +1045,7 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+                [`${specialization?.adjective}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
               },
             };
           }
@@ -1060,8 +1060,8 @@ class DoctorService {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.name}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
-                [`${specialization?.name}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+                [`${specialization?.adjective}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
+                [`${specialization?.adjective}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
               },
             };
           }
@@ -1158,7 +1158,8 @@ class DoctorService {
       } else {
         let typeText = metaData.type_text;
         let geoText = metaData.geo_text;
-        if (metaData?.area != null) {
+
+        if (metaData?.area && metaData?.area?.length > 0) {
           geoText = `${metaData.area} & nearby areas in ${metaData.city}`;
         }
 
@@ -1282,7 +1283,7 @@ class DoctorService {
     }
     return `10 Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } - Updated ${new Date().getFullYear()} | ClinicSpots`;
+    } - Near Me ${new Date().getFullYear()} | ClinicSpots`;
   }
 
   async setMetaData(
@@ -2158,6 +2159,7 @@ class DoctorService {
           "quesSlug.slug AS slug",
           "question.patient_age AS patient_age",
           "question.patient_gender AS patient_gender",
+          "answer.updated_at AS updated_at",
         ])
         .innerJoin("answer.question", "question")
         .innerJoin(
@@ -2177,6 +2179,7 @@ class DoctorService {
 
       let answersArr: {
         body: string;
+        answered_on: string;
         question: {
           body: string;
           url: string;
@@ -2188,6 +2191,7 @@ class DoctorService {
         answers.forEach((answer) => {
           let result = {
             body: "",
+            answered_on: this.getLastEditAttribute(answer?.updated_at),
             question: {
               body: "",
               url: "",
@@ -2195,6 +2199,7 @@ class DoctorService {
             },
           };
           result.body = answer?.answer;
+          result.answered_on = this.getLastEditAttribute(answer?.updated_at);
           result.question.body = answer?.question;
           result.question.url = `/question/${answer?.slug}`;
           result.question.meta_text =
