@@ -71,6 +71,7 @@ class DoctorRepository {
         .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
         .where("review.doctor_id = :doctorId", { doctorId })
         .groupBy("review.doctor_id") // Group by doctor_id
+        .orderBy("review.id", "DESC")
         .getRawOne();
       return reviews;
     } catch (error: any) {

@@ -9,6 +9,7 @@ import {
   DoctorVisit,
   Facility,
   Media,
+  Service,
   ServiceProvider,
   Slug,
   Specialization,
@@ -145,6 +146,25 @@ class FacilityRepository {
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
       return facilityProfile;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getFacilityReviews(facilityId: number) {
+    try {
+      let reviews = await getQueryManager()
+        .createQueryBuilder(FacilityReview, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_on', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
+        .where("review.facility_id = :facilityId", { facilityId })
+        .orderBy("review.created_at", "DESC")
+        .groupBy("review.facility_id")
+        .getRawOne();
+      return reviews;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
