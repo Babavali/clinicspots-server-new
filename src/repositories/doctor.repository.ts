@@ -60,6 +60,24 @@ class DoctorRepository {
     }
   }
 
+  async getDoctorReviews(doctorId: number) {
+    try {
+      let reviews = await getQueryManager()
+        .createQueryBuilder(DoctorReview, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating, 'created_on', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
+        .where("review.doctor_id = :doctorId", { doctorId })
+        .groupBy("review.doctor_id") // Group by doctor_id
+        .getRawOne();
+      return reviews;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async addRating(doctorId: number, rating: number) {
     try {
       return await getQueryManager()
