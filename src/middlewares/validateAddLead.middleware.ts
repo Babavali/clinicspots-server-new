@@ -9,7 +9,7 @@ const bodySchema = Joi.object().keys({
   }),
   lead_email: Joi.string().email().required().trim(),
   lead_contact: Joi.string()
-    .regex(/^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/)
+    // .regex(/^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/)
     .messages({ "string.pattern.base": `Enquirer phone number not valid` })
     .trim()
     .required(),
