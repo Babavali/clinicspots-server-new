@@ -983,6 +983,7 @@ class CostService {
             (d: { id: any }) => d.id
           );
       }
+      console.log(customDoctors, customDoctorListing);
 
       let queryBuilder: any = getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
@@ -1010,15 +1011,21 @@ class CostService {
         )
         .where("doctor.status_id = 1");
       if (custom_doctor_listing_ids && custom_doctor_listing_ids?.length > 0) {
-        queryBuilder.orWhere("doctor.id IN (:...ids)", {
+        queryBuilder = queryBuilder.orWhere("doctor.id IN (:...ids)", {
           ids: custom_doctor_listing_ids,
         });
       } else if (customDoctors && customDoctors?.length > 0) {
-        queryBuilder.andWhere("doctor.id IN (:...ids)", {
-          ids: customDoctors,
-        });
+        queryBuilder = queryBuilder
+          .orderBy(`field(doctor.id, ${customDoctors})`)
+          .andWhere("doctor.id IN (:...ids)", {
+            ids: customDoctors,
+          });
       }
-      queryBuilder = await queryBuilder.limit(3).getRawMany();
+      queryBuilder = await queryBuilder
+        .groupBy("doctor.id")
+        .limit(3)
+        .getRawMany();
+
       if (queryBuilder.length < 3) {
         doctors = getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
@@ -1079,11 +1086,12 @@ class CostService {
         }
 
         doctors = await doctors.limit(3).getRawMany();
-        doctors = [
-          ...queryBuilder,
-          ...doctors.filter((item) => !queryBuilder.includes(item)),
-        ];
       }
+      doctors = [
+        ...queryBuilder,
+        ...doctors.filter((item) => !queryBuilder.includes(item)),
+      ];
+
       doctors = doctors.slice(0, 3);
       let result: any = [];
       const date = new Date();
