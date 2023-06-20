@@ -32,6 +32,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
+          city_id: body?.city_id,
           form_position: body?.form_position,
           created_at: new Date(),
           updated_at: new Date(),
@@ -55,6 +56,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message.length > 0 ? body?.message : "",
           source: body?.source,
+          city_id: body?.city_id,
           form_position: body?.form_position,
           created_at: new Date(),
           updated_at: new Date(),
@@ -80,6 +82,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           form_position: body?.form_position,
+          city_id: body?.city_id,
           created_at: new Date(),
           updated_at: new Date(),
         })

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Country, LeadRecord } from "../entity";
+import { City, Country, LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
@@ -35,6 +35,8 @@ class LeadService {
   async addLead(
     body: LeadRecord & {
       lead_country_code: string;
+      lead_city: string;
+      lead_city_id: number;
       source_url: string;
       service: number;
       specialization: number;
@@ -57,6 +59,16 @@ class LeadService {
         })
         .getRawOne();
 
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id AS id", "city.name AS name"])
+        .where("city.name = :name", {
+          name: body?.lead_city,
+        })
+        .getRawOne();
+      if (!city?.id) {
+        Logger.log("City not found ", body?.lead_city);
+      }
       const urlsFromWhereToShareLeadsToApollo = {
         "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
         "https://www.clinicspots.com/hospitals/chennai": CITY.CHENNAI,
@@ -171,10 +183,22 @@ class LeadService {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord & { form_position: string }) {
+  async addDoctorLead(
+    body: DoctorLeadRecord & { form_position: string; city: string }
+  ) {
     try {
       let promiseArr: any = [];
-
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id AS id", "city.name AS name"])
+        .where("city.name = :name", {
+          name: body?.city,
+        })
+        .getRawOne();
+      body.city_id = city?.id;
+      if (!city?.id) {
+        Logger.log("City not found ", body?.city);
+      }
       const lead = await this.leadRepo.addDoctorLead(body);
 
       if (lead) {
@@ -300,10 +324,25 @@ class LeadService {
     }
   }
 
-  async addPartnerLead(body: PartnerLeadRecord & { form_position: string }) {
+  async addPartnerLead(
+    body: PartnerLeadRecord & { form_position: string; city: string }
+  ) {
     try {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id AS id", "city.name AS name"])
+        .where("city.name = :name", {
+          name: body?.city,
+        })
+        .getRawOne();
+      if (!city?.id) {
+        Logger.log("City not found ", body?.city);
+      }
       let promiseArr: any = [];
-
+      body.city_id = city?.id;
+      if (!city?.id) {
+        Logger.log("City not found ", body?.city);
+      }
       await this.leadRepo.addPartnerLead(body);
 
       const emailService1 = new EmailService();
@@ -344,9 +383,21 @@ class LeadService {
   }
 
   async addContactUsLead(
-    body: ContactUsLeadRecord & { form_position: string }
+    body: ContactUsLeadRecord & { form_position: string; city: string }
   ) {
     try {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id AS id", "city.name AS name"])
+        .where("city.name = :name", {
+          name: body?.city,
+        })
+        .getRawOne();
+      if (!city?.id) {
+        Logger.log("City not found ", body?.city);
+      }
+      body.city_id = city?.id;
+
       let promiseArr: any = [];
       await this.leadRepo.addContactUsLead(body);
       const emailService1 = new EmailService();

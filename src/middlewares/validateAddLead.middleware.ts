@@ -16,6 +16,7 @@ const bodySchema = Joi.object().keys({
   message: Joi.string().min(0).max(500).trim().allow(null),
   lead_source: Joi.string().max(255).allow(null).trim(),
   lead_country_code: Joi.string().min(2).max(2).required().trim(),
+  lead_city: Joi.string().max(255).allow(null).trim(),
   source_url: Joi.string().max(1000).trim().allow(null),
   form_position: Joi.string().max(100).trim().allow(null),
   category_id: Joi.allow(null),

@@ -27,6 +27,9 @@ export class PartnerLeadRecord {
   phone: string;
 
   @Column()
+  city_id: number;
+
+  @Column()
   form_position: string;
 
   @CreateDateColumn()
