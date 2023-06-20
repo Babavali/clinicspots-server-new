@@ -22,7 +22,27 @@ class LeadRepository {
 
   async addDoctorLead(body: DoctorLeadRecord) {
     try {
-      return await getQueryManager()
+      let saleEmpId: number | null = null;
+      const mostRecentLead = await getQueryManager()
+        .createQueryBuilder(DoctorLeadRecord, "doc_leads")
+        .select(["doc_leads.sales_emp_id"])
+        .orderBy("doc_leads.created_at", "DESC")
+        .getRawOne();
+
+      /**
+       * We will now assign doctor leads in alternatively
+       * One time to pushpanjali and one time to roma
+       */
+
+      // PUSHPANJALI
+      if (mostRecentLead.sales_emp_id === 55) {
+        saleEmpId = 54;
+      }
+      // ROMA
+      if (mostRecentLead.sales_emp_id === 54) {
+        saleEmpId = 55;
+      }
+      await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(DoctorLeadRecord)
@@ -34,11 +54,14 @@ class LeadRepository {
           source: body?.source,
           city_id: body?.city_id,
           form_position: body?.form_position,
+          //@ts-ignore
+          sales_emp_id: saleEmpId,
           created_at: new Date(),
           updated_at: new Date(),
         })
         .updateEntity(false)
         .execute();
+      return true;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

@@ -32,6 +32,9 @@ export class DoctorLeadRecord {
   @Column()
   form_position: string;
 
+  @Column()
+  sales_emp_id: number;
+
   @CreateDateColumn()
   created_at: Date;
 
