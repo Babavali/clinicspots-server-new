@@ -2696,8 +2696,19 @@ class DoctorService {
     return this.doctorRepo.getAreaDoctorIds(areaId, specializationId, doctorId);
   }
 
-  getListingPages(doctorId: number) {
-    return this.doctorRepo.getListingPages(doctorId);
+  async getListingPages(doctorId: number) {
+    let result = await this.doctorRepo.getListingPages(doctorId);
+
+    // let resArray: any = [];
+    // result.forEach((element) => {
+    //   console.log(element);
+
+    //   if (element && element?.myrank !== 1) {
+    //     resArray.push(element);
+    //   }
+    // });
+    // return resArray;
+    return result;
   }
 }
 

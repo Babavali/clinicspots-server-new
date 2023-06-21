@@ -569,7 +569,7 @@ class DoctorRepository {
         )?.myPosition;
         return { ...page, myrank };
       });
-      return await Promise.all(result);
+      return Promise.all(result);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
