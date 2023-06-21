@@ -1,4 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
+import { City } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 
@@ -13,6 +14,20 @@ class CityRepository {
         .andWhere("slug.sluggable_type = 'City'")
         .getRawOne();
       return SLUG;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCityByName(name: string) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["city.id AS id", "city.name AS name"])
+        .where("city.name = :name", {
+          name,
+        })
+        .getRawOne();
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

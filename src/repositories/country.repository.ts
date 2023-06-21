@@ -34,5 +34,23 @@ class CountryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  async getCountryByCode(code: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Country, "country")
+        .select([
+          "country.id AS id",
+          "country.name AS name",
+          "country.phonecode AS phonecode",
+        ])
+        .where("country.code = :code", {
+          code,
+        })
+        .getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
 }
 export default CountryRepository;

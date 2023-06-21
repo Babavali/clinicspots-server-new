@@ -1,6 +1,5 @@
 import axios from "axios";
-import { getQueryManager } from "../core/dataLayes/manager";
-import { City, Country, LeadRecord } from "../entity";
+import { LeadRecord } from "../entity";
 import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
@@ -31,12 +30,13 @@ class LeadService {
   protected leadRepo = container.cradle.leadRepository;
   protected serviceRepo = container.cradle.serviceRepository;
   protected specializationRepo = container.cradle.specializationRepo;
+  protected cityRepo = container.cradle.cityRepository;
+  protected countryRepo = container.cradle.countryRepository;
 
   async addLead(
     body: LeadRecord & {
       lead_country_code: string;
       lead_city: string;
-      lead_city_id: number;
       source_url: string;
       service: number;
       specialization: number;
@@ -47,25 +47,11 @@ class LeadService {
     }
   ) {
     try {
-      const country = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select([
-          "country.id AS id",
-          "country.name AS name",
-          "country.phonecode AS phonecode",
-        ])
-        .where("country.code = :code", {
-          code: body?.lead_country_code,
-        })
-        .getRawOne();
+      const country = await this.countryRepo.getCountryByCode(
+        body?.lead_country_code
+      );
 
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id AS id", "city.name AS name"])
-        .where("city.name = :name", {
-          name: body?.lead_city,
-        })
-        .getRawOne();
+      const city = await this.cityRepo.getCityByName(body?.lead_city);
       if (!city?.id) {
         Logger.log("City not found ", body?.lead_city);
       }
@@ -188,13 +174,7 @@ class LeadService {
   ) {
     try {
       let promiseArr: any = [];
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id AS id", "city.name AS name"])
-        .where("city.name = :name", {
-          name: body?.city,
-        })
-        .getRawOne();
+      const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
       if (!city?.id) {
         Logger.log("City not found ", body?.city);
@@ -328,13 +308,7 @@ class LeadService {
     body: PartnerLeadRecord & { form_position: string; city: string }
   ) {
     try {
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id AS id", "city.name AS name"])
-        .where("city.name = :name", {
-          name: body?.city,
-        })
-        .getRawOne();
+      const city = await this.cityRepo.getCityByName(body?.city);
       if (!city?.id) {
         Logger.log("City not found ", body?.city);
       }
@@ -386,13 +360,7 @@ class LeadService {
     body: ContactUsLeadRecord & { form_position: string; city: string }
   ) {
     try {
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id AS id", "city.name AS name"])
-        .where("city.name = :name", {
-          name: body?.city,
-        })
-        .getRawOne();
+      const city = await this.cityRepo.getCityByName(body?.city);
       if (!city?.id) {
         Logger.log("City not found ", body?.city);
       }

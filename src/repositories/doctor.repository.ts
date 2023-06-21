@@ -71,7 +71,7 @@ class DoctorRepository {
         .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
         .where("review.doctor_id = :doctorId", { doctorId })
         .groupBy("review.doctor_id") // Group by doctor_id
-        .orderBy("review.id", "DESC")
+        .orderBy("review.created_at", "DESC")
         .getRawOne();
       return reviews;
     } catch (error: any) {
@@ -133,6 +133,7 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      let areaIds: number[] = [];
       const QueryBuilder = getQueryManager().createQueryBuilder(
         Doctor,
         "doctor"
@@ -203,7 +204,7 @@ class DoctorRepository {
             .leftJoin("docVisits.facility", "docFacility");
 
           if (firstLevelAreaIds.length > 0) {
-            let areaIds: number[] = [...firstLevelAreaIds];
+            areaIds = [...firstLevelAreaIds];
             for (let i = 0; i < firstLevelAreaIds.length; i++) {
               let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                 firstLevelAreaIds[i]
@@ -280,7 +281,7 @@ class DoctorRepository {
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility");
             if (firstLevelAreaIds.length > 0) {
-              let areaIds: number[] = [...firstLevelAreaIds];
+              areaIds = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                   firstLevelAreaIds[i]
@@ -378,19 +379,29 @@ class DoctorRepository {
           })
           .andWhere("doctor.status_id = 1");
 
-        if (orderedDoctorIds.length > 0) {
-          doctorsArr = doctorsArr.orderBy(
-            `field(doctor.id, ${ResultedDoctorIds})`
-          );
-        } else {
-          doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
-        }
+        // if (orderedDoctorIds.length > 0) {
+        //   doctorsArr = doctorsArr.orderBy(
+        //     `field(doctor.id, ${ResultedDoctorIds})`
+        //   );
+        // } else {
+        const sortedAreas: number[] = areaIds.sort(
+          (a, b) =>
+            this.customSort(a, area.sluggable_id) -
+            this.customSort(b, area.sluggable_id)
+        );
+        console.log(sortedAreas);
+
+        // doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
+        doctorsArr = doctorsArr.orderBy(
+          `field(facility.area_id, ${sortedAreas})`
+        );
+        // }
 
         doctorsArr = await doctorsArr
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
-          .execute();
+          .getRawMany();
 
         doctorsArr = doctorsArr.map((doctor: Doctor) => {
           return {
@@ -409,6 +420,14 @@ class DoctorRepository {
       return new PageDto(doctorsArr, pageMetaDto);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
+    }
+  }
+
+  customSort(area: number, match: number): number {
+    if (area === match) {
+      return 0;
+    } else {
+      return 1;
     }
   }
 
