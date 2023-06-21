@@ -546,7 +546,7 @@ class DoctorRepository {
 
   async getListingPages(doctorId: number) {
     try {
-      const result = await getQueryManager()
+      let result = await getQueryManager()
         .createQueryBuilder(Area, "area")
         .select(["area.name", "area.id", "service.name", "service.id"])
         .innerJoin(Facility, "facility", "facility.area_id = area.id")
@@ -563,7 +563,13 @@ class DoctorRepository {
         )
         .innerJoin(Service, "service", "service.id = sp.service_id")
         .getRawMany();
-      return result;
+      result = result.map(async (page) => {
+        const myrank = (
+          await this.getAreaDoctorIds(page.area_id, page.service_id, doctorId)
+        )?.myPosition;
+        return { ...page, myrank };
+      });
+      return await Promise.all(result);
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
