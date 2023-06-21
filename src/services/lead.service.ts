@@ -177,9 +177,10 @@ class LeadService {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
       if (!city?.id) {
-        Logger.log("City not found ", body?.city);
+        Logger.warn("City not found ", body?.city);
       }
-      const lead = await this.leadRepo.addDoctorLead(body);
+
+      const lead = await this.leadRepo.addDoctorLead(body, city?.id);
 
       if (lead) {
         const payload = {

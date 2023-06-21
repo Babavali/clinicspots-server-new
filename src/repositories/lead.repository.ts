@@ -4,6 +4,7 @@ import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
@@ -20,14 +21,16 @@ class LeadRepository {
     }
   }
 
-  async addDoctorLead(body: DoctorLeadRecord) {
+  async addDoctorLead(body: DoctorLeadRecord, cityId: number) {
     try {
       let saleEmpId: number | null = null;
       const mostRecentLead = await getQueryManager()
         .createQueryBuilder(DoctorLeadRecord, "doc_leads")
-        .select(["doc_leads.sales_emp_id"])
+        .select(["doc_leads.sales_emp_id AS sales_emp_id"])
         .orderBy("doc_leads.created_at", "DESC")
         .getRawOne();
+
+      console.log(mostRecentLead);
 
       /**
        * We will now assign doctor leads in alternatively
@@ -52,7 +55,7 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           source: body?.source,
-          city_id: body?.city_id,
+          city_id: cityId,
           form_position: body?.form_position,
           //@ts-ignore
           sales_emp_id: saleEmpId,
@@ -63,7 +66,7 @@ class LeadRepository {
         .execute();
       return true;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
