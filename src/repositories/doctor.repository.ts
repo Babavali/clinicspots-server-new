@@ -21,9 +21,20 @@ import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { DoctorReview } from "../entity/doctorReview";
+const redis = require("redis");
+
+// create and connect redis client to local instance.
+let redisClient;
+
+redisClient = redis.createClient();
+
+redisClient.on("error", (error) => console.error(`Error : ${error}`));
+
+redisClient.connect();
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
+  protected queryRepo = container.cradle.queryRepo;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
@@ -133,7 +144,6 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let areaIds: number[] = [];
       const QueryBuilder = getQueryManager().createQueryBuilder(
         Doctor,
         "doctor"
@@ -204,7 +214,7 @@ class DoctorRepository {
             .leftJoin("docVisits.facility", "docFacility");
 
           if (firstLevelAreaIds.length > 0) {
-            areaIds = [...firstLevelAreaIds];
+            let areaIds: number[] = [...firstLevelAreaIds];
             for (let i = 0; i < firstLevelAreaIds.length; i++) {
               let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                 firstLevelAreaIds[i]
@@ -281,7 +291,7 @@ class DoctorRepository {
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility");
             if (firstLevelAreaIds.length > 0) {
-              areaIds = [...firstLevelAreaIds];
+              let areaIds: number[] = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                   firstLevelAreaIds[i]
@@ -379,29 +389,19 @@ class DoctorRepository {
           })
           .andWhere("doctor.status_id = 1");
 
-        // if (orderedDoctorIds.length > 0) {
-        //   doctorsArr = doctorsArr.orderBy(
-        //     `field(doctor.id, ${ResultedDoctorIds})`
-        //   );
-        // } else {
-        const sortedAreas: number[] = areaIds.sort(
-          (a, b) =>
-            this.customSort(a, area.sluggable_id) -
-            this.customSort(b, area.sluggable_id)
-        );
-        console.log(sortedAreas);
-
-        // doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
-        doctorsArr = doctorsArr.orderBy(
-          `field(facility.area_id, ${sortedAreas})`
-        );
-        // }
+        if (orderedDoctorIds.length > 0) {
+          doctorsArr = doctorsArr.orderBy(
+            `field(doctor.id, ${ResultedDoctorIds})`
+          );
+        } else {
+          doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
+        }
 
         doctorsArr = await doctorsArr
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
-          .getRawMany();
+          .execute();
 
         doctorsArr = doctorsArr.map((doctor: Doctor) => {
           return {
@@ -433,7 +433,7 @@ class DoctorRepository {
 
   async getDoctorBySlug(doctorSlug: string) {
     try {
-      const doctor = await getQueryManager()
+      let doctor: any = await getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
         .select([
           "doctor.id AS id",
@@ -495,12 +495,109 @@ class DoctorRepository {
         .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
           doctorSlug,
         })
-        .andWhere("doctor.status_id = 1")
-        .getRawOne();
+        .andWhere("doctor.status_id = 1");
+
+      let [sql, params] = doctor.getQueryAndParameters();
+
+      const query = await this.queryRepo.getQueryWithParametersAdded(
+        sql,
+        params
+      );
+      const cacheResults = await redisClient.get(query);
+      if (cacheResults) {
+        doctor = JSON.parse(cacheResults);
+      } else {
+        doctor = await doctor.getRawOne();
+        await redisClient.set(query, JSON.stringify(doctor), {
+          EX: 60 * 60 * 24,
+        });
+      }
 
       return doctor;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorSpecializations(doctorId: number) {
+    try {
+      let specializations: any = await getQueryManager()
+        .createQueryBuilder(SpecializationOwner, "specOwner")
+        .select([
+          // "specOwner.id",
+          "spec.id AS id",
+          "spec.name AS name",
+          "spec.common_name AS common_name",
+          "spec.adjective AS adjective",
+          "spec.description AS description",
+          "slug.slug AS slug",
+        ])
+        .leftJoin(
+          Specialization,
+          "spec",
+          "spec.id = specOwner.specialization_id"
+        )
+        .where(
+          "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
+          { doctorId }
+        )
+        .leftJoin(
+          "spec.slug",
+          "slug",
+          "slug.sluggable_type = 'Specialization'"
+        );
+
+      let [sql, params] = specializations.getQueryAndParameters();
+
+      const query = await this.queryRepo.getQueryWithParametersAdded(
+        sql,
+        params
+      );
+      const cacheResults = await redisClient.get(query);
+      if (cacheResults) {
+        specializations = JSON.parse(cacheResults);
+      } else {
+        specializations = await specializations.getRawOne();
+        await redisClient.set(query, JSON.stringify(specializations), {
+          EX: 60 * 60 * 24,
+        });
+      }
+
+      return specializations;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getDoctorServices(doctorId: number) {
+    try {
+      let services: any = await getQueryManager()
+        .createQueryBuilder(ServiceProvider, "serProvider")
+        .select(["service.name AS name", "service.description AS description"])
+        .leftJoin(Service, "service", "service.id = serProvider.service_id")
+        .where(
+          "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
+          { doctorId }
+        );
+      let [sql, params] = services.getQueryAndParameters();
+
+      const query = await this.queryRepo.getQueryWithParametersAdded(
+        sql,
+        params
+      );
+      const cacheResults = await redisClient.get(query);
+      if (cacheResults) {
+        services = JSON.parse(cacheResults);
+      } else {
+        services = await services.getRawOne();
+        await redisClient.set(query, JSON.stringify(services), {
+          EX: 60 * 60 * 24,
+        });
+      }
+
+      return services;
+    } catch (error: any) {
+      throw error;
     }
   }
 

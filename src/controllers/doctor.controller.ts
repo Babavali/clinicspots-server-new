@@ -12,6 +12,18 @@ import { Area, Page, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
+
+const redis = require("redis");
+
+// create and connect redis client to local instance.
+let redisClient;
+
+redisClient = redis.createClient();
+
+redisClient.on("error", (error) => console.error(`Error : ${error}`));
+
+redisClient.connect();
+
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -276,7 +288,6 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctorSlug
       );
-
       return sendResponse(
         res,
         { success: true, data: result },

@@ -17,10 +17,8 @@ import {
   Question,
   QuestionCategory,
   Service,
-  ServiceProvider,
   Slug,
   Specialization,
-  SpecializationOwner,
   State,
   Tag,
   Taggable,
@@ -2642,29 +2640,7 @@ class DoctorService {
 
   async getDoctorSpecializations(doctorId: number) {
     try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(SpecializationOwner, "specOwner")
-        .select([
-          // "specOwner.id",
-          "spec.id AS id",
-          "spec.name AS name",
-          "spec.common_name AS common_name",
-          "spec.adjective AS adjective",
-          "spec.description AS description",
-          "slug.slug AS slug",
-        ])
-        .leftJoin(
-          Specialization,
-          "spec",
-          "spec.id = specOwner.specialization_id"
-        )
-        .where(
-          "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
-          { doctorId }
-        )
-        .leftJoin("spec.slug", "slug", "slug.sluggable_type = 'Specialization'")
-        .getRawMany();
-      return specializations;
+      return await this.doctorRepo.getDoctorSpecializations(doctorId);
     } catch (error: any) {
       throw error;
     }
@@ -2672,16 +2648,7 @@ class DoctorService {
 
   async getDoctorServices(doctorId: number) {
     try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(ServiceProvider, "serProvider")
-        .select(["service.name AS name", "service.description AS description"])
-        .leftJoin(Service, "service", "service.id = serProvider.service_id")
-        .where(
-          "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
-          { doctorId }
-        )
-        .getRawMany();
-      return specializations;
+      return await this.doctorRepo.getDoctorServices(doctorId);
     } catch (error: any) {
       throw error;
     }
