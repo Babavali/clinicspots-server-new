@@ -5,11 +5,9 @@ import {
   Answer,
   Area,
   Category,
-  Citation,
   City,
   Country,
   Doctor,
-  DoctorCitation,
   DoctorVisit,
   Facility,
   Faq,
@@ -1881,7 +1879,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0]?.name
         ),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -2085,20 +2083,7 @@ class DoctorService {
 
   async getDoctorCitations(doctorId: number) {
     try {
-      const citations = await getQueryManager()
-        .createQueryBuilder(DoctorCitation, "docCitation")
-        .select([
-          "citation.paper_name AS paper_name",
-          "citation.paper_link AS paper_link",
-          "citation.published_year AS published_year",
-        ])
-        .innerJoin(Citation, "citation")
-        .where(
-          "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
-          { doctorId }
-        )
-        .getRawMany();
-
+      const citations = await this.doctorRepo.getDoctorCitations(doctorId);
       return citations;
     } catch (error) {
       throw error;
@@ -2107,14 +2092,7 @@ class DoctorService {
 
   async getDoctorRatings(doctorId: number) {
     try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
-        .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
-        ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
-        .getRawOne();
+      let ratings = await this.doctorRepo.getDoctorRatings(doctorId);
 
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
@@ -2142,31 +2120,12 @@ class DoctorService {
 
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
-      let answers: any = getQueryManager()
-        .createQueryBuilder(Answer, "answer")
-        .select([
-          "answer.body AS answer",
-          "question.body AS question",
-          "quesSlug.slug AS slug",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "answer.updated_at AS updated_at",
-        ])
-        .innerJoin("answer.question", "question")
-        .innerJoin(
-          "question.slug",
-          "quesSlug",
-          "quesSlug.sluggable_type = 'Question'"
-        )
-        .where(
-          "answer.author_id = :doctorId AND answer.author_type = 'Doctor' AND answer.status_id = 1 ",
-          {
-            doctorId: doctorId,
-          }
-        )
-        .orderBy("answer.created_at", "DESC");
-      if (limit) answers.limit(limit);
-      answers = await answers.getRawMany();
+      let answers;
+      if (limit) {
+        answers = await this.doctorRepo.getAnswersOfDoctor(doctorId, limit);
+      } else {
+        answers = await this.doctorRepo.getAnswersOfDoctor(doctorId);
+      }
 
       let answersArr: {
         body: string;
@@ -2180,6 +2139,7 @@ class DoctorService {
 
       if (answers.length > 0) {
         answers.forEach((answer) => {
+          answer.updated_at = new Date(answer?.updated_at);
           let result = {
             body: "",
             answered_on: this.getLastEditAttribute(answer?.updated_at),
