@@ -133,7 +133,6 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let areaIds: number[] = [];
       const QueryBuilder = getQueryManager().createQueryBuilder(
         Doctor,
         "doctor"
@@ -204,7 +203,7 @@ class DoctorRepository {
             .leftJoin("docVisits.facility", "docFacility");
 
           if (firstLevelAreaIds.length > 0) {
-            areaIds = [...firstLevelAreaIds];
+            let areaIds: number[] = [...firstLevelAreaIds];
             for (let i = 0; i < firstLevelAreaIds.length; i++) {
               let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                 firstLevelAreaIds[i]
@@ -281,7 +280,7 @@ class DoctorRepository {
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility");
             if (firstLevelAreaIds.length > 0) {
-              areaIds = [...firstLevelAreaIds];
+              let areaIds: number[] = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
                   firstLevelAreaIds[i]
@@ -379,29 +378,19 @@ class DoctorRepository {
           })
           .andWhere("doctor.status_id = 1");
 
-        // if (orderedDoctorIds.length > 0) {
-        //   doctorsArr = doctorsArr.orderBy(
-        //     `field(doctor.id, ${ResultedDoctorIds})`
-        //   );
-        // } else {
-        const sortedAreas: number[] = areaIds.sort(
-          (a, b) =>
-            this.customSort(a, area.sluggable_id) -
-            this.customSort(b, area.sluggable_id)
-        );
-        console.log(sortedAreas);
-
-        // doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
-        doctorsArr = doctorsArr.orderBy(
-          `field(facility.area_id, ${sortedAreas})`
-        );
-        // }
+        if (orderedDoctorIds.length > 0) {
+          doctorsArr = doctorsArr.orderBy(
+            `field(doctor.id, ${ResultedDoctorIds})`
+          );
+        } else {
+          doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
+        }
 
         doctorsArr = await doctorsArr
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
-          .getRawMany();
+          .execute();
 
         doctorsArr = doctorsArr.map((doctor: Doctor) => {
           return {
