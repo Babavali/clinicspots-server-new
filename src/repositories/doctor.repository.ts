@@ -30,16 +30,6 @@ import {
 } from "../utils/enums/redisQueryParameters.enum";
 import { redisClient } from "../loaders/redis";
 
-// const redis = require("redis");
-
-// // create and connect redis client to local instance.
-// let redisClient;
-
-// redisClient = redis.createClient();
-
-// redisClient.on("error", (error) => console.error(`Error : ${error}`));
-
-// redisClient.connect();
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
