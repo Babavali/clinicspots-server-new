@@ -30,8 +30,6 @@ class LeadRepository {
         .orderBy("doc_leads.created_at", "DESC")
         .getRawOne();
 
-      console.log(mostRecentLead);
-
       /**
        * We will now assign doctor leads in alternatively
        * One time to pushpanjali and one time to roma
@@ -45,6 +43,7 @@ class LeadRepository {
       if (mostRecentLead.sales_emp_id === 54) {
         saleEmpId = 55;
       }
+
       await getQueryManager()
         .createQueryBuilder()
         .insert()
@@ -72,7 +71,28 @@ class LeadRepository {
 
   async addPartnerLead(body: PartnerLeadRecord & { form_position: string }) {
     try {
-      return await getQueryManager()
+      let saleEmpId: number | null = null;
+      const mostRecentLead = await getQueryManager()
+        .createQueryBuilder(PartnerLeadRecord, "par_leads")
+        .select(["par_leads.sales_emp_id AS sales_emp_id"])
+        .orderBy("par_leads.created_at", "DESC")
+        .getRawOne();
+
+      /**
+       * We will now assign doctor leads in alternatively
+       * One time to pushpanjali and one time to roma
+       */
+
+      // PUSHPANJALI
+      if (mostRecentLead.sales_emp_id === 55) {
+        saleEmpId = 54;
+      }
+      // ROMA
+      if (mostRecentLead.sales_emp_id === 54) {
+        saleEmpId = 55;
+      }
+
+      await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(PartnerLeadRecord)
@@ -84,11 +104,14 @@ class LeadRepository {
           source: body?.source,
           city_id: body?.city_id,
           form_position: body?.form_position,
+          //@ts-ignore
+          sales_emp_id: saleEmpId,
           created_at: new Date(),
           updated_at: new Date(),
         })
         .updateEntity(false)
         .execute();
+      return true;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
