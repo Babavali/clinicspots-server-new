@@ -1,32 +1,17 @@
+import "reflect-metadata";
+import _ from "lodash";
+import Logger from "./logger";
 const redis = require("redis");
 
-// create and connect redis client to local instance.
-let redisClient;
+const RedisClient = redis.createClient({
+  host: process.env.REDIS_HOST,
+  port: _.toNumber(process.env.REDIS_PORT),
+  // password: process.env.REDIS_PASSWORD,
+});
 
-export const RedisClient = (async () => {
-  redisClient = redis.createClient();
-
-  redisClient.on("error", (error) => console.error(`Error : ${error}`));
-
-  await redisClient.connect();
-})();
-
-// import "reflect-metadata";
-// import _ from "lodash";
-// import { DataSource } from "typeorm";
-
-// const rootDir = process.env.NODE_ENV === "development" ? "src" : "build";
-
-// export const AppDataSource = new DataSource({
-//   type: "redis",
-//   host: process.env.MYSQL_HOST,
-//   port: _.toNumber(process.env.MYSQL_PORT),
-//   username: process.env.MYSQL_USERNAME,
-//   password: process.env.MYSQL_PASSWORD,
-//   database: process.env.MYSQL_DATABASE,
-//   synchronize: false,
-//   logging: false,
-//   entities: [`${rootDir}/entity/**/*.{js,ts}`],
-//   migrations: [],
-//   subscribers: [],
-// });
+RedisClient.connect();
+RedisClient.on("connect", () => Logger.info("💣 Redis connected!")).on(
+  "error",
+  (error) => Logger.error("ERROR CONNECTING WITH DB => ", error)
+);
+export const redisClient = RedisClient;

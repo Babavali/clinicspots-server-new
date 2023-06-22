@@ -26,16 +26,8 @@ import {
   ASSISTEDKEYSENUM,
   REDISKEYS,
 } from "../utils/enums/redisQueryParameters.enum";
-const redis = require("redis");
+import { redisClient } from "../loaders/redis";
 
-// create and connect redis client to local instance.
-let redisClient;
-
-redisClient = redis.createClient();
-
-redisClient.on("error", (error) => console.error(`Error : ${error}`));
-
-redisClient.connect();
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 

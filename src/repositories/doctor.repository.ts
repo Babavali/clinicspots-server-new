@@ -28,16 +28,18 @@ import {
   ASSISTEDKEYSENUM,
   REDISKEYS,
 } from "../utils/enums/redisQueryParameters.enum";
-const redis = require("redis");
+import { redisClient } from "../loaders/redis";
 
-// create and connect redis client to local instance.
-let redisClient;
+// const redis = require("redis");
 
-redisClient = redis.createClient();
+// // create and connect redis client to local instance.
+// let redisClient;
 
-redisClient.on("error", (error) => console.error(`Error : ${error}`));
+// redisClient = redis.createClient();
 
-redisClient.connect();
+// redisClient.on("error", (error) => console.error(`Error : ${error}`));
+
+// redisClient.connect();
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
