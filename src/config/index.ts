@@ -50,7 +50,10 @@ export default {
     username: process.env.MYSQL_USERNAME,
     password: process.env.MYSQL_PASSWORD,
   },
-
+  redis: {
+    host: process.env.REDIS_HOST,
+    port: parseInt(process.env.REDIS_PORT!, 10),
+  },
   algolia: {
     appId: process.env.ALGOLIA_APP_ID,
     searchKey: process.env.ALGOLIA_SEARCH_API,

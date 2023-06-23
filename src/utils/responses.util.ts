@@ -3,7 +3,11 @@ import { BaseException } from "../exceptions/BaseException";
 
 export function sendResponse(
   res: Response,
-  responseObj: { success: boolean; data?: any; errorCode?: string | null },
+  responseObj: {
+    success: boolean;
+    data?: any;
+    errorCode?: string | null;
+  },
   responseOptions: { statusCode: number }
 ) {
   return res.status(responseOptions.statusCode).json({

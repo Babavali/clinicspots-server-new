@@ -17,7 +17,6 @@ export default async ({ app }: { app: Application }) => {
       Logger.error("ERROR CONNECTING WITH DB => ", err);
       process.exit(0);
     });
-
   /**
    * Express App loading
    */

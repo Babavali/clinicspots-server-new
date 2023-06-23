@@ -276,7 +276,6 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctorSlug
       );
-
       return sendResponse(
         res,
         { success: true, data: result },

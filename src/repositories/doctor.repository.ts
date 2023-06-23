@@ -14,6 +14,9 @@ import {
   Page,
   DoctorPhone,
   Slug,
+  Answer,
+  DoctorCitation,
+  Citation,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -21,40 +24,71 @@ import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { DoctorReview } from "../entity/doctorReview";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
+import { redisClient } from "../loaders/redis";
+import Logger from "../loaders/logger";
+
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
+  protected queryRepo = container.cradle.queryRepo;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
   async getDoctorById(docId: number) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id AS id",
-          "doctor.title_name AS title_name",
-          "doctor.first_name AS first_name",
-          "doctor.last_name AS last_name",
-          "slug.slug AS slug",
-          "doctor.phone AS phone",
-          "doctor.email AS email",
-          "doctor.start_year AS start_year",
-          "media.name AS media",
-          "doctor.status_id AS status_id",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .where("doctor.id = :docId", { docId })
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+      );
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        const result = await getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select([
+            "doctor.id AS id",
+            "doctor.title_name AS title_name",
+            "doctor.first_name AS first_name",
+            "doctor.last_name AS last_name",
+            "slug.slug AS slug",
+            "doctor.phone AS phone",
+            "doctor.email AS email",
+            "doctor.start_year AS start_year",
+            "media.name AS media",
+            "doctor.status_id AS status_id",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .where("doctor.id = :docId", { docId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+        );
+        return result;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -132,6 +166,24 @@ class DoctorRepository {
     { specializationOrService, countryOrCity, area, pageType },
     pageOptionsDto: PageOptionsDto
   ) {
+    // Logger.debug(specializationOrService, countryOrCity, area, pageType);
+    // if (area) {
+    //   if (
+    //     pageType
+    //   ) {
+    //     Logger.debug(2345);
+
+    // const cacheResults = await redisClient.get(
+    //   `${REDISKEYS.DOCTOR_LISTING}${ASSISTEDKEYSENUM.SPECIALIZATION}${
+    //     ASSISTEDKEYSENUM.SERVICE
+    //   }${specializationOrService?.slug}${area ? `:${ASSISTEDKEYSENUM.LIMIT}${limit}` : ""}`
+    // );
+
+    // if (cacheResults) {
+    //   return JSON.parse(cacheResults);
+    // }
+    //   }
+    // }
     try {
       const QueryBuilder = getQueryManager().createQueryBuilder(
         Doctor,
@@ -422,72 +474,332 @@ class DoctorRepository {
 
   async getDoctorBySlug(doctorSlug: string) {
     try {
-      const doctor = await getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id AS id",
-          "doctor.title_name AS title_name",
-          "doctor.first_name AS first_name",
-          "doctor.middle_name AS middle_name",
-          "doctor.last_name AS last_name",
-          "doctor.gender AS gender",
-          "doctor.bio AS bio",
-          "doctor.info AS info",
-          "doctor.autogenerated_bio AS autogenerated_bio",
-          "doctor.phone AS phone",
-          "doctor.city_id AS city_id",
-          "doctor.website AS website",
-          "doctor.bio AS bio",
-          "doctor.promotion AS promotion",
-          "doctor.start_year AS start_year",
-          "city.name AS city_name",
-          "media.name AS media",
-          "citySlug.slug AS city_slug",
-          "JSON_ARRAYAGG(facilitySlug.slug) AS facilitySlug",
-          "JSON_ARRAYAGG(docEmail.email) AS emails",
-          "JSON_ARRAYAGG(docPhone.phone) AS phones",
-          "JSON_ARRAYAGG(doctorMembership.name)as memberships",
-          "JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year))as awards",
-          "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-          // "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
-          "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
-          "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
-        ])
-        .innerJoin("doctor.slug", "slug")
-        .leftJoin(
-          Media,
-          "media",
-          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
-        )
-        .leftJoin("doctor.doctor_email", "docEmail")
-        .leftJoin("doctor.doctor_education", "docEducation")
-        .leftJoin("doctor.doctor_experience", "doctorExperience")
-        .leftJoin("doctor.doctor_membership", "doctorMembership")
-        .leftJoin("doctor.doctor_award", "docAward")
-        .leftJoin("doctor.doctor_registration", "docRegistration")
-        .leftJoin("doctor.doctor_phone", "docPhone")
-        // .leftJoin(
-        //   DoctorCitation,
-        //   "docCitation",
-        //   "docCitation.doctor_id = doctor.id"
-        // )
-        // .leftJoin(Citation, "citation", "docCitation.citation_id = citation.id")
-        .leftJoin("doctor.city", "city")
-        .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
-        .leftJoin("doctor.doctor_visits", "docVisits")
-        .leftJoin("docVisits.facility", "facility")
-        .leftJoin(
-          "facility.slug",
-          "facilitySlug",
-          "facilitySlug.sluggable_type = 'Facility'"
-        )
-        .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
-          doctorSlug,
-        })
-        .andWhere("doctor.status_id = 1")
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`
+      );
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        let doctor: any = await getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select([
+            "doctor.id AS id",
+            "doctor.title_name AS title_name",
+            "doctor.first_name AS first_name",
+            "doctor.middle_name AS middle_name",
+            "doctor.last_name AS last_name",
+            "doctor.gender AS gender",
+            "doctor.bio AS bio",
+            "doctor.info AS info",
+            "doctor.autogenerated_bio AS autogenerated_bio",
+            "doctor.phone AS phone",
+            "doctor.city_id AS city_id",
+            "doctor.website AS website",
+            "doctor.bio AS bio",
+            "doctor.promotion AS promotion",
+            "doctor.start_year AS start_year",
+            "city.name AS city_name",
+            "media.name AS media",
+            "citySlug.slug AS city_slug",
+            "JSON_ARRAYAGG(facilitySlug.slug) AS facilitySlug",
+            "JSON_ARRAYAGG(docEmail.email) AS emails",
+            "JSON_ARRAYAGG(docPhone.phone) AS phones",
+            "JSON_ARRAYAGG(doctorMembership.name)as memberships",
+            "JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year))as awards",
+            "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
+            // "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
+            "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+            "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
+          ])
+          .innerJoin("doctor.slug", "slug")
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+          )
+          .leftJoin("doctor.doctor_email", "docEmail")
+          .leftJoin("doctor.doctor_education", "docEducation")
+          .leftJoin("doctor.doctor_experience", "doctorExperience")
+          .leftJoin("doctor.doctor_membership", "doctorMembership")
+          .leftJoin("doctor.doctor_award", "docAward")
+          .leftJoin("doctor.doctor_registration", "docRegistration")
+          .leftJoin("doctor.doctor_phone", "docPhone")
+          // .leftJoin(
+          //   DoctorCitation,
+          //   "docCitation",
+          //   "docCitation.doctor_id = doctor.id"
+          // )
+          // .leftJoin(Citation, "citation", "docCitation.citation_id = citation.id")
+          .leftJoin("doctor.city", "city")
+          .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
+          .leftJoin("doctor.doctor_visits", "docVisits")
+          .leftJoin("docVisits.facility", "facility")
+          .leftJoin(
+            "facility.slug",
+            "facilitySlug",
+            "facilitySlug.sluggable_type = 'Facility'"
+          )
+          .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
+            doctorSlug,
+          })
+          .andWhere("doctor.status_id = 1")
+          .getRawOne();
 
-      return doctor;
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`,
+          JSON.stringify(doctor),
+          {
+            EX: 60 * 60 * 24 * 2,
+          }
+        );
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`
+        );
+        return doctor;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorSpecializations(doctorId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        return JSON.parse(cacheResults);
+      }
+      let specializations: any = await getQueryManager()
+        .createQueryBuilder(SpecializationOwner, "specOwner")
+        .select([
+          // "specOwner.id",
+          "spec.id AS id",
+          "spec.name AS name",
+          "spec.common_name AS common_name",
+          "spec.adjective AS adjective",
+          "spec.description AS description",
+          "slug.slug AS slug",
+        ])
+        .leftJoin(
+          Specialization,
+          "spec",
+          "spec.id = specOwner.specialization_id"
+        )
+        .where(
+          "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
+          { doctorId }
+        )
+        .leftJoin("spec.slug", "slug", "slug.sluggable_type = 'Specialization'")
+        .getRawMany();
+      Logger.debug(
+        "CACHE_MISS:",
+        `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+      await redisClient.set(
+        `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+        JSON.stringify(specializations),
+        {
+          EX: 60 * 60 * 24 * 3,
+        }
+      );
+      return specializations;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorServices(doctorId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        return JSON.parse(cacheResults);
+      }
+      let services: any = await getQueryManager()
+        .createQueryBuilder(ServiceProvider, "serProvider")
+        .select(["service.name AS name", "service.description AS description"])
+        .leftJoin(Service, "service", "service.id = serProvider.service_id")
+        .where(
+          "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
+          { doctorId }
+        )
+        .getRawMany();
+      Logger.debug(
+        "CACHE_MISS:",
+        `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+      await redisClient.set(
+        `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+        JSON.stringify(services),
+        {
+          EX: 60 * 60 * 24 * 3,
+        }
+      );
+      return services;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorRatings(doctorId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_RATING}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_RATING}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        let ratings = await getQueryManager()
+          .createQueryBuilder(DoctorRating, "rating")
+          .select([
+            "ROUND(AVG(rating.rating),1) AS average_rating",
+            "COUNT(rating.id) AS rating_count",
+          ])
+          .where("rating.doctor_id = :doctorId", { doctorId })
+          .getRawOne();
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDISKEYS.DOCTOR_RATING}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_RATING}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+          JSON.stringify(ratings),
+          {
+            EX: 60 * 60 * 24,
+          }
+        );
+        return ratings;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorCitations(doctorId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_CITATION}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+      );
+
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_CITATION}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        const citations = await getQueryManager()
+          .createQueryBuilder(DoctorCitation, "docCitation")
+          .select([
+            "citation.paper_name AS paper_name",
+            "citation.paper_link AS paper_link",
+            "citation.published_year AS published_year",
+          ])
+          .innerJoin(Citation, "citation")
+          .where(
+            "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
+            { doctorId }
+          )
+          .getRawMany();
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDISKEYS.DOCTOR_CITATION}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        );
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_CITATION}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+          JSON.stringify(citations),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        return citations;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getAnswersOfDoctor(doctorId: number, limit?: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_ANSWERS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""
+        }`
+      );
+
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_ANSWERS}:${
+            ASSISTEDKEYSENUM.DOCTOR_ID
+          }#${doctorId}${limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""}`
+        );
+        return JSON.parse(cacheResults);
+      }
+      let answers: any = getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select([
+          "answer.body AS answer",
+          "question.body AS question",
+          "quesSlug.slug AS slug",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "answer.updated_at AS updated_at",
+        ])
+        .innerJoin("answer.question", "question")
+        .innerJoin(
+          "question.slug",
+          "quesSlug",
+          "quesSlug.sluggable_type = 'Question'"
+        )
+        .where(
+          "answer.author_id = :doctorId AND answer.author_type = 'Doctor' AND answer.status_id = 1 ",
+          {
+            doctorId: doctorId,
+          }
+        )
+        .orderBy("answer.created_at", "DESC");
+      if (limit) answers.limit(limit);
+      answers = await answers.getRawMany();
+      Logger.debug(
+        "CACHE_MISS:",
+        `${REDISKEYS.DOCTOR_ANSWERS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""
+        }`
+      );
+      await redisClient.set(
+        `${REDISKEYS.DOCTOR_ANSWERS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""
+        }`,
+        JSON.stringify(answers),
+        {
+          EX: 60 * 60 * 24 * 2,
+        }
+      );
+
+      return answers;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

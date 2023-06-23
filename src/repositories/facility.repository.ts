@@ -22,6 +22,12 @@ import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 import { FacilityReview } from "../entity/facilityReview.entity";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
+import { redisClient } from "../loaders/redis";
+
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
@@ -252,87 +258,100 @@ class FacilityRepository {
 
   async profile(_customPage: Page, facilitySlug: string) {
     try {
-      const facilityProfile = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select([
-          "facility.id AS id",
-          "facility.type AS type",
-          "facility.name AS name",
-          "facility.status_id AS status_id",
-          "facility.established_in AS established_in",
-          "facility.website AS website",
-          "facility.beds AS beds",
-          "facility.ambulance AS ambulance",
-          "facility.city_id AS city_id",
-          "facility.area_id AS area_id",
-          "facility.address_line AS address_line",
-          "facility.additional_address_line AS additional_address_line",
-          "facility.landmark AS landmark",
-          "facility.surrounding AS surrounding",
-          "facility.main_content AS main_content",
-          "facility.emergency_number AS emergency_number",
-          "facility.latitude AS latitude",
-          "facility.longitude AS longitude",
-          "facility.about AS about",
-          "facility.meta_data AS meta_data",
-          "facility.country_id AS country_id",
-          "fphone.phone AS phone",
-          "facility.meta_data AS meta_data",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "country.name AS country_name",
-          "facility.status_id AS status_id",
-          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-          "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
-          "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
-          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
-          "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
-          "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
-          "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-          "doctors_count"
-        )
-        .innerJoin("slug.facility", "facility")
-        .leftJoin("facility.amenities", "faminity")
-        .leftJoin("facility.patient_stories", "patientStories")
-        .leftJoin(
-          "patientStories.patient_stories",
-          "pstory",
-          "patient_story_owner_type='Facility'"
-        )
-        .leftJoin(Page, "page", "page.id=pstory.page_id")
-        .leftJoin("facility.accreditations", "accreditations")
-        .leftJoin("accreditations.accreditator", "accreditator")
-        .leftJoin(
-          "facility.media",
-          "media",
-          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-        )
-        .leftJoin("facility.phones", "fphone")
-        .leftJoin("facility.area", "area", "area.id = facility.area_id")
-        .leftJoin("facility.city", "city", "city.id = facility.city_id")
-        .leftJoin(
-          "facility.country",
-          "country",
-          "country.id = facility.country_id"
-        )
-        .leftJoin(
-          "facility.achievements",
-          "achievements",
-          "achievements.facility_id = facility.id"
-        )
-        .leftJoin(
-          "facility.payment_methods",
-          "payment_method",
-          "payment_method.facility_id = facility.id"
-        )
-        .where("slug.slug = :facilitySlug", { facilitySlug })
-        .andWhere("slug.sluggable_type = 'Facility'")
-        .getRawOne();
-
-      return facilityProfile;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FACILITY_PROFILE}${ASSISTEDKEYSENUM.FACILITY_SLUG}${facilitySlug}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const facilityProfile = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select([
+            "facility.id AS id",
+            "facility.type AS type",
+            "facility.name AS name",
+            "facility.status_id AS status_id",
+            "facility.established_in AS established_in",
+            "facility.website AS website",
+            "facility.beds AS beds",
+            "facility.ambulance AS ambulance",
+            "facility.city_id AS city_id",
+            "facility.area_id AS area_id",
+            "facility.address_line AS address_line",
+            "facility.additional_address_line AS additional_address_line",
+            "facility.landmark AS landmark",
+            "facility.surrounding AS surrounding",
+            "facility.main_content AS main_content",
+            "facility.emergency_number AS emergency_number",
+            "facility.latitude AS latitude",
+            "facility.longitude AS longitude",
+            "facility.about AS about",
+            "facility.meta_data AS meta_data",
+            "facility.country_id AS country_id",
+            "fphone.phone AS phone",
+            "facility.meta_data AS meta_data",
+            "slug.slug AS slug",
+            "city.name AS city_name",
+            "country.name AS country_name",
+            "facility.status_id AS status_id",
+            "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+            "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
+            "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
+            "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+            "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
+            "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
+            "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
+          ])
+          .addSelect(
+            "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+            "doctors_count"
+          )
+          .innerJoin("slug.facility", "facility")
+          .leftJoin("facility.amenities", "faminity")
+          .leftJoin("facility.patient_stories", "patientStories")
+          .leftJoin(
+            "patientStories.patient_stories",
+            "pstory",
+            "patient_story_owner_type='Facility'"
+          )
+          .leftJoin(Page, "page", "page.id=pstory.page_id")
+          .leftJoin("facility.accreditations", "accreditations")
+          .leftJoin("accreditations.accreditator", "accreditator")
+          .leftJoin(
+            "facility.media",
+            "media",
+            "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+          )
+          .leftJoin("facility.phones", "fphone")
+          .leftJoin("facility.area", "area", "area.id = facility.area_id")
+          .leftJoin("facility.city", "city", "city.id = facility.city_id")
+          .leftJoin(
+            "facility.country",
+            "country",
+            "country.id = facility.country_id"
+          )
+          .leftJoin(
+            "facility.achievements",
+            "achievements",
+            "achievements.facility_id = facility.id"
+          )
+          .leftJoin(
+            "facility.payment_methods",
+            "payment_method",
+            "payment_method.facility_id = facility.id"
+          )
+          .where("slug.slug = :facilitySlug", { facilitySlug })
+          .andWhere("slug.sluggable_type = 'Facility'")
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.FACILITY_PROFILE}${ASSISTEDKEYSENUM.FACILITY_SLUG}${facilitySlug}`,
+          JSON.stringify(facilityProfile),
+          {
+            EX: 60 * 60 * 24,
+          }
+        );
+        return facilityProfile;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
