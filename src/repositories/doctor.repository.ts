@@ -142,6 +142,13 @@ class DoctorRepository {
     { specializationOrService, countryOrCity, area, pageType },
     pageOptionsDto: PageOptionsDto
   ) {
+    // console.log(specializationOrService, countryOrCity, area, pageType);
+    // if (area) {
+    //   if (
+    //     pageType
+    //   ) {
+    //     console.log(2345);
+
     // const cacheResults = await redisClient.get(
     //   `${REDISKEYS.DOCTOR_LISTING}${ASSISTEDKEYSENUM.SPECIALIZATION}${
     //     ASSISTEDKEYSENUM.SERVICE
@@ -150,6 +157,8 @@ class DoctorRepository {
 
     // if (cacheResults) {
     //   return JSON.parse(cacheResults);
+    // }
+    //   }
     // }
     try {
       const QueryBuilder = getQueryManager().createQueryBuilder(
