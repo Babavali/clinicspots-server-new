@@ -40,32 +40,55 @@ class DoctorRepository {
 
   async getDoctorById(docId: number) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id AS id",
-          "doctor.title_name AS title_name",
-          "doctor.first_name AS first_name",
-          "doctor.last_name AS last_name",
-          "slug.slug AS slug",
-          "doctor.phone AS phone",
-          "doctor.email AS email",
-          "doctor.start_year AS start_year",
-          "media.name AS media",
-          "doctor.status_id AS status_id",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .where("doctor.id = :docId", { docId })
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+      );
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        const result = await getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select([
+            "doctor.id AS id",
+            "doctor.title_name AS title_name",
+            "doctor.first_name AS first_name",
+            "doctor.last_name AS last_name",
+            "slug.slug AS slug",
+            "doctor.phone AS phone",
+            "doctor.email AS email",
+            "doctor.start_year AS start_year",
+            "media.name AS media",
+            "doctor.status_id AS status_id",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .where("doctor.id = :docId", { docId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+        );
+        return result;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
