@@ -27,6 +27,7 @@ import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
 import { getCanonicalUrl } from "./canonical.service";
 import _ from "lodash";
+import { NotFound } from "../exceptions";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -632,119 +633,122 @@ class CostService {
         country,
         city
       );
-
-      let result = {
-        title: await this.getTitle(
-          cityData,
-          countryData,
-          serviceObj,
-          customPage
-        ),
-        description: await this.getDescription(
-          customPage,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        url: customPage?.url,
-        category_id: categoryData?.category_id
-          ? categoryData?.category_id
-          : null,
-        keywords: !customPage?.meta_data["keywords"]
-          ? "Treatment, Cost"
-          : customPage?.meta_data["keywords"].join(),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
-        page_heading: await this.getPageHeading(
-          customPage,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        lead_form_source: {
-          source: xPublicUrl,
-          service: {
-            id: serviceObj?.service_id,
-            name: serviceObj?.service_name,
+      if (cost) {
+        let result = {
+          title: await this.getTitle(
+            cityData,
+            countryData,
+            serviceObj,
+            customPage
+          ),
+          description: await this.getDescription(
+            customPage,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          url: customPage?.url,
+          category_id: categoryData?.category_id
+            ? categoryData?.category_id
+            : null,
+          keywords: !customPage?.meta_data["keywords"]
+            ? "Treatment, Cost"
+            : customPage?.meta_data["keywords"].join(),
+          canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+          page_heading: await this.getPageHeading(
+            customPage,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          lead_form_source: {
+            source: xPublicUrl,
+            service: {
+              id: serviceObj?.service_id,
+              name: serviceObj?.service_name,
+            },
+            specialization: null,
           },
-          specialization: null,
-        },
-        meta_data: await serviceObj?.service_meta_data,
-        keypoints: await serviceObj?.service_meta_data?.keypoints,
-        entities: {
-          service: serviceSlug ? serviceSlug : null,
-          city: city ? city : null,
-          country: country ? country : null,
-        },
-        service_info_page_link: await this.getServiceInfoPageLink(
-          serviceSlug,
-          serviceObj
-        ),
-        related_services_cost: await this.getRelatedServicesCost(serviceObj),
-        doctor_listing_page_link: await this.getDoctorListingPageLink(
-          serviceSlug,
-          citySlug,
-          countrySlug,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        hospital_listing_page_link: await this.getHospitalListingPageLink(
-          citySlug,
-          countrySlug,
-          categoryData,
-          cityData,
-          countryData
-        ),
-        question_listing_page_link: await this.getQuestionListingPageLink(
-          categoryData
-        ),
-        breadcrumbs: await this.getBreadcrumbs(
-          serviceObj,
-          categoryData,
-          customPage,
-          country
-        ),
-        top_cities_cost: await this.getTopCitiesCost(
-          serviceSlug,
-          countryData,
-          countrySlugObj
-        ),
-        page_cost: {
-          min: cost?.min ? `$${cost.min}` : null,
-          max: cost?.max ? `$${cost.max}` : null,
-          avg: cost?.avg ? `$${cost.avg}` : null,
-        },
-        top_content: customPage?.meta_data?.top_content,
-        main_content: customPage?.meta_data?.main_content,
-        bottom_content: customPage?.meta_data?.bottom_content,
-        leadTemplates:
-          customPage?.meta_data?.main_content.match(
-            "/%##LEAD_FORM=([1-9][0-9]*)##%/"
-          ) || [],
-        cost_blocks: customPage?.meta_data?.cost_blocks,
-        doctors_section: await this.getDoctorsSection(
-          serviceSlug,
-          citySlug,
-          countrySlug,
-          serviceObj,
-          countryData,
-          cityData,
-          customPage
-        ),
-        facility_section: await this.getFacilitySection(
-          citySlug,
-          categoryData,
-          countryData,
-          cityData,
-          countrySlug,
-          customPage
-        ),
-        faqs: await this.getFaqs(customPage),
-        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
-        related_questions: await this.getRelatedQuestions(categoryData),
-        related_blogs: await this.getRelatedBlogs(categoryData),
-      };
-      return result;
+          meta_data: await serviceObj?.service_meta_data,
+          keypoints: await serviceObj?.service_meta_data?.keypoints,
+          entities: {
+            service: serviceSlug ? serviceSlug : null,
+            city: city ? city : null,
+            country: country ? country : null,
+          },
+          service_info_page_link: await this.getServiceInfoPageLink(
+            serviceSlug,
+            serviceObj
+          ),
+          related_services_cost: await this.getRelatedServicesCost(serviceObj),
+          doctor_listing_page_link: await this.getDoctorListingPageLink(
+            serviceSlug,
+            citySlug,
+            countrySlug,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          hospital_listing_page_link: await this.getHospitalListingPageLink(
+            citySlug,
+            countrySlug,
+            categoryData,
+            cityData,
+            countryData
+          ),
+          question_listing_page_link: await this.getQuestionListingPageLink(
+            categoryData
+          ),
+          breadcrumbs: await this.getBreadcrumbs(
+            serviceObj,
+            categoryData,
+            customPage,
+            country
+          ),
+          top_cities_cost: await this.getTopCitiesCost(
+            serviceSlug,
+            countryData,
+            countrySlugObj
+          ),
+          page_cost: {
+            min: cost?.min ? `$${cost.min}` : null,
+            max: cost?.max ? `$${cost.max}` : null,
+            avg: cost?.avg ? `$${cost.avg}` : null,
+          },
+          top_content: customPage?.meta_data?.top_content,
+          main_content: customPage?.meta_data?.main_content,
+          bottom_content: customPage?.meta_data?.bottom_content,
+          leadTemplates:
+            customPage?.meta_data?.main_content.match(
+              "/%##LEAD_FORM=([1-9][0-9]*)##%/"
+            ) || [],
+          cost_blocks: customPage?.meta_data?.cost_blocks,
+          doctors_section: await this.getDoctorsSection(
+            serviceSlug,
+            citySlug,
+            countrySlug,
+            serviceObj,
+            countryData,
+            cityData,
+            customPage
+          ),
+          facility_section: await this.getFacilitySection(
+            citySlug,
+            categoryData,
+            countryData,
+            cityData,
+            countrySlug,
+            customPage
+          ),
+          faqs: await this.getFaqs(customPage),
+          related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
+          related_questions: await this.getRelatedQuestions(categoryData),
+          related_blogs: await this.getRelatedBlogs(categoryData),
+        };
+        return result;
+      } else {
+        throw new NotFound("Cost doesn't exists for this city");
+      }
     } catch (error) {
       throw error;
     }
