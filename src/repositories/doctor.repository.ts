@@ -21,6 +21,7 @@ import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { DoctorReview } from "../entity/doctorReview";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -140,6 +141,7 @@ class DoctorRepository {
       let doctors = QueryBuilder.select(["doctor.id AS id"]).where(
         "doctor.status_id = 1"
       );
+      let firstLevelAreaIds: number[] = [];
 
       switch (true) {
         case [DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
@@ -184,9 +186,10 @@ class DoctorRepository {
         case [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(
           pageType
         ):
-          let firstLevelAreaIds: number[] = await this.areaRepo.nearByAreaIds(
+          firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
             area.sluggable_id
           );
+
           doctors
             .innerJoin(
               SpecializationOwner,
@@ -262,7 +265,7 @@ class DoctorRepository {
           break;
         case [DOCTORLISTINGTYPE.SERVICE_AREA.valueOf()].includes(pageType):
           {
-            let firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
+            firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
               area.sluggable_id
             );
             doctors
@@ -377,13 +380,26 @@ class DoctorRepository {
             ResultedDoctorIds,
           })
           .andWhere("doctor.status_id = 1");
+        console.log(
+          [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(pageType),
+          firstLevelAreaIds
+        );
 
         if (orderedDoctorIds.length > 0) {
           doctorsArr = doctorsArr.orderBy(
             `field(doctor.id, ${ResultedDoctorIds})`
           );
         } else {
-          doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
+          if (
+            [
+              DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
+              DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
+            ].includes(pageType)
+          )
+            doctorsArr = doctorsArr.orderBy(
+              `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
+            );
+          else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
         }
 
         doctorsArr = await doctorsArr
@@ -408,7 +424,7 @@ class DoctorRepository {
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(doctorsArr, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
