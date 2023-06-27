@@ -16,15 +16,12 @@ import {
   Cost,
   Page,
   Doctor,
-  Media,
-  DoctorEducation,
   Facility,
   Categorizable,
   ServiceProvider,
   Category,
   State,
   City,
-  FacilityAmenity,
 } from "../entity";
 enum facilityTypes {
   HOSPITAL = "Hospital",
@@ -107,7 +104,7 @@ class FacilityService {
 
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
 
-      let doctors: any = await this.facilityRepo.getDoctorsOfProfile(
+      let doctors: any = await this.facilityRepo.getDoctorsOfFacilityProfile(
         facility.sluggable_id,
         categoryObj,
         pageOptionsDto
@@ -644,7 +641,9 @@ class FacilityService {
             }
           : null,
         amenities: (await this.getFacilityAmenity(facility?.id)) || [],
-        specializations: await this.getSpecializationsOfProfile(facility?.id),
+        specializations: await this.facilityRepo.getSpecializationsOfProfile(
+          facility?.id
+        ),
         doctors: await this.getDoctorsOfProfile(facility?.id),
         nearby_facilities: await this.getNearbyFacilitiesOfProfile(
           facility?.type,
@@ -655,7 +654,7 @@ class FacilityService {
           facility?.id,
           facility?.slug
         ),
-        ratings: await this.getFacilityRatings(facility?.id),
+        ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
         reviews: await this.getFacilityReviews(facility?.id),
       };
       const accreditations = [
@@ -712,25 +711,6 @@ class FacilityService {
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: leadFormSourceOfProfile,
       };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getFacilityRatings(facilityId: number) {
-    try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(FacilityRating, "rating")
-        .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
-        ])
-        .where("rating.facility_id = :facilityId", { facilityId })
-        .getRawOne();
-
-      ratings.average_rating = parseFloat(ratings.average_rating);
-      ratings.rating_count = parseInt(ratings.rating_count);
-      return ratings;
     } catch (error) {
       throw error;
     }
@@ -863,37 +843,9 @@ class FacilityService {
       //     All: `/${lowerCaseFacilityType}/${facilitySlug}/doctors`,
       //   };
       // }
-      const categories = await getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select(["slug.slug AS slug", "category.name AS name"])
-        .innerJoin(
-          DoctorVisit,
-          "docVisit",
-          "docVisit.doctor_id = doctor.id AND docVisit.facility_id = :facilityId",
-          { facilityId }
-        )
-        .innerJoin(
-          SpecializationOwner,
-          "specOwner",
-          "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
-        )
-        .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.categorizable_id = specOwner.specialization_id AND categorizable.categorizable_type = 'Specialization'"
-        )
-        .innerJoin(
-          Category,
-          "category",
-          "category.id = categorizable.category_id AND category.parent_id IS NULL"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-        )
-        .where("doctor.status_id=1")
-        .getRawMany();
+      const categories = await this.facilityRepo.getDoctorCategoryLinks(
+        facilityId
+      );
 
       let categoriesArray: any = {};
       categoriesArray[
@@ -916,51 +868,8 @@ class FacilityService {
         label: `Nearby ${type}s`,
         links: {},
       };
-      let nearbyFacilities = await getQueryManager()
-        .createQueryBuilder(Facility, "facility")
-        .select(["facility.name AS name", "slug.slug AS slug"])
-        .innerJoin(
-          "facility.slug",
-          "slug",
-          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
-        )
-        .where(
-          "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
-          {
-            cityId,
-            type,
-          }
-        )
-        .andWhere(
-          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
-        )
-        .limit(10)
-        .getRawMany();
-      if (nearbyFacilities.length < 8) {
-        nearbyFacilities = [
-          ...nearbyFacilities,
-          await getQueryManager()
-            .createQueryBuilder(Facility, "facility")
-            .select(["facility.name AS name", "slug.slug AS slug"])
-            .innerJoin(
-              "facility.slug",
-              "slug",
-              "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
-            )
-            .where(
-              "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
-              {
-                cityId,
-                type,
-              }
-            )
-            .andWhere(
-              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
-            )
-            .limit(10)
-            .getRawMany(),
-        ];
-      }
+      let nearbyFacilities =
+        await this.facilityRepo.getNearbyFacilitiesOfProfile(type, cityId);
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
         return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
@@ -971,68 +880,9 @@ class FacilityService {
     }
   }
 
-  async getSpecializationsOfProfile(facilityId: number) {
-    try {
-      let result: string[] = [];
-      const specializations = await getQueryManager()
-        .createQueryBuilder(SpecializationOwner, "so")
-        .where(
-          "so.specialization_owners_id = :facilityId and so.specialization_owners_type = 'Facility'",
-          { facilityId }
-        )
-        .leftJoin(Specialization, "s", "s.id = so.specialization_id")
-        .select(["s.name AS name"])
-        .getRawMany();
-      result = specializations.map((spec) => {
-        return spec.name;
-      });
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
   async getDoctorsOfProfile(facilityId: number) {
     try {
-      let doctors = await getQueryManager()
-        .createQueryBuilder(DoctorVisit, "dv")
-        .select([
-          "doctor.id AS id",
-          "doctor.first_name AS first_name",
-          "doctor.last_name AS last_name",
-          "doctor.website AS url",
-          "doctor.gender AS gender",
-          "doctor.phone AS calling_number",
-          "dv.fee AS fee",
-          "dv.on_call AS on_call",
-          "dv.visiting_hours AS visiting_hours",
-          "slug.slug AS slug",
-          "media.name AS media",
-          "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
-          "JSON_ARRAYAGG(docedu.course) AS educations",
-        ])
-        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-        .leftJoin(
-          Media,
-          "media",
-          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
-        )
-        .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
-        .leftJoin(
-          SpecializationOwner,
-          "so",
-          "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
-        )
-        .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
-        .where("dv.facility_id = :facilityId", { facilityId })
-        .groupBy("doctor.id")
-        .limit(9)
-        .getRawMany();
+      let doctors = await this.facilityRepo.getDoctorsOfProfile(facilityId);
 
       doctors = doctors.map((obj) => {
         return {
@@ -1282,7 +1132,9 @@ class FacilityService {
       if (facilities.data.length > 0) {
         result = await Promise.all(
           facilities.data.map(async (facility) => {
-            const rating = await this.getFacilityRatings(facility?.id);
+            const rating = await this.facilityRepo.getFacilityRatings(
+              facility?.id
+            );
 
             if (rating?.average_rating) {
               ratingsTotal += rating?.average_rating * rating?.rating_count;
@@ -1465,14 +1317,9 @@ class FacilityService {
 
   async getFacilityAmenity(facilityId: number) {
     try {
-      let amenities: any = await getQueryManager()
-        .createQueryBuilder(FacilityAmenity, "facility_amenity")
-        .select([
-          "facility_amenity.name AS service",
-          "facility_amenity.type AS category",
-        ])
-        .where("facility_amenity.facility_id = :facilityId", { facilityId })
-        .getRawMany();
+      let amenities: any = await this.facilityRepo.getFacilityAmenity(
+        facilityId
+      );
 
       amenities = _.mapValues(
         _.groupBy(amenities, "category"),

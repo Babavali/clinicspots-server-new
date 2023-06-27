@@ -3,11 +3,14 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Area,
+  Categorizable,
+  Category,
   City,
   Doctor,
   DoctorEducation,
   DoctorVisit,
   Facility,
+  FacilityAmenity,
   Media,
   Service,
   ServiceProvider,
@@ -159,24 +162,252 @@ class FacilityRepository {
 
   async getFacilityReviews(facilityId: number) {
     try {
-      let reviews = await getQueryManager()
-        .createQueryBuilder(FacilityReview, "review")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-        ])
-        .leftJoin(Service, "service", "service.id = review.service_id")
-        .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
-        .where("review.facility_id = :facilityId", { facilityId })
-        .orderBy("review.created_at", "DESC")
-        .groupBy("review.facility_id")
-        .getRawOne();
-      return reviews;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FACILITY_REVIEWS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let reviews = await getQueryManager()
+          .createQueryBuilder(FacilityReview, "review")
+          .select([
+            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+          ])
+          .leftJoin(Service, "service", "service.id = review.service_id")
+          .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
+          .where("review.facility_id = :facilityId", { facilityId })
+          .orderBy("review.created_at", "DESC")
+          .groupBy("review.facility_id")
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.FACILITY_REVIEWS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(reviews),
+          {
+            EX: 60 * 60 * 24 * 1,
+          }
+        );
+        return reviews;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
   }
 
-  async getDoctorsOfProfile(
+  async getDoctorsOfProfile(facilityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let doctors = await getQueryManager()
+          .createQueryBuilder(DoctorVisit, "dv")
+          .select([
+            "doctor.id AS id",
+            "doctor.first_name AS first_name",
+            "doctor.last_name AS last_name",
+            "doctor.website AS url",
+            "doctor.gender AS gender",
+            "doctor.phone AS calling_number",
+            "dv.fee AS fee",
+            "dv.on_call AS on_call",
+            "dv.visiting_hours AS visiting_hours",
+            "slug.slug AS slug",
+            "media.name AS media",
+            "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
+            "JSON_ARRAYAGG(docedu.course) AS educations",
+          ])
+          .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
+          )
+          .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
+          .leftJoin(
+            SpecializationOwner,
+            "so",
+            "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
+          .where("dv.facility_id = :facilityId", { facilityId })
+          .groupBy("doctor.id")
+          .limit(9)
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDISKEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(doctors),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        return doctors;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.NEARBY_FACILITIES}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.FACILITY_TYPE}:${type}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let nearbyFacilities = await getQueryManager()
+          .createQueryBuilder(Facility, "facility")
+          .select(["facility.name AS name", "slug.slug AS slug"])
+          .innerJoin(
+            "facility.slug",
+            "slug",
+            "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+          )
+          .where(
+            "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+            {
+              cityId,
+              type,
+            }
+          )
+          .andWhere(
+            `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+          )
+          .limit(10)
+          .getRawMany();
+        if (nearbyFacilities.length < 8) {
+          nearbyFacilities = [
+            ...nearbyFacilities,
+            await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select(["facility.name AS name", "slug.slug AS slug"])
+              .innerJoin(
+                "facility.slug",
+                "slug",
+                "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+              )
+              .where(
+                "facility.city_id = :cityId AND facility.type = :type AND facility.status_id = 1",
+                {
+                  cityId,
+                  type,
+                }
+              )
+              .andWhere(
+                `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+              )
+              .limit(10)
+              .getRawMany(),
+          ];
+        }
+        await redisClient.set(
+          `${REDISKEYS.NEARBY_FACILITIES}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.FACILITY_TYPE}:${type}`,
+          JSON.stringify(nearbyFacilities),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return nearbyFacilities;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorCategoryLinks(facilityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.DOCTOR_CATEGORIES}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const categories = await getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select(["slug.slug AS slug", "category.name AS name"])
+          .innerJoin(
+            DoctorVisit,
+            "docVisit",
+            "docVisit.doctor_id = doctor.id AND docVisit.facility_id = :facilityId",
+            { facilityId }
+          )
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(
+            Categorizable,
+            "categorizable",
+            "categorizable.categorizable_id = specOwner.specialization_id AND categorizable.categorizable_type = 'Specialization'"
+          )
+          .innerJoin(
+            Category,
+            "category",
+            "category.id = categorizable.category_id AND category.parent_id IS NULL"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+          )
+          .where("doctor.status_id=1")
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.DOCTOR_CATEGORIES}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(categories),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+        return categories;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getFacilityRatings(facilityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FACILITY_RATINGS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let ratings = await getQueryManager()
+          .createQueryBuilder(FacilityRating, "rating")
+          .select([
+            "ROUND(AVG(rating.rating),1) AS average_rating",
+            "COUNT(rating.id) AS rating_count",
+          ])
+          .where("rating.facility_id = :facilityId", { facilityId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.FACILITY_RATINGS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(ratings),
+          {
+            EX: 60 * 60 * 24 * 1,
+          }
+        );
+        ratings.average_rating = parseFloat(ratings.average_rating);
+        ratings.rating_count = parseInt(ratings.rating_count);
+        return ratings;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getDoctorsOfFacilityProfile(
     facilityId: number,
     categoryObj: { category_id: any; slug: { sluggable_id: number } },
     pageOptionsDto: any
@@ -256,10 +487,74 @@ class FacilityRepository {
     }
   }
 
+  async getSpecializationsOfProfile(facilityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FACILITY_SPECIALIZATION}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const specializations = await getQueryManager()
+          .createQueryBuilder(SpecializationOwner, "so")
+          .where(
+            "so.specialization_owners_id = :facilityId and so.specialization_owners_type = 'Facility'",
+            { facilityId }
+          )
+          .leftJoin(Specialization, "s", "s.id = so.specialization_id")
+          .select(["s.name AS name"])
+          .getRawMany();
+        let result = specializations.map((spec) => {
+          return spec.name;
+        });
+        await redisClient.set(
+          `${REDISKEYS.FACILITY_SPECIALIZATION}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(specializations),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        return result;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getFacilityAmenity(facilityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FACILITY_AMENITY}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let amenities: any = await getQueryManager()
+          .createQueryBuilder(FacilityAmenity, "facility_amenity")
+          .select([
+            "facility_amenity.name AS service",
+            "facility_amenity.type AS category",
+          ])
+          .where("facility_amenity.facility_id = :facilityId", { facilityId })
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.FACILITY_AMENITY}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
+          JSON.stringify(amenities),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+        return amenities;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async profile(_customPage: Page, facilitySlug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.FACILITY_PROFILE}${ASSISTEDKEYSENUM.FACILITY_SLUG}${facilitySlug}`
+        `${REDISKEYS.FACILITY_PROFILE}:${ASSISTEDKEYSENUM.FACILITY_SLUG}:${facilitySlug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -344,7 +639,7 @@ class FacilityRepository {
           .andWhere("slug.sluggable_type = 'Facility'")
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.FACILITY_PROFILE}${ASSISTEDKEYSENUM.FACILITY_SLUG}${facilitySlug}`,
+          `${REDISKEYS.FACILITY_PROFILE}:${ASSISTEDKEYSENUM.FACILITY_SLUG}:${facilitySlug}`,
           JSON.stringify(facilityProfile),
           {
             EX: 60 * 60 * 24,
