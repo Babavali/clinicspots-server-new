@@ -818,8 +818,7 @@ class CostService {
       //   facilityListing?.meta_data?.ordered_facilities?.map(
       //     (facility) => facility["id"]
       //   ) || [];
-
-      facilities = await getQueryManager()
+      facilities = getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select([
           "facility.name",
@@ -847,12 +846,16 @@ class CostService {
         .where(
           "facility.status_id = :statusId AND facility.type = 'Hospital'",
           { statusId: 1 }
-        )
-        .andWhere("specOwner.specialization_id IN (:...specIds)", {
-          specIds: specializationIds,
-        })
-        .limit(3)
-        .getRawMany();
+        );
+      if (specializationIds.length > 0) {
+        facilities = facilities.andWhere(
+          "specOwner.specialization_id IN (:...specIds)",
+          {
+            specIds: specializationIds,
+          }
+        );
+      }
+      facilities = await facilities.limit(3).getRawMany();
 
       let result: any = [];
       facilities.forEach((facility: any) => {
