@@ -20,13 +20,14 @@ import {
   Slug,
   State,
   ServiceProvider,
-  DoctorVisit,
+  SpecializationOwner,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
 import { getCanonicalUrl } from "./canonical.service";
 import _ from "lodash";
+import { NotFound } from "../exceptions";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -632,119 +633,123 @@ class CostService {
         country,
         city
       );
-
-      let result = {
-        title: await this.getTitle(
-          cityData,
-          countryData,
-          serviceObj,
-          customPage
-        ),
-        description: await this.getDescription(
-          customPage,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        url: customPage?.url,
-        category_id: categoryData?.category_id
-          ? categoryData?.category_id
-          : null,
-        keywords: !customPage?.meta_data["keywords"]
-          ? "Treatment, Cost"
-          : customPage?.meta_data["keywords"].join(),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
-        page_heading: await this.getPageHeading(
-          customPage,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        lead_form_source: {
-          source: xPublicUrl,
-          service: {
-            id: serviceObj?.service_id,
-            name: serviceObj?.service_name,
+      if (cost) {
+        let result = {
+          title: await this.getTitle(
+            cityData,
+            countryData,
+            serviceObj,
+            customPage
+          ),
+          description: await this.getDescription(
+            customPage,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          url: customPage?.url,
+          category_id: categoryData?.category_id
+            ? categoryData?.category_id
+            : null,
+          keywords: !customPage?.meta_data["keywords"]
+            ? "Treatment, Cost"
+            : customPage?.meta_data["keywords"].join(),
+          canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+          page_heading: await this.getPageHeading(
+            customPage,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          lead_form_source: {
+            source: xPublicUrl,
+            service: {
+              id: serviceObj?.service_id,
+              name: serviceObj?.service_name,
+            },
+            specialization: null,
           },
-          specialization: null,
-        },
-        meta_data: await serviceObj?.service_meta_data,
-        keypoints: await serviceObj?.service_meta_data?.keypoints,
-        entities: {
-          service: serviceSlug ? serviceSlug : null,
-          city: city ? city : null,
-          country: country ? country : null,
-        },
-        service_info_page_link: await this.getServiceInfoPageLink(
-          serviceSlug,
-          serviceObj
-        ),
-        related_services_cost: await this.getRelatedServicesCost(serviceObj),
-        doctor_listing_page_link: await this.getDoctorListingPageLink(
-          serviceSlug,
-          citySlug,
-          countrySlug,
-          cityData,
-          countryData,
-          serviceObj
-        ),
-        hospital_listing_page_link: await this.getHospitalListingPageLink(
-          citySlug,
-          countrySlug,
-          categoryData,
-          cityData,
-          countryData
-        ),
-        question_listing_page_link: await this.getQuestionListingPageLink(
-          categoryData
-        ),
-        breadcrumbs: await this.getBreadcrumbs(
-          serviceObj,
-          categoryData,
-          customPage,
-          country
-        ),
-        top_cities_cost: await this.getTopCitiesCost(
-          serviceSlug,
-          countryData,
-          countrySlugObj
-        ),
-        page_cost: {
-          min: cost?.min ? `$${cost.min}` : null,
-          max: cost?.max ? `$${cost.max}` : null,
-          avg: cost?.avg ? `$${cost.avg}` : null,
-        },
-        top_content: customPage?.meta_data?.top_content,
-        main_content: customPage?.meta_data?.main_content,
-        bottom_content: customPage?.meta_data?.bottom_content,
-        leadTemplates:
-          customPage?.meta_data?.main_content.match(
-            "/%##LEAD_FORM=([1-9][0-9]*)##%/"
-          ) || [],
-        cost_blocks: customPage?.meta_data?.cost_blocks,
-        doctors_section: await this.getDoctorsSection(
-          serviceSlug,
-          citySlug,
-          countrySlug,
-          serviceObj,
-          countryData,
-          cityData,
-          customPage
-        ),
-        facility_section: await this.getFacilitySection(
-          citySlug,
-          categoryData,
-          countryData,
-          cityData,
-          countrySlug,
-          customPage
-        ),
-        faqs: await this.getFaqs(customPage),
-        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
-        related_questions: await this.getRelatedQuestions(categoryData),
-        related_blogs: await this.getRelatedBlogs(categoryData),
-      };
-      return result;
+          meta_data: await serviceObj?.service_meta_data,
+          keypoints: await serviceObj?.service_meta_data?.keypoints,
+          entities: {
+            service: serviceSlug ? serviceSlug : null,
+            city: city ? city : null,
+            country: country ? country : null,
+          },
+          service_info_page_link: await this.getServiceInfoPageLink(
+            serviceSlug,
+            serviceObj
+          ),
+          related_services_cost: await this.getRelatedServicesCost(serviceObj),
+          doctor_listing_page_link: await this.getDoctorListingPageLink(
+            serviceSlug,
+            citySlug,
+            countrySlug,
+            cityData,
+            countryData,
+            serviceObj
+          ),
+          hospital_listing_page_link: await this.getHospitalListingPageLink(
+            citySlug,
+            countrySlug,
+            categoryData,
+            cityData,
+            countryData
+          ),
+          question_listing_page_link: await this.getQuestionListingPageLink(
+            categoryData
+          ),
+          breadcrumbs: await this.getBreadcrumbs(
+            serviceObj,
+            categoryData,
+            customPage,
+            country
+          ),
+          top_cities_cost: await this.getTopCitiesCost(
+            serviceSlug,
+            countryData,
+            countrySlugObj
+          ),
+          page_cost: {
+            min: cost?.min ? `$${cost.min}` : null,
+            max: cost?.max ? `$${cost.max}` : null,
+            avg: cost?.avg ? `$${cost.avg}` : null,
+          },
+          top_content: customPage?.meta_data?.top_content,
+          main_content: customPage?.meta_data?.main_content,
+          bottom_content: customPage?.meta_data?.bottom_content,
+          leadTemplates:
+            customPage?.meta_data?.main_content.match(
+              "/%##LEAD_FORM=([1-9][0-9]*)##%/"
+            ) || [],
+          cost_blocks: customPage?.meta_data?.cost_blocks,
+          doctors_section: await this.getDoctorsSection(
+            serviceSlug,
+            citySlug,
+            countrySlug,
+            serviceObj,
+            countryData,
+            cityData,
+            customPage
+          ),
+          facility_section: await this.getFacilitySection(
+            citySlug,
+            categoryData,
+            countryData,
+            cityData,
+            countrySlug,
+            customPage
+          ),
+          faqs: await this.getFaqs(customPage),
+          related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
+          related_questions: await this.getRelatedQuestions(categoryData),
+          related_blogs: await this.getRelatedBlogs(categoryData),
+        };
+
+        return result;
+      } else {
+        throw new NotFound("Cost doesn't exists for this city");
+      }
     } catch (error) {
       throw error;
     }
@@ -753,7 +758,11 @@ class CostService {
   //facilities section
   async getFacilitySection(
     citySlug: string | null,
-    categoryData: { category_name: string; category_slug: string },
+    categoryData: {
+      category_name: string;
+      category_slug: string;
+      category_id: number;
+    },
     countryData: { country_name: string },
     cityData: { city_name: string | null },
     countrySlug: string,
@@ -772,6 +781,10 @@ class CostService {
         title = `Top ${categoryData?.category_name} Hospitals in ${countryData.country_name}`;
         viewMoreLink = `/hospitals/${categoryData?.category_slug}/${countrySlug}`;
       }
+      const specializationIds =
+        await this.categoryRepository.getCategorySpecializationIds(
+          categoryData?.category_id
+        );
 
       const cityIds = customPage?.meta_data["facilities_section"]["city_ids"];
       const cities = await getQueryManager()
@@ -806,8 +819,7 @@ class CostService {
       //   facilityListing?.meta_data?.ordered_facilities?.map(
       //     (facility) => facility["id"]
       //   ) || [];
-
-      facilities = await getQueryManager()
+      facilities = getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select([
           "facility.name",
@@ -827,9 +839,24 @@ class CostService {
           "media.entity_id = facility.id AND media.entity_type = 'Facility'"
         )
         .leftJoinAndSelect("facility.city", "city")
-        .where("facility.status_id = :statusId", { statusId: 1 })
-        .limit(3)
-        .getRawMany();
+        .innerJoin(
+          SpecializationOwner,
+          "specOwner",
+          "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+        )
+        .where(
+          "facility.status_id = :statusId AND facility.type = 'Hospital'",
+          { statusId: 1 }
+        );
+      if (specializationIds.length > 0) {
+        facilities = facilities.andWhere(
+          "specOwner.specialization_id IN (:...specIds)",
+          {
+            specIds: specializationIds,
+          }
+        );
+      }
+      facilities = await facilities.limit(3).getRawMany();
 
       let result: any = [];
       facilities.forEach((facility: any) => {
@@ -983,51 +1010,10 @@ class CostService {
             (d: { id: any }) => d.id
           );
       }
-      console.log(customDoctors, customDoctorListing);
 
-      let queryBuilder: any = getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id",
-          "doctor.title_name AS titleName",
-          "doctor.first_name AS firstName",
-          "doctor.last_name AS lastName",
-          "doctor.gender",
-          "doctor.autogenerated_bio",
-          "doctor.bio",
-          "doctor.start_year",
-          "slug.slug AS doc_slug",
-          "media.name AS media",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
-        )
-        .leftJoin(
-          Media,
-          "media",
-          "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
-        )
-        .where("doctor.status_id = 1");
+      let queryBuilder: any;
       if (custom_doctor_listing_ids && custom_doctor_listing_ids?.length > 0) {
-        queryBuilder = queryBuilder.orWhere("doctor.id IN (:...ids)", {
-          ids: custom_doctor_listing_ids,
-        });
-      } else if (customDoctors && customDoctors?.length > 0) {
-        queryBuilder = queryBuilder
-          .orderBy(`field(doctor.id, ${customDoctors})`)
-          .andWhere("doctor.id IN (:...ids)", {
-            ids: customDoctors,
-          });
-      }
-      queryBuilder = await queryBuilder
-        .groupBy("doctor.id")
-        .limit(3)
-        .getRawMany();
-
-      if (queryBuilder.length < 3) {
-        doctors = getQueryManager()
+        queryBuilder = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
             "doctor.id",
@@ -1051,46 +1037,90 @@ class CostService {
             "media",
             "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
           )
-          .where("doctor.status_id = 1");
+          .where("doctor.status_id = 1")
+          .orWhere("doctor.id IN (:...ids)", {
+            ids: custom_doctor_listing_ids,
+          })
+          .groupBy("doctor.id")
+          .limit(3)
+          .getRawMany();
+      } else if (customDoctors && customDoctors?.length > 0) {
+        queryBuilder = await getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select([
+            "doctor.id",
+            "doctor.title_name AS titleName",
+            "doctor.first_name AS firstName",
+            "doctor.last_name AS lastName",
+            "doctor.gender",
+            "doctor.autogenerated_bio",
+            "doctor.bio",
+            "doctor.start_year",
+            "slug.slug AS doc_slug",
+            "media.name AS media",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
+          )
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+          )
+          .where("doctor.status_id = 1")
+          .orderBy(`field(doctor.id, ${customDoctors})`)
+          .andWhere("doctor.id IN (:...ids)", {
+            ids: customDoctors,
+          })
+          .groupBy("doctor.id")
+          .limit(3)
+          .getRawMany();
+      }
 
-        if (
-          (!customDoctors || customDoctors?.length === 0) &&
-          (!custom_doctor_listing_ids ||
-            custom_doctor_listing_ids?.length === 0)
-        ) {
-          doctors.innerJoin(
+      if (!queryBuilder || queryBuilder.length < 3) {
+        doctors = getQueryManager()
+          .createQueryBuilder(Doctor, "doctor")
+          .select([
+            "doctor.id",
+            "doctor.title_name AS titleName",
+            "doctor.first_name AS firstName",
+            "doctor.last_name AS lastName",
+            "doctor.gender",
+            "doctor.autogenerated_bio",
+            "doctor.bio",
+            "doctor.start_year",
+            "slug.slug AS doc_slug",
+            "media.name AS media",
+          ])
+          .innerJoin(
             ServiceProvider,
             "service",
-            "service.service_providers_type = 'Doctor' AND service.service_id = :service_id",
-            { service_id: serviceObj?.service_id }
-          );
-        } else if (citySlug) {
-          doctors
-            .innerJoin(Facility, "facility", "facility.city_id = :cityId", {
-              cityId: cityData?.city_id,
-            })
-            .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
-            .orWhere("doctor.id = dv.doctor_id");
-        } else if (countrySlug) {
-          doctors
-            .innerJoin(
-              Facility,
-              "facility",
-              "facility.country_id = :countryId",
-              {
-                countryId: countryData?.country_id,
-              }
-            )
-            .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
-            .orWhere("doctor.id = dv.doctor_id");
-        }
-
-        doctors = await doctors.limit(3).getRawMany();
+            "service.service_providers_type = 'Doctor' AND service.service_providers_id = doctor.id"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type = 'Doctor' AND slug.sluggable_id = doctor.id"
+          )
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+          )
+          .where("doctor.status_id = 1")
+          .andWhere("service.service_id = :serviceId", {
+            serviceId: serviceObj?.service_id,
+          });
+        doctors = await doctors.limit(6).getRawMany();
       }
-      doctors = [
-        ...queryBuilder,
-        ...doctors.filter((item) => !queryBuilder.includes(item)),
-      ];
+      if (queryBuilder) {
+        doctors = [
+          ...queryBuilder,
+          ...doctors.filter((item) => !queryBuilder.includes(item)),
+        ];
+      }
 
       doctors = doctors.slice(0, 3);
       let result: any = [];
