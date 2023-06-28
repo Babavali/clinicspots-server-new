@@ -616,7 +616,7 @@ export default class QuestionAnswerService {
           }
           const doctorSpecializations =
             question.author_type === "Doctor"
-              ? await this.docService.getDoctorSpecializations(author.id)
+              ? await this.docService.getDoctorSpecializations(author?.id)
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
