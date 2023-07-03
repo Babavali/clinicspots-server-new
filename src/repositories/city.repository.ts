@@ -19,6 +19,19 @@ class CityRepository {
     }
   }
 
+  async getCityById(cityId: number) {
+    try {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["name"])
+        .where("city.id = :id", { id: cityId })
+        .getRawOne();
+      return city;
+    } catch (err: any) {
+      throw new DbException({ message: err?.message });
+    }
+  }
+
   async getCityByName(name: string) {
     try {
       return getQueryManager()

@@ -68,6 +68,7 @@ class DoctorService {
   protected slugRepo = container.cradle.slugRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected areaRepo = container.cradle.areaRepo;
+  protected cityRepo = container.cradle.cityRepository;
   protected countryRepo = container.cradle.countryRepository;
   protected specializationRepo = container.cradle.specializationRepo;
   protected leadRepository = container.cradle.leadRepository;
@@ -1305,11 +1306,7 @@ class DoctorService {
         }
       }
       if (area) {
-        const city = await getQueryManager()
-          .createQueryBuilder(City, "city")
-          .select(["name"])
-          .where("city.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const city = await this.cityRepo.getCityById(countryOrCityId);
 
         metaData.geo_text = `${
           (await this.areaRepo.getAreaById(area.sluggable_id))?.name
@@ -1323,11 +1320,9 @@ class DoctorService {
         countryOrCityId &&
         ["specialization_country", "service_country"].includes(pageType)
       ) {
-        const countryName = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["name"])
-          .where("country.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const countryName = await this.countryRepo.getCountryNameById(
+          countryOrCityId
+        );
 
         metaData.geo_text = countryName?.name;
         metaData.country = countryName?.name;
@@ -1336,11 +1331,7 @@ class DoctorService {
         countryOrCityId &&
         ["specialization_city", "service_city"].includes(pageType)
       ) {
-        const cityName = await getQueryManager()
-          .createQueryBuilder(City, "city")
-          .select(["name"])
-          .where("city.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const cityName = await this.cityRepo.getCityById(countryOrCityId);
 
         metaData.geo_text = cityName?.name;
         metaData.city = cityName?.name;

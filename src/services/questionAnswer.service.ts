@@ -253,9 +253,10 @@ export default class QuestionAnswerService {
           await this.specRepo.getSpecializationCountryPage(specialization_ids);
 
         for (let specialization of specializationCountryPageObj) {
-          related_doctor_listing.links[
-            `${specialization.name} Doctors in India`
-          ] = `/${specialization.slug}/india`;
+          if (specialization?.name && specialization.slug)
+            related_doctor_listing.links[
+              `${specialization.name} Doctors in India`
+            ] = `/${specialization.slug}/india`;
         }
       }
 
@@ -612,11 +613,12 @@ export default class QuestionAnswerService {
               question.author_id
             );
           } else {
-            author = await this.docRepo.getDoctorById(question.author_id);
+            author =
+              (await this.docRepo.getDoctorById(question.author_id)) || null;
           }
           const doctorSpecializations =
             question.author_type === "Doctor"
-              ? await this.docService.getDoctorSpecializations(author.id)
+              ? await this.docService.getDoctorSpecializations(author?.id)
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {

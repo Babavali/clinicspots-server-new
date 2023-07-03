@@ -64,7 +64,7 @@ class DoctorRepository {
             "media.name AS media",
             "doctor.status_id AS status_id",
           ])
-          .innerJoin(
+          .leftJoin(
             Slug,
             "slug",
             "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
@@ -76,13 +76,14 @@ class DoctorRepository {
           )
           .where("doctor.id = :docId", { docId })
           .getRawOne();
-        await redisClient.set(
-          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`,
-          JSON.stringify(result),
-          {
-            EX: 60 * 60 * 24 * 7,
-          }
-        );
+        if (result)
+          await redisClient.set(
+            `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`,
+            JSON.stringify(result),
+            {
+              EX: 60 * 60 * 24 * 7,
+            }
+          );
         Logger.debug(
           "CACHE_MISS:",
           `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`

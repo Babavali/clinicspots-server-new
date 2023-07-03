@@ -1,23 +1,42 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { City, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 
 class LocationRepository {
   async getCityIdsByCountryId(countryId: number) {
     try {
-      const cities = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select("city.id AS id")
-        .innerJoin(State, "state")
-        .where("city.state_id = state.id AND state.country_id = :countryId", {
-          countryId,
-        })
-        .getRawMany();
-      let ids: number[] = [];
-      cities.forEach((city) => {
-        ids.push(city.id);
-      });
-      return ids;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CITIES_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const cities = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select("city.id AS id")
+          .innerJoin(State, "state")
+          .where("city.state_id = state.id AND state.country_id = :countryId", {
+            countryId,
+          })
+          .getRawMany();
+        let ids: number[] = [];
+        cities.forEach((city) => {
+          ids.push(city.id);
+        });
+        await redisClient.set(
+          `${REDISKEYS.CITIES_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+          JSON.stringify(cities),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+        return cities;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -25,15 +44,29 @@ class LocationRepository {
 
   async getCountryIdFromCityId(cityId: number) {
     try {
-      const country = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select("state.country_id AS id")
-        .innerJoin(State, "state")
-        .where("city.state_id = state.id AND city.id = :cityId", {
-          cityId,
-        })
-        .getRawOne();
-      return country?.id;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const country = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select("state.country_id AS id")
+          .innerJoin(State, "state")
+          .where("city.state_id = state.id AND city.id = :cityId", {
+            cityId,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(country),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return country;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -41,14 +74,28 @@ class LocationRepository {
 
   async getCountryIdFromStateId(stateId: number) {
     try {
-      const country = await getQueryManager()
-        .createQueryBuilder(State, "state")
-        .select("state.country_id AS id")
-        .where("state.id = :stateId", {
-          stateId,
-        })
-        .getRawOne();
-      return country?.id;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const country = await getQueryManager()
+          .createQueryBuilder(State, "state")
+          .select("state.country_id AS id")
+          .where("state.id = :stateId", {
+            stateId,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
+          JSON.stringify(country),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return country;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
