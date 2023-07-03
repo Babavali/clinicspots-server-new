@@ -12,6 +12,6 @@ const RedisClient = redis.createClient({
 RedisClient.connect();
 RedisClient.on("connect", () => Logger.info("💣 Redis connected!")).on(
   "error",
-  (error) => Logger.error("ERROR CONNECTING WITH DB => ", error)
+  (error) => Logger.error(`ERROR CONNECTING WITH REDIS => `, error)
 );
 export const redisClient = RedisClient;

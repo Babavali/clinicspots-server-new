@@ -368,7 +368,6 @@ class CostRepository {
           serviceId: serviceSlugObj?.sluggable_id,
         })
         .getRawOne();
-      console.log(cost);
 
       return cost;
     } catch (err: any) {
