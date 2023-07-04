@@ -28,14 +28,15 @@ class LocationRepository {
         cities.forEach((city) => {
           ids.push(city.id);
         });
+
         await redisClient.set(
           `${REDISKEYS.CITIES_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
-          JSON.stringify(cities),
+          JSON.stringify(ids),
           {
             EX: 60 * 60 * 24 * 15,
           }
         );
-        return cities;
+        return ids;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });

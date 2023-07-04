@@ -171,22 +171,17 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let ResultedDoctors;
-      let orderedDoctorIds: number[] = [];
-      let OrderedDoctorsObj;
-      let ResultedDoctorIds: number[] = [];
-      const QueryBuilder = getQueryManager().createQueryBuilder(
-        Doctor,
-        "doctor"
-      );
-      console.log(countryOrCity, pageType);
-
       const cacheResults = await redisClient.get(
         `${REDISKEYS.DOCTOR_LISTING}:${ASSISTEDKEYSENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.AREA_ID}#${area?.sluggable_id}:${ASSISTEDKEYSENUM.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
+        const QueryBuilder = getQueryManager().createQueryBuilder(
+          Doctor,
+          "doctor"
+        );
+        console.log(countryOrCity, pageType);
         let doctors = QueryBuilder.select(["doctor.id AS id"]).where(
           "doctor.status_id = 1"
         );
@@ -198,6 +193,7 @@ class DoctorRepository {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
             );
+
             doctors
               .innerJoin(
                 SpecializationOwner,
@@ -355,10 +351,11 @@ class DoctorRepository {
 
         /** Fetching if there are custom doctor listing provided in Custom Page */
 
-        OrderedDoctorsObj = customPage?.meta_data?.ordered_doctors;
+        const OrderedDoctorsObj = customPage?.meta_data?.ordered_doctors;
+        let orderedDoctorIds: number[] = [];
 
-        if (OrderedDoctorsObj && OrderedDoctorsObj?.length > 0) {
-          orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
+        if (OrderedDoctorsObj?.length > 0) {
+          let orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
           doctors = doctors
             .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
             .orWhere("doctor.id IN (:...orderedDoctorIds)", {
@@ -366,13 +363,14 @@ class DoctorRepository {
             });
         }
 
-        ResultedDoctors = await doctors
+        let ResultedDoctors = await doctors
           .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
           .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
           .groupBy("doctor.id")
           .getRawMany();
 
+        let ResultedDoctorIds: number[] = [];
         ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
         let doctorsArr: any = [];
