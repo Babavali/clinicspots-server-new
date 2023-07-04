@@ -27,6 +27,7 @@ class BlogService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepo = container.cradle.leadRepository;
   protected docService = container.cradle.doctorService;
+  protected doctorRepo = container.cradle.doctorRepo;
 
   async blogListing(
     customPage: Page,
@@ -424,7 +425,7 @@ class BlogService {
         .getRawOne();
 
       doctorObj.specializations =
-        await this.docService.getDoctorSpecializations(doctorObj?.id);
+        await this.doctorRepo.getDoctorSpecializations(doctorObj?.id);
 
       doctorObj.memberships = [...new Set(doctorObj.memberships)];
 

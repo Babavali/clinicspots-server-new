@@ -134,6 +134,57 @@ class CategoryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  async getParentCategoryId(categoryId: number, categoryName: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name AS name",
+          "slug.slug AS slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.id = :childId", {
+          childId: categoryId,
+        })
+        .andWhere("category.name != :name", {
+          name: categoryName,
+        })
+        .getRawOne();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getChildCategoryIds(categoryId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name AS name",
+          "slug.slug AS slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
+
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.parent_id = :parentId", {
+          parentId: categoryId,
+        })
+        .limit(3)
+        .getRawMany();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
 }
 
 export default CategoryRepository;

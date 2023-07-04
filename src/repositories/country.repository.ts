@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Country } from "../entity";
+import { City, Country, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
@@ -32,6 +32,49 @@ class CountryRepository {
           }
         );
         return SLUG;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCountrySlugObjByCityId(cityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const country = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select([
+            "slug.slug AS slug",
+            "citySlug.slug AS citySlug",
+            "country.name AS name",
+          ])
+          .innerJoin(State, "state", "state.country_id = country.id")
+          .innerJoin(City, "city", "city.state_id = state.id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
+          .innerJoin(
+            Slug,
+            "citySlug",
+            "citySlug.sluggable_id = city.id AND citySlug.sluggable_type = 'City'"
+          )
+          .where("city.id = :id", { id: cityId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(country),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return country;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });

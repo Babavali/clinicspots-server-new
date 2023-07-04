@@ -17,6 +17,7 @@ export default class QuestionAnswerService {
   protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
+  protected doctorRepo = container.cradle.doctorRepo;
   protected employeeRepo = container.cradle.employeeRepo;
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
@@ -499,7 +500,7 @@ export default class QuestionAnswerService {
           }
           const doctorSpecializations =
             obj.author_type === "Doctor"
-              ? await this.docService.getDoctorSpecializations(author.id)
+              ? await this.doctorRepo.getDoctorSpecializations(author.id)
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
@@ -618,7 +619,7 @@ export default class QuestionAnswerService {
           }
           const doctorSpecializations =
             question.author_type === "Doctor"
-              ? await this.docService.getDoctorSpecializations(author?.id)
+              ? await this.doctorRepo.getDoctorSpecializations(author?.id)
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
@@ -755,7 +756,7 @@ export default class QuestionAnswerService {
           }
           const doctorSpecializations =
             question.author_type === "Doctor"
-              ? await this.docService.getDoctorSpecializations(author.id)
+              ? await this.doctorRepo.getDoctorSpecializations(author.id)
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {

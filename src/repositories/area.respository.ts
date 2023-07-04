@@ -101,6 +101,47 @@ class AreaRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  async getAreaObjFromId(areaId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.AREA_OBJ_BY_ID}:${ASSISTEDKEYSENUM.AREA_ID}#${areaId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const areaName = await getQueryManager()
+          .createQueryBuilder(Area, "area")
+          .select([
+            "area.name AS name",
+            "slug.slug AS slug",
+            "citySlug.slug AS city_slug",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+          )
+          .innerJoin(
+            Slug,
+            "citySlug",
+            "citySlug.sluggable_id = area.city_id AND citySlug.sluggable_type = 'City'"
+          )
+          .where("area.id = :areaId", { areaId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.AREA_OBJ_BY_ID}:${ASSISTEDKEYSENUM.AREA_ID}#${areaId}`,
+          JSON.stringify(areaName),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return areaName;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
 }
 
 export default AreaRepository;
