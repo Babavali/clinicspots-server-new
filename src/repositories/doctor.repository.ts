@@ -355,7 +355,7 @@ class DoctorRepository {
         let orderedDoctorIds: number[] = [];
 
         if (OrderedDoctorsObj?.length > 0) {
-          let orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
+          orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
           doctors = doctors
             .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
             .orWhere("doctor.id IN (:...orderedDoctorIds)", {
