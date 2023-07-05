@@ -4,8 +4,6 @@ import Logger from "./logger";
 import config from "../config";
 import * as redis from "redis";
 
-console.log(config.redis.host, "config.redis.host");
-
 const RedisClient = redis.createClient({
   url: `redis://${config.redis.host}:${config.redis.port}`,
 });

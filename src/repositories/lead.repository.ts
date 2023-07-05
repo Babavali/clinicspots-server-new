@@ -5,17 +5,36 @@ import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
-      const Result = await getQueryManager()
-        .createQueryBuilder(LeadTemplate, "lead_template")
-        .select(["lead_template.template_data", "lead_template.id"])
-        .where("lead_template.id IN (:...templateIds)", {
-          templateIds,
-        })
-        .getRawMany();
-      return Result;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.LEAD_TEMPLATES}:${ASSISTEDKEYSENUM.TEMPLATE_ID}#${templateIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const Result = await getQueryManager()
+          .createQueryBuilder(LeadTemplate, "lead_template")
+          .select(["lead_template.template_data", "lead_template.id"])
+          .where("lead_template.id IN (:...templateIds)", {
+            templateIds,
+          })
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.LEAD_TEMPLATES}:${ASSISTEDKEYSENUM.TEMPLATE_ID}#${templateIds}`,
+          JSON.stringify(Result),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+        return Result;
+      }
     } catch (err: any) {
       throw new DbException({ message: err?.message });
     }
