@@ -58,14 +58,14 @@ class CategoryRepository {
           )
           .where("category.id = :categoryId", { categoryId })
           .getRawOne();
-
-        await redisClient.set(
-          `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(category),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (category)
+          await redisClient.set(
+            `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(category),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return category;
       }
     } catch (error: any) {
@@ -174,6 +174,7 @@ class CategoryRepository {
             { categoryId }
           )
           .getRawMany();
+
         SpecializationIds = SpecializationIds.map((obj) => {
           return obj.specialization_id;
         });
@@ -304,6 +305,7 @@ class CategoryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
   async getHubCategories() {
     try {
       const cacheResults = await redisClient.get(`${REDISKEYS.HUB_CATEGORIES}`);
@@ -332,6 +334,40 @@ class CategoryRepository {
           }
         );
         return hubCategories;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCategoriesByCategoryIds(categoryIds: string[]) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const categories = await getQueryManager()
+          .createQueryBuilder(Category, "category")
+          .select(["category", "slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+          )
+          .where("category.id IN (:...categoryIds)", {
+            categoryIds,
+          })
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`,
+          JSON.stringify(categories),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return categories;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });

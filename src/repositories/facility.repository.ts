@@ -562,7 +562,7 @@ class FacilityRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}#${categoryObj?.category_name}`
+        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${categoryObj?.category_name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -627,7 +627,7 @@ class FacilityRepository {
         }
         let questions = await questionQuery.groupBy("question.id").getRawMany();
         await redisClient.set(
-          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}#${categoryObj?.category_name}`,
+          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${categoryObj?.category_name}`,
           JSON.stringify(questions),
           {
             EX: 60 * 60 * 24 * 15,
