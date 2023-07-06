@@ -3,13 +3,7 @@ import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Answer,
-  Area,
-  Category,
-  Citation,
-  City,
-  Country,
   Doctor,
-  DoctorCitation,
   DoctorVisit,
   Facility,
   Faq,
@@ -17,11 +11,8 @@ import {
   Question,
   QuestionCategory,
   Service,
-  ServiceProvider,
   Slug,
   Specialization,
-  SpecializationOwner,
-  State,
   Tag,
   Taggable,
 } from "../entity";
@@ -72,8 +63,10 @@ class DoctorService {
   protected slugRepo = container.cradle.slugRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected areaRepo = container.cradle.areaRepo;
+  protected cityRepo = container.cradle.cityRepository;
   protected countryRepo = container.cradle.countryRepository;
   protected specializationRepo = container.cradle.specializationRepo;
+  protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
 
   async addReview(doctorSlug: string, body: DoctorReview & DoctorRating) {
@@ -317,7 +310,7 @@ class DoctorService {
           metaData,
           pageType
         ),
-        robots: this.robots(customPage, doctors),
+        robots: this.robots(pageOptionsDto, customPage, doctors),
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: await this.getListingLeadFormSource(
           specialization,
@@ -584,44 +577,14 @@ class DoctorService {
             },
           });
         });
-        const childCategories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select([
-            "category.name AS name",
-            "slug.slug AS slug",
-            "category.facility_listing_type AS facility_listing_type",
-          ])
+        const childCategories = await this.categoryRepo.getChildCategoryIds(
+          categoryObj?.category_id
+        );
 
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id = :parentId", {
-            parentId: categoryObj?.category_id,
-          })
-          .limit(3)
-          .getRawMany();
-
-        const parentCategory = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select([
-            "category.name AS name",
-            "slug.slug AS slug",
-            "category.facility_listing_type AS facility_listing_type",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.id = :childId", {
-            childId: categoryObj?.category_id,
-          })
-          .andWhere("category.name != :name", {
-            name: categoryObj?.category_name,
-          })
-          .getRawOne();
+        const parentCategory = await this.categoryRepo.getParentCategoryId(
+          categoryObj?.category_id,
+          categoryObj?.category_name
+        );
 
         let hub_page_links: any = {};
 
@@ -713,51 +676,14 @@ class DoctorService {
     }
   }
 
-  async getListingFaqs(specializationOrService: Slug, metaData) {
+  async getListingFaqs(specializationOrService: Slug, metaData: MetaData) {
     try {
-      let faqs;
-      if (specializationOrService.sluggable_type === "Specialization") {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select(["faq.id AS id"])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where(
-            "tag.owner_id = :specId AND tag.owner_type = 'Specialization'",
-            {
-              specId: specializationOrService.sluggable_id,
-            }
-          )
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .getRawMany();
-      } else {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select(["faq.question AS question", "faq.answer AS answer"])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
-            serviceId: specializationOrService.sluggable_id,
-          })
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .limit(8)
-          .getRawMany();
-      }
+      let faqs = await this.doctorRepo.getListingFaqs(specializationOrService);
 
       const faqIds = [...new Set(faqs.map((faq) => faq.id))];
       let faqObj: any = [];
       for (let index = 0; index < faqIds.length; index++) {
-        const element = faqIds[index];
+        const id = faqIds[index];
 
         const tags = await getQueryManager()
           .createQueryBuilder(Taggable, "taggable")
@@ -768,8 +694,8 @@ class DoctorService {
             "faq.answer AS answer",
           ])
           .innerJoin(Tag, "tag", "tag.id = taggable.tag_id")
-          .innerJoin(Faq, "faq", "faq.id = :element", { element })
-          .where("taggable.taggable_id =:faqIds", { faqIds: element })
+          .innerJoin(Faq, "faq", "faq.id = :id", { id })
+          .where("taggable.taggable_id =:faqIds", { faqIds: id })
           .andWhere("taggable.taggable_type = 'Faq'")
           .getRawMany();
         tags[0].faq_id ? faqObj.push(tags[0]) : null;
@@ -779,9 +705,9 @@ class DoctorService {
 
       faqObj = [];
 
-      if (metaData?.area.length > 0) {
-        const area = metaData?.area;
-        const inputTags = [area.trim()];
+      if (metaData?.area && metaData?.area?.length > 0) {
+        const area = metaData.area;
+        const inputTags = [area?.trim()];
         faqObj = [
           ...faqObj,
           ...faqsConstObj.filter((obj) => {
@@ -790,9 +716,9 @@ class DoctorService {
           }),
         ];
       }
-      if (metaData?.country.length > 0) {
-        const country = metaData?.country;
-        const inputTags = [country.trim()];
+      if (metaData?.country && metaData?.country?.length > 0) {
+        const country = metaData.country;
+        const inputTags = [country?.trim()];
         faqObj = [
           ...faqObj,
           ...faqsConstObj.filter((obj) => {
@@ -801,7 +727,7 @@ class DoctorService {
           }),
         ];
       }
-      if (metaData?.city.length > 0) {
+      if (metaData?.city && metaData?.city?.length > 0) {
         const city = metaData?.city;
         const inputTags = [city.trim()];
 
@@ -837,25 +763,7 @@ class DoctorService {
       };
 
       nearByAreaIds.forEach(async (nearByAreaId) => {
-        const areaName = await getQueryManager()
-          .createQueryBuilder(Area, "area")
-          .select([
-            "area.name AS name",
-            "slug.slug AS slug",
-            "citySlug.slug AS city_slug",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
-          )
-          .innerJoin(
-            Slug,
-            "citySlug",
-            "citySlug.sluggable_id = area.city_id AND citySlug.sluggable_type = 'City'"
-          )
-          .where("area.id = :areaId", { areaId: nearByAreaId })
-          .getRawOne();
+        const areaName = await this.areaRepo.getAreaObjFromId(nearByAreaId);
         nearbyLocalities.links[
           `${metaData.type_text} in ${areaName.name}`
         ] = `/${specializationOrService.slug}/${areaName.city_slug}/${areaName.slug}`;
@@ -896,19 +804,9 @@ class DoctorService {
   ) {
     try {
       if (pageType.indexOf("city") > -1) {
-        const country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["slug.slug AS slug", "country.name AS name"])
-          .innerJoin(State, "state", "state.country_id = country.id")
-          .innerJoin(City, "city", "city.state_id = state.id")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-
-          .where("city.id = :id", { id: countryOrCity })
-          .getRawOne();
+        const country = await this.countryRepo.getCountrySlugObjByCityId(
+          countryOrCity
+        );
         if (country.name === "India") {
           if (pageType.indexOf("specialization") > -1) {
             return {
@@ -1101,23 +999,9 @@ class DoctorService {
           [metaData.type_text]: `/${slug}/${metaData.geo_text}`,
         };
       } else {
-        const country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["slug.slug AS slug", "citySlug.slug AS citySlug"])
-          .innerJoin(State, "state", "state.country_id = country.id")
-          .innerJoin(City, "city", "city.state_id = state.id")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-          .innerJoin(
-            Slug,
-            "citySlug",
-            "citySlug.sluggable_id = city.id AND citySlug.sluggable_type = 'City'"
-          )
-          .where("city.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const country = await this.countryRepo.getCountrySlugObjByCityId(
+          countryOrCityId
+        );
         breadcrumbs = {
           Home: "/",
           [metaData.type_text]: `/${slug}/${country.slug}`,
@@ -1246,7 +1130,7 @@ class DoctorService {
     }
   }
 
-  robots(customPage: Page, doctors) {
+  robots(pageOptionsDto: PageOptionsDto, customPage: Page, doctors) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }
@@ -1254,10 +1138,10 @@ class DoctorService {
       return customPage.meta_data.robots;
     }
 
-    if (doctors?.data?.length >= 4) {
-      return "follow, index";
+    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+      return "nofollow, noindex";
     }
-    return "nofollow, noindex";
+    return "follow, index";
   }
 
   getListingPageDescription(
@@ -1309,11 +1193,7 @@ class DoctorService {
         }
       }
       if (area) {
-        const city = await getQueryManager()
-          .createQueryBuilder(City, "city")
-          .select(["name"])
-          .where("city.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const city = await this.cityRepo.getCityById(countryOrCityId);
 
         metaData.geo_text = `${
           (await this.areaRepo.getAreaById(area.sluggable_id))?.name
@@ -1327,11 +1207,9 @@ class DoctorService {
         countryOrCityId &&
         ["specialization_country", "service_country"].includes(pageType)
       ) {
-        const countryName = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["name"])
-          .where("country.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const countryName = await this.countryRepo.getCountryNameById(
+          countryOrCityId
+        );
 
         metaData.geo_text = countryName?.name;
         metaData.country = countryName?.name;
@@ -1340,11 +1218,7 @@ class DoctorService {
         countryOrCityId &&
         ["specialization_city", "service_city"].includes(pageType)
       ) {
-        const cityName = await getQueryManager()
-          .createQueryBuilder(City, "city")
-          .select(["name"])
-          .where("city.id = :id", { id: countryOrCityId })
-          .getRawOne();
+        const cityName = await this.cityRepo.getCityById(countryOrCityId);
 
         metaData.geo_text = cityName?.name;
         metaData.city = cityName?.name;
@@ -1357,7 +1231,7 @@ class DoctorService {
 
   async fetchDoctorServices(doctorId: number) {
     try {
-      const services = await this.getDoctorServices(doctorId);
+      const services = await this.doctorRepo.getDoctorServices(doctorId);
       let result: string[] = [];
       services.forEach((service) => {
         result.push(service.name);
@@ -1370,7 +1244,9 @@ class DoctorService {
 
   async fetchDoctorSpecializations(doctorId: number) {
     try {
-      const specializations = await this.getDoctorSpecializations(doctorId);
+      const specializations = await this.doctorRepo.getDoctorSpecializations(
+        doctorId
+      );
       let result: string[] = [];
       specializations.forEach((specialization) => {
         result.push(specialization.adjective);
@@ -1383,9 +1259,8 @@ class DoctorService {
 
   async getDoctorBio(doctorObj) {
     try {
-      doctorObj.specializations = await this.getDoctorSpecializations(
-        doctorObj?.id
-      );
+      doctorObj.specializations =
+        await this.doctorRepo.getDoctorSpecializations(doctorObj?.id);
 
       doctorObj.memberships = [...new Set(doctorObj.memberships)];
 
@@ -1856,8 +1731,10 @@ class DoctorService {
         educations: doctor?.educations[0]?.course ? doctor?.educations : [],
         experience: this.getDoctorExperience(doctor?.start_year),
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
-        specializations: await this.getDoctorSpecializations(doctor?.id),
-        services: await this.getDoctorServices(doctor?.id),
+        specializations: await this.doctorRepo.getDoctorSpecializations(
+          doctor?.id
+        ),
+        services: await this.doctorRepo.getDoctorServices(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id),
         reviews: await this.getDoctorReviews(doctor?.id),
       };
@@ -1883,7 +1760,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0]?.name
         ),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -2028,8 +1905,10 @@ class DoctorService {
         educations: doctor?.educations[0]?.course ? doctor?.educations : [],
         experience: this.getDoctorExperience(doctor?.start_year),
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
-        specializations: await this.getDoctorSpecializations(doctor?.id),
-        services: await this.getDoctorServices(doctor?.id),
+        specializations: await this.doctorRepo.getDoctorSpecializations(
+          doctor?.id
+        ),
+        services: await this.doctorRepo.getDoctorServices(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id),
       };
 
@@ -2087,20 +1966,7 @@ class DoctorService {
 
   async getDoctorCitations(doctorId: number) {
     try {
-      const citations = await getQueryManager()
-        .createQueryBuilder(DoctorCitation, "docCitation")
-        .select([
-          "citation.paper_name AS paper_name",
-          "citation.paper_link AS paper_link",
-          "citation.published_year AS published_year",
-        ])
-        .innerJoin(Citation, "citation")
-        .where(
-          "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
-          { doctorId }
-        )
-        .getRawMany();
-
+      const citations = await this.doctorRepo.getDoctorCitations(doctorId);
       return citations;
     } catch (error) {
       throw error;
@@ -2109,14 +1975,7 @@ class DoctorService {
 
   async getDoctorRatings(doctorId: number) {
     try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
-        .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
-        ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
-        .getRawOne();
+      let ratings = await this.doctorRepo.getDoctorRatings(doctorId);
 
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
@@ -2144,31 +2003,12 @@ class DoctorService {
 
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
-      let answers: any = getQueryManager()
-        .createQueryBuilder(Answer, "answer")
-        .select([
-          "answer.body AS answer",
-          "question.body AS question",
-          "quesSlug.slug AS slug",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "answer.updated_at AS updated_at",
-        ])
-        .innerJoin("answer.question", "question")
-        .innerJoin(
-          "question.slug",
-          "quesSlug",
-          "quesSlug.sluggable_type = 'Question'"
-        )
-        .where(
-          "answer.author_id = :doctorId AND answer.author_type = 'Doctor' AND answer.status_id = 1 ",
-          {
-            doctorId: doctorId,
-          }
-        )
-        .orderBy("answer.created_at", "DESC");
-      if (limit) answers.limit(limit);
-      answers = await answers.getRawMany();
+      let answers;
+      if (limit) {
+        answers = await this.doctorRepo.getAnswersOfDoctor(doctorId, limit);
+      } else {
+        answers = await this.doctorRepo.getAnswersOfDoctor(doctorId);
+      }
 
       let answersArr: {
         body: string;
@@ -2182,6 +2022,7 @@ class DoctorService {
 
       if (answers.length > 0) {
         answers.forEach((answer) => {
+          answer.updated_at = new Date(answer?.updated_at);
           let result = {
             body: "",
             answered_on: this.getLastEditAttribute(answer?.updated_at),
@@ -2635,53 +2476,6 @@ class DoctorService {
       }
 
       return Object.keys(result).length > 0 ? result : null;
-    } catch (error: any) {
-      throw error;
-    }
-  }
-
-  async getDoctorSpecializations(doctorId: number) {
-    try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(SpecializationOwner, "specOwner")
-        .select([
-          // "specOwner.id",
-          "spec.id AS id",
-          "spec.name AS name",
-          "spec.common_name AS common_name",
-          "spec.adjective AS adjective",
-          "spec.description AS description",
-          "slug.slug AS slug",
-        ])
-        .leftJoin(
-          Specialization,
-          "spec",
-          "spec.id = specOwner.specialization_id"
-        )
-        .where(
-          "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
-          { doctorId }
-        )
-        .leftJoin("spec.slug", "slug", "slug.sluggable_type = 'Specialization'")
-        .getRawMany();
-      return specializations;
-    } catch (error: any) {
-      throw error;
-    }
-  }
-
-  async getDoctorServices(doctorId: number) {
-    try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(ServiceProvider, "serProvider")
-        .select(["service.name AS name", "service.description AS description"])
-        .leftJoin(Service, "service", "service.id = serProvider.service_id")
-        .where(
-          "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
-          { doctorId }
-        )
-        .getRawMany();
-      return specializations;
     } catch (error: any) {
       throw error;
     }
