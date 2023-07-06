@@ -330,20 +330,81 @@ class CostService {
   ) {
     try {
       country = country ? country : "india";
-      const slugs: any = await this.slugRepo.getSlugBySlug(country);
+      const slugs: Slug = await this.slugRepo.getSlugBySlug(country);
 
-      const countryObj = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select(["country"])
-        .where("country.id = :id", { id: slugs?.sluggable_id })
-        .getRawOne();
-
-      const listing = await this.costRepository.getCostCountryListingPage(
+      const countryObj = await this.countryRepository.getCountryById(
+        slugs?.sluggable_id
+      );
+      const costPages = await this.costRepository.getCostCountryListingPage(
         slugs
       );
 
+      let categoriesOfCostPages: string[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoriesOfCostPages.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoriesOfCostPages = [...new Set(categoriesOfCostPages)];
+      const categories =
+        await this.categoryRepository.getCategoriesByCategoryIds(
+          categoriesOfCostPages
+        );
+
+      let result: any = [];
+      const countrySlug: string = slugs?.slug;
+      for (let i = 0; i < categories.length; i++) {
+        let section: any = {
+          category: {
+            name: "",
+            url: "",
+          },
+          services: [],
+        };
+
+        section.category.name = categories[i].category_name;
+        section.category.url = `/cost-list/${categories[i].slug_slug}/${countrySlug}`;
+        for (let j = 0; j < costPages.length; j++) {
+          if (slugs.sluggable_id !== 229) {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id &&
+              !costPages[j].meta_data.path_params.city_id
+            ) {
+              const service = await this.serviceRepository.getServiceById(
+                costPages[j].meta_data.path_params.service_id
+              );
+
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
+          } else {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id
+            ) {
+              const service = await this.serviceRepository.getServiceById(
+                costPages[j].meta_data.path_params.service_id
+              );
+
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
+          }
+        }
+        if (section.services.length > 0) result.push(section);
+      }
+
       return {
-        cost_pages: listing,
+        cost_pages: result,
         listing_type: pageType,
         title: this.getCostListingTitle(
           customPage,
