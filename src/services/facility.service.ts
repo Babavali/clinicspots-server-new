@@ -1310,7 +1310,7 @@ class FacilityService {
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
-        robots: this.robots(customPage, facilities),
+        robots: this.robots(pageOptionsDto, customPage, facilities),
       };
     } catch (error) {
       throw error;
@@ -1762,7 +1762,11 @@ class FacilityService {
     }
   }
 
-  robots(customPage: Page, facilities: { data: string | any[] }) {
+  robots(
+    pageOptionsDto: PageOptionsDto,
+    customPage: Page,
+    facilities: { data: string | any[] }
+  ) {
     try {
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
@@ -1771,10 +1775,10 @@ class FacilityService {
         return customPage.meta_data.robots;
       }
 
-      if (facilities?.data?.length >= 4) {
-        return "follow, index";
+      if (facilities?.data?.length < 4 && pageOptionsDto.page === 1) {
+        return "nofollow, noindex";
       }
-      return "nofollow, noindex";
+      return "follow, index";
     } catch (error) {
       Logger.log(error);
     }
