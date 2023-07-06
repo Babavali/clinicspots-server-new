@@ -58,14 +58,14 @@ class CategoryRepository {
           )
           .where("category.id = :categoryId", { categoryId })
           .getRawOne();
-
-        await redisClient.set(
-          `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(category),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (category)
+          await redisClient.set(
+            `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(category),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return category;
       }
     } catch (error: any) {
@@ -174,6 +174,7 @@ class CategoryRepository {
             { categoryId }
           )
           .getRawMany();
+
         SpecializationIds = SpecializationIds.map((obj) => {
           return obj.specialization_id;
         });

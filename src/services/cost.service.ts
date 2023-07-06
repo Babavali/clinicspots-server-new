@@ -1,7 +1,6 @@
 import { container } from "../loaders/container";
 import {
   City,
-  Cost,
   Facility,
   Answer,
   Blog,
@@ -18,7 +17,6 @@ import {
   Taggable,
   QuestionCategory,
   Slug,
-  State,
   ServiceProvider,
   SpecializationOwner,
 } from "../entity";
@@ -32,6 +30,7 @@ import {
   ASSISTEDKEYSENUM,
   REDISKEYS,
 } from "../utils/enums/redisQueryParameters.enum";
+import { NotFound } from "../exceptions";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -691,6 +690,9 @@ class CostService {
     city: string
   ) {
     try {
+      if (!customPage) {
+        throw new NotFound("Page Not Found");
+      }
       serviceSlug = serviceSlug;
       const citySlug = city;
       const countrySlug = country;
@@ -756,10 +758,10 @@ class CostService {
           city: city ? city : null,
           country: country ? country : null,
         },
-        service_info_page_link: await this.getServiceInfoPageLink(
-          serviceSlug,
-          serviceObj
-        ),
+        service_info_page_link: {
+          label: `More info on ${serviceObj.service_name}`,
+          link: `/info/${serviceSlug}`,
+        },
         related_services_cost: await this.getRelatedServicesCost(serviceObj),
         doctor_listing_page_link: await this.getDoctorListingPageLink(
           serviceSlug,
@@ -1544,18 +1546,6 @@ class CostService {
       return `Cost of ${serviceObj?.service_name} Treatment in ${cityData?.city_name}, ${countryData?.country_name}`;
     }
     return `Cost of ${serviceObj?.service_name} Treatment in ${countryData?.country_name}`;
-  }
-
-  async getServiceInfoPageLink(
-    serviceSlug: string,
-    serviceObj: {
-      service_name: string;
-    }
-  ) {
-    return {
-      label: `More info on ${serviceObj.service_name}`,
-      link: `/info/${serviceSlug}`,
-    };
   }
 
   async getHospitalListingPageLink(

@@ -352,35 +352,49 @@ class CostRepository {
 
   async cityCostPage(serviceSlug: string, _country: string, city: string) {
     try {
-      const citySlugObj = await this.slugRepo.getSlugBySlug(city);
-      const serviceSlugObj = await this.slugRepo.getSlugBySlug(serviceSlug);
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CITY_COST_PAGE}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTEDKEYSENUM.CITY_SLUG}:${city}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const citySlugObj = await this.slugRepo.getSlugBySlug(city);
+        const serviceSlugObj = await this.slugRepo.getSlugBySlug(serviceSlug);
 
-      const cost = await getQueryManager()
-        .createQueryBuilder(Cost, "cost")
-        .select([
-          "cost.costable_id AS idd",
-          "slug.slug AS slug",
-          "cost.min AS min",
-          "cost.max AS max",
-          "cost.avg AS avg",
-        ])
-        .innerJoin(
-          City,
-          "city",
-          "cost.location_id = city.id AND city.id = :cityId",
-          { cityId: citySlugObj?.sluggable_id }
-        )
-        .leftJoin(Slug, "slug", "slug.slug = :serviceSlug", {
-          serviceSlug,
-        })
-        .where("cost.location_type = 'City'")
-        .andWhere("cost.costable_type = 'Service'")
-        .andWhere("cost.costable_id = :serviceId", {
-          serviceId: serviceSlugObj?.sluggable_id,
-        })
-        .getRawOne();
+        const cost = await getQueryManager()
+          .createQueryBuilder(Cost, "cost")
+          .select([
+            "cost.costable_id AS idd",
+            "slug.slug AS slug",
+            "cost.min AS min",
+            "cost.max AS max",
+            "cost.avg AS avg",
+          ])
+          .innerJoin(
+            City,
+            "city",
+            "cost.location_id = city.id AND city.id = :cityId",
+            { cityId: citySlugObj?.sluggable_id }
+          )
+          .leftJoin(Slug, "slug", "slug.slug = :serviceSlug", {
+            serviceSlug,
+          })
+          .where("cost.location_type = 'City'")
+          .andWhere("cost.costable_type = 'Service'")
+          .andWhere("cost.costable_id = :serviceId", {
+            serviceId: serviceSlugObj?.sluggable_id,
+          })
+          .getRawOne();
 
-      return cost;
+        await redisClient.set(
+          `${REDISKEYS.CITY_COST_PAGE}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTEDKEYSENUM.CITY_SLUG}:${city}`,
+          JSON.stringify(cost),
+          {
+            EX: 60 * 60 * 24 * 3,
+          }
+        );
+        return cost;
+      }
     } catch (err: any) {
       throw new DbException({
         message: err?.message,

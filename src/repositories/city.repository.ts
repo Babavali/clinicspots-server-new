@@ -11,14 +11,28 @@ import {
 class CityRepository {
   async getCityBySlug(slug: string) {
     try {
-      const SLUG = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select(["city"])
-        .innerJoin("slug.city", "city")
-        .where("slug = :slug", { slug })
-        .andWhere("slug.sluggable_type = 'City'")
-        .getRawOne();
-      return SLUG;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SLUG}:${ASSISTEDKEYSENUM.CITY_SLUG}:${slug}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const SLUG = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select(["city"])
+          .innerJoin("slug.city", "city")
+          .where("slug = :slug", { slug })
+          .andWhere("slug.sluggable_type = 'City'")
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.SLUG}:${ASSISTEDKEYSENUM.CITY_SLUG}:${slug}`,
+          JSON.stringify(SLUG),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return SLUG;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -26,12 +40,26 @@ class CityRepository {
 
   async getCityById(cityId: number) {
     try {
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["name"])
-        .where("city.id = :id", { id: cityId })
-        .getRawOne();
-      return city;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CITY_BY_ID}:${ASSISTEDKEYSENUM.CITY_ID}:${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const city = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["name"])
+          .where("city.id = :id", { id: cityId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.CITY_BY_ID}:${ASSISTEDKEYSENUM.CITY_ID}:${cityId}`,
+          JSON.stringify(city),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return city;
+      }
     } catch (err: any) {
       throw new DbException({ message: err?.message });
     }
@@ -39,13 +67,28 @@ class CityRepository {
 
   async getCityByName(name: string) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select(["city.id AS id", "city.name AS name"])
-        .where("city.name = :name", {
-          name,
-        })
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CITY_BY_NAME}:${ASSISTEDKEYSENUM.CITY_SLUG}:${name}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const city = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.id AS id", "city.name AS name"])
+          .where("city.name = :name", {
+            name,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.CITY_BY_NAME}:${ASSISTEDKEYSENUM.CITY_SLUG}:${name}`,
+          JSON.stringify(city),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return city;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
