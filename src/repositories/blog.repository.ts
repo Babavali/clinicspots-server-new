@@ -10,70 +10,88 @@ import {
 class BlogRepository {
   async getBlogBySlug(blogSlug: string) {
     try {
-      const blogPage = await getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "blog.id AS id",
-          "blog.type AS type",
-          "blog.title AS title",
-          "slug.slug AS slug",
-          "blog.description AS description",
-          "blog.body AS body",
-          "blog.meta_data AS meta_data",
-          "blog.updated_at AS updated_at",
-          "blog.created_at AS created_at",
-          "blog.status_id AS status_id",
-          "blog.author_id AS author_id",
-          "banner.name AS banner_name",
-          "doctor.id AS doctor_id",
-          "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-          "JSON_OBJECT('slug',docSlug.slug, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-        ])
-        .addSelect(
-          "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-          "view_count"
-        )
-        .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", { blogSlug })
-        .leftJoin("blog.employee", "employee")
-        .leftJoin("blog.doctor", "doctor")
-        .leftJoin(
-          Slug,
-          "docSlug",
-          "docSlug.sluggable_type = 'Doctor' AND docSlug.sluggable_id = doctor.id"
-        )
-        .leftJoin("doctor.doctor_education", "doceducation")
-        .leftJoin(
-          "blog.categorizable",
-          "categorizable",
-          "categorizable.categorizable_type='Blog'"
-        )
-        .leftJoin(
-          "blog.media",
-          "banner",
-          "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
-        )
-        .leftJoin("categorizable.category", "category")
-        .innerJoin(
-          "category.slug",
-          "category_slug",
-          "category_slug.sluggable_type = 'Category'"
-        )
-        .leftJoin("blog.taggable", "taggable", "taggable.taggable_type='Blog'")
-        .leftJoin("taggable.tag", "tag")
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .where("blog.status_id = 1")
-        .andWhere(
-          "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
-        )
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.BLOG_BY_SLUG}:${ASSISTEDKEYSENUM.BLOG_SLUG}#${blogSlug}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const blogPage = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id AS id",
+            "blog.type AS type",
+            "blog.title AS title",
+            "slug.slug AS slug",
+            "blog.description AS description",
+            "blog.body AS body",
+            "blog.meta_data AS meta_data",
+            "blog.updated_at AS updated_at",
+            "blog.created_at AS created_at",
+            "blog.status_id AS status_id",
+            "blog.author_id AS author_id",
+            "banner.name AS banner_name",
+            "doctor.id AS doctor_id",
+            "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
+            "JSON_OBJECT('slug',docSlug.slug, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+          ])
+          .addSelect(
+            "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
+            "view_count"
+          )
+          .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", { blogSlug })
+          .leftJoin("blog.employee", "employee")
+          .leftJoin("blog.doctor", "doctor")
+          .leftJoin(
+            Slug,
+            "docSlug",
+            "docSlug.sluggable_type = 'Doctor' AND docSlug.sluggable_id = doctor.id"
+          )
+          .leftJoin("doctor.doctor_education", "doceducation")
+          .leftJoin(
+            "blog.categorizable",
+            "categorizable",
+            "categorizable.categorizable_type='Blog'"
+          )
+          .leftJoin(
+            "blog.media",
+            "banner",
+            "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+          )
+          .leftJoin("categorizable.category", "category")
+          .innerJoin(
+            "category.slug",
+            "category_slug",
+            "category_slug.sluggable_type = 'Category'"
+          )
+          .leftJoin(
+            "blog.taggable",
+            "taggable",
+            "taggable.taggable_type='Blog'"
+          )
+          .leftJoin("taggable.tag", "tag")
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .where("blog.status_id = 1")
+          .andWhere(
+            "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
+          )
+          .getRawOne();
 
-      return blogPage;
+        await redisClient.set(
+          `${REDISKEYS.BLOG_BY_SLUG}:${ASSISTEDKEYSENUM.BLOG_SLUG}#${blogSlug}`,
+          JSON.stringify(blogPage),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return blogPage;
+      }
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
@@ -83,33 +101,49 @@ class BlogRepository {
 
   async getRelatedBlogs(categoryIds: number[]) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
-        ])
-        .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
-        .where("slug.sluggable_type = 'Blog'")
-        .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
-          { categoryIds }
-        )
-        .innerJoin(Page, "page", "page.id = blog.page_id")
-        .leftJoin(
-          Media,
-          "media",
-          "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
-        )
-        .andWhere("page.is_active = true")
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.RELATED_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const relatedBlogs = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
+          ])
+          .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
+          .where("slug.sluggable_type = 'Blog'")
+          .innerJoin(
+            Categorizable,
+            "categorizable",
+            "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
+            { categoryIds }
+          )
+          .innerJoin(Page, "page", "page.id = blog.page_id")
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+          )
+          .andWhere("page.is_active = true")
 
-        .andWhere(
-          "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
-        )
-        .groupBy("blog.id")
-        .limit(5)
-        .getRawMany();
+          .andWhere(
+            "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
+          )
+          .groupBy("blog.id")
+          .limit(5)
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDISKEYS.RELATED_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`,
+          JSON.stringify(relatedBlogs),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return relatedBlogs;
+      }
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
@@ -119,64 +153,86 @@ class BlogRepository {
 
   async getRedirectedBlogByCustomPage(pageId: number) {
     try {
-      const blogPage = await getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "blog.id AS id",
-          "blog.type AS type",
-          "blog.title AS title",
-          "slug.slug AS slug",
-          "blog.description AS description",
-          "blog.body AS body",
-          "blog.updated_at AS updated_at",
-          "blog.created_at AS created_at",
-          "blog.status_id AS status_id",
-          "blog.author_id AS author_id",
-          "blog.meta_data AS meta_data",
-          "banner.name AS banner_name",
-          "doctor.id AS doctor_id",
-          "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-          "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-        ])
-        .where("blog.page_id = :pageId AND blog.status_id = 1", { pageId })
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.REDIRECTED_BLOG}:${ASSISTEDKEYSENUM.PAGE_ID}#${pageId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const blogPage = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id AS id",
+            "blog.type AS type",
+            "blog.title AS title",
+            "slug.slug AS slug",
+            "blog.description AS description",
+            "blog.body AS body",
+            "blog.updated_at AS updated_at",
+            "blog.created_at AS created_at",
+            "blog.status_id AS status_id",
+            "blog.author_id AS author_id",
+            "blog.meta_data AS meta_data",
+            "banner.name AS banner_name",
+            "doctor.id AS doctor_id",
+            "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
+            "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category_obj",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+          ])
+          .where("blog.page_id = :pageId AND blog.status_id = 1", { pageId })
 
-        .addSelect(
-          "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-          "view_count"
-        )
-        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
-        .leftJoin("blog.employee", "employee")
-        .leftJoin("blog.doctor", "doctor")
-        .leftJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
-        .leftJoin("doctor.doctor_education", "doceducation")
-        .leftJoin(
-          "blog.categorizable",
-          "categorizable",
-          "categorizable.categorizable_type='Blog'"
-        )
-        .leftJoin(
-          "blog.media",
-          "banner",
-          "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
-        )
-        .leftJoin("categorizable.category", "category")
-        .leftJoin(
-          "category.slug",
-          "category_slug",
-          "category_slug.sluggable_type = 'Category'"
-        )
-        .leftJoin("blog.taggable", "taggable", "taggable.taggable_type='Blog'")
-        .leftJoin("taggable.tag", "tag")
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .getRawOne();
+          .addSelect(
+            "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
+            "view_count"
+          )
+          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+          .leftJoin("blog.employee", "employee")
+          .leftJoin("blog.doctor", "doctor")
+          .leftJoin(
+            "doctor.slug",
+            "docSlug",
+            "docSlug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin("doctor.doctor_education", "doceducation")
+          .leftJoin(
+            "blog.categorizable",
+            "categorizable",
+            "categorizable.categorizable_type='Blog'"
+          )
+          .leftJoin(
+            "blog.media",
+            "banner",
+            "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+          )
+          .leftJoin("categorizable.category", "category")
+          .leftJoin(
+            "category.slug",
+            "category_slug",
+            "category_slug.sluggable_type = 'Category'"
+          )
+          .leftJoin(
+            "blog.taggable",
+            "taggable",
+            "taggable.taggable_type='Blog'"
+          )
+          .leftJoin("taggable.tag", "tag")
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .getRawOne();
 
-      return blogPage;
+        await redisClient.set(
+          `${REDISKEYS.REDIRECTED_BLOG}:${ASSISTEDKEYSENUM.PAGE_ID}#${pageId}`,
+          JSON.stringify(blogPage),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return blogPage;
+      }
     } catch (err: any) {
       throw new DbException({
         message: err?.message,
