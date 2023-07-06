@@ -118,14 +118,14 @@ class ServiceRepository {
           )
           .andWhere("category.parent_id IS NULL")
           .getRawOne();
-
-        await redisClient.set(
-          `${REDISKEYS.SERVICE_CATEGORY}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serId}`,
-          JSON.stringify(service),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (service)
+          await redisClient.set(
+            `${REDISKEYS.SERVICE_CATEGORY}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serId}`,
+            JSON.stringify(service),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return service;
       }
     } catch (error: any) {

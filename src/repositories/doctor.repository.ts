@@ -457,7 +457,8 @@ class DoctorRepository {
               [
                 DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
                 DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
-              ].includes(pageType)
+              ].includes(pageType) &&
+              firstLevelAreaIds.length > 0
             )
               doctorsArr = doctorsArr.orderBy(
                 `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
