@@ -94,7 +94,9 @@ class BlogService {
             },
 
             categories: _.map(blog?.category_obj, "name"),
-            created_at: this.getLastAnsweredAttribute(blog?.created_at),
+            created_at: this.getLastAnsweredAttribute(
+              new Date(blog?.created_at)
+            ),
           };
         })
       );
