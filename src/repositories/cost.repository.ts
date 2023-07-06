@@ -1,4 +1,14 @@
-import { City, Cost, Country, Service, State } from "../entity";
+import {
+  Answer,
+  City,
+  Cost,
+  Country,
+  Doctor,
+  Question,
+  QuestionCategory,
+  Service,
+  State,
+} from "../entity";
 // import { container } from "../loaders/container";
 import { Media, Page, Slug } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
@@ -37,141 +47,240 @@ class CostRepository {
 
   async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
-      let allCostPages;
-      let cityIds;
-      if (country.slug === "united-arab-emirates") {
-        cityIds = await this.locationRepo.getCityIdsByCountryId(
-          country.sluggable_id
-        );
-
-        allCostPages = await getQueryManager()
-          .createQueryBuilder(Page, "page")
-          .select([
-            "page.id AS id",
-            "page.meta_data AS meta_data",
-            "page.url AS url",
-            "page.title AS title",
-          ])
-          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-          .andWhere(
-            "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
-            { locId: cityIds }
-          )
-          .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COST_CATEGORY_LISTING}:${ASSISTEDKEYSENUM.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTEDKEYSENUM.COUNTRY_ID}:${country?.sluggable_id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
       } else {
-        allCostPages = await getQueryManager()
-          .createQueryBuilder(Page, "page")
-          .select([
-            "page.id AS id",
-            "page.meta_data AS meta_data",
-            "page.url AS url",
-            "page.title AS title",
-          ])
-          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-          .andWhere("cost.location_type = 'Country'")
-          .getRawMany();
-      }
-      let costCategoryPages: any[] = [];
+        let allCostPages;
+        let cityIds;
+        if (country.slug === "united-arab-emirates") {
+          cityIds = await this.locationRepo.getCityIdsByCountryId(
+            country.sluggable_id
+          );
 
-      for (let costPage of allCostPages) {
-        if (
-          costPage?.meta_data?.category?.id === category.sluggable_id &&
-          costPage?.meta_data?.path_params?.country_id === country.sluggable_id
-        ) {
-          if (country.slug === "united-arab-emirates") {
-            const service = await getQueryManager()
-              .createQueryBuilder(Service, "service")
-              .select([
-                "service.id AS service_id",
-                "service.name AS service_name",
-                "service.description AS service_description",
-                "cost.id",
-                "cost.costable_id",
-                "cost.costable_type",
-                "cost.location_id",
-                "cost.location_type",
-                "media.name AS media_name",
-                "cost.min",
-                "cost.max",
-                "cost.avg",
-              ])
-              .leftJoin(
-                Cost,
-                "cost",
-                "cost.costable_id = service.id AND cost.costable_type = 'Service'"
-              )
-              .leftJoin(
-                Media,
-                "media",
-                "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
-              )
-              .where("service.id = :serviceId", {
-                serviceId: costPage.meta_data.path_params.service_id,
-              })
-              .andWhere(
-                "cost.location_id IN (:...location) AND cost.location_type = 'City'",
-                {
-                  location: cityIds,
-                }
-              )
-              .getRawOne();
+          allCostPages = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select([
+              "page.id AS id",
+              "page.meta_data AS meta_data",
+              "page.url AS url",
+              "page.title AS title",
+            ])
+            .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+            .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+            .andWhere(
+              "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
+              { locId: cityIds }
+            )
+            .getRawMany();
+        } else {
+          allCostPages = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select([
+              "page.id AS id",
+              "page.meta_data AS meta_data",
+              "page.url AS url",
+              "page.title AS title",
+            ])
+            .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+            .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+            .andWhere("cost.location_type = 'Country'")
+            .getRawMany();
+        }
+        let costCategoryPages: any[] = [];
 
-            if (service) {
-              costPage.service = service;
-              costCategoryPages.push(costPage);
-            }
-          } else {
-            const service = await getQueryManager()
-              .createQueryBuilder(Service, "service")
-              .select([
-                "service.id AS service_id",
-                "service.name AS service_name",
-                "service.description AS service_description",
-                "cost.id",
-                "cost.costable_id",
-                "cost.costable_type",
-                "cost.location_id",
-                "cost.location_type",
-                "media.name AS media_name",
-                "cost.min",
-                "cost.max",
-                "cost.avg",
-              ])
-              .leftJoin(
-                Cost,
-                "cost",
-                "cost.costable_id = service.id AND cost.costable_type = 'Service'"
-              )
-              .leftJoin(
-                Media,
-                "media",
-                "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
-              )
-              .where("service.id = :serviceId", {
-                serviceId: costPage.meta_data.path_params.service_id,
-              })
-              .andWhere(
-                "cost.location_id = :location AND cost.location_type = 'Country'",
-                {
-                  location: country.sluggable_id,
-                }
-              )
-              .getRawOne();
+        for (let costPage of allCostPages) {
+          if (
+            costPage?.meta_data?.category?.id === category.sluggable_id &&
+            costPage?.meta_data?.path_params?.country_id ===
+              country.sluggable_id
+          ) {
+            if (country.slug === "united-arab-emirates") {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select([
+                  "service.id AS service_id",
+                  "service.name AS service_name",
+                  "service.description AS service_description",
+                  "cost.id",
+                  "cost.costable_id",
+                  "cost.costable_type",
+                  "cost.location_id",
+                  "cost.location_type",
+                  "media.name AS media_name",
+                  "cost.min",
+                  "cost.max",
+                  "cost.avg",
+                ])
+                .leftJoin(
+                  Cost,
+                  "cost",
+                  "cost.costable_id = service.id AND cost.costable_type = 'Service'"
+                )
+                .leftJoin(
+                  Media,
+                  "media",
+                  "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
+                )
+                .where("service.id = :serviceId", {
+                  serviceId: costPage.meta_data.path_params.service_id,
+                })
+                .andWhere(
+                  "cost.location_id IN (:...location) AND cost.location_type = 'City'",
+                  {
+                    location: cityIds,
+                  }
+                )
+                .getRawOne();
 
-            if (service) {
-              costPage.service = service;
-              costCategoryPages.push(costPage);
+              if (service) {
+                costPage.service = service;
+                costCategoryPages.push(costPage);
+              }
+            } else {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select([
+                  "service.id AS service_id",
+                  "service.name AS service_name",
+                  "service.description AS service_description",
+                  "cost.id",
+                  "cost.costable_id",
+                  "cost.costable_type",
+                  "cost.location_id",
+                  "cost.location_type",
+                  "media.name AS media_name",
+                  "cost.min",
+                  "cost.max",
+                  "cost.avg",
+                ])
+                .leftJoin(
+                  Cost,
+                  "cost",
+                  "cost.costable_id = service.id AND cost.costable_type = 'Service'"
+                )
+                .leftJoin(
+                  Media,
+                  "media",
+                  "media.entity_id = service.id AND media.entity_type = 'Service' AND media.purpose = 'service_icon'"
+                )
+                .where("service.id = :serviceId", {
+                  serviceId: costPage.meta_data.path_params.service_id,
+                })
+                .andWhere(
+                  "cost.location_id = :location AND cost.location_type = 'Country'",
+                  {
+                    location: country.sluggable_id,
+                  }
+                )
+                .getRawOne();
+
+              if (service) {
+                costPage.service = service;
+                costCategoryPages.push(costPage);
+              }
             }
           }
         }
+        await redisClient.set(
+          `${REDISKEYS.COST_CATEGORY_LISTING}:${ASSISTEDKEYSENUM.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTEDKEYSENUM.COUNTRY_ID}:${country?.sluggable_id}`,
+          JSON.stringify(costCategoryPages),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        return costCategoryPages;
       }
-      return costCategoryPages;
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
       });
+    }
+  }
+
+  async getCostCategoryListingRelatedQuestions(
+    category: { category_id: any; category_name: string },
+    categorySlug: { slug: any }
+  ) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${category?.category_name}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let questionQuery = getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS body",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
+            "slug.slug AS slug",
+            "doctor.first_name AS first_name",
+            "doctor.last_name AS last_name",
+            "docSlug.slug AS docSlug",
+            "doctor.title_name AS title_name",
+            "answer.body AS answer_body",
+            "answer.author_type AS answer_author_type",
+            "answer.author_id AS answer_author_id",
+            "docSlug.slug AS docSlug",
+            "media.name AS media_name",
+          ])
+          .addSelect(
+            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
+            "answers_count"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+          )
+          .innerJoin(
+            Answer,
+            "answer",
+            `question.id = answer.question_id 
+        AND answer.author_type = 'Doctor' 
+        AND answer.status_id = 1`
+          )
+          .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
+          .leftJoin(
+            Slug,
+            "docSlug",
+            "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .where("question.status_id = 1")
+          .orderBy("question.created_at", "DESC");
+        // .limit(5);
+        if (category && categorySlug) {
+          questionQuery = questionQuery.innerJoin(
+            QuestionCategory,
+            "qc",
+            "qc.category_id = :categoryId AND qc.question_id = question.id",
+            { categoryId: category.category_id }
+          );
+        }
+        let questions = await questionQuery.getRawMany();
+
+        await redisClient.set(
+          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${category?.category_name}`,
+          JSON.stringify(questions),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return questions;
+      }
+    } catch (error: any) {
+      throw error;
     }
   }
 

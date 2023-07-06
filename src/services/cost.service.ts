@@ -21,7 +21,6 @@ import {
   SpecializationOwner,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
-import DbException from "../exceptions/Db.exception";
 import { getImageUrl } from "./image.service";
 import { getCanonicalUrl } from "./canonical.service";
 import _ from "lodash";
@@ -127,7 +126,7 @@ class CostService {
 
       return result;
     } catch (error) {
-      console.log("error", error);
+      throw error;
     }
   }
   //Don't remove this code, if the lead templates are not fetched using the above code then use the below code.
@@ -160,27 +159,41 @@ class CostService {
         .getRawMany();
       return res;
     } catch (error) {
-      console.log("error", error);
+      throw error;
     }
   }
 
   async getCostCategoryCountries() {
     try {
       const countries = ["India", "Turkey", "Thailand", "United Arab Emirates"];
-      const res = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select(["slug.slug AS slug", "country.name AS name"])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-        )
-        .where("country.name IN (:...countries)", { countries: countries })
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COST_CATEGORY_COUNTRIES}:${countries}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const result = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select(["slug.slug AS slug", "country.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
+          .where("country.name IN (:...countries)", { countries: countries })
+          .getRawMany();
 
-      return res;
+        await redisClient.set(
+          `${REDISKEYS.COST_CATEGORY_COUNTRIES}:${countries}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return result;
+      }
     } catch (error) {
-      console.log("error", error);
+      throw error;
     }
   }
 
@@ -189,123 +202,108 @@ class CostService {
     categorySlug: { slug: any }
   ) {
     try {
-      let questionQuery = getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id AS id",
-          "question.title AS title",
-          "question.body AS body",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "slug.slug AS slug",
-          "doctor.first_name AS first_name",
-          "doctor.last_name AS last_name",
-          "docSlug.slug AS docSlug",
-          "doctor.title_name AS title_name",
-          "answer.body AS answer_body",
-          "answer.author_type AS answer_author_type",
-          "answer.author_id AS answer_author_id",
-          "docSlug.slug AS docSlug",
-          "media.name AS media_name",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
-          "answers_count"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
-        )
-        .innerJoin(
-          Answer,
-          "answer",
-          `question.id = answer.question_id 
-        AND answer.author_type = 'Doctor' 
-        AND answer.status_id = 1`
-        )
-        .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
-        .leftJoin(
-          Slug,
-          "docSlug",
-          "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .where("question.status_id = 1")
-        .orderBy("question.created_at", "DESC");
-      // .limit(5);
-      if (category && categorySlug) {
-        questionQuery = questionQuery.innerJoin(
-          QuestionCategory,
-          "qc",
-          "qc.category_id = :categoryId AND qc.question_id = question.id",
-          { categoryId: category.category_id }
-        );
-      }
-      let questions = await questionQuery.getRawMany();
-      const length = questions.length;
-      questions = questions.slice(0, 5);
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${category?.category_name}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let questions =
+          await this.costRepository.getCostCategoryListingRelatedQuestions(
+            category,
+            categorySlug
+          );
+        const length = questions.length;
+        questions = questions.slice(0, 5);
 
-      let q1: any = [];
-      questions.forEach((question) => {
-        let q: any = {};
-        q.body = question.body;
-        q.answers_count = question.answers_count;
-        q.slug = question.slug;
-        q.meta_text = `${question?.patient_gender} | ${question?.patient_age}`;
-        q.top_answer = {
-          body: question.answer_body,
-          author: {
-            author_type: question.answer_author_type,
-            full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
-            display_picture: question?.media_name
-              ? {
-                  url: getImageUrl(question?.media_name, "display_picture"),
-                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                }
-              : {
-                  url: null,
-                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                },
-            slug: question.docSlug,
-            url: `/doctor/${question.docSlug}`,
-          },
+        let q1: any = [];
+        questions.forEach((question) => {
+          let q: any = {};
+          q.body = question.body;
+          q.answers_count = question.answers_count;
+          q.slug = question.slug;
+          q.meta_text = `${question?.patient_gender} | ${question?.patient_age}`;
+          q.top_answer = {
+            body: question.answer_body,
+            author: {
+              author_type: question.answer_author_type,
+              full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+              display_picture: question?.media_name
+                ? {
+                    url: getImageUrl(question?.media_name, "display_picture"),
+                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                  },
+              slug: question.docSlug,
+              url: `/doctor/${question.docSlug}`,
+            },
+          };
+          q1.push(q);
+        });
+        const result = {
+          label: `Questions & Answers ${
+            category ? 'on "' + category?.category_name + '"' : ""
+          } (${length})`,
+          questions_count: length,
+          hub_page_link: `/questions/${categorySlug || ""}`,
+          questions: q1,
         };
-        q1.push(q);
-      });
-      const result = {
-        label: `Questions & Answers ${
-          category ? 'on "' + category?.category_name + '"' : ""
-        } (${length})`,
-        questions_count: length,
-        hub_page_link: `/questions/${categorySlug || ""}`,
-        questions: q1,
-      };
-      return result;
+        await redisClient.set(
+          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${category?.category_name}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return result;
+      }
     } catch (error: any) {
-      throw new DbException(error?.message);
+      throw error;
     }
   }
 
   async getCostCategoryListingFaqs(categoryData: { category_id: number }) {
-    let faq = await getQueryManager()
-      .createQueryBuilder(Faq, "faq")
-      .select(["faq.question AS question", "faq.answer AS answer"])
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryData?.category_id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let faq = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
 
-      .innerJoin(CategoryFaq, "catfaq", "catfaq.category_id = :categoryId", {
-        categoryId: categoryData?.category_id,
-      })
-      .where("faq.id = catfaq.faq_id")
-      .orderBy("faq.created_at", "ASC")
-      .andWhere("faq.status_id = 1")
-      .limit(10)
-      .getRawMany();
+          .innerJoin(
+            CategoryFaq,
+            "catfaq",
+            "catfaq.category_id = :categoryId",
+            {
+              categoryId: categoryData?.category_id,
+            }
+          )
+          .where("faq.id = catfaq.faq_id")
+          .orderBy("faq.created_at", "ASC")
+          .andWhere("faq.status_id = 1")
+          .limit(10)
+          .getRawMany();
 
-    return { label: "Frequently Asked Questions", faqs: faq };
+        const result = { label: "Frequently Asked Questions", faqs: faq };
+        await redisClient.set(
+          `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryData?.category_id}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return result;
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 
   getCostCategoryListingTitle(
@@ -430,7 +428,7 @@ class CostService {
         leadTemplates: {},
       };
     } catch (error) {
-      console.log("error", error);
+      throw error;
     }
   }
 
@@ -1428,9 +1426,7 @@ class CostService {
         return related_questions;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      throw err;
     }
   }
 
