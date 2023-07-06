@@ -1,5 +1,14 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Blog, Categorizable, Doctor, Media, Page, Slug } from "../entity";
+import {
+  Blog,
+  Categorizable,
+  Doctor,
+  Media,
+  Page,
+  Question,
+  Slug,
+  Tag,
+} from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
@@ -232,6 +241,87 @@ class BlogRepository {
           }
         );
         return blogPage;
+      }
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getRelatedQuestions(category_ids: number[], tag_ids: number[]) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const Questions = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS question_body",
+            "question_slug.slug AS question_slug",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
+            "question.author_id",
+            "question.author_type",
+            "question.created_at",
+            "answer.updated_at AS updated_at",
+            "answer.created_at AS created_at",
+            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+            "qcategory.category_id",
+            "media.name AS media_name",
+          ])
+          .innerJoin(
+            "question.answers",
+            "answer",
+            "answer.author_type = 'Doctor'"
+          )
+          .orderBy("answer.created_at", "DESC")
+          .groupBy("answer.id")
+          .groupBy("question.id")
+          .innerJoin("answer.doctor", "doctor")
+          .leftJoin(
+            "doctor.media",
+            "media",
+            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+          )
+          .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+          .leftJoin(
+            "question.slug",
+            "question_slug",
+            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+          )
+          .innerJoin(
+            "question.questionCategory",
+            "qcategory",
+            "qcategory.category_id IN (:...category_ids)",
+            { category_ids }
+          )
+          .innerJoin("qcategory.category", "category")
+          .leftJoin(
+            Tag,
+            "tag",
+            "tag.owner_type = 'City' and tag.id in (:...tag_ids)",
+            {
+              tag_ids,
+            }
+          )
+          .orderBy("question.created_at", "DESC")
+          .where("question.status_id = 1 and answer.status_id = 1")
+          .limit(5)
+          .execute();
+        await redisClient.set(
+          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`,
+          JSON.stringify(Questions),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return Questions;
       }
     } catch (err: any) {
       throw new DbException({
