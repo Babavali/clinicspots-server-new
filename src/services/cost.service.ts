@@ -2,7 +2,6 @@ import { container } from "../loaders/container";
 import {
   City,
   Facility,
-  Answer,
   Blog,
   Categorizable,
   Category,
@@ -15,7 +14,6 @@ import {
   Question,
   Tag,
   Taggable,
-  QuestionCategory,
   Slug,
   ServiceProvider,
   SpecializationOwner,
