@@ -447,12 +447,6 @@ class DoctorRepository {
               ResultedDoctorIds,
             })
             .andWhere("doctor.status_id = 1");
-          console.log(
-            [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(
-              pageType
-            ),
-            firstLevelAreaIds
-          );
 
           if (orderedDoctorIds.length > 0) {
             doctorsArr = doctorsArr.orderBy(
