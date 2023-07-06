@@ -1,4 +1,4 @@
-import { City, Cost, Country, Service } from "../entity";
+import { City, Cost, Country, Service, State } from "../entity";
 // import { container } from "../loaders/container";
 import { Media, Page, Slug } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
@@ -244,39 +244,109 @@ class CostRepository {
 
   async getCountryCostPage(serviceSlug: string, country: string) {
     try {
-      let service = await this.slugRepo.getSlugBySlug(serviceSlug);
-      const cost = await getQueryManager()
-        .createQueryBuilder(Cost, "cost")
-        .select([
-          "cost.costable_id AS idd",
-          "slug.slug AS slug",
-          "cost.min AS min",
-          "cost.max AS max",
-          "cost.avg AS avg",
-        ])
-        .innerJoin(
-          Country,
-          "country",
-          "cost.location_id = country.id AND country.name = :name",
-          { name: country }
-        )
-        .innerJoin(
-          Service,
-          "service",
-          "cost.costable_id = service.id AND service.id = :sid",
-          { sid: service?.sluggable_id }
-        )
-        .where("cost.location_type = 'Country'")
-        .leftJoin("cost.slug", "slug", "slug.slug = :serviceSlug", {
-          serviceSlug,
-        })
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_COST_PAGE}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}:${country}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let service = await this.slugRepo.getSlugBySlug(serviceSlug);
+        const cost = await getQueryManager()
+          .createQueryBuilder(Cost, "cost")
+          .select([
+            "cost.costable_id AS idd",
+            "slug.slug AS slug",
+            "cost.min AS min",
+            "cost.max AS max",
+            "cost.avg AS avg",
+          ])
+          .innerJoin(
+            Country,
+            "country",
+            "cost.location_id = country.id AND country.name = :name",
+            { name: country }
+          )
+          .innerJoin(
+            Service,
+            "service",
+            "cost.costable_id = service.id AND service.id = :sid",
+            { sid: service?.sluggable_id }
+          )
+          .where("cost.location_type = 'Country'")
+          .leftJoin("cost.slug", "slug", "slug.slug = :serviceSlug", {
+            serviceSlug,
+          })
+          .getRawOne();
 
-      return cost;
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_COST_PAGE}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}:${country}`,
+          JSON.stringify(cost),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return cost;
+      }
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
       });
+    }
+  }
+
+  async getTopCitiesCost(
+    countryData: { country_id: number },
+    service: { sluggable_id: number }
+  ) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.TOP_CITIES_COST}:${ASSISTEDKEYSENUM.SERVICE_ID}:${service.sluggable_id}:${ASSISTEDKEYSENUM.COUNTRY_ID}:${countryData.country_id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const topcost = await getQueryManager()
+          .createQueryBuilder(Cost, "cost")
+          .select([
+            "city.name AS name",
+            "cost.min AS min",
+            "cost.max AS max",
+            "cost.avg AS avg",
+            "slug.slug AS citySlug",
+            "cost.cost_page_id AS page_id",
+          ])
+          .innerJoin(City, "city", "city.id = cost.location_id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type ='City' AND slug.sluggable_id = cost.location_id"
+          )
+          .innerJoin(
+            State,
+            "state",
+            "state.id = city.state_id AND state.country_id = :countryId",
+            { countryId: countryData?.country_id }
+          )
+          .where(
+            "cost.costable_id = :serviceId AND cost.costable_type = 'Service'",
+            {
+              serviceId: service?.sluggable_id,
+            }
+          )
+          .andWhere("cost.location_type = 'City'")
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDISKEYS.TOP_CITIES_COST}:${ASSISTEDKEYSENUM.SERVICE_ID}:${service.sluggable_id}:${ASSISTEDKEYSENUM.COUNTRY_ID}:${countryData.country_id}`,
+          JSON.stringify(topcost),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return topcost;
+      }
+    } catch (error) {
+      throw error;
     }
   }
 
