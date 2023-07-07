@@ -11,6 +11,6 @@ router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 //@ts-ignore
 router.post("/:doctor_slug/review", docController.addReview);
 //@ts-ignore
-router.post("/:doctorSlug/rating", docController.addRating);
+router.post("/:doctor_slug/rating", docController.addRating);
 
 export default router;

@@ -173,7 +173,7 @@ class DoctorController {
 
   async addRating(req: Request, res: Response) {
     try {
-      const doctorSlug = req.params.doctorSlug;
+      const doctorSlug = req.params.doctor_slug;
       const rating = req.body.rating;
       const result = await this.doctorService.addRating(doctorSlug, rating);
       return sendResponse(
