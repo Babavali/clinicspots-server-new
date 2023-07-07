@@ -39,7 +39,6 @@ import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorRating } from "../entity/doctorRating.entity";
-import { FacilityReview } from "../entity/facilityReview.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
@@ -64,24 +63,6 @@ class FacilityService {
         await this.facilityRepo.addRating(facility.sluggable_id, rating);
       } else {
         throw new BadRequestException({ message: "Invalid Rating" });
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
-    try {
-      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      if (
-        body.rating === Rating.ONE ||
-        body.rating === Rating.TWO ||
-        body.rating === Rating.THREE ||
-        body.rating === Rating.FOUR ||
-        body.rating === Rating.FIVE
-      ) {
-        await this.facilityRepo.addReview(facility.sluggable_id, body);
       }
       return true;
     } catch (error) {
@@ -656,7 +637,6 @@ class FacilityService {
           facility?.slug
         ),
         ratings: await this.getFacilityRatings(facility?.id),
-        reviews: await this.getFacilityReviews(facility?.id),
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
@@ -731,15 +711,6 @@ class FacilityService {
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getFacilityReviews(facilityId: number) {
-    try {
-      const reviews = await this.facilityRepo.getFacilityReviews(facilityId);
-      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }

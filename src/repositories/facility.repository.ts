@@ -9,7 +9,6 @@ import {
   DoctorVisit,
   Facility,
   Media,
-  Service,
   ServiceProvider,
   Slug,
   Specialization,
@@ -21,7 +20,6 @@ import DbException from "../exceptions/Db.exception";
 import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
-import { FacilityReview } from "../entity/facilityReview.entity";
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
@@ -63,38 +61,6 @@ class FacilityRepository {
         .values({
           facility_id: facilityId,
           rating: _rating,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityRating)
-        .values({
-          facility_id: facilityId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityReview)
-        .values({
-          facility_id: facilityId,
-          review: body.review,
-          full_name: body.full_name,
-          service_id: body.service_id,
-          anonymity: body.anonymity,
-          rating_id: rating?.raw?.insertId,
           created_at: new Date(),
         })
         .execute();
@@ -146,25 +112,6 @@ class FacilityRepository {
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
       return facilityProfile;
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getFacilityReviews(facilityId: number) {
-    try {
-      let reviews = await getQueryManager()
-        .createQueryBuilder(FacilityReview, "review")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-        ])
-        .leftJoin(Service, "service", "service.id = review.service_id")
-        .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
-        .where("review.facility_id = :facilityId", { facilityId })
-        .orderBy("review.created_at", "DESC")
-        .groupBy("review.facility_id")
-        .getRawOne();
-      return reviews;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

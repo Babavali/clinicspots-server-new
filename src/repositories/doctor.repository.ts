@@ -20,7 +20,6 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { DoctorRating } from "../entity/doctorRating.entity";
-import { DoctorReview } from "../entity/doctorReview";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -61,25 +60,6 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorReviews(doctorId: number) {
-    try {
-      let reviews = await getQueryManager()
-        .createQueryBuilder(DoctorReview, "review")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-        ])
-        .leftJoin(Service, "service", "service.id = review.service_id")
-        .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
-        .where("review.doctor_id = :doctorId", { doctorId })
-        .groupBy("review.doctor_id") // Group by doctor_id
-        .orderBy("review.created_at", "DESC")
-        .getRawOne();
-      return reviews;
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async addRating(doctorId: number, rating: number) {
     try {
       return await getQueryManager()
@@ -90,37 +70,6 @@ class DoctorRepository {
           doctor_id: doctorId,
           rating: rating,
           created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addReview(doctorId: number, body: DoctorReview & DoctorRating) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorRating)
-        .values({
-          doctor_id: doctorId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorReview)
-        .values({
-          doctor_id: doctorId,
-          review: body.review,
-          full_name: body.full_name,
-          anonymity: body.anonymity,
-          service_id: body.service_id,
-          rating_id: rating?.raw?.insertId,
         })
         .execute();
     } catch (error: any) {
