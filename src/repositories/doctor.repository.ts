@@ -164,23 +164,6 @@ class DoctorRepository {
     }
   }
 
-  async addRating(doctorId: number, rating: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorRating)
-        .values({
-          doctor_id: doctorId,
-          rating: rating,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getDoctorListing(
     customPage: Page,
     { specializationOrService, countryOrCity, area, pageType },

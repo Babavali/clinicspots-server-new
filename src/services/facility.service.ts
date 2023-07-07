@@ -33,7 +33,6 @@ import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorRating } from "../entity/doctorRating.entity";
-import BadRequestException from "../exceptions/badRequest.exception";
 import { redisClient } from "../loaders/redis";
 import {
   ASSISTEDKEYSENUM,
@@ -49,26 +48,6 @@ class FacilityService {
   protected leadRepository = container.cradle.leadRepository;
 
   /** Profile */
-
-  async addRating(facilitySlug: string, rating: number) {
-    try {
-      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      if (
-        rating === Rating.ONE ||
-        rating === Rating.TWO ||
-        rating === Rating.THREE ||
-        rating === Rating.FOUR ||
-        rating === Rating.FIVE
-      ) {
-        await this.facilityRepo.addRating(facility.sluggable_id, rating);
-      } else {
-        throw new BadRequestException({ message: "Invalid Rating" });
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
 
   async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
     try {
