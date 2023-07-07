@@ -304,6 +304,7 @@ class CategoryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
   async getHubCategories() {
     try {
       const cacheResults = await redisClient.get(`${REDISKEYS.HUB_CATEGORIES}`);

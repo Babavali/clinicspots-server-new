@@ -61,12 +61,12 @@ class LocationRepository {
           .getRawOne();
         await redisClient.set(
           `${REDISKEYS.COUNTRY_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
-          JSON.stringify(country),
+          JSON.stringify(country.id),
           {
             EX: 60 * 60 * 24 * 30,
           }
         );
-        return country;
+        return country.id;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
@@ -90,7 +90,7 @@ class LocationRepository {
           .getRawOne();
         await redisClient.set(
           `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
-          JSON.stringify(country),
+          JSON.stringify(country.id),
           {
             EX: 60 * 60 * 24 * 30,
           }

@@ -259,7 +259,11 @@ class FacilityRepository {
     }
   }
 
-  async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
+  async getNearbyFacilitiesOfProfile(
+    facilityId: number,
+    type: string,
+    cityId: number
+  ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.NEARBY_FACILITIES}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.FACILITY_TYPE}:${type}`
@@ -270,6 +274,10 @@ class FacilityRepository {
         let nearbyFacilities = await getQueryManager()
           .createQueryBuilder(Facility, "facility")
           .select(["facility.name AS name", "slug.slug AS slug"])
+          .addSelect(
+            "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+            "doctors_count"
+          )
           .innerJoin(
             "facility.slug",
             "slug",
@@ -285,6 +293,8 @@ class FacilityRepository {
           .andWhere(
             `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
           )
+          .andWhere("facility.id != :facilityId", { facilityId })
+          .orderBy("doctors_count", "DESC")
           .limit(10)
           .getRawMany();
         if (nearbyFacilities.length < 8) {
@@ -293,6 +303,10 @@ class FacilityRepository {
             await getQueryManager()
               .createQueryBuilder(Facility, "facility")
               .select(["facility.name AS name", "slug.slug AS slug"])
+              .addSelect(
+                "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+                "doctors_count"
+              )
               .innerJoin(
                 "facility.slug",
                 "slug",
@@ -308,6 +322,8 @@ class FacilityRepository {
               .andWhere(
                 `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
               )
+              .andWhere("facility.id != :facilityId", { facilityId })
+              .orderBy("doctors_count", "DESC")
               .limit(10)
               .getRawMany(),
           ];
