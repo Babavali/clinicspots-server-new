@@ -33,13 +33,13 @@ import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorRating } from "../entity/doctorRating.entity";
-import { FacilityReview } from "../entity/facilityReview.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { redisClient } from "../loaders/redis";
 import {
   ASSISTEDKEYSENUM,
   REDISKEYS,
 } from "../utils/enums/redisQueryParameters.enum";
+import { FacilityReview } from "../entity/facilityReview.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;

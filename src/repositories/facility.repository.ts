@@ -83,38 +83,6 @@ class FacilityRepository {
     }
   }
 
-  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityRating)
-        .values({
-          facility_id: facilityId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityReview)
-        .values({
-          facility_id: facilityId,
-          review: body.review,
-          full_name: body.full_name,
-          service_id: body.service_id,
-          anonymity: body.anonymity,
-          rating_id: rating?.raw?.insertId,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
     try {
       const facilityProfile = getQueryManager()
@@ -158,6 +126,38 @@ class FacilityRepository {
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
       return facilityProfile;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
+    try {
+      const rating = await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityRating)
+        .values({
+          facility_id: facilityId,
+          rating: body.rating,
+          created_at: new Date(),
+        })
+        .execute();
+
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityReview)
+        .values({
+          facility_id: facilityId,
+          review: body.review,
+          full_name: body.full_name,
+          service_id: body.service_id,
+          anonymity: body.anonymity,
+          rating_id: rating?.raw?.insertId,
+          created_at: new Date(),
+        })
+        .execute();
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

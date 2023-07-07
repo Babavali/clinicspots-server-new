@@ -1736,7 +1736,6 @@ class DoctorService {
         ),
         services: await this.doctorRepo.getDoctorServices(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id),
-        reviews: await this.getDoctorReviews(doctor?.id),
       };
 
       const facilities = await this.getFacility(
@@ -1980,15 +1979,6 @@ class DoctorService {
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getDoctorReviews(doctorId: number) {
-    try {
-      const reviews = await this.doctorRepo.getDoctorReviews(doctorId);
-      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }
