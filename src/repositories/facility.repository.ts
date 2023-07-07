@@ -378,7 +378,9 @@ class FacilityRepository {
           ])
           .where("rating.facility_id = :facilityId", { facilityId })
           .getRawOne();
-        if (ratings)
+        if (ratings) {
+          ratings.average_rating = parseFloat(ratings.average_rating);
+          ratings.rating_count = parseInt(ratings.rating_count);
           await redisClient.set(
             `${REDISKEYS.FACILITY_RATINGS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
             JSON.stringify(ratings),
@@ -386,8 +388,7 @@ class FacilityRepository {
               EX: 60 * 60 * 24 * 1,
             }
           );
-        ratings.average_rating = parseFloat(ratings.average_rating);
-        ratings.rating_count = parseInt(ratings.rating_count);
+        }
         return ratings;
       }
     } catch (error: any) {
