@@ -314,6 +314,7 @@ class CategoryRepository {
         const hubCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
+            "category.id AS id",
             "category.name AS name",
             "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",

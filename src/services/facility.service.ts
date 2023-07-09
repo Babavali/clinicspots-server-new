@@ -659,6 +659,8 @@ class FacilityService {
         category_based_links: await this.getCategoryBasedLinksForProfile(
           facility?.city_id
         ),
+        specialization_based_doctor_links:
+          await this.getSpecializationBasedLinks(facility?.city_id),
         categories: await this.getDoctorCategoryLinks(
           facilityType,
           facility?.id,
@@ -726,21 +728,16 @@ class FacilityService {
     }
   }
 
-  async getCategoryBasedLinksForProfile(cityId: number) {
+  async getSpecializationBasedLinks(cityId: number) {
     try {
       let result: LooseObject = {};
       const cityObj: Slug = await this.locationRepo.getCityObjFromCityId(
         cityId
       );
 
-      const categories = await getQueryManager()
-        .createQueryBuilder(Category, "category")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name)) AS categories",
-        ])
-        .where("category.parent_id IS NULL")
-        .getRawOne();
-      const categoryIds = categories?.categories.map((category) => {
+      const categories = await this.categoryRepo.getHubCategories();
+
+      const categoryIds = categories?.map((category) => {
         return category.id;
       });
 
@@ -753,13 +750,49 @@ class FacilityService {
       }
       // Remove duplicate specialization ids if present
       specIds = [...new Set(specIds)];
-      const facilities =
+      const specializations =
+        await this.facilityRepo.getSpecializationBasedLinks(cityId, specIds);
+
+      specializations.forEach((specialization) => {
+        result[
+          `${specialization?.specialization_name} Doctors in ${cityObj?.slug}`
+        ] = `/${specialization.slug}/${cityObj?.slug}`;
+      });
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getCategoryBasedLinksForProfile(cityId: number) {
+    try {
+      let result: LooseObject = {};
+      const cityObj: Slug = await this.locationRepo.getCityObjFromCityId(
+        cityId
+      );
+
+      const categories = await this.categoryRepo.getHubCategories();
+
+      const categoryIds = categories?.map((category) => {
+        return category.id;
+      });
+
+      let specIds: number[] = [];
+      for (let index = 0; index < categoryIds.length; index++) {
+        const element = categoryIds[index];
+        specIds.push(
+          ...(await this.categoryRepo.getCategorySpecializationIds(element))
+        );
+      }
+      // Remove duplicate specialization ids if present
+      specIds = [...new Set(specIds)];
+      const categoriesArr =
         await this.facilityRepo.getCategoryBasedLinksForProfile(
           cityId,
           specIds
         );
 
-      facilities.forEach((facility) => {
+      categoriesArr.forEach((facility) => {
         result[
           `${facility?.category_name} Hospitals in ${cityObj?.slug}`
         ] = `/${facility.slug}/${cityObj?.slug}`;

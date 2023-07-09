@@ -342,15 +342,65 @@ class FacilityRepository {
     }
   }
 
-  async getCategoryBasedLinksForProfile(cityId: number, specIds: number[]) {
+  async getSpecializationBasedLinks(cityId: number, specIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`
+        `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        const facilities = await getQueryManager()
+        const specializations = await getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select([
+            "specialization.name AS specialization_name",
+            "slug.slug AS slug",
+          ])
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_id = specialization.id"
+          )
+          .innerJoin(
+            Doctor,
+            "doctor",
+            "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .where("doctor.city_id = :cityId", { cityId })
+          .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
+          .groupBy("specialization.name")
+          .having("COUNT(DISTINCT doctor.id) > 100")
+          .limit(10)
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(specializations),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+
+        return specializations;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCategoryBasedLinksForProfile(cityId: number, specIds: number[]) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const categories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select(["category.name AS category_name", "slug.slug AS slug"])
           .innerJoin(
@@ -371,7 +421,7 @@ class FacilityRepository {
           .innerJoin(
             Facility,
             "facility",
-            "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility' AND facility.city_id = :cityId"
+            "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility'"
           )
           .where("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("category.name")
@@ -382,13 +432,13 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`,
-          JSON.stringify(facilities),
+          `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(categories),
           {
             EX: 60 * 60 * 24 * 15,
           }
         );
-        return facilities;
+        return categories;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
