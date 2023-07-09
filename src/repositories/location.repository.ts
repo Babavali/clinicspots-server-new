@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { City, State } from "../entity";
+import { City, Slug, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
@@ -96,6 +96,40 @@ class LocationRepository {
           }
         );
         return country;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCityObjFromCityId(cityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CITY_OBJ}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const city = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.*", "slug.*"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+          )
+          .where("city.id = :cityId", {
+            cityId,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.CITY_OBJ}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(city),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return city;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });

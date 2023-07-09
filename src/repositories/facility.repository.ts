@@ -342,6 +342,59 @@ class FacilityRepository {
     }
   }
 
+  async getCategoryBasedLinksForProfile(cityId: number, specIds: number[]) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const facilities = await getQueryManager()
+          .createQueryBuilder(Category, "category")
+          .select(["category.name AS category_name", "slug.slug AS slug"])
+          .innerJoin(
+            Categorizable,
+            "categorizable",
+            "categorizable.category_id = category.id"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+          )
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_id = categorizable.categorizable_id"
+          )
+          .innerJoin(
+            Facility,
+            "facility",
+            "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility' AND facility.city_id = :cityId"
+          )
+          .where("specOwner.specialization_id IN (:...specIds)", { specIds })
+          .groupBy("category.name")
+          .having("COUNT(DISTINCT facility.id) > 5")
+          .andWhere("facility.type = 'Hospital'")
+          .andWhere("category.parent_id IS NULL")
+          .andWhere("facility.city_id = :cityId", { cityId })
+          .limit(10)
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`,
+          JSON.stringify(facilities),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+        return facilities;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getDoctorCategoryLinks(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(

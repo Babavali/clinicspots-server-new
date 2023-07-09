@@ -728,6 +728,11 @@ class FacilityService {
 
   async getCategoryBasedLinksForProfile(cityId: number) {
     try {
+      let result: LooseObject = {};
+      const cityObj: Slug = await this.locationRepo.getCityObjFromCityId(
+        cityId
+      );
+
       const categories = await getQueryManager()
         .createQueryBuilder(Category, "category")
         .select([
@@ -735,43 +740,31 @@ class FacilityService {
         ])
         .where("category.parent_id IS NULL")
         .getRawOne();
-      const categoryIds = categories.categories.map((category) => {
+      const categoryIds = categories?.categories.map((category) => {
         return category.id;
       });
 
       let specIds: number[] = [];
-      categoryIds.forEach(async (id) => {
-        console.log(await this.categoryRepo.getCategorySpecializationIds(id));
-
+      for (let index = 0; index < categoryIds.length; index++) {
+        const element = categoryIds[index];
         specIds.push(
-          ...(await this.categoryRepo.getCategorySpecializationIds(id))
+          ...(await this.categoryRepo.getCategorySpecializationIds(element))
         );
+      }
+      // Remove duplicate specialization ids if present
+      specIds = [...new Set(specIds)];
+      const facilities =
+        await this.facilityRepo.getCategoryBasedLinksForProfile(
+          cityId,
+          specIds
+        );
+
+      facilities.forEach((facility) => {
+        result[
+          `${facility?.category_name} Hospitals in ${cityObj?.slug}`
+        ] = `/${facility.slug}/${cityObj?.slug}`;
       });
-      console.log(specIds.length);
-
-      const facilities = await getQueryManager()
-        .createQueryBuilder(Category, "category")
-        .select(["specOwner.specialization_id"])
-        .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.category_id = category.id AND categorizable.categorizable_type = 'Specialization'"
-        )
-        .innerJoin(
-          SpecializationOwner,
-          "specOwner",
-          "specOwner.specialization_id = categorizable.categorizable_id"
-        )
-        .innerJoin(
-          Facility,
-          "facility",
-          "facility.id = specOwner.specialization_owners_type = 'Facility' AND facility.city_id = :cityId",
-          { cityId }
-        )
-        .where("category.id IN (:...categoryIds)", { categoryIds })
-        .getRawMany();
-
-      console.log(facilities);
+      return result;
     } catch (error) {
       throw error;
     }
