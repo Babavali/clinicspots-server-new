@@ -1,7 +1,7 @@
 import { Router } from "express";
 const router = Router({ mergeParams: true });
 import doctor from "./doctor.route";
-import facility from "./facility.route";
+import facilityListing from "./facility.route";
 import hospitalProfile from "./hospitalProfile.route";
 import clinicProfile from "./clinicProfile.route";
 import doctorLisitng from "./doctorListing.route";
@@ -18,8 +18,8 @@ import questionPage from "./questionPage.route";
 
 router.use("/doctor", doctor);
 router.use("/doctors", doctorLisitng);
-router.use("/hospitals", facility);
-router.use("/clinics", facility);
+router.use("/hospitals", facilityListing);
+router.use("/clinics", facilityListing);
 router.use("/hospital", hospitalProfile);
 router.use("/clinic", clinicProfile);
 router.use("/blog", blogPage);

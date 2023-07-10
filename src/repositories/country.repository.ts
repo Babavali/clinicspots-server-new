@@ -12,7 +12,7 @@ class CountryRepository {
   async getCountryBySlug(slug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_BY_SLUG}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}#${slug}`
+        `${REDISKEYS.COUNTRY_BY_SLUG}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}:${slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -25,7 +25,39 @@ class CountryRepository {
           .andWhere("slug.sluggable_type = 'Country'")
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.COUNTRY_BY_SLUG}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}#${slug}`,
+          `${REDISKEYS.COUNTRY_BY_SLUG}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}${slug}`,
+          JSON.stringify(SLUG),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return SLUG;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCountryById(id: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const SLUG = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select(["country.name AS name", "slug.slug AS slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type = 'Country' AND slug.sluggable_id = country.id"
+          )
+          .where("country.id = :id", { id })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`,
           JSON.stringify(SLUG),
           {
             EX: 60 * 60 * 24 * 30,

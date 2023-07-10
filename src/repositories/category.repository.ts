@@ -339,6 +339,43 @@ class CategoryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  async getChildCategories(categoryId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.CHILD_CATEGORIES}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const childCategories = await getQueryManager()
+          .createQueryBuilder(Category, "category")
+          .select([
+            "category.id AS id",
+            "category.name AS name",
+            "slug.slug AS slug",
+            "category.facility_listing_type AS facility_listing_type",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+          )
+          .where("category.parent_id = :categoryId", { categoryId })
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.CHILD_CATEGORIES}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
+          JSON.stringify(childCategories),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return childCategories;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
 }
 
 export default CategoryRepository;

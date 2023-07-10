@@ -325,7 +325,10 @@ class FacilityRepository {
     }
   }
 
-  async getSpecializationBasedLinks(cityId: number, specIds: number[]) {
+  async getSpecializationBasedLinksOfProfile(
+    cityId: number,
+    specIds: number[]
+  ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`

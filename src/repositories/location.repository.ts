@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { City, Slug, State } from "../entity";
+import { City, Country, Slug, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
@@ -91,6 +91,41 @@ class LocationRepository {
         await redisClient.set(
           `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
           JSON.stringify(country.id),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return country;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCountryObjFromStateId(stateId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const country = await getQueryManager()
+          .createQueryBuilder(State, "state")
+          .select(["country.*", "slug.*"])
+          .innerJoin(Country, "country", "country.id = state.country_id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
+          .where("state.id = :stateId", {
+            stateId,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
+          JSON.stringify(country),
           {
             EX: 60 * 60 * 24 * 30,
           }

@@ -19,6 +19,7 @@ import {
   Category,
   State,
   City,
+  Country,
 } from "../entity";
 enum facilityTypes {
   HOSPITAL = "Hospital",
@@ -46,6 +47,7 @@ class FacilityService {
   protected slugRepo = container.cradle.slugRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
+  protected countryRepo = container.cradle.countryRepository;
 
   /** Profile */
 
@@ -639,7 +641,7 @@ class FacilityService {
           facility?.city_id
         ),
         specialization_based_doctor_links:
-          await this.getSpecializationBasedLinks(facility?.city_id),
+          await this.getSpecializationBasedLinksOfProfile(facility?.city_id),
         categories: await this.getDoctorCategoryLinks(
           facilityType,
           facility?.id,
@@ -707,7 +709,7 @@ class FacilityService {
     }
   }
 
-  async getSpecializationBasedLinks(cityId: number) {
+  async getSpecializationBasedLinksOfProfile(cityId: number) {
     try {
       let result: LooseObject = {};
       const cityObj: Slug = await this.locationRepo.getCityObjFromCityId(
@@ -730,11 +732,14 @@ class FacilityService {
       // Remove duplicate specialization ids if present
       specIds = [...new Set(specIds)];
       const specializations =
-        await this.facilityRepo.getSpecializationBasedLinks(cityId, specIds);
+        await this.facilityRepo.getSpecializationBasedLinksOfProfile(
+          cityId,
+          specIds
+        );
 
       specializations.forEach((specialization) => {
         result[
-          `${specialization?.specialization_name} Doctors in ${cityObj?.slug}`
+          `${specialization?.specialization_name}s in ${cityObj?.slug}`
         ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
       return result;
@@ -746,7 +751,7 @@ class FacilityService {
   async getCategoryBasedLinksForProfile(cityId: number) {
     try {
       let result: LooseObject = {};
-      const cityObj: Slug = await this.locationRepo.getCityObjFromCityId(
+      const cityObj: Slug & City = await this.locationRepo.getCityObjFromCityId(
         cityId
       );
 
@@ -773,7 +778,7 @@ class FacilityService {
 
       categoriesArr.forEach((facility) => {
         result[
-          `${facility?.category_name} Hospitals in ${cityObj?.slug}`
+          `${facility?.category_name} Hospitals in ${cityObj?.name}`
         ] = `/${facility.slug}/${cityObj?.slug}`;
       });
       return result;
@@ -1453,12 +1458,240 @@ class FacilityService {
           category,
           CategorySlug
         ),
+        other_category_based_links: await this.getCategoryBasedLinks(
+          city_state_country,
+          pageType,
+          category
+        ),
+        child_category_based_links: await this.getChildCategoryBasedLinks(
+          city_state_country,
+          pageType,
+          category
+        ),
+        specialization_based_links: await this.getSpecializationBasedLinks(
+          city_state_country,
+          pageType,
+          category
+        ),
         relevant_links: relevantLinks,
         related_questions: relatedQuestion,
         related_cost_pages: relatedCostPages,
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         robots: this.robots(pageOptionsDto, customPage, facilities),
       };
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getSpecializationBasedLinks(
+    city_state_country: number,
+    pageType: string,
+    _categoryObj: {
+      category_id: number;
+      category_name: string;
+      categorySlug: { slug: string };
+    }
+  ) {
+    try {
+      let result: LooseObject = {};
+      if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
+        const cityObj: Slug & City =
+          await this.locationRepo.getCityObjFromCityId(city_state_country);
+
+        const categories = await this.categoryRepo.getHubCategories();
+
+        const categoryIds = categories?.map((category) => {
+          return category.id;
+        });
+
+        let specIds: number[] = [];
+        for (let index = 0; index < categoryIds.length; index++) {
+          const element = categoryIds[index];
+          specIds.push(
+            ...(await this.categoryRepo.getCategorySpecializationIds(element))
+          );
+        }
+        // Remove duplicate specialization ids if present
+        specIds = [...new Set(specIds)];
+        const specializations =
+          await this.facilityRepo.getSpecializationBasedLinksOfProfile(
+            city_state_country,
+            specIds
+          );
+
+        specializations.forEach((specialization) => {
+          result[
+            `${specialization?.specialization_name}s in ${cityObj?.name}`
+          ] = `/${specialization.slug}/${cityObj?.slug}`;
+        });
+        return result;
+        // } else if (pageType.indexOf("country") > -1) {
+        //   const countryObj: Slug & Country =
+        //     await this.countryRepo.getCountryById(city_state_country);
+        //   let categories = await this.categoryRepo.getHubCategories();
+
+        //   const categoryIds = categories?.map((category) => {
+        //     return category.id;
+        //   });
+
+        //   let specIds: number[] = [];
+        //   for (let index = 0; index < categoryIds.length; index++) {
+        //     const element = categoryIds[index];
+        //     specIds.push(
+        //       ...(await this.categoryRepo.getCategorySpecializationIds(element))
+        //     );
+        //   }
+        //   // Remove duplicate specialization ids if present
+        //   specIds = [...new Set(specIds)];
+        //   const specializations =
+        //     await this.facilityRepo.getSpecializationBasedLinksOfProfile(
+        //       city_state_country,
+        //       specIds
+        //     );
+
+        //   specializations.forEach((specialization) => {
+        //     result[
+        //       `${specialization?.specialization_name}s in ${countryObj?.name}`
+        //     ] = `/${specialization.slug}/${countryObj?.slug}`;
+        //   });
+        //   return result;
+        // } else if (pageType.indexOf("state") > -1) {
+        //   const countryObj: Slug & Country =
+        //     await this.locationRepo.getCountryObjFromStateId(city_state_country);
+
+        //   let categories = await this.categoryRepo.getHubCategories();
+
+        //   if (categoryObj?.category_name) {
+        //     categories = categories.filter((item) => {
+        //       return item.name !== categoryObj.category_name;
+        //     });
+        //   }
+
+        //   categories = categories?.slice(0, 10);
+        //   categories.forEach((category) => {
+        //     result[
+        //       `${category?.name} Hospitals in ${countryObj?.name}`
+        //     ] = `/${category.slug}/${countryObj?.slug}`;
+        //   });
+        //   return result;
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getChildCategoryBasedLinks(
+    city_state_country: number,
+    pageType: string,
+    categoryObj: {
+      category_id: number;
+      category_name: string;
+      categorySlug: { slug: string };
+    }
+  ) {
+    try {
+      let result: LooseObject = {};
+      if (pageType.indexOf("country") > -1) {
+        const countryObj: Slug & Country =
+          await this.countryRepo.getCountryById(city_state_country);
+        let categories = await this.categoryRepo.getChildCategories(
+          categoryObj?.category_id
+        );
+
+        if (categoryObj?.category_name) {
+          categories = categories.filter((item) => {
+            return item.name !== categoryObj.category_name;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result[
+            `${category?.name} Hospitals in ${countryObj?.name}`
+          ] = `/${category.slug}/${countryObj?.slug}`;
+        });
+      }
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getCategoryBasedLinks(
+    city_state_country: number,
+    pageType: string,
+    categoryObj: { category_name: string; categorySlug: { slug: string } }
+  ) {
+    try {
+      let result: LooseObject = {};
+      if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
+        const cityObj: Slug & City =
+          await this.locationRepo.getCityObjFromCityId(city_state_country);
+
+        const categories = await this.categoryRepo.getHubCategories();
+
+        const categoryIds = categories?.map((category) => {
+          return category.id;
+        });
+
+        let specIds: number[] = [];
+        for (let index = 0; index < categoryIds.length; index++) {
+          const element = categoryIds[index];
+          specIds.push(
+            ...(await this.categoryRepo.getCategorySpecializationIds(element))
+          );
+        }
+        // Remove duplicate specialization ids if present
+        specIds = [...new Set(specIds)];
+        const categoriesArr =
+          await this.facilityRepo.getCategoryBasedLinksForProfile(
+            city_state_country,
+            specIds
+          );
+
+        categoriesArr.forEach((category) => {
+          result[
+            `${category?.category_name} Hospitals in ${cityObj?.name}`
+          ] = `/${category.slug}/${cityObj?.slug}`;
+        });
+      } else if (pageType.indexOf("country") > -1) {
+        const countryObj: Slug & Country =
+          await this.countryRepo.getCountryById(city_state_country);
+        let categories = await this.categoryRepo.getHubCategories();
+
+        if (categoryObj?.category_name) {
+          categories = categories.filter((item) => {
+            return item.name !== categoryObj.category_name;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result[
+            `${category?.name} Hospitals in ${countryObj?.name}`
+          ] = `/${category.slug}/${countryObj?.slug}`;
+        });
+      } else if (pageType.indexOf("state") > -1) {
+        const countryObj: Slug & Country =
+          await this.locationRepo.getCountryObjFromStateId(city_state_country);
+
+        let categories = await this.categoryRepo.getHubCategories();
+
+        if (categoryObj?.category_name) {
+          categories = categories.filter((item) => {
+            return item.name !== categoryObj.category_name;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result[
+            `${category?.name} Hospitals in ${countryObj?.name}`
+          ] = `/${category.slug}/${countryObj?.slug}`;
+        });
+      }
+      return result;
     } catch (error) {
       throw error;
     }
