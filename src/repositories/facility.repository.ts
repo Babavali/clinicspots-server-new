@@ -66,55 +66,6 @@ class FacilityRepository {
     }
   }
 
-  async addRating(facilityId: number, _rating: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityRating)
-        .values({
-          facility_id: facilityId,
-          rating: _rating,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityRating)
-        .values({
-          facility_id: facilityId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityReview)
-        .values({
-          facility_id: facilityId,
-          review: body.review,
-          full_name: body.full_name,
-          service_id: body.service_id,
-          anonymity: body.anonymity,
-          rating_id: rating?.raw?.insertId,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
     try {
       const facilityProfile = getQueryManager()
@@ -158,6 +109,38 @@ class FacilityRepository {
         .andWhere("slug.sluggable_type = 'Facility'")
         .getRawOne();
       return facilityProfile;
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
+    try {
+      const rating = await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityRating)
+        .values({
+          facility_id: facilityId,
+          rating: body.rating,
+          created_at: new Date(),
+        })
+        .execute();
+
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(FacilityReview)
+        .values({
+          facility_id: facilityId,
+          review: body.review,
+          full_name: body.full_name,
+          service_id: body.service_id,
+          anonymity: body.anonymity,
+          rating_id: rating?.raw?.insertId,
+          created_at: new Date(),
+        })
+        .execute();
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -514,7 +497,9 @@ class FacilityRepository {
           ])
           .where("rating.facility_id = :facilityId", { facilityId })
           .getRawOne();
-        if (ratings)
+        if (ratings) {
+          ratings.average_rating = parseFloat(ratings.average_rating);
+          ratings.rating_count = parseInt(ratings.rating_count);
           await redisClient.set(
             `${REDISKEYS.FACILITY_RATINGS}:${ASSISTEDKEYSENUM.FACILITY_ID}#${facilityId}`,
             JSON.stringify(ratings),
@@ -522,8 +507,7 @@ class FacilityRepository {
               EX: 60 * 60 * 24 * 1,
             }
           );
-        ratings.average_rating = parseFloat(ratings.average_rating);
-        ratings.rating_count = parseInt(ratings.rating_count);
+        }
         return ratings;
       }
     } catch (error: any) {

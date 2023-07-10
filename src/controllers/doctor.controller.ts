@@ -173,7 +173,7 @@ class DoctorController {
 
   async addRating(req: Request, res: Response) {
     try {
-      const doctorSlug = req.params.doctorSlug;
+      const doctorSlug = req.params.doctor_slug;
       const rating = req.body.rating;
       const result = await this.doctorService.addRating(doctorSlug, rating);
       return sendResponse(
@@ -189,8 +189,8 @@ class DoctorController {
 
   async addReview(req: Request, res: Response) {
     try {
-      const doctorSlug = req.params.doctorSlug;
-      const result = await this.doctorService.addReview(doctorSlug, req.body);
+      const doctor_slug = req.params.doctor_slug;
+      const result = await this.doctorService.addReview(doctor_slug, req.body);
       return sendResponse(
         res,
         { success: true, data: result },
@@ -210,7 +210,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorAnswers(
         req.page,
         req.xPublicUrl,
-        req?.params?.doctorSlug
+        req?.params?.doctor_slug
       );
 
       return sendResponse(
@@ -274,7 +274,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorBySlug(
         req.page,
         req.xPublicUrl,
-        req?.params?.doctorSlug
+        req?.params?.doctor_slug
       );
       return sendResponse(
         res,

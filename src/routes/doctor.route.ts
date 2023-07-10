@@ -5,10 +5,12 @@ const router = Router();
 const docController = container.cradle.doctorController;
 
 //@ts-ignore
-router.get("/:doctorSlug", docController.getDoctorBySlug); // For India Listing
-router.post("/:doctorSlug/review", docController.addReview);
+router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
 //@ts-ignore
-router.get("/:doctorSlug/questions", docController.getDoctorAnswers);
-router.post("/:doctorSlug/rating", docController.addRating);
+router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
+//@ts-ignore
+router.post("/:doctor_slug/review", docController.addReview);
+//@ts-ignore
+router.post("/:doctor_slug/rating", docController.addRating);
 
 export default router;

@@ -13,6 +13,5 @@ router.get(
 );
 
 router.post("/:facility_slug/review", hospitalController.addReview);
-router.post("/:facility_slug/rating", hospitalController.addRating);
 
 export default router;
