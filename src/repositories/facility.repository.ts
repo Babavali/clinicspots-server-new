@@ -20,6 +20,7 @@ import {
   Slug,
   Specialization,
   SpecializationOwner,
+  State,
 } from "../entity";
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
@@ -372,6 +373,66 @@ class FacilityRepository {
         );
 
         return specializations;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getSpecializationBasedLinksOnCountryBasis(
+    country_id: number,
+    specIds: number[]
+  ) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${country_id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let specializations = getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select([
+            "specialization.name AS specialization_name",
+            "slug.slug AS slug",
+          ])
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_id = specialization.id"
+          )
+          .innerJoin(
+            Doctor,
+            "doctor",
+            "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .innerJoin(City, "city", "city.id = doctor.city_id")
+          .innerJoin(State, "state", "state.id = city.state_id")
+          .where("state.country_id = :country_id", { country_id })
+          .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
+          .groupBy("specialization.name");
+        if (country_id !== 101)
+          specializations.having("COUNT(DISTINCT doctor.id) > 20");
+        else {
+          specializations.having("COUNT(DISTINCT doctor.id) > 2000");
+        }
+        const specializationsList = await specializations
+          .limit(10)
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${country_id}`,
+          JSON.stringify(specializationsList),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+
+        return specializationsList;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });

@@ -48,7 +48,11 @@ class CountryRepository {
       } else {
         const SLUG = await getQueryManager()
           .createQueryBuilder(Country, "country")
-          .select(["country.name AS name", "slug.slug AS slug"])
+          .select([
+            "country.name AS name",
+            "slug.slug AS slug",
+            "country.id AS id",
+          ])
           .innerJoin(
             Slug,
             "slug",

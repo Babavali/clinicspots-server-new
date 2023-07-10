@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { City } from "../entity";
+import { Area, City } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 
@@ -25,6 +25,25 @@ class CityRepository {
         .createQueryBuilder(City, "city")
         .select(["name"])
         .where("city.id = :id", { id: cityId })
+        .getRawOne();
+      return city;
+    } catch (err: any) {
+      throw new DbException({ message: err?.message });
+    }
+  }
+
+  async getCityByAreaId(cityId: number | undefined) {
+    try {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select(["area", "city", "slug"])
+        .innerJoin(Area, "area", "area.city_id = city.id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+        )
+        .where("area.id = :id", { id: cityId })
         .getRawOne();
       return city;
     } catch (err: any) {

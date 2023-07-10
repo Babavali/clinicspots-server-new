@@ -170,6 +170,42 @@ class CostRepository {
     }
   }
 
+  async getCountryCategoryIds(countryId: number) {
+    try {
+      let costPages = await getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select([
+          "page.id AS id",
+          "page.meta_data AS meta_data",
+          "page.url AS url",
+          "page.title AS title",
+        ])
+        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+        .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+        .andWhere(
+          "cost.location_type = 'Country' AND cost.location_id =:locId",
+          { locId: countryId }
+        )
+        .getRawMany();
+      if (costPages.length === 0) {
+        return [];
+      }
+      let categoriesOfCostPages: number[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoriesOfCostPages.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoriesOfCostPages = [...new Set(categoriesOfCostPages)];
+
+      return categoriesOfCostPages;
+    } catch (error: any) {
+      throw new DbException({
+        message: error?.message,
+      });
+    }
+  }
+
   async getCostCountryListingPage(slugs: Slug) {
     try {
       let costPages;

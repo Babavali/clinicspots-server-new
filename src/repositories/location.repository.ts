@@ -147,12 +147,14 @@ class LocationRepository {
       } else {
         const city = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.*", "slug.*"])
+          .select(["city.*", "slug.*", "state.*", "country.*"])
           .innerJoin(
             Slug,
             "slug",
             "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
           )
+          .innerJoin(State, "state", "state.id = city.state_id")
+          .innerJoin(Country, "country", "country.id = state.country_id")
           .where("city.id = :cityId", {
             cityId,
           })
