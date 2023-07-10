@@ -1,9 +1,14 @@
 import { City, Cost, Country, Service } from "../entity";
 // import { container } from "../loaders/container";
-import { Category, Media, Page, Slug } from "../entity";
+import { Media, Page, Slug } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { container } from "../loaders/container";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -172,65 +177,13 @@ class CostRepository {
 
   async getCountryCategoryIds(countryId: number) {
     try {
-      let costPages = await getQueryManager()
-        .createQueryBuilder(Page, "page")
-        .select([
-          "page.id AS id",
-          "page.meta_data AS meta_data",
-          "page.url AS url",
-          "page.title AS title",
-        ])
-        .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-        .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-        .andWhere(
-          "cost.location_type = 'Country' AND cost.location_id =:locId",
-          { locId: countryId }
-        )
-        .getRawMany();
-      if (costPages.length === 0) {
-        return [];
-      }
-      let categoriesOfCostPages: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoriesOfCostPages.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoriesOfCostPages = [...new Set(categoriesOfCostPages)];
-
-      return categoriesOfCostPages;
-    } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
-    }
-  }
-
-  async getCostCountryListingPage(slugs: Slug) {
-    try {
-      let costPages;
-      if (slugs.slug === "united-arab-emirates") {
-        const cityIds = await this.locationRepo.getCityIdsByCountryId(
-          slugs.sluggable_id
-        );
-
-        costPages = await getQueryManager()
-          .createQueryBuilder(Page, "page")
-          .select([
-            "page.id AS id",
-            "page.meta_data AS meta_data",
-            "page.url AS url",
-            "page.title AS title",
-          ])
-          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
-          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
-          .andWhere(
-            "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
-            { locId: cityIds }
-          )
-          .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUTNRY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
       } else {
-        costPages = await getQueryManager()
+        let costPages = await getQueryManager()
           .createQueryBuilder(Page, "page")
           .select([
             "page.id AS id",
@@ -242,94 +195,87 @@ class CostRepository {
           .where("page.type = 'custom_cost_page' AND page.is_active = 1")
           .andWhere(
             "cost.location_type = 'Country' AND cost.location_id =:locId",
-            { locId: slugs.sluggable_id }
+            { locId: countryId }
           )
           .getRawMany();
-      }
-      if (costPages.length === 0) {
-        return [];
-      }
-      let categoriesOfCostPages: string[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoriesOfCostPages.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoriesOfCostPages = [...new Set(categoriesOfCostPages)];
-      const categories = await getQueryManager()
-        .createQueryBuilder(Category, "category")
-        .select(["category", "slug"])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-        )
-        .where("category.id IN (:...categoriesOfCostPages)", {
-          categoriesOfCostPages,
-        })
-        .getRawMany();
-
-      let result: any = [];
-      const country: string = slugs?.slug;
-      for (let i = 0; i < categories.length; i++) {
-        let section: any = {
-          category: {
-            name: "",
-            url: "",
-          },
-          services: [],
-        };
-
-        section.category.name = categories[i].category_name;
-        section.category.url = `/cost-list/${categories[i].slug_slug}/${country}`;
-        for (let j = 0; j < costPages.length; j++) {
-          if (slugs.sluggable_id !== 229) {
-            if (
-              costPages[j].meta_data.category.id ===
-                categories[i].category_id &&
-              costPages[j].meta_data.path_params.country_id ===
-                slugs.sluggable_id &&
-              !costPages[j].meta_data.path_params.city_id
-            ) {
-              const service = await getQueryManager()
-                .createQueryBuilder(Service, "service")
-                .select(["service.name AS name"])
-                .where("service.id = :serviceId", {
-                  serviceId: costPages[j].meta_data.path_params.service_id,
-                })
-                .getRawOne();
-
-              section.services.push({
-                name: service.name,
-                url: costPages[j].url,
-              });
-            }
-          } else {
-            if (
-              costPages[j].meta_data.category.id ===
-                categories[i].category_id &&
-              costPages[j].meta_data.path_params.country_id ===
-                slugs.sluggable_id
-            ) {
-              const service = await getQueryManager()
-                .createQueryBuilder(Service, "service")
-                .select(["service.name AS name"])
-                .where("service.id = :serviceId", {
-                  serviceId: costPages[j].meta_data.path_params.service_id,
-                })
-                .getRawOne();
-
-              section.services.push({
-                name: service.name,
-                url: costPages[j].url,
-              });
-            }
-          }
+        if (costPages.length === 0) {
+          return [];
         }
-        if (section.services.length > 0) result.push(section);
-      }
 
-      return result;
+        await redisClient.set(
+          `${REDISKEYS.COUTNRY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+          JSON.stringify(costPages),
+          {
+            EX: 60 * 60 * 24 * 3,
+          }
+        );
+
+        return costPages;
+      }
+    } catch (error: any) {
+      throw new DbException({
+        message: error?.message,
+      });
+    }
+  }
+
+  async getCostCountryListingPage(slugs: Slug) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}#${slugs?.slug}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let costPages;
+        if (slugs.slug === "united-arab-emirates") {
+          const cityIds = await this.locationRepo.getCityIdsByCountryId(
+            slugs.sluggable_id
+          );
+
+          costPages = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select([
+              "page.id AS id",
+              "page.meta_data AS meta_data",
+              "page.url AS url",
+              "page.title AS title",
+            ])
+            .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+            .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+            .andWhere(
+              "cost.location_type = 'City' AND cost.location_id IN (:...locId)",
+              { locId: cityIds }
+            )
+            .getRawMany();
+        } else {
+          costPages = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select([
+              "page.id AS id",
+              "page.meta_data AS meta_data",
+              "page.url AS url",
+              "page.title AS title",
+            ])
+            .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+            .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+            .andWhere(
+              "cost.location_type = 'Country' AND cost.location_id =:locId",
+              { locId: slugs.sluggable_id }
+            )
+            .getRawMany();
+        }
+
+        await redisClient.set(
+          `${REDISKEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTEDKEYSENUM.COUNTRY_SLUG}#${slugs?.slug}`,
+          JSON.stringify(costPages),
+          {
+            EX: 60 * 60 * 24 * 3,
+          }
+        );
+
+        return costPages;
+      }
     } catch (error: any) {
       throw new DbException({
         message: error?.message,

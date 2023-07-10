@@ -21,6 +21,7 @@ import {
   State,
   ServiceProvider,
   SpecializationOwner,
+  Service,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
@@ -338,12 +339,95 @@ class CostService {
         .where("country.id = :id", { id: slugs?.sluggable_id })
         .getRawOne();
 
-      const listing = await this.costRepository.getCostCountryListingPage(
+      const costPages = await this.costRepository.getCostCountryListingPage(
         slugs
       );
 
+      if (costPages.length === 0) {
+        return [];
+      }
+      let categoriesOfCostPages: string[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoriesOfCostPages.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoriesOfCostPages = [...new Set(categoriesOfCostPages)];
+      const categories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select(["category", "slug"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.id IN (:...categoriesOfCostPages)", {
+          categoriesOfCostPages,
+        })
+        .getRawMany();
+
+      let result: any = [];
+      const countrySlug: string = slugs?.slug;
+      for (let i = 0; i < categories.length; i++) {
+        let section: any = {
+          category: {
+            name: "",
+            url: "",
+          },
+          services: [],
+        };
+
+        section.category.name = categories[i].category_name;
+        section.category.url = `/cost-list/${categories[i].slug_slug}/${countrySlug}`;
+        for (let j = 0; j < costPages.length; j++) {
+          if (slugs.sluggable_id !== 229) {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id &&
+              !costPages[j].meta_data.path_params.city_id
+            ) {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select(["service.name AS name"])
+                .where("service.id = :serviceId", {
+                  serviceId: costPages[j].meta_data.path_params.service_id,
+                })
+                .getRawOne();
+
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
+          } else {
+            if (
+              costPages[j].meta_data.category.id ===
+                categories[i].category_id &&
+              costPages[j].meta_data.path_params.country_id ===
+                slugs.sluggable_id
+            ) {
+              const service = await getQueryManager()
+                .createQueryBuilder(Service, "service")
+                .select(["service.name AS name"])
+                .where("service.id = :serviceId", {
+                  serviceId: costPages[j].meta_data.path_params.service_id,
+                })
+                .getRawOne();
+
+              section.services.push({
+                name: service.name,
+                url: costPages[j].url,
+              });
+            }
+          }
+        }
+        if (section.services.length > 0) result.push(section);
+      }
+
       return {
-        cost_pages: listing,
+        cost_pages: costPages,
         listing_type: pageType,
         title: this.getCostListingTitle(
           customPage,

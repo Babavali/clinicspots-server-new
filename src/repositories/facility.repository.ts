@@ -439,7 +439,11 @@ class FacilityRepository {
     }
   }
 
-  async getCategoryBasedLinksForProfile(cityId: number, specIds: number[]) {
+  async getCategoryBasedLinksForProfile(
+    cityId: number,
+    specIds: number[],
+    categoryIds: number[]
+  ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.CATEGORY_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
@@ -471,6 +475,7 @@ class FacilityRepository {
             "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility'"
           )
           .where("specOwner.specialization_id IN (:...specIds)", { specIds })
+          .andWhere("category.id IN (:...categoryIds)", { categoryIds })
           .groupBy("category.name")
           .having("COUNT(DISTINCT facility.id) > 5")
           .andWhere("facility.type = 'Hospital'")

@@ -714,8 +714,11 @@ class FacilityService {
   async getSpecializationBasedLinksOfProfile(cityId: number) {
     try {
       let result: LooseObject = {};
-      const cityObj: Slug & { country_id: number } =
-        await this.locationRepo.getCityObjFromCityId(cityId);
+      const cityObj: {
+        country_id: number;
+        city_name: string;
+        slug_slug: string;
+      } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categories = await this.categoryRepo.getHubCategories();
 
@@ -740,8 +743,8 @@ class FacilityService {
 
       specializations.forEach((specialization) => {
         result[
-          `${specialization?.specialization_name}s in ${cityObj?.slug}`
-        ] = `/${specialization.slug}/${cityObj?.slug}`;
+          `${specialization?.specialization_name}s in ${cityObj?.slug_slug}`
+        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
       });
       return result;
     } catch (error) {
@@ -752,8 +755,11 @@ class FacilityService {
   async getCategoryBasedLinksForProfile(cityId: number) {
     try {
       let result: LooseObject = {};
-      const cityObj: Slug & City & { country_id: number } =
-        await this.locationRepo.getCityObjFromCityId(cityId);
+      const cityObj: {
+        country_id: number;
+        city_name: string;
+        slug_slug: string;
+      } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categories = await this.categoryRepo.getHubCategories();
 
@@ -773,13 +779,14 @@ class FacilityService {
       const categoriesArr =
         await this.facilityRepo.getCategoryBasedLinksForProfile(
           cityId,
-          specIds
+          specIds,
+          categoryIds
         );
 
       categoriesArr.forEach((facility) => {
         result[
-          `${facility?.category_name} Hospitals in ${cityObj?.name}`
-        ] = `/${facility.slug}/${cityObj?.slug}`;
+          `${facility?.category_name} Hospitals in ${cityObj?.city_name}`
+        ] = `/${facility.slug}/${cityObj?.slug_slug}`;
       });
       return result;
     } catch (error) {
@@ -1490,12 +1497,22 @@ class FacilityService {
     try {
       let result: LooseObject = {};
       if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
-        const cityObj: Slug & City & { country_id: number } =
-          await this.locationRepo.getCityObjFromCityId(city_state_country);
+        const cityObj: {
+          country_id: number;
+          city_name: string;
+          slug_slug: string;
+        } = await this.locationRepo.getCityObjFromCityId(city_state_country);
 
-        const categoryIds = await this.costRepo.getCountryCategoryIds(
+        const costPages = await this.costRepo.getCountryCategoryIds(
           cityObj?.country_id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
 
         let specIds: number[] = [];
         for (let index = 0; index < categoryIds.length; index++) {
@@ -1514,16 +1531,24 @@ class FacilityService {
 
         specializations.forEach((specialization) => {
           result[
-            `${specialization?.specialization_name}s in ${cityObj?.name}`
-          ] = `/${specialization.slug}/${cityObj?.slug}`;
+            `${specialization?.specialization_name}s in ${cityObj?.city_name}`
+          ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
         });
         return result;
       } else if (pageType.indexOf("country") > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
-        const categoryIds = await this.costRepo.getCountryCategoryIds(
+
+        const costPages = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
 
         let specIds: number[] = [];
         for (let index = 0; index < categoryIds.length; index++) {
@@ -1549,9 +1574,17 @@ class FacilityService {
       } else if (pageType.indexOf("state") > -1) {
         const countryObj: Slug & Country & { country_id: number } =
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
-        const categoryIds = await this.costRepo.getCountryCategoryIds(
+
+        const costPages = await this.costRepo.getCountryCategoryIds(
           countryObj?.sluggable_id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
 
         let specIds: number[] = [];
         for (let index = 0; index < categoryIds.length; index++) {
@@ -1630,12 +1663,22 @@ class FacilityService {
     try {
       let result: LooseObject = {};
       if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
-        const cityObj: Slug & City & { country_id: number } =
-          await this.locationRepo.getCityObjFromCityId(city_state_country);
+        const cityObj: {
+          country_id: number;
+          city_name: string;
+          slug_slug: string;
+        } = await this.locationRepo.getCityObjFromCityId(city_state_country);
 
-        const categoryIds = await this.costRepo.getCountryCategoryIds(
+        const costPages = await this.costRepo.getCountryCategoryIds(
           cityObj?.country_id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
 
         let specIds: number[] = [];
         if (categoryIds && categoryIds.length > 0)
@@ -1650,21 +1693,29 @@ class FacilityService {
         const categoriesArr =
           await this.facilityRepo.getCategoryBasedLinksForProfile(
             city_state_country,
-            specIds
+            specIds,
+            categoryIds
           );
 
         categoriesArr.forEach((category) => {
           result[
-            `${category?.category_name} Hospitals in ${cityObj?.name}`
-          ] = `/${category.slug}/${cityObj?.slug}`;
+            `${category?.category_name} Hospitals in ${cityObj?.city_name}`
+          ] = `/${category.slug}/${cityObj?.slug_slug}`;
         });
       } else if (pageType.indexOf("country") > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
 
-        const categoryIds: number[] = await this.costRepo.getCountryCategoryIds(
+        const costPages = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
         if (categoryIds && categoryIds?.length > 0) {
           let categories = await this.categoryRepo.getCategoryByCategoryIds(
             categoryIds
@@ -1687,9 +1738,16 @@ class FacilityService {
         const countryObj: Slug & Country =
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
 
-        const categoryIds = await this.costRepo.getCountryCategoryIds(
+        const costPages = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
         );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
         if (categoryIds && categoryIds?.length > 0) {
           let categories = await this.categoryRepo.getCategoryByCategoryIds(
             categoryIds

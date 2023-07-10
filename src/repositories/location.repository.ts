@@ -147,7 +147,7 @@ class LocationRepository {
       } else {
         const city = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city.*", "slug.*", "state.*", "country.*"])
+          .select(["city", "slug", "state", "country"])
           .innerJoin(
             Slug,
             "slug",
