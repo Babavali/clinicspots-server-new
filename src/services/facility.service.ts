@@ -1538,7 +1538,6 @@ class FacilityService {
       } else if (pageType.indexOf("country") > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
-        console.log(countryObj, city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
@@ -1740,7 +1739,7 @@ class FacilityService {
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
-          countryObj?.id
+          countryObj?.sluggable_id
         );
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
