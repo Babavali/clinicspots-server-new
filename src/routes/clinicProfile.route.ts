@@ -12,7 +12,7 @@ router.get(
   clinicController.facilityDoctorsListing
 );
 
-router.post("/:facility_slug/review", clinicController.addReview);
+// router.post("/:facility_slug/review", clinicController.addReview);
 router.post("/:facility_slug/rating", clinicController.addRating);
 
 export default router;
