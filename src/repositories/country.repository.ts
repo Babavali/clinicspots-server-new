@@ -176,5 +176,32 @@ class CountryRepository {
       throw new DbException({ message: error?.message });
     }
   }
+
+  // async getCountryById(countryId: number) {
+  //   try {
+  //     const cacheResults = await redisClient.get(
+  //       `${REDISKEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+  //     );
+  //     if (cacheResults) {
+  //       return JSON.parse(cacheResults);
+  //     } else {
+  //       const countryObj = await getQueryManager()
+  //         .createQueryBuilder(Country, "country")
+  //         .select(["country"])
+  //         .where("country.id = :id", { id: countryId })
+  //         .getRawOne();
+  //       await redisClient.set(
+  //         `${REDISKEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+  //         JSON.stringify(countryObj),
+  //         {
+  //           EX: 60 * 60 * 24 * 30,
+  //         }
+  //       );
+  //       return countryObj;
+  //     }
+  //   } catch (error: any) {
+  //     throw new DbException({ message: error?.message });
+  //   }
+  // }
 }
 export default CountryRepository;

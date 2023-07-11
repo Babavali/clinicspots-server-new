@@ -13,14 +13,28 @@ import {
 class ServiceRepository {
   async getServiceBySlug(slug: string) {
     try {
-      const SLUG = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select(["service"])
-        .innerJoin(Service, "service", "service.id = slug.sluggable_id")
-        .where("slug = :slug", { slug })
-        .andWhere("sluggable_type = 'Service'")
-        .getRawOne();
-      return SLUG;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SERVICE_BY_SLUG}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${slug}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const SLUG = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select(["service"])
+          .innerJoin(Service, "service", "service.id = slug.sluggable_id")
+          .where("slug = :slug", { slug })
+          .andWhere("sluggable_type = 'Service'")
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.SERVICE_BY_SLUG}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${slug}`,
+          JSON.stringify(SLUG),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return SLUG;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -28,19 +42,34 @@ class ServiceRepository {
 
   async getServiceCountryPage(serviceIds: number[]) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Service, "service")
-        .select(["slug.slug AS slug", "service.name AS name"])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-        )
-        .where(
-          "service.id IN (:...serviceIds) AND service.has_country_page = 1 AND service.status_id = 1",
-          { serviceIds }
-        )
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SERVICE_BY_IDS}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const services = await getQueryManager()
+          .createQueryBuilder(Service, "service")
+          .select(["slug.slug AS slug", "service.name AS name"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+          )
+          .where(
+            "service.id IN (:...serviceIds) AND service.has_country_page = 1 AND service.status_id = 1",
+            { serviceIds }
+          )
+          .getRawMany();
+        await redisClient.set(
+          `${REDISKEYS.SERVICE_BY_IDS}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`,
+          JSON.stringify(services),
+          {
+            EX: 60 * 60 * 24 * 7,
+          }
+        );
+        return services;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
