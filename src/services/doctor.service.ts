@@ -400,8 +400,6 @@ class DoctorService {
     specializationOrService: Slug
   ) {
     try {
-      console.log(specializationOrService);
-
       let result = {
         label: "Related Treatment Cost",
         links: {},
@@ -2687,16 +2685,6 @@ class DoctorService {
 
   async getListingPages(doctorId: number) {
     let result = await this.doctorRepo.getListingPages(doctorId);
-
-    // let resArray: any = [];
-    // result.forEach((element) => {
-    //   console.log(element);
-
-    //   if (element && element?.myrank !== 1) {
-    //     resArray.push(element);
-    //   }
-    // });
-    // return resArray;
     return result;
   }
 }
