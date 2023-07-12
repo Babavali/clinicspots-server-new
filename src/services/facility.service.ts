@@ -41,7 +41,6 @@ import {
 } from "../utils/enums/redisQueryParameters.enum";
 import { FacilityReview } from "../entity/facilityReview.entity";
 class FacilityService {
-  protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
   protected slugRepo = container.cradle.slugRepo;

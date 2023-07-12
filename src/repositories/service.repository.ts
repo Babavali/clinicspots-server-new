@@ -116,7 +116,7 @@ class ServiceRepository {
     }
   }
 
-  async getServiceCategory(serId: number) {
+  async getServiceCategory(serId: number | undefined) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.SERVICE_CATEGORY}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serId}`

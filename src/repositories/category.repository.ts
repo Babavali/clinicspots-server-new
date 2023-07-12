@@ -73,7 +73,7 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryByServiceId(serviceId: number) {
+  async getCategoryByServiceId(serviceId: number | undefined) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`

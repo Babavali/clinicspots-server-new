@@ -84,7 +84,7 @@ class SpecializationRepository {
     }
   }
 
-  async getSpecializationCategory(specId: number) {
+  async getSpecializationCategory(specId: number | undefined) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.SPECIALIZATION_CATEGORY}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`
@@ -115,14 +115,14 @@ class SpecializationRepository {
           )
           .andWhere("category.parent_id IS NULL")
           .getRawOne();
-
-        await redisClient.set(
-          `${REDISKEYS.SPECIALIZATION_CATEGORY}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`,
-          JSON.stringify(specialization),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (specialization)
+          await redisClient.set(
+            `${REDISKEYS.SPECIALIZATION_CATEGORY}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`,
+            JSON.stringify(specialization),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return specialization;
       }
     } catch (error: any) {

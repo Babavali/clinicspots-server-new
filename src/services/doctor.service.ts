@@ -3,6 +3,8 @@ import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Answer,
+  Cost,
+  Country,
   Doctor,
   DoctorVisit,
   Facility,
@@ -25,6 +27,11 @@ import { DoctorRating } from "../entity/doctorRating.entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorReview } from "../entity/doctorReview";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -60,7 +67,9 @@ type DoctorObj = {
 class DoctorService {
   protected doctorRepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected facilityService = container.cradle.facilityService;
   protected slugRepo = container.cradle.slugRepo;
+  protected locationRepo = container.cradle.locationRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected areaRepo = container.cradle.areaRepo;
   protected cityRepo = container.cradle.cityRepository;
@@ -68,6 +77,7 @@ class DoctorService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
+  protected costRepo = container.cradle.costRepository;
 
   async addRating(doctorSlug: string, rating: number) {
     try {
@@ -343,10 +353,13 @@ class DoctorService {
               links: {},
             },
         // TODO
-        related_cost_pages: {
-          label: "Related Treatment Cost",
-          links: {},
-        },
+        related_cost_pages: await this.getRelatedCostPages(
+          service,
+          specialization,
+          pageType,
+          countryOrCity,
+          specializationOrService
+        ),
         location_based_links: await this.getListingLocationBasedLinks(
           service,
           specialization,
@@ -354,11 +367,14 @@ class DoctorService {
           specializationOrService,
           countryOrCity
         ),
+        specialization_based_links: await this.getSpecializationBasedLinks(
+          pageType,
+          countryOrCity
+        ),
         service_based_links: await this.getServiceBasedLinks(
           service,
           specialization,
           pageType,
-          specializationOrService,
           countryOrCity
         ),
         custom_links: await this.getCustomListingLinks(customPage),
@@ -376,30 +392,175 @@ class DoctorService {
     }
   }
 
-  async getServiceBasedLinks(
-    service,
-    specialization,
+  async getRelatedCostPages(
+    service: Service | null,
+    specialization: Specialization | null,
     pageType: string,
-    specializationOrService: Slug,
+    countryOrCity: number,
+    specializationOrService: Slug
+  ) {
+    try {
+      console.log(specializationOrService);
+
+      let result = {
+        label: "Related Treatment Cost",
+        links: {},
+      };
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let categoryIdObj;
+        if (pageType.indexOf("city") > -1) {
+          if (pageType.indexOf("specialization") > -1) {
+            categoryIdObj =
+              await this.specializationRepo.getSpecializationCategory(
+                specialization?.id
+              );
+          } else if (pageType.indexOf("service") > -1) {
+            categoryIdObj = await this.serviceRepo.getServiceCategory(
+              service?.id
+            );
+          }
+          let categoryId = categoryIdObj?.category_id;
+
+          if (categoryId) {
+            let related_cost_pages: {
+              label: string;
+              links: { [key: string]: string };
+            } = {
+              label: "Related Treatment Cost",
+              links: {},
+            };
+            let service_ids: number[] = [];
+            if (categoryId)
+              service_ids = await this.categoryRepo.getCategoryServiceIds(
+                categoryId
+              );
+
+            const costPages = await getQueryManager()
+              .createQueryBuilder(Cost, "cost")
+              .select(["cost_page_id", "avg", "page.url", "service.name"])
+              .where("cost.costable_id IN (:...service_ids)", { service_ids })
+              .andWhere("costable_type = 'Service'")
+              .andWhere(
+                "location_type = 'City' and location_id = :countryOrCity",
+                { countryOrCity }
+              )
+              .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+              .innerJoin(Service, "service", "service.id = cost.costable_id")
+              .limit(10)
+              .getRawMany();
+
+            if (costPages.length > 2) {
+              for (let i = 0; i < costPages.length; i++) {
+                related_cost_pages.links[
+                  `${costPages[i].service_name} - $${costPages[i].avg}`
+                ] = costPages[i].page_url;
+              }
+            }
+            result = related_cost_pages;
+          } else {
+            result = {
+              label: "Related Treatment Cost",
+              links: {},
+            };
+          }
+        }
+
+        await redisClient.set(
+          `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`,
+          JSON.stringify(result),
+          {
+            EX: 60 * 60 * 24 * 5,
+          }
+        );
+        return result;
+      }
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getServiceBasedLinks(
+    service: Service | null,
+    specialization: Specialization | null,
+    pageType: string,
     countryOrCity: number
   ) {
     try {
+      let result: LooseObject = {};
+      let categoryObj = {
+        category_name: "",
+        slug: "",
+        category_id: 0,
+      };
+
       if (pageType.indexOf("specialization") > -1) {
-        const category =
-          await this.specializationRepo.getSpecializationCategory(
-            specialization?.id
-          );
-        const serviceIds = await this.categoryRepo.getCategoryServiceIds(
-          category?.category_id
+        categoryObj = await this.specializationRepo.getSpecializationCategory(
+          specialization?.id
         );
       }
       if (pageType.indexOf("service") > -1) {
-        const category = await this.serviceRepo.getServiceCategory(service?.id);
-        const specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(
-            category?.category_id
-          );
+        categoryObj = await this.serviceRepo.getServiceCategory(service?.id);
       }
+      if (pageType.indexOf("country") > -1) {
+        const countryObj: Slug & Country =
+          await this.countryRepo.getCountryById(countryOrCity);
+
+        const serviceIds: number[] =
+          await this.categoryRepo.getCategoryServiceIds(
+            categoryObj?.category_id
+          );
+        const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
+          countryOrCity,
+          serviceIds
+        );
+        services.forEach((service) => {
+          result[
+            `${service?.service_name} in ${countryObj?.name}`
+          ] = `/${service.slug}/${countryObj?.slug}`;
+        });
+        return result;
+      } else if (
+        pageType.indexOf("city") > -1 ||
+        pageType.indexOf("area") > -1
+      ) {
+        const cityObj: {
+          country_id: number;
+          city_name: string;
+          slug_slug: string;
+        } = await this.locationRepo.getCityObjFromCityId(countryOrCity);
+
+        const serviceIds: number[] =
+          await this.categoryRepo.getCategoryServiceIds(
+            categoryObj?.category_id
+          );
+        const services = await this.doctorRepo.getServicesBasedLinksOfCity(
+          countryOrCity,
+          serviceIds
+        );
+
+        services.forEach((service) => {
+          result[
+            `${service?.service_name} in ${cityObj?.city_name}`
+          ] = `/${service.slug}/${cityObj?.slug_slug}`;
+        });
+        return result;
+      }
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getSpecializationBasedLinks(pageType: string, countryOrCity: number) {
+    try {
+      return await this.facilityService.getSpecializationBasedLinks(
+        countryOrCity,
+        pageType
+      );
     } catch (error: any) {
       throw error;
     }
