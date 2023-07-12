@@ -354,6 +354,13 @@ class DoctorService {
           specializationOrService,
           countryOrCity
         ),
+        service_based_links: await this.getServiceBasedLinks(
+          service,
+          specialization,
+          pageType,
+          specializationOrService,
+          countryOrCity
+        ),
         custom_links: await this.getCustomListingLinks(customPage),
         faqs: await this.getListingFaqs(specializationOrService, metaData),
         related_questions: await this.getRelatedQuestions(
@@ -364,6 +371,35 @@ class DoctorService {
       };
 
       return listing;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getServiceBasedLinks(
+    service,
+    specialization,
+    pageType: string,
+    specializationOrService: Slug,
+    countryOrCity: number
+  ) {
+    try {
+      if (pageType.indexOf("specialization") > -1) {
+        const category =
+          await this.specializationRepo.getSpecializationCategory(
+            specialization?.id
+          );
+        const serviceIds = await this.categoryRepo.getCategoryServiceIds(
+          category?.category_id
+        );
+      }
+      if (pageType.indexOf("service") > -1) {
+        const category = await this.serviceRepo.getServiceCategory(service?.id);
+        const specializationIds =
+          await this.categoryRepo.getCategorySpecializationIds(
+            category?.category_id
+          );
+      }
     } catch (error: any) {
       throw error;
     }
@@ -820,6 +856,8 @@ class DoctorService {
                 [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
                 [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
                 [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+                [`${specialization?.adjective}s in Noida`]: `/${specializationOrService.slug}/noida`,
+                [`${specialization?.adjective}s in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
               },
             };
           }
@@ -834,6 +872,8 @@ class DoctorService {
               [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
               [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
               [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+              [`${service?.name} doctors in Noida`]: `/${specializationOrService.slug}/noida`,
+              [`${service?.name} doctors in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
             },
           };
         } else if (country.name === "Turkey") {
@@ -905,6 +945,8 @@ class DoctorService {
                 [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
                 [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
                 [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+                [`${specialization?.adjective}s in Noida`]: `/${specializationOrService.slug}/noida`,
+                [`${specialization?.adjective}s in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
               },
             };
           }
@@ -919,6 +961,8 @@ class DoctorService {
               [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
               [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
               [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
+              [`${service?.name} doctors in Noida`]: `/${specializationOrService.slug}/noida`,
+              [`${service?.name} doctors in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
             },
           };
         } else if (countryOrCity === 223) {
