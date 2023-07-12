@@ -296,7 +296,7 @@ class DoctorService {
           metaData,
           pageType
         ),
-        robots: this.robots(customPage, doctors),
+        robots: this.robots(pageOptionsDto, customPage, doctors),
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: await this.getListingLeadFormSource(
           specialization,
@@ -1225,7 +1225,7 @@ class DoctorService {
     }
   }
 
-  robots(customPage: Page, doctors) {
+  robots(pageOptionsDto: PageOptionsDto, customPage: Page, doctors) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }
@@ -1233,10 +1233,10 @@ class DoctorService {
       return customPage.meta_data.robots;
     }
 
-    if (doctors?.data?.length >= 4) {
-      return "follow, index";
+    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+      return "nofollow, noindex";
     }
-    return "nofollow, noindex";
+    return "follow, index";
   }
 
   getListingPageDescription(
