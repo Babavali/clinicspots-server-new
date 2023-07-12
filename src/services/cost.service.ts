@@ -48,6 +48,9 @@ class CostService {
     city: string
   ) {
     try {
+      if (!customPage) {
+        throw new NotFound("Page Not Found");
+      }
       let citySlugObj: any;
       const categorySlugObj: any = await this.slugRepo.getSlugBySlug(category);
       const categoryData = await this.categoryRepository.getCategoryBySlug(
@@ -622,9 +625,6 @@ class CostService {
     city: string
   ) {
     try {
-      if (!customPage) {
-        throw new NotFound("Page Not Found");
-      }
       serviceSlug = serviceSlug;
       const citySlug = city;
       const countrySlug = country;
