@@ -1237,6 +1237,9 @@ class FacilityService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      if (city_state_country !== area?.city_id) {
+        throw new NotFound("Area doesn't belong to city!");
+      }
       let facilities: any = await this.facilityRepo.listing(
         customPage,
         {
