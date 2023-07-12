@@ -27,6 +27,7 @@ import {
   ASSISTEDKEYSENUM,
   REDISKEYS,
 } from "../utils/enums/redisQueryParameters.enum";
+import { NotFound } from "../exceptions";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -47,6 +48,9 @@ class CostService {
     city: string
   ) {
     try {
+      if (!customPage) {
+        throw new NotFound("Page Not Found");
+      }
       let citySlugObj: any;
       const categorySlugObj: any = await this.slugRepo.getSlugBySlug(category);
       const categoryData = await this.categoryRepository.getCategoryBySlug(
