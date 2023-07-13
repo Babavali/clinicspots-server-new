@@ -704,7 +704,11 @@ class DoctorRepository {
       }
       let services: any = await getQueryManager()
         .createQueryBuilder(ServiceProvider, "serProvider")
-        .select(["service.name AS name", "service.description AS description"])
+        .select([
+          "service.id AS id",
+          "service.name AS name",
+          "service.description AS description",
+        ])
         .leftJoin(Service, "service", "service.id = serProvider.service_id")
         .where(
           "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
