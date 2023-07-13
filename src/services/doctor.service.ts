@@ -1969,7 +1969,11 @@ class DoctorService {
           result.specializations,
           facilities
         ),
-        // related_specialization_based_links:await this.getRelatedSpecializationBasedLinks(),
+        related_specialization_based_links:
+          await this.getRelatedSpecializationBasedLinks(
+            result.specializations[0],
+            doctor?.city_id
+          ),
         specialization_based_links: await this.getSpecializationBasedLinks(
           "city",
           doctor?.city_id
@@ -1983,6 +1987,47 @@ class DoctorService {
               )
             : {},
       };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getRelatedSpecializationBasedLinks(
+    specialization: Specialization | null,
+    cityId: number
+  ) {
+    try {
+      let result: LooseObject = {
+        label: "Related Specializations",
+        links: {},
+      };
+
+      const cityObj: {
+        country_id: number;
+        city_name: string;
+        slug_slug: string;
+      } = await this.locationRepo.getCityObjFromCityId(cityId);
+
+      const categoryObj: { category_id: number } =
+        await this.specializationRepo.getSpecializationCategory(
+          specialization?.id
+        );
+      const specializationIds =
+        await this.categoryRepo.getCategorySpecializationIds(
+          categoryObj?.category_id
+        );
+
+      const specializations = await this.doctorRepo.getSpecializationBasedLinks(
+        cityId,
+        specializationIds
+      );
+
+      specializations.forEach((specialization) => {
+        result.links[
+          `${specialization?.specialization_name}s in ${cityObj?.city_name}`
+        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+      });
+      return result;
     } catch (error: any) {
       throw error;
     }
