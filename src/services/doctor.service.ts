@@ -1879,7 +1879,10 @@ class DoctorService {
           ? await this.convertYearToNumber(experience?.ended_at)
           : null;
       }
-
+      const specializations = await this.doctorRepo.getDoctorSpecializations(
+        doctor?.id
+      );
+      const services = await this.doctorRepo.getDoctorServices(doctor?.id);
       let result: any = {
         id: doctor?.id,
         full_name: doctor?.middle_name
@@ -1915,10 +1918,8 @@ class DoctorService {
         educations: doctor?.educations[0]?.course ? doctor?.educations : [],
         experience: this.getDoctorExperience(doctor?.start_year),
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
-        specializations: await this.doctorRepo.getDoctorSpecializations(
-          doctor?.id
-        ),
-        services: await this.doctorRepo.getDoctorServices(doctor?.id),
+        specializations,
+        services,
         ratings: await this.getDoctorRatings(doctor?.id),
       };
 
@@ -1968,7 +1969,67 @@ class DoctorService {
           result.specializations,
           facilities
         ),
+        // related_specialization_based_links:await this.getRelatedSpecializationBasedLinks(),
+        specialization_based_links: await this.getSpecializationBasedLinks(
+          "city",
+          doctor?.city_id
+        ),
+        service_based_links:
+          services[0] || specializations[0]
+            ? await this.getServiceBasedLinksOfProfile(
+                services[0],
+                specializations[0],
+                doctor?.city_id
+              )
+            : {},
       };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getServiceBasedLinksOfProfile(
+    service: Service | null,
+    specialization: Specialization | null,
+    cityId: number
+  ) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Services",
+        links: {},
+      };
+      let categoryObj = {
+        category_name: "",
+        slug: "",
+        category_id: 0,
+      };
+      if (specialization?.id) {
+        categoryObj = await this.specializationRepo.getSpecializationCategory(
+          specialization?.id
+        );
+      }
+      if (service?.id) {
+        categoryObj = await this.serviceRepo.getServiceCategory(service?.id);
+      }
+      const cityObj: {
+        country_id: number;
+        city_name: string;
+        slug_slug: string;
+      } = await this.locationRepo.getCityObjFromCityId(cityId);
+
+      const serviceIds: number[] =
+        await this.categoryRepo.getCategoryServiceIds(categoryObj?.category_id);
+      const services = await this.doctorRepo.getServicesBasedLinksOfCity(
+        cityId,
+        serviceIds
+      );
+
+      services.forEach((service) => {
+        result.links[
+          `${service?.service_name} in ${cityObj?.city_name}`
+        ] = `/${service.slug}/${cityObj?.slug_slug}`;
+      });
+      return result;
     } catch (error: any) {
       throw error;
     }
