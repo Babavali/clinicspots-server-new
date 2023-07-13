@@ -641,7 +641,7 @@ class FacilityService {
         category_based_links: await this.getCategoryBasedLinksForProfile(
           facility?.city_id
         ),
-        specialization_based_doctor_links:
+        specialization_based_links:
           await this.getSpecializationBasedLinksOfProfile(facility?.city_id),
         categories: await this.getDoctorCategoryLinks(
           facilityType,
@@ -712,7 +712,10 @@ class FacilityService {
 
   async getSpecializationBasedLinksOfProfile(cityId: number) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Other Searched Doctor Specializations",
+        links: {},
+      };
       const cityObj: {
         country_id: number;
         city_name: string;
@@ -741,7 +744,7 @@ class FacilityService {
         );
 
       specializations.forEach((specialization) => {
-        result[
+        result.links[
           `${specialization?.specialization_name}s in ${cityObj?.slug_slug}`
         ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
       });
@@ -753,7 +756,10 @@ class FacilityService {
 
   async getCategoryBasedLinksForProfile(cityId: number) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Other Searched Category Hospitals",
+        links: {},
+      };
       const cityObj: {
         country_id: number;
         city_name: string;
@@ -785,7 +791,7 @@ class FacilityService {
       );
 
       categoriesArr.forEach((facility) => {
-        result[
+        result.links[
           `${facility?.category_name} Hospitals in ${cityObj?.city_name}`
         ] = `/${facility.slug}/${cityObj?.slug_slug}`;
       });
