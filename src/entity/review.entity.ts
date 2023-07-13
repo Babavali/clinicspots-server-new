@@ -6,13 +6,16 @@ import {
   PrimaryGeneratedColumn,
 } from "typeorm";
 
-@Entity({ name: "doctor_reviews" })
-export class DoctorReview {
+@Entity({ name: "reviews" })
+export class Review {
   @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()
-  doctor_id!: number;
+  entity_id!: number;
+
+  @Column()
+  entity_type!: string;
 
   @Column()
   review!: string;
@@ -27,7 +30,7 @@ export class DoctorReview {
   anonymity!: number;
 
   @Column()
-  rating_id!: number;
+  rating!: number;
 
   @CreateDateColumn()
   created_at!: Date;

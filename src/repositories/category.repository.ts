@@ -13,28 +13,14 @@ import {
 class CategoryRepository {
   async getCategoryBySlug(slug: string) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.CATEGORY_SLUG}:${ASSISTEDKEYSENUM.CATEGORY_SLUG}#${slug}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const SLUG = await getQueryManager()
-          .createQueryBuilder(Slug, "slug")
-          .select(["category"])
-          .innerJoin(Category, "category", "category.id = slug.sluggable_id")
-          .where("slug = :slug", { slug })
-          .andWhere("sluggable_type = 'Category'")
-          .getRawOne();
-        await redisClient.set(
-          `${REDISKEYS.CATEGORY_SLUG}:${ASSISTEDKEYSENUM.CATEGORY_SLUG}#${slug}`,
-          JSON.stringify(SLUG),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
-        return SLUG;
-      }
+      const SLUG = await getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select(["category"])
+        .innerJoin(Category, "category", "category.id = slug.sluggable_id")
+        .where("slug = :slug", { slug })
+        .andWhere("sluggable_type = 'Category'")
+        .getRawOne();
+      return SLUG;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -75,51 +61,37 @@ class CategoryRepository {
 
   async getCategoryByServiceId(serviceId: number | undefined) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let category = await getQueryManager()
+      let category = await getQueryManager()
+        .createQueryBuilder(Categorizable, "cbl")
+        .select([
+          "cbl.category_id AS category_id, slug.slug AS category_slug, category.name AS category_name",
+        ])
+        .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
+        .innerJoin(Category, "category", "category.id = slug.sluggable_id")
+        .where(
+          "slug.sluggable_type = 'Category' AND category.parent_id IS NULL"
+        )
+        .andWhere(
+          "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
+          { serviceId }
+        )
+        .getRawOne();
+      if (!category) {
+        category = await getQueryManager()
           .createQueryBuilder(Categorizable, "cbl")
           .select([
             "cbl.category_id AS category_id, slug.slug AS category_slug, category.name AS category_name",
           ])
           .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
           .innerJoin(Category, "category", "category.id = slug.sluggable_id")
-          .where(
-            "slug.sluggable_type = 'Category' AND category.parent_id IS NULL"
-          )
+          .where("slug.sluggable_type = 'Category'")
           .andWhere(
             "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
             { serviceId }
           )
           .getRawOne();
-        if (!category) {
-          category = await getQueryManager()
-            .createQueryBuilder(Categorizable, "cbl")
-            .select([
-              "cbl.category_id AS category_id, slug.slug AS category_slug, category.name AS category_name",
-            ])
-            .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
-            .innerJoin(Category, "category", "category.id = slug.sluggable_id")
-            .where("slug.sluggable_type = 'Category'")
-            .andWhere(
-              "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
-              { serviceId }
-            )
-            .getRawOne();
-        }
-        await redisClient.set(
-          `${REDISKEYS.CATEGORY_OBJ}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`,
-          JSON.stringify(category),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
-        return category;
       }
+      return category;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -127,32 +99,18 @@ class CategoryRepository {
 
   async getCategoryServiceIds(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.CATEGORY_SERVICE_IDS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let ServiceIds = await getQueryManager()
-          .createQueryBuilder(Categorizable, "cbl")
-          .select(["cbl.categorizable_id AS service_id"])
-          .where(
-            "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Service'",
-            { categoryId }
-          )
-          .getRawMany();
-        ServiceIds = ServiceIds.map((obj) => {
-          return obj.service_id;
-        });
-        await redisClient.set(
-          `${REDISKEYS.CATEGORY_SERVICE_IDS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(ServiceIds),
-          {
-            EX: 60 * 60 * 24 * 7,
-          }
-        );
-        return ServiceIds;
-      }
+      let ServiceIds = await getQueryManager()
+        .createQueryBuilder(Categorizable, "cbl")
+        .select(["cbl.categorizable_id AS service_id"])
+        .where(
+          "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Service'",
+          { categoryId }
+        )
+        .getRawMany();
+      ServiceIds = ServiceIds.map((obj) => {
+        return obj.service_id;
+      });
+      return ServiceIds;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -216,12 +174,11 @@ class CategoryRepository {
             { categoryId }
           )
           .getRawOne();
-
         await redisClient.set(
           `${REDISKEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(Specializations),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 60 * 60 * 24 * 7,
           }
         );
         return Specializations;
@@ -233,41 +190,26 @@ class CategoryRepository {
 
   async getParentCategoryId(categoryId: number, categoryName: string) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.PARENT_CATEGORY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${categoryId}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${categoryName}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const parentId = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select([
-            "category.name AS name",
-            "slug.slug AS slug",
-            "category.facility_listing_type AS facility_listing_type",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.id = :childId", {
-            childId: categoryId,
-          })
-          .andWhere("category.name != :name", {
-            name: categoryName,
-          })
-          .getRawOne();
-        if (parentId)
-          await redisClient.set(
-            `${REDISKEYS.PARENT_CATEGORY_ID}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}:${ASSISTEDKEYSENUM.CATEGORY_NAME}:${categoryName}`,
-            JSON.stringify(parentId),
-            {
-              EX: 60 * 60 * 24 * 30,
-            }
-          );
-        return parentId;
-      }
+      const parentId = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name AS name",
+          "slug.slug AS slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.id = :childId", {
+          childId: categoryId,
+        })
+        .andWhere("category.name != :name", {
+          name: categoryName,
+        })
+        .getRawOne();
+      return parentId;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -275,39 +217,25 @@ class CategoryRepository {
 
   async getChildCategoryIds(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.CHILD_CATEGORY_IDS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const childCategoryIds = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select([
-            "category.name AS name",
-            "slug.slug AS slug",
-            "category.facility_listing_type AS facility_listing_type",
-          ])
+      const childCategoryIds = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.name AS name",
+          "slug.slug AS slug",
+          "category.facility_listing_type AS facility_listing_type",
+        ])
 
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id = :parentId", {
-            parentId: categoryId,
-          })
-          .limit(3)
-          .getRawMany();
-        await redisClient.set(
-          `${REDISKEYS.CHILD_CATEGORY_IDS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(childCategoryIds),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
-        return childCategoryIds;
-      }
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.parent_id = :parentId", {
+          parentId: categoryId,
+        })
+        .limit(3)
+        .getRawMany();
+      return childCategoryIds;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

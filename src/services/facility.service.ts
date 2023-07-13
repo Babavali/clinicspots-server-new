@@ -26,20 +26,14 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 
-import { FacilityRating } from "../entity/facilityRating.entity";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
-import { DoctorRating } from "../entity/doctorRating.entity";
-import { redisClient } from "../loaders/redis";
-import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
-} from "../utils/enums/redisQueryParameters.enum";
-import { FacilityReview } from "../entity/facilityReview.entity";
+import { Review } from "../entity/review.entity";
+import { REVIEWENTITYTYPE } from "../utils/enums/facilityType.enum";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
@@ -52,7 +46,7 @@ class FacilityService {
 
   /** Profile */
 
-  async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
+  async addReview(facilitySlug: string, body: Review) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       if (
@@ -205,12 +199,15 @@ class FacilityService {
   async getDoctorRatings(doctorId: number) {
     try {
       let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
+        .createQueryBuilder(Review, "review")
         .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
+          "ROUND(AVG(review.rating),1) AS average_rating",
           "COUNT(rating.id) AS rating_count",
         ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
+        .where("review.entity_id = :doctorId AND review.entity_type = :type", {
+          doctorId,
+          type: REVIEWENTITYTYPE.DOCTOR,
+        })
         .getRawOne();
 
       ratings.average_rating = parseFloat(ratings.average_rating);
@@ -567,6 +564,7 @@ class FacilityService {
       let citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
       let areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
       let areaName = facility?.area?.name;
+      let reviews = await this.facilityRepo.getFacilityReviews(facility?.id);
 
       let result = {
         id: facility?.id,
@@ -649,7 +647,7 @@ class FacilityService {
           facility?.slug
         ),
         ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-        reviews: await this.getFacilityReviews(facility?.id),
+        reviews: reviews.reviews?.length > 0 ? reviews.reviews : null,
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
@@ -1827,140 +1825,177 @@ class FacilityService {
     categorySlug: Slug | null
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.STATE_CITY_LINKS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}#${category?.category_name}:${ASSISTEDKEYSENUM.PAGE_TYPE}#${pageType}:${ASSISTEDKEYSENUM.CITY_STATE_OR_COUNTRY}#${city_state_country}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let result = {
-          label: "Filter by geography",
-          links: {},
-        };
-        let serviceIds: number[];
-        let specializationIds: number[];
-        let facilityType: string = facilityTypes.HOSPITAL;
-        let listingType: string = pageType;
+      let result = {
+        label: "Filter by geography",
+        links: {},
+      };
+      let serviceIds: number[];
+      let specializationIds: number[];
+      let facilityType: string = facilityTypes.HOSPITAL;
+      let listingType: string = pageType;
 
-        serviceIds = await this.categoryRepo.getCategoryServiceIds(
-          category?.category_id
-        );
-        specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(
-            category?.category_id
-          );
+      serviceIds = await this.categoryRepo.getCategoryServiceIds(
+        category?.category_id
+      );
+      specializationIds = await this.categoryRepo.getCategorySpecializationIds(
+        category?.category_id
+      );
+
+      if (
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+        ].includes(pageType)
+      ) {
+        let states: any = [];
+
+        result.label = "Hospitals by State";
 
         if (
           [
-            FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
             FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
             FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          let states: any = [];
-
-          result.label = "Hospitals by State";
-
-          if (
-            [
-              FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
-              FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-            ].includes(pageType)
-          ) {
-            facilityType = facilityTypes.CLINIC;
-          }
-
-          if (serviceIds.length > 0) {
-            const serStates = await getQueryManager()
-              .createQueryBuilder(State, "state")
-              .select(["state.name AS name", "slug.slug AS slug"])
-              .innerJoin(City, "city", "city.state_id = state.id")
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-              .innerJoin(
-                ServiceProvider,
-                "serProvider",
-                "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
-                { serviceIds }
-              )
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
-              )
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .getRawMany();
-            states = [...states, ...serStates];
-          } else if (specializationIds.length > 0) {
-            const specStates = await getQueryManager()
-              .createQueryBuilder(State, "state")
-              .select(["state.name AS name", "slug.slug AS slug"])
-              .innerJoin(City, "city", "city.state_id = state.id")
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-
-              .innerJoin(
-                SpecializationOwner,
-                "specOwner",
-                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
-                { specializationIds }
-              )
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
-              )
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .getRawMany();
-            states = [...states, ...specStates];
-          } else {
-            const allStates = await getQueryManager()
-              .createQueryBuilder(State, "state")
-              .select(["state.name AS name", "slug.slug AS slug"])
-              .innerJoin(City, "city", "city.state_id = state.id")
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
-              )
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .andWhere("state.country_id = 101")
-              .getRawMany();
-            states = [...states, ...allStates];
-          }
-          states.forEach((state) => {
-            if (facilityType === facilityTypes.HOSPITAL) {
-              result.links[state.name] = categorySlug
-                ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
-                    state.slug
-                  }`
-                : `/${facilityType.toLowerCase()}s/${state.slug}`;
-            }
-            if (facilityType === facilityTypes.CLINIC) {
-              result.links[state.name] = categorySlug
-                ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
-                    state.slug
-                  }`
-                : `/${facilityType.toLowerCase()}s/${state.slug}`;
-            }
-          });
+          facilityType = facilityTypes.CLINIC;
         }
+
+        if (serviceIds.length > 0) {
+          const serStates = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select(["state.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
+              { serviceIds }
+            )
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .getRawMany();
+          states = [...states, ...serStates];
+        } else if (specializationIds.length > 0) {
+          const specStates = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select(["state.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
+              { specializationIds }
+            )
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .getRawMany();
+          states = [...states, ...specStates];
+        } else {
+          const allStates = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select(["state.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .andWhere("state.country_id = 101")
+            .getRawMany();
+          states = [...states, ...allStates];
+        }
+        states.forEach((state) => {
+          if (facilityType === facilityTypes.HOSPITAL) {
+            result.links[state.name] = categorySlug
+              ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
+                  state.slug
+                }`
+              : `/${facilityType.toLowerCase()}s/${state.slug}`;
+          }
+          if (facilityType === facilityTypes.CLINIC) {
+            result.links[state.name] = categorySlug
+              ? `/${facilityType.toLowerCase()}s/${categorySlug.slug}/${
+                  state.slug
+                }`
+              : `/${facilityType.toLowerCase()}s/${state.slug}`;
+          }
+        });
+      }
+      if (
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf() ||
+        listingType === FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf()
+      ) {
+        result.label = "Hospital by cities";
+
+        const state = city_state_country;
+        const cities = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.name AS name", "slug.slug AS slug"])
+          .innerJoin(Facility, "facility", "facility.city_id = city.id")
+          .leftJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+          )
+          .where("facility.type = :facilityType", { facilityType })
+          .andWhere("facility.status_id = 1")
+          .andWhere("facility.country_id = 101")
+          .andWhere("city.state_id = :stateId", { stateId: state })
+          .getRawMany();
+        cities.forEach((city) => {
+          if (facilityType === facilityTypes.HOSPITAL) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              city.slug
+            }`;
+          }
+          if (facilityType === facilityTypes.CLINIC) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              city.slug
+            }`;
+          }
+        });
+      }
+
+      if (
+        listingType ===
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf() ||
+        listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
+      ) {
+        let cities: any = [];
+
+        result.label = `${category?.category_name} Hospitals by cities`;
+        const state = city_state_country;
+
         if (
           listingType ===
-            FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf() ||
-          listingType === FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf()
-        ) {
-          result.label = "Hospital by cities";
-
-          const state = city_state_country;
-          const cities = await getQueryManager()
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
+        )
+          facilityType = facilityTypes.CLINIC;
+        if (serviceIds.length > 0) {
+          const cities1 = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
@@ -1969,121 +2004,24 @@ class FacilityService {
               "slug",
               "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
             )
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
+              { serviceIds }
+            )
+
             .where("facility.type = :facilityType", { facilityType })
             .andWhere("facility.status_id = 1")
             .andWhere("facility.country_id = 101")
             .andWhere("city.state_id = :stateId", { stateId: state })
+
+            .limit(100)
             .getRawMany();
-          cities.forEach((city) => {
-            if (facilityType === facilityTypes.HOSPITAL) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                city.slug
-              }`;
-            }
-            if (facilityType === facilityTypes.CLINIC) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                city.slug
-              }`;
-            }
-          });
+          cities = [...cities, ...cities1];
         }
-
-        if (
-          listingType ===
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf() ||
-          listingType ===
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
-        ) {
-          let cities: any = [];
-
-          result.label = `${category?.category_name} Hospitals by cities`;
-          const state = city_state_country;
-
-          if (
-            listingType ===
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf()
-          )
-            facilityType = facilityTypes.CLINIC;
-          if (serviceIds.length > 0) {
-            const cities1 = await getQueryManager()
-              .createQueryBuilder(City, "city")
-              .select(["city.name AS name", "slug.slug AS slug"])
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-              )
-              .innerJoin(
-                ServiceProvider,
-                "serProvider",
-                "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
-                { serviceIds }
-              )
-
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .andWhere("city.state_id = :stateId", { stateId: state })
-
-              .limit(100)
-              .getRawMany();
-            cities = [...cities, ...cities1];
-          }
-          if (specializationIds.length > 0) {
-            const cities2 = await getQueryManager()
-              .createQueryBuilder(City, "city")
-              .select(["city.name AS name", "slug.slug AS slug"])
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-              )
-
-              .innerJoin(
-                SpecializationOwner,
-                "specOwner",
-                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
-                { specializationIds }
-              )
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .andWhere("city.state_id = :stateId", { stateId: state })
-
-              .limit(100)
-              .getRawMany();
-            cities = [...cities, ...cities2];
-          }
-
-          cities.forEach((city) => {
-            if (facilityType === facilityTypes.HOSPITAL) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                categorySlug?.slug
-              }/${city.slug}`;
-            }
-            if (facilityType === facilityTypes.CLINIC) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                categorySlug?.slug
-              }/${city.slug}`;
-            }
-          });
-        }
-        if (
-          listingType === FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf() ||
-          listingType === FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf()
-        ) {
-          result.label = "Hospitals by cities";
-
-          const city = city_state_country;
-          const stateId = await getQueryManager()
-            .createQueryBuilder(City, "city")
-            .select(["city.state_id AS state_id"])
-            .where("city.id = :cityId", { cityId: city })
-            .getRawOne();
-
-          const cities = await getQueryManager()
+        if (specializationIds.length > 0) {
+          const cities2 = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select(["city.name AS name", "slug.slug AS slug"])
             .innerJoin(Facility, "facility", "facility.city_id = city.id")
@@ -2091,6 +2029,146 @@ class FacilityService {
               Slug,
               "slug",
               "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
+              { specializationIds }
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .andWhere("city.state_id = :stateId", { stateId: state })
+
+            .limit(100)
+            .getRawMany();
+          cities = [...cities, ...cities2];
+        }
+
+        cities.forEach((city) => {
+          if (facilityType === facilityTypes.HOSPITAL) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              categorySlug?.slug
+            }/${city.slug}`;
+          }
+          if (facilityType === facilityTypes.CLINIC) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              categorySlug?.slug
+            }/${city.slug}`;
+          }
+        });
+      }
+      if (
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf() ||
+        listingType === FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf()
+      ) {
+        result.label = "Hospitals by cities";
+
+        const city = city_state_country;
+        const stateId = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.state_id AS state_id"])
+          .where("city.id = :cityId", { cityId: city })
+          .getRawOne();
+
+        const cities = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.name AS name", "slug.slug AS slug"])
+          .innerJoin(Facility, "facility", "facility.city_id = city.id")
+          .leftJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+          )
+          .where("facility.type = :facilityType", { facilityType })
+          .andWhere("facility.status_id = 1")
+          .andWhere("facility.country_id = 101")
+          .andWhere("city.state_id = :stateId", {
+            stateId: stateId?.state_id,
+          })
+
+          .getRawMany();
+        cities.forEach((city) => {
+          if (facilityType === facilityTypes.HOSPITAL) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              city.slug
+            }`;
+          }
+          if (facilityType === facilityTypes.CLINIC) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              city.slug
+            }`;
+          }
+        });
+      }
+
+      if (
+        listingType ===
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf() ||
+        listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
+      ) {
+        let cities: any = [];
+
+        result.label = `${category?.category_name} Hospitals by cities`;
+        const city = city_state_country;
+        const stateId = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.state_id AS state_id"])
+          .where("city.id = :cityId", { cityId: city })
+          .getRawOne();
+
+        if (
+          listingType ===
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
+        )
+          facilityType = facilityTypes.CLINIC;
+        if (serviceIds.length > 0) {
+          const cities1 = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.name AS name", "slug.slug AS slug"])
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
+              { serviceIds }
+            )
+
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .andWhere("city.state_id = :stateId", {
+              stateId: stateId?.state_id,
+            })
+
+            .limit(100)
+            .getRawMany();
+          cities = [...cities, ...cities1];
+        }
+        if (specializationIds.length > 0) {
+          const cities2 = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.name AS name", "slug.slug AS slug"])
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
+              { specializationIds }
             )
             .where("facility.type = :facilityType", { facilityType })
             .andWhere("facility.status_id = 1")
@@ -2099,121 +2177,25 @@ class FacilityService {
               stateId: stateId?.state_id,
             })
 
+            .limit(100)
             .getRawMany();
-          cities.forEach((city) => {
-            if (facilityType === facilityTypes.HOSPITAL) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                city.slug
-              }`;
-            }
-            if (facilityType === facilityTypes.CLINIC) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                city.slug
-              }`;
-            }
-          });
+          cities = [...cities, ...cities2];
         }
 
-        if (
-          listingType ===
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf() ||
-          listingType ===
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
-        ) {
-          let cities: any = [];
-
-          result.label = `${category?.category_name} Hospitals by cities`;
-          const city = city_state_country;
-          const stateId = await getQueryManager()
-            .createQueryBuilder(City, "city")
-            .select(["city.state_id AS state_id"])
-            .where("city.id = :cityId", { cityId: city })
-            .getRawOne();
-
-          if (
-            listingType ===
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf()
-          )
-            facilityType = facilityTypes.CLINIC;
-          if (serviceIds.length > 0) {
-            const cities1 = await getQueryManager()
-              .createQueryBuilder(City, "city")
-              .select(["city.name AS name", "slug.slug AS slug"])
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-              )
-              .innerJoin(
-                ServiceProvider,
-                "serProvider",
-                "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
-                { serviceIds }
-              )
-
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .andWhere("city.state_id = :stateId", {
-                stateId: stateId?.state_id,
-              })
-
-              .limit(100)
-              .getRawMany();
-            cities = [...cities, ...cities1];
+        cities.forEach((city) => {
+          if (facilityType === facilityTypes.HOSPITAL) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              categorySlug?.slug
+            }/${city.slug}`;
           }
-          if (specializationIds.length > 0) {
-            const cities2 = await getQueryManager()
-              .createQueryBuilder(City, "city")
-              .select(["city.name AS name", "slug.slug AS slug"])
-              .innerJoin(Facility, "facility", "facility.city_id = city.id")
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-              )
-
-              .innerJoin(
-                SpecializationOwner,
-                "specOwner",
-                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
-                { specializationIds }
-              )
-              .where("facility.type = :facilityType", { facilityType })
-              .andWhere("facility.status_id = 1")
-              .andWhere("facility.country_id = 101")
-              .andWhere("city.state_id = :stateId", {
-                stateId: stateId?.state_id,
-              })
-
-              .limit(100)
-              .getRawMany();
-            cities = [...cities, ...cities2];
+          if (facilityType === facilityTypes.CLINIC) {
+            result.links[city.name] = `/${facilityType.toLowerCase()}s/${
+              categorySlug?.slug
+            }/${city.slug}`;
           }
-
-          cities.forEach((city) => {
-            if (facilityType === facilityTypes.HOSPITAL) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                categorySlug?.slug
-              }/${city.slug}`;
-            }
-            if (facilityType === facilityTypes.CLINIC) {
-              result.links[city.name] = `/${facilityType.toLowerCase()}s/${
-                categorySlug?.slug
-              }/${city.slug}`;
-            }
-          });
-        }
-        await redisClient.set(
-          `${REDISKEYS.STATE_CITY_LINKS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.CATEGORY_NAME}#${category?.category_name}:${ASSISTEDKEYSENUM.PAGE_TYPE}#${pageType}:${ASSISTEDKEYSENUM.CITY_STATE_OR_COUNTRY}#${city_state_country}`,
-          JSON.stringify(result),
-          {
-            EX: 60 * 60 * 24 * 15,
-          }
-        );
-        return result;
+        });
       }
+      return result;
     } catch (error) {
       Logger.log(error);
       throw error;
@@ -2274,70 +2256,56 @@ class FacilityService {
     area: number
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTEDKEYSENUM.AREA_ID}#${area}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let costPage: any;
+      let costPage: any;
 
-        const cityStateCountryIdOrName: any = cityStateCountry
-          ? cityStateCountry
-          : "India";
-        if (category) {
-          let cityStateCountryName = await this.getSlugOfLocationType(
-            pageType,
-            cityStateCountryIdOrName,
-            area
-          );
-          let capitalizedName = _.capitalize(cityStateCountryName?.slug);
-          let result = {
-            label: `Cost of Treatment in ${capitalizedName}`,
-            links: [],
-          };
-          if (pageType.indexOf("country") > -1) {
-            costPage = await getQueryManager()
-              .createQueryBuilder(Cost, "cost")
-              .where("cost.costable_id = :id", {
-                id: category?.category_id,
-              })
-              .select("cost_page_id", "avg")
-              .andWhere('costable_type="Service"')
-              .andWhere('location_type="Country"')
-              .andWhere("location_id=:locid", {
-                locid: cityStateCountryIdOrName,
-              })
-              .getRawMany();
-          } else {
-            costPage = await getQueryManager()
-              .createQueryBuilder(Cost, "cost")
-              .select("cost_page_id", "avg")
-              .where("cost.costable_id = :id", { id: category.category_id })
-              .andWhere('costable_type = "Service"')
-              .andWhere('location_type = "City"')
-              .andWhere("location_id = :locid", {
-                locid: cityStateCountryIdOrName,
-              })
-              .getRawMany();
-          }
-          let page;
-          if (costPage) {
-            page = getQueryManager()
-              .createQueryBuilder(Page, "page")
-              .where("page.id=:id", { id: costPage.cost_page_id });
-            result.links[`${category.category_name} - ${costPage.avg}`] =
-              page.url;
-          }
-          await redisClient.set(
-            `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTEDKEYSENUM.AREA_ID}#${area}`,
-            JSON.stringify(result),
-            {
-              EX: 60 * 60 * 24 * 15,
-            }
-          );
-          return result;
+      const cityStateCountryIdOrName: any = cityStateCountry
+        ? cityStateCountry
+        : "India";
+      if (category) {
+        let cityStateCountryName = await this.getSlugOfLocationType(
+          pageType,
+          cityStateCountryIdOrName,
+          area
+        );
+        let capitalizedName = _.capitalize(cityStateCountryName?.slug);
+        let result = {
+          label: `Cost of Treatment in ${capitalizedName}`,
+          links: [],
+        };
+        if (pageType.indexOf("country") > -1) {
+          costPage = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .where("cost.costable_id = :id", {
+              id: category?.category_id,
+            })
+            .select("cost_page_id", "avg")
+            .andWhere('costable_type="Service"')
+            .andWhere('location_type="Country"')
+            .andWhere("location_id=:locid", {
+              locid: cityStateCountryIdOrName,
+            })
+            .getRawMany();
+        } else {
+          costPage = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select("cost_page_id", "avg")
+            .where("cost.costable_id = :id", { id: category.category_id })
+            .andWhere('costable_type = "Service"')
+            .andWhere('location_type = "City"')
+            .andWhere("location_id = :locid", {
+              locid: cityStateCountryIdOrName,
+            })
+            .getRawMany();
         }
+        let page;
+        if (costPage) {
+          page = getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .where("page.id=:id", { id: costPage.cost_page_id });
+          result.links[`${category.category_name} - ${costPage.avg}`] =
+            page.url;
+        }
+        return result;
       }
       return { label: "Cost of Treatment", links: [] };
     } catch (error: any) {
@@ -3530,12 +3498,24 @@ class FacilityService {
     try {
       const Label = "Frequently Asked Questions";
       if (category?.category_id) {
-        const cacheResults = await redisClient.get(
-          `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`
-        );
-        if (cacheResults) {
-          return JSON.parse(cacheResults);
-        } else {
+        if (
+          [
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
+          ].includes(pageType)
+        ) {
+          let faq = getQueryManager()
+            .createQueryBuilder(Faq, "faq")
+            .select(["faq.question AS question", "faq.answer AS answer"])
+            .where("faq.id = catfaq.faq_id")
+            .andWhere("faq.status_id = 1");
           if (
             [
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
@@ -3543,87 +3523,57 @@ class FacilityService {
 
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
               FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-              FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-              FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-              FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
-              FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
             ].includes(pageType)
           ) {
-            let faq = getQueryManager()
-              .createQueryBuilder(Faq, "faq")
-              .select(["faq.question AS question", "faq.answer AS answer"])
-              .where("faq.id = catfaq.faq_id")
-              .andWhere("faq.status_id = 1");
-            if (
-              [
-                FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-                FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+            if (category?.category_id) {
+              faq = faq.leftJoin(
+                CategoryFaq,
+                "catfaq",
+                "catfaq.category_id = :categoryId",
+                { categoryId: category.category_id }
+              );
 
-                FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
-                FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-              ].includes(pageType)
-            ) {
-              if (category?.category_id) {
-                faq = faq.leftJoin(
-                  CategoryFaq,
-                  "catfaq",
-                  "catfaq.category_id = :categoryId",
-                  { categoryId: category.category_id }
-                );
-
-                // .leftJoin(
-                // Taggable,
-                // "taggable",
-                // "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-                // )
-                // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
-                // .where("tag.owner_type != 'City'");
-              }
-            } else if (
-              [
-                FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-                FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-              ].includes(pageType)
-            ) {
-              if (category?.category_id) {
-                faq = faq.innerJoin(
-                  CategoryFaq,
-                  "catfaq",
-                  "catfaq.category_id = :categoryId",
-                  { categoryId: category.category_id }
-                );
-                // .leftJoin(
-                // Taggable,
-                // "taggable",
-                // "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
-                // )
-                // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
-                // .where("tag.owner_type = 'City'")
-                // .andWhere("tag.owner_id != :cityId", {
-                // cityId: cityStateCountry,
-                // });
-              }
-            } else if (
-              pageType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()
-            ) {
-              faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Hospitals In India'");
-            } else if (
-              pageType === FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()
-            ) {
-              faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
+              // .leftJoin(
+              // Taggable,
+              // "taggable",
+              // "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+              // )
+              // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+              // .where("tag.owner_type != 'City'");
             }
-            await redisClient.set(
-              `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`,
-              JSON.stringify({
-                label: Label,
-                data: await faq.limit(10).getRawMany(),
-              }),
-              {
-                EX: 60 * 60 * 24 * 15,
-              }
-            );
-            return { label: Label, data: await faq.limit(10).getRawMany() };
+          } else if (
+            [
+              FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+              FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+            ].includes(pageType)
+          ) {
+            if (category?.category_id) {
+              faq = faq.innerJoin(
+                CategoryFaq,
+                "catfaq",
+                "catfaq.category_id = :categoryId",
+                { categoryId: category.category_id }
+              );
+              // .leftJoin(
+              // Taggable,
+              // "taggable",
+              // "taggable.taggable_id = faq.id AND taggable.taggable_type = 'Faq'"
+              // )
+              // .leftJoin(Tag, "tag", "tag.id = taggable.tag_id")
+              // .where("tag.owner_type = 'City'")
+              // .andWhere("tag.owner_id != :cityId", {
+              // cityId: cityStateCountry,
+              // });
+            }
+          } else if (
+            pageType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()
+          ) {
+            faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Hospitals In India'");
+          } else if (pageType === FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()) {
+            faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
           }
+
+          return { label: Label, data: await faq.limit(10).getRawMany() };
         }
       } else return { label: Label, data: [] };
     } catch (error) {
@@ -3641,112 +3591,97 @@ class FacilityService {
     cityStateCountrySlug: any
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${listingType}:${ASSISTEDKEYSENUM.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let category = "";
-        let type = "";
-        let location = "";
-        if (
-          [
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+      let category = "";
+      let type = "";
+      let location = "";
+      if (
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
 
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-          ].includes(listingType)
-        ) {
-          category = categoryObj.category_name;
-          const categoryType: any = categoryObj.category_facility_listing_type;
-          type = [facilityTypes.HOSPITAL, facilityTypes.CLINIC].includes(
-            categoryType
-          )
-            ? categoryType
-            : "Center";
-          location = cityStateCountrySlug
-            ? _.capitalize(cityStateCountrySlug.slug)
-            : "India";
-        } else if (
-          [
-            FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
-          ].includes(listingType)
-        ) {
-          type =
-            listingType.indexOf(facilityTypes.CLINIC) === -1
-              ? facilityTypes.HOSPITAL
-              : facilityTypes.CLINIC;
-          location = cityStateCountrySlug
-            ? _.capitalize(cityStateCountrySlug.slug)
-            : "India";
-        } else if (
-          [
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
-          ].includes(listingType)
-        ) {
-          type =
-            listingType.indexOf(facilityTypes.CLINIC) === -1
-              ? facilityTypes.HOSPITAL
-              : facilityTypes.CLINIC;
-          category = categoryObj.category_name;
-          location = cityStateCountrySlug
-            ? _.capitalize(cityStateCountrySlug.slug)
-            : "India";
-        } else if (
-          [
-            FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
-          ].includes(listingType)
-        ) {
-          type =
-            listingType.indexOf(facilityTypes.CLINIC) === -1
-              ? facilityTypes.HOSPITAL
-              : facilityTypes.CLINIC;
-          location =
-            listingType.indexOf("area") !== -1
-              ? _.capitalize(cityStateCountrySlug.slug) + ", "
-              : "" + _.capitalize(cityStateCountrySlug.slug);
-        } else if (
-          listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()
-        ) {
-          type = facilityTypes.HOSPITAL;
-          location = "India";
-        } else if (listingType === FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()) {
-          type = facilityTypes.CLINIC;
-          location = "India";
-        } else if (
-          listingType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf()
-        ) {
-          type = facilityTypes.HOSPITAL;
-          location = _.capitalize(cityStateCountrySlug.slug);
-        }
-        let metaData = {
-          category,
-          type,
-          location,
-        };
-        const result = await this.getLeadFormSource(
-          metaData,
-          listingType,
-          categoryObj
-        );
-        await redisClient.set(
-          `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${listingType}:${ASSISTEDKEYSENUM.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`,
-          JSON.stringify(result),
-          {
-            EX: 60 * 60 * 24 * 15,
-          }
-        );
-        return result;
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+        ].includes(listingType)
+      ) {
+        category = categoryObj.category_name;
+        const categoryType: any = categoryObj.category_facility_listing_type;
+        type = [facilityTypes.HOSPITAL, facilityTypes.CLINIC].includes(
+          categoryType
+        )
+          ? categoryType
+          : "Center";
+        location = cityStateCountrySlug
+          ? _.capitalize(cityStateCountrySlug.slug)
+          : "India";
+      } else if (
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+        ].includes(listingType)
+      ) {
+        type =
+          listingType.indexOf(facilityTypes.CLINIC) === -1
+            ? facilityTypes.HOSPITAL
+            : facilityTypes.CLINIC;
+        location = cityStateCountrySlug
+          ? _.capitalize(cityStateCountrySlug.slug)
+          : "India";
+      } else if (
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+        ].includes(listingType)
+      ) {
+        type =
+          listingType.indexOf(facilityTypes.CLINIC) === -1
+            ? facilityTypes.HOSPITAL
+            : facilityTypes.CLINIC;
+        category = categoryObj.category_name;
+        location = cityStateCountrySlug
+          ? _.capitalize(cityStateCountrySlug.slug)
+          : "India";
+      } else if (
+        [
+          FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
+          FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
+        ].includes(listingType)
+      ) {
+        type =
+          listingType.indexOf(facilityTypes.CLINIC) === -1
+            ? facilityTypes.HOSPITAL
+            : facilityTypes.CLINIC;
+        location =
+          listingType.indexOf("area") !== -1
+            ? _.capitalize(cityStateCountrySlug.slug) + ", "
+            : "" + _.capitalize(cityStateCountrySlug.slug);
+      } else if (listingType === FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf()) {
+        type = facilityTypes.HOSPITAL;
+        location = "India";
+      } else if (listingType === FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()) {
+        type = facilityTypes.CLINIC;
+        location = "India";
+      } else if (
+        listingType === FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf()
+      ) {
+        type = facilityTypes.HOSPITAL;
+        location = _.capitalize(cityStateCountrySlug.slug);
       }
+      let metaData = {
+        category,
+        type,
+        location,
+      };
+      const result = await this.getLeadFormSource(
+        metaData,
+        listingType,
+        categoryObj
+      );
+
+      return result;
     } catch (error) {
       Logger.log(error);
     }

@@ -47,7 +47,7 @@ class LeadService {
     }
   ) {
     try {
-      const country = await this.countryRepo.getCountryByCode(
+      const country = await this.countryRepo.getCountryIdByCode(
         body?.lead_country_code
       );
 

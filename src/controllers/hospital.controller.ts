@@ -53,9 +53,8 @@ class HospitalController {
 
   async addReview(req: Request, res: Response) {
     try {
-      const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.addReview(
-        facilitySlug,
+        req.params.facility_slug,
         req.body
       );
       return sendResponse(
