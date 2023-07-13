@@ -1497,7 +1497,10 @@ class FacilityService {
     pageType: string
   ) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Other Searched Doctor Specializations",
+        links: {},
+      };
       if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
         const cityObj: {
           country_id: number;
@@ -1532,7 +1535,7 @@ class FacilityService {
           );
 
         specializations.forEach((specialization) => {
-          result[
+          result.links[
             `${specialization?.specialization_name}s in ${cityObj?.city_name}`
           ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
         });
@@ -1568,7 +1571,7 @@ class FacilityService {
           );
 
         specializations.forEach((specialization) => {
-          result[
+          result.links[
             `${specialization?.specialization_name}s in ${countryObj?.name}`
           ] = `/${specialization.slug}/${countryObj?.slug}`;
         });
@@ -1605,7 +1608,7 @@ class FacilityService {
           );
 
         specializations.forEach((specialization) => {
-          result[
+          result.links[
             `${specialization?.specialization_name}s in ${countryObj?.name}`
           ] = `/${specialization.slug}/${countryObj?.slug}`;
         });
@@ -1626,7 +1629,10 @@ class FacilityService {
     }
   ) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Related Category Hospitals",
+        links: {},
+      };
       if (pageType.indexOf("country") > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
@@ -1642,7 +1648,7 @@ class FacilityService {
 
         categories = categories?.slice(0, 10);
         categories.forEach((category) => {
-          result[
+          result.links[
             `${category?.name} Hospitals in ${countryObj?.name}`
           ] = `/${category.slug}/${countryObj?.slug}`;
         });
@@ -1663,7 +1669,10 @@ class FacilityService {
     }
   ) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Other Searched Category Hospitals",
+        links: {},
+      };
       if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
         const cityObj: {
           country_id: number;
@@ -1702,7 +1711,7 @@ class FacilityService {
         );
 
         categoriesArr.forEach((category) => {
-          result[
+          result.links[
             `${category?.category_name} Hospitals in ${cityObj?.city_name}`
           ] = `/${category.slug}/${cityObj?.slug_slug}`;
         });
@@ -1733,7 +1742,7 @@ class FacilityService {
 
           categories = categories?.slice(0, 10);
           categories.forEach((category) => {
-            result[
+            result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
             ] = `/${category.slug}/${countryObj?.slug}`;
           });
@@ -1764,7 +1773,7 @@ class FacilityService {
 
           categories = categories?.slice(0, 10);
           categories.forEach((category) => {
-            result[
+            result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
             ] = `/${category.slug}/${countryObj?.slug}`;
           });
