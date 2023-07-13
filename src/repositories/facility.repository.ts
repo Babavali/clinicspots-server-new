@@ -24,10 +24,10 @@ import {
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
-import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
-import { FacilityReview } from "../entity/facilityReview.entity";
+import { Review } from "../entity/review.entity";
+import { REVIEWENTITYTYPE } from "../utils/enums/facilityType.enum";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -109,31 +109,20 @@ class FacilityRepository {
     }
   }
 
-  async addReview(facilityId: number, body: FacilityRating & FacilityReview) {
+  async addReview(facilityId: number, body: Review) {
     try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(FacilityRating)
-        .values({
-          facility_id: facilityId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
-        .into(FacilityReview)
+        .into(Review)
         .values({
-          facility_id: facilityId,
+          entity_id: facilityId,
+          entity_type: REVIEWENTITYTYPE.FACILITY,
           review: body.review,
           full_name: body.full_name,
           service_id: body.service_id,
           anonymity: body.anonymity,
-          rating_id: rating?.raw?.insertId,
-          created_at: new Date(),
+          rating: body.rating,
         })
         .execute();
     } catch (error: any) {
@@ -144,15 +133,17 @@ class FacilityRepository {
   async getFacilityReviews(facilityId: number) {
     try {
       let reviews = await getQueryManager()
-        .createQueryBuilder(FacilityReview, "review")
+        .createQueryBuilder(Review, "review")
         .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
         ])
         .leftJoin(Service, "service", "service.id = review.service_id")
-        .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
-        .where("review.facility_id = :facilityId", { facilityId })
+        .where(
+          "review.entity_id = :facilityId AND review.entity_type = :type",
+          { facilityId, type: REVIEWENTITYTYPE.FACILITY }
+        )
         .orderBy("review.created_at", "DESC")
-        .groupBy("review.facility_id")
+        .groupBy("review.entity_id")
         .getRawOne();
 
       return reviews;
@@ -306,12 +297,15 @@ class FacilityRepository {
   async getFacilityRatings(facilityId: number) {
     try {
       let ratings = await getQueryManager()
-        .createQueryBuilder(FacilityRating, "rating")
+        .createQueryBuilder(Review, "review")
         .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
+          "ROUND(AVG(review.rating),1) AS average_rating",
+          "COUNT(review.id) AS rating_count",
         ])
-        .where("rating.facility_id = :facilityId", { facilityId })
+        .where(
+          "review.entity_id = :facilityId AND review.entity_type = :type",
+          { facilityId, type: REVIEWENTITYTYPE.FACILITY }
+        )
         .getRawOne();
       if (ratings) {
         ratings.average_rating = parseFloat(ratings.average_rating);

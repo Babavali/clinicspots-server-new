@@ -25,15 +25,13 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 
-import { FacilityRating } from "../entity/facilityRating.entity";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
-import { DoctorRating } from "../entity/doctorRating.entity";
-import { FacilityReview } from "../entity/facilityReview.entity";
+import { Review } from "../entity/review.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -44,7 +42,7 @@ class FacilityService {
 
   /** Profile */
 
-  async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
+  async addReview(facilitySlug: string, body: Review) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       if (
@@ -145,7 +143,7 @@ class FacilityService {
         doctor.specializations = doctor?.specializations?.split(",");
         doctor.educations = doctor?.educations?.split(",");
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
-        doctor.ratings = await this.getDoctorRatings(doctor?.id);
+        doctor.ratings = await this.doctorService.getDoctorRatings(doctor?.id);
       });
 
       metaData.doctor_text = category
@@ -189,25 +187,6 @@ class FacilityService {
         },
       };
       return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getDoctorRatings(doctorId: number) {
-    try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
-        .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
-        ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
-        .getRawOne();
-
-      ratings.average_rating = parseFloat(ratings.average_rating);
-      ratings.rating_count = parseInt(ratings.rating_count);
-      return ratings;
     } catch (error) {
       throw error;
     }
@@ -559,6 +538,7 @@ class FacilityService {
       let citySlug = await this.slugRepo.getSlugOfCity(facility?.city_id);
       let areaSlug = await this.slugRepo.getSlugOfArea(facility?.area_id);
       let areaName = facility?.area?.name;
+      let reviews = await this.facilityRepo.getFacilityReviews(facility?.id);
 
       let result = {
         id: facility?.id,
@@ -631,7 +611,7 @@ class FacilityService {
           facility?.slug
         ),
         ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-        reviews: await this.getFacilityReviews(facility?.id),
+        reviews: reviews.reviews?.length > 0 ? reviews.reviews : null,
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
@@ -687,15 +667,6 @@ class FacilityService {
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: leadFormSourceOfProfile,
       };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getFacilityReviews(facilityId: number) {
-    try {
-      const reviews = await this.facilityRepo.getFacilityReviews(facilityId);
-      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }

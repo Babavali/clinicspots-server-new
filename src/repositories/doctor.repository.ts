@@ -25,8 +25,8 @@ import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
-import { DoctorRating } from "../entity/doctorRating.entity";
-import { DoctorReview } from "../entity/doctorReview";
+import { Review } from "../entity/review.entity";
+import { REVIEWENTITYTYPE } from "../utils/enums/facilityType.enum";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -72,13 +72,15 @@ class DoctorRepository {
   async getDoctorReviews(doctorId: number) {
     try {
       let reviews = await getQueryManager()
-        .createQueryBuilder(DoctorReview, "review")
+        .createQueryBuilder(Review, "review")
         .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
         ])
         .leftJoin(Service, "service", "service.id = review.service_id")
-        .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
-        .where("review.doctor_id = :doctorId", { doctorId })
+        .where("review.entity_id = :doctorId AND review.entity_type =:type", {
+          doctorId,
+          type: REVIEWENTITYTYPE.DOCTOR,
+        })
         .groupBy("review.doctor_id") // Group by doctor_id
         .orderBy("review.created_at", "DESC")
         .getRawOne();
@@ -89,47 +91,20 @@ class DoctorRepository {
     }
   }
 
-  async addRating(doctorId: number, rating: number) {
+  async addReview(doctorId: number, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
-        .into(DoctorRating)
+        .into(Review)
         .values({
-          doctor_id: doctorId,
-          rating: rating,
-          created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addReview(doctorId: number, body: DoctorReview & DoctorRating) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorRating)
-        .values({
-          doctor_id: doctorId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorReview)
-        .values({
-          doctor_id: doctorId,
+          entity_id: doctorId,
+          entity_type: REVIEWENTITYTYPE.DOCTOR,
           review: body.review,
           full_name: body.full_name,
           anonymity: body.anonymity,
           service_id: body.service_id,
-          rating_id: rating?.raw?.insertId,
+          rating: body?.rating,
         })
         .execute();
     } catch (error: any) {
@@ -367,7 +342,8 @@ class DoctorRepository {
           .leftJoin(
             Media,
             "media",
-            "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+            "media.entity_id = doctor.id AND media.entity_type = :type",
+            { type: REVIEWENTITYTYPE.DOCTOR }
           )
           .innerJoin(
             "doctor.slug",
@@ -612,12 +588,15 @@ class DoctorRepository {
   async getDoctorRatings(doctorId: number) {
     try {
       let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
+        .createQueryBuilder(Review, "review")
         .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
+          "ROUND(AVG(review.rating),1) AS average_rating",
+          "COUNT(review.id) AS rating_count",
         ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
+        .where("review.entity_id = :doctorId AND review.entity_type = :type", {
+          doctorId,
+          type: REVIEWENTITYTYPE.DOCTOR,
+        })
         .getRawOne();
 
       return ratings;

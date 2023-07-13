@@ -21,10 +21,9 @@ import { PageOptionsDto } from "../dtos";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
-import { DoctorRating } from "../entity/doctorRating.entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
-import { DoctorReview } from "../entity/doctorReview";
+import { Review } from "../entity/review.entity";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -69,27 +68,7 @@ class DoctorService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
 
-  async addRating(doctorSlug: string, rating: number) {
-    try {
-      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
-      if (
-        rating === Rating.ONE ||
-        rating === Rating.TWO ||
-        rating === Rating.THREE ||
-        rating === Rating.FOUR ||
-        rating === Rating.FIVE
-      ) {
-        await this.doctorRepo.addRating(doctor.sluggable_id, rating);
-      } else {
-        throw new BadRequestException({ message: "Invalid Rating" });
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async addReview(doctorSlug: string, body: DoctorReview & DoctorRating) {
+  async addReview(doctorSlug: string, body: Review) {
     try {
       const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
       if (
@@ -761,13 +740,13 @@ class DoctorService {
         label: "Nearby Localities",
         links: {},
       };
-
       nearByAreaIds.forEach(async (nearByAreaId) => {
-        const areaName = await this.areaRepo.getAreaObjFromId(nearByAreaId);
+        const areaObj = await this.areaRepo.getAreaById(nearByAreaId);
         nearbyLocalities.links[
-          `${metaData.type_text} in ${areaName.name}`
-        ] = `/${specializationOrService.slug}/${areaName.city_slug}/${areaName.slug}`;
+          `${metaData.type_text} in ${areaObj.name}`
+        ] = `/${specializationOrService.slug}/${areaObj.city_slug}/${areaObj.area_slug}`;
       });
+
       return nearbyLocalities;
     } catch (error: any) {
       throw error;
@@ -804,7 +783,7 @@ class DoctorService {
   ) {
     try {
       if (pageType.indexOf("city") > -1) {
-        const country = await this.countryRepo.getCountrySlugObjByCityId(
+        const country = await this.countryRepo.getCountryByCityId(
           countryOrCity
         );
         if (country.name === "India") {
@@ -999,21 +978,21 @@ class DoctorService {
           [metaData.type_text]: `/${slug}/${metaData.geo_text}`,
         };
       } else {
-        const country = await this.countryRepo.getCountrySlugObjByCityId(
+        const country = await this.countryRepo.getCountryByCityId(
           countryOrCityId
         );
         breadcrumbs = {
           Home: "/",
-          [metaData.type_text]: `/${slug}/${country.slug}`,
+          [metaData.type_text]: `/${slug}/${country.country_slug}`,
         };
         if (pageType === "specialization_city" || pageType === "service_city") {
-          breadcrumbs[`${metaData.city}`] = `/${slug}/${country.citySlug}`;
+          breadcrumbs[`${metaData.city}`] = `/${slug}/${country.city_slug}`;
         }
         if (pageType === "specialization_area" || pageType === "service_area") {
-          breadcrumbs[`${metaData.city}`] = `/${slug}/${country.citySlug}`;
+          breadcrumbs[`${metaData.city}`] = `/${slug}/${country.city_slug}`;
           breadcrumbs[
             `${metaData.area}`
-          ] = `/${slug}/${country.citySlug}/${areaSlug.slug}`;
+          ] = `/${slug}/${country.city_slug}/${areaSlug.slug}`;
         }
       }
       return breadcrumbs;

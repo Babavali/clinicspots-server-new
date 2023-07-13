@@ -19,13 +19,13 @@ class CountryRepository {
     }
   }
 
-  async getCountrySlugObjByCityId(cityId: number) {
+  async getCountryByCityId(cityId: number) {
     try {
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
         .select([
-          "slug.slug AS slug",
-          "citySlug.slug AS citySlug",
+          "slug.slug AS country_slug",
+          "citySlug.slug AS city_slug",
           "country.name AS name",
         ])
         .innerJoin(State, "state", "state.country_id = country.id")
@@ -48,7 +48,7 @@ class CountryRepository {
     }
   }
 
-  async getCountryByCode(code: string) {
+  async getCountryIdByCode(code: string) {
     try {
       const result = await getQueryManager()
         .createQueryBuilder(Country, "country")

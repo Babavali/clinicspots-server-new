@@ -47,21 +47,9 @@ class AreaRepository {
     try {
       const areaName = await getQueryManager()
         .createQueryBuilder(Area, "area")
-        .where("id = :areaId", { areaId })
-        .getOne();
-      return areaName;
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getAreaObjFromId(areaId: number) {
-    try {
-      const areaName = await getQueryManager()
-        .createQueryBuilder(Area, "area")
         .select([
-          "area.name AS name",
-          "slug.slug AS slug",
+          "area.*",
+          "slug.slug AS area_slug",
           "citySlug.slug AS city_slug",
         ])
         .innerJoin(
