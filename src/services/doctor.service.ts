@@ -352,7 +352,6 @@ class DoctorService {
               label: "Nearby Localities",
               links: {},
             },
-        // TODO
         related_cost_pages: await this.getRelatedCostPages(
           service,
           specialization,
@@ -489,7 +488,10 @@ class DoctorService {
     countryOrCity: number
   ) {
     try {
-      let result: LooseObject = {};
+      let result: LooseObject = {
+        label: "Other Searched Services",
+        links: {},
+      };
       let categoryObj = {
         category_name: "",
         slug: "",
@@ -517,7 +519,7 @@ class DoctorService {
           serviceIds
         );
         services.forEach((service) => {
-          result[
+          result.links[
             `${service?.service_name} in ${countryObj?.name}`
           ] = `/${service.slug}/${countryObj?.slug}`;
         });
@@ -542,7 +544,7 @@ class DoctorService {
         );
 
         services.forEach((service) => {
-          result[
+          result.links[
             `${service?.service_name} in ${cityObj?.city_name}`
           ] = `/${service.slug}/${cityObj?.slug_slug}`;
         });
