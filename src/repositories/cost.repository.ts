@@ -209,7 +209,7 @@ class CostRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let costPages = await getQueryManager()
+        let costPages: Page[] = await getQueryManager()
           .createQueryBuilder(Page, "page")
           .select([
             "page.id AS id",

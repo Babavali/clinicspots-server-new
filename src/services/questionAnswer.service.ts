@@ -88,10 +88,12 @@ export default class QuestionAnswerService {
           };
         })
       );
-      const specialization =
-        await this.categoryRepo.getSpecializationOfCategory(
-          result.category[0].id
-        );
+      const specialization: {
+        id: number;
+        name: string;
+      } = await this.categoryRepo.getSpecializationOfCategory(
+        result.category[0].id
+      );
 
       const category_ids = _.map(result?.category, "id");
 
@@ -811,10 +813,12 @@ export default class QuestionAnswerService {
         })
       );
 
-      const categorySpecialization =
-        await this.categoryRepo.getSpecializationOfCategory(
-          categoryObj?.category_id
-        );
+      const categorySpecialization: {
+        id: number;
+        name: string;
+      } = await this.categoryRepo.getSpecializationOfCategory(
+        categoryObj?.category_id
+      );
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,
