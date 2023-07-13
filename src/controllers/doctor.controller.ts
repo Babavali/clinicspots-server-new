@@ -189,8 +189,10 @@ class DoctorController {
 
   async addReview(req: Request, res: Response) {
     try {
-      const doctor_slug = req.params.doctor_slug;
-      const result = await this.doctorService.addReview(doctor_slug, req.body);
+      const result = await this.doctorService.addReview(
+        req.params.doctor_slug,
+        req.body
+      );
       return sendResponse(
         res,
         { success: true, data: result },
