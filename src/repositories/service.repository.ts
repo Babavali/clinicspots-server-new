@@ -4,6 +4,11 @@ import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 
 class ServiceRepository {
   async getServiceBySlug(slug: string) {
