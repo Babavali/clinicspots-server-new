@@ -329,7 +329,22 @@ class BlogService {
           blog?.category_ids,
           blog?.tag
         ),
+        category_based_links: await this.getCategoryLinks(
+          blog?.tag,
+          blog?.category_ids
+        ),
       };
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getCategoryLinks(
+    tags: { tag_id: number; tag: string; type: string; id: number }[],
+    category_ids: number[]
+  ) {
+    try {
+      console.log(category_ids, tags);
     } catch (err) {
       throw err;
     }
