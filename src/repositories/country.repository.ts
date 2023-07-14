@@ -151,7 +151,18 @@ class CountryRepository {
       } else {
         const countryObj = await getQueryManager()
           .createQueryBuilder(Country, "country")
-          .select(["country"])
+          .select([
+            "country.id AS id",
+            "country.name AS name",
+            "country.code AS code",
+            "country.phonecode AS phonecode",
+            "slug.slug AS slug",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
           .where("country.id = :id", { id: countryId })
           .getRawOne();
         await redisClient.set(

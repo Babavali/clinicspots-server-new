@@ -408,7 +408,7 @@ class CostService {
         listing_type: pageType,
         title: this.getCostListingTitle(
           customPage,
-          countryObj?.country_name,
+          countryObj?.name,
           countryObj
         ),
         description: this.getListingDescription(customPage),
@@ -438,11 +438,11 @@ class CostService {
   getCostListingTitle(
     customPage: Page,
     country: string,
-    countryObj: { country_name: string }
+    countryObj: { name: string }
   ) {
     if (customPage?.title) return customPage?.title;
     if (country) {
-      return "Medical treatment & surgery cost in " + countryObj?.country_name;
+      return "Medical treatment & surgery cost in " + countryObj?.name;
     }
     return "Medical treatment & surgery cost around the world";
   }
