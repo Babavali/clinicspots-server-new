@@ -160,12 +160,17 @@ class LeadService {
         }
       }
 
-      await this.messageBroker.sendMessage(body, {
+      const MessageAttributes = {
         leadSource: {
           DataType: "String",
           StringValue: "WEB_SEO",
         },
-      });
+        creation_date: {
+          DataType: "String",
+          StringValue: new Date().toISOString(),
+        },
+      };
+      await this.messageBroker.sendMessage(body, MessageAttributes);
       // TODO (To be deleted)
       // await axios
       //   .post(`${config.clead_backend_url}/web-seo/add-lead`, body)
