@@ -77,12 +77,25 @@ class ServiceRepository {
 
   async getServiceById(serviceId: number) {
     try {
-      const service = await getQueryManager()
-        .createQueryBuilder(Service, "service")
-        .where("service.id = :serviceId", { serviceId })
-        .getOne();
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SERVICE_BY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const service = await getQueryManager()
+          .createQueryBuilder(Service, "service")
+          .select(["service.*", "slug.slug AS service_slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+          )
+          .where("service.id = :serviceId", { serviceId })
+          .getRawOne();
 
-      return service;
+        return service;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
