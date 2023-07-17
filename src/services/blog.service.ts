@@ -341,7 +341,35 @@ class BlogService {
           blog?.category_ids
         ),
         specialization_based_links: await this.specializationBasedLinks(),
+        service_based_links: await this.serviceBasedLinks(blog?.category_ids),
       };
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async serviceBasedLinks(category_ids: number[]) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Services",
+        links: {},
+      };
+      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
+        101
+      );
+
+      const serviceIds: number[] =
+        await this.categoryRepo.getCategoryServiceIds(category_ids[0]);
+      const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
+        101,
+        serviceIds
+      );
+      services.forEach((service) => {
+        result.links[
+          `${service?.service_name} in ${countryObj?.name}`
+        ] = `/${service.slug}/${countryObj?.slug}`;
+      });
+      return result;
     } catch (err) {
       throw err;
     }
