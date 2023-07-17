@@ -239,6 +239,60 @@ class DoctorRepository {
     }
   }
 
+  async getServicesBasedLinksOfCity(
+    countryOrCity: number,
+    serviceIds: number[]
+  ) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let services = getQueryManager()
+          .createQueryBuilder(Service, "service")
+          .select(["service.name AS service_name", "slug.slug AS slug"])
+          .innerJoin(
+            ServiceProvider,
+            "serviceProvider",
+            "serviceProvider.service_id = service.id"
+          )
+          .innerJoin(
+            Doctor,
+            "doctor",
+            "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
+          )
+          .innerJoin(City, "city", "city.id = doctor.city_id")
+          .where("city.id = :countryOrCity", { countryOrCity })
+          .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
+            serviceIds,
+          })
+          .groupBy("service.name");
+        services.having("COUNT(DISTINCT doctor.id) > 5");
+
+        const servicesList = await services.limit(10).getRawMany();
+
+        await redisClient.set(
+          `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`,
+          JSON.stringify(servicesList),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+
+        return servicesList;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getDoctorListing(
     customPage: Page,
     { specializationOrService, countryOrCity, area, pageType },

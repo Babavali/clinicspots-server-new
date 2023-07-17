@@ -534,10 +534,12 @@ class CostService {
         ),
         related_service_based_links: await this.getRelatedServiceBasedLinks(
           categoryData,
-          countryData
+          countryData,
+          "country"
         ),
         specialization_based_links: await this.getSpecializationLinks(
-          countryData
+          countryData,
+          "country"
         ),
         category_based_links: await this.getCategoryBasedLinks(
           countryData?.country_id,
@@ -677,53 +679,83 @@ class CostService {
     }
   }
 
-  async getSpecializationLinks(country) {
+  async getSpecializationLinks(cityOrCountryId: number, type: string) {
     try {
       return this.facilityService.getSpecializationBasedLinks(
-        country?.country_id,
-        "country"
+        cityOrCountryId,
+        type
       );
     } catch (error) {
       throw error;
     }
   }
 
-  async getRelatedServiceBasedLinks(categoryData, countryData) {
+  async getRelatedServiceBasedLinks(
+    categoryData,
+    cityOrCountryData,
+    type: string
+  ) {
     try {
       let result: LooseObject = {
         label: "Other Searched Services",
         links: {},
       };
-      const countryObj: Slug & Country =
-        await this.countryRepository.getCountryById(countryData?.country_id);
+      if (type.indexOf("country") > -1) {
+        const countryObj: Slug & Country =
+          await this.countryRepository.getCountryById(
+            cityOrCountryData?.country_id
+          );
 
-      const serviceIds: number[] =
-        await this.categoryRepository.getCategoryServiceIds(
-          categoryData?.category_id
+        const serviceIds: number[] =
+          await this.categoryRepository.getCategoryServiceIds(
+            categoryData?.category_id
+          );
+        const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
+          cityOrCountryData?.country_id,
+          serviceIds
         );
-      const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
-        countryData?.country_id,
-        serviceIds
-      );
-      services.forEach((service) => {
-        result.links[
-          `${service?.service_name} in ${countryObj?.name}`
-        ] = `/${service.slug}/${countryObj?.slug}`;
-      });
+        services.forEach((service) => {
+          result.links[
+            `${service?.service_name} in ${countryObj?.name}`
+          ] = `/${service.slug}/${countryObj?.slug}`;
+        });
+      } else {
+        const cityObj: {
+          country_id: number;
+          city_name: string;
+          slug_slug: string;
+        } = await this.locationRepo.getCityObjFromCityId(
+          cityOrCountryData?.city_id
+        );
+
+        const serviceIds: number[] =
+          await this.categoryRepository.getCategoryServiceIds(
+            categoryData?.category_id
+          );
+        const services = await this.doctorRepo.getServicesBasedLinksOfCity(
+          cityOrCountryData?.city_id,
+          serviceIds
+        );
+
+        services.forEach((service) => {
+          result.links[
+            `${service?.service_name} in ${cityObj?.city_name}`
+          ] = `/${service.slug}/${cityObj?.slug_slug}`;
+        });
+      }
       return result;
     } catch (error) {
       throw error;
     }
   }
 
-  async getServiceRelatedLinks(serviceId: number, country) {
+  async getServiceRelatedLinks(serviceId: number, cityOrCountryObj) {
     try {
       let result: LooseObject = {
         label: "Service in other top cities",
         links: {},
       };
       const serviceObj = await this.serviceRepository.getServiceById(serviceId);
-
       const serviceCities = await getQueryManager()
         .createQueryBuilder(Cost, "cost")
         .select(["city.name", "city.id", "slug.slug AS city_slug"])
@@ -732,7 +764,7 @@ class CostService {
           State,
           "state",
           "state.country_id = :countryId AND city.state_id = state.id",
-          { countryId: country?.country_id }
+          { countryId: cityOrCountryObj?.country_id }
         )
         .innerJoin(
           Slug,
@@ -750,6 +782,7 @@ class CostService {
           `${serviceObj?.name} in ${city?.city_name}`
         ] = `/${serviceObj.service_slug}/${city?.city_slug}`;
       });
+
       return result;
     } catch (error) {
       throw error;
@@ -967,7 +1000,27 @@ class CostService {
         related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
         related_questions: await this.getRelatedQuestions(categoryData),
         related_blogs: await this.getRelatedBlogs(categoryData),
+        service_based_links: await this.getServiceRelatedLinks(
+          serviceObj?.service_id,
+          countryData
+        ),
+        related_service_based_links: await this.getRelatedServiceBasedLinks(
+          categoryData,
+          cityData,
+          "city"
+        ),
+        specialization_based_links: await this.getSpecializationLinks(
+          cityData?.city_id,
+          "city"
+        ),
+        category_based_links: await this.getCategoryBasedLinks(
+          cityData?.city_id,
+          "city",
+          categoryData
+        ),
       };
+      console.log(cityData);
+
       return result;
     } catch (error) {
       throw error;
