@@ -42,9 +42,7 @@ class FacilityService {
   protected costRepo = container.cradle.costRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
-  protected countryRepo = container.cradle.countryRepository;
   protected cityRepo = container.cradle.cityRepository;
-  protected costRepo = container.cradle.costRepository;
 
   /** Profile */
 
@@ -114,7 +112,10 @@ class FacilityService {
           ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
         });
         return result;
-      } else if (pageType.indexOf("country") > -1) {
+      } else if (
+        pageType.indexOf("country") > -1 ||
+        pageType.indexOf("india") > -1
+      ) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
 
@@ -1622,17 +1623,17 @@ class FacilityService {
           CategorySlug
         ),
         other_category_based_links: await this.getCategoryBasedLinks(
-          city_state_country,
+          city_state_country || 101,
           pageType,
           category
         ),
         child_category_based_links: await this.getChildCategoryBasedLinks(
-          city_state_country,
+          city_state_country || 101,
           pageType,
           category
         ),
         specialization_based_links: await this.getSpecializationBasedLinks(
-          city_state_country,
+          city_state_country || 101,
           pageType
         ),
         relevant_links: relevantLinks,
@@ -1641,133 +1642,6 @@ class FacilityService {
         canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
         robots: this.robots(pageOptionsDto, customPage, facilities),
       };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getSpecializationBasedLinks(
-    city_state_country: number,
-    pageType: string
-  ) {
-    try {
-      let result: LooseObject = {
-        label: "Other Searched Doctor Specializations",
-        links: {},
-      };
-      if (pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1) {
-        const cityObj: {
-          country_id: number;
-          city_name: string;
-          slug_slug: string;
-        } = await this.locationRepo.getCityObjFromCityId(city_state_country);
-
-        const costPages = await this.costRepo.getCountryCategoryIds(
-          cityObj?.country_id
-        );
-        let categoryIds: number[] = [];
-        for (const costPage of costPages) {
-          if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
-        }
-        //remove duplicates from array of category ids
-        categoryIds = [...new Set(categoryIds)];
-
-        let specIds: number[] = [];
-        for (let index = 0; index < categoryIds.length; index++) {
-          const element = categoryIds[index];
-          specIds.push(
-            ...(await this.categoryRepo.getCategorySpecializationIds(element))
-          );
-        }
-        // Remove duplicate specialization ids if present
-        specIds = [...new Set(specIds)];
-        const specializations =
-          await this.facilityRepo.getSpecializationBasedLinksOfProfile(
-            city_state_country,
-            specIds
-          );
-
-        specializations.forEach((specialization) => {
-          result.links[
-            `${specialization?.specialization_name}s in ${cityObj?.city_name}`
-          ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
-        });
-        return result;
-      } else if (pageType.indexOf("country") > -1) {
-        const countryObj: Slug & Country =
-          await this.countryRepo.getCountryById(city_state_country);
-
-        const costPages = await this.costRepo.getCountryCategoryIds(
-          countryObj?.id
-        );
-        let categoryIds: number[] = [];
-        for (const costPage of costPages) {
-          if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
-        }
-        //remove duplicates from array of category ids
-        categoryIds = [...new Set(categoryIds)];
-
-        let specIds: number[] = [];
-        for (let index = 0; index < categoryIds.length; index++) {
-          const element = categoryIds[index];
-          specIds.push(
-            ...(await this.categoryRepo.getCategorySpecializationIds(element))
-          );
-        }
-        // Remove duplicate specialization ids if present
-        specIds = [...new Set(specIds)];
-        const specializations =
-          await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-            countryObj?.id,
-            specIds
-          );
-
-        specializations.forEach((specialization) => {
-          result.links[
-            `${specialization?.specialization_name}s in ${countryObj?.name}`
-          ] = `/${specialization.slug}/${countryObj?.slug}`;
-        });
-        return result;
-      } else if (pageType.indexOf("state") > -1) {
-        const countryObj: Slug & Country & { country_id: number } =
-          await this.locationRepo.getCountryObjFromStateId(city_state_country);
-
-        const costPages = await this.costRepo.getCountryCategoryIds(
-          countryObj?.sluggable_id
-        );
-        let categoryIds: number[] = [];
-        for (const costPage of costPages) {
-          if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
-        }
-        //remove duplicates from array of category ids
-        categoryIds = [...new Set(categoryIds)];
-
-        let specIds: number[] = [];
-        for (let index = 0; index < categoryIds.length; index++) {
-          const element = categoryIds[index];
-          specIds.push(
-            ...(await this.categoryRepo.getCategorySpecializationIds(element))
-          );
-        }
-
-        // Remove duplicate specialization ids if present
-        specIds = [...new Set(specIds)];
-        const specializations =
-          await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-            countryObj?.sluggable_id,
-            specIds
-          );
-
-        specializations.forEach((specialization) => {
-          result.links[
-            `${specialization?.specialization_name}s in ${countryObj?.name}`
-          ] = `/${specialization.slug}/${countryObj?.slug}`;
-        });
-        return result;
-      }
     } catch (error) {
       throw error;
     }
@@ -1787,7 +1661,7 @@ class FacilityService {
         label: "Related Category Hospitals",
         links: {},
       };
-      if (pageType.indexOf("country") > -1) {
+      if (pageType.indexOf("country") > -1 || pageType.indexOf("india") > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
         let categories = await this.categoryRepo.getChildCategories(
@@ -1869,7 +1743,10 @@ class FacilityService {
             `${category?.category_name} Hospitals in ${cityObj?.city_name}`
           ] = `/${category.slug}/${cityObj?.slug_slug}`;
         });
-      } else if (pageType.indexOf("country") > -1) {
+      } else if (
+        pageType.indexOf("country") > -1 ||
+        pageType.indexOf("india") > -1
+      ) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(city_state_country);
 
@@ -2420,7 +2297,10 @@ class FacilityService {
           label: `Cost of Treatment in ${capitalizedName}`,
           links: [],
         };
-        if (pageType.indexOf("country") > -1) {
+        if (
+          pageType.indexOf("country") > -1 ||
+          pageType.indexOf("india") > -1
+        ) {
           costPage = await getQueryManager()
             .createQueryBuilder(Cost, "cost")
             .where("cost.costable_id = :id", {
@@ -3161,9 +3041,10 @@ class FacilityService {
         }
       }
       if (pageType.indexOf("city") > -1) {
-        const countryId = await this.locationRepo.getCountryIdFromCityId(
-          city_state_country
-        );
+        const countryId = (
+          await this.locationRepo.getCountryIdFromCityId(city_state_country)
+        )?.id;
+
         if (pageType.indexOf(_.toLower(facilityTypes.CLINIC)) >= 0) {
           if (
             [
