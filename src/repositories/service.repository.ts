@@ -56,8 +56,14 @@ class ServiceRepository {
       } else {
         const service = await getQueryManager()
           .createQueryBuilder(Service, "service")
+          .select(["service.*", "slug.slug AS service_slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+          )
           .where("service.id = :serviceId", { serviceId })
-          .getOne();
+          .getRawOne();
 
         await redisClient.set(
           `${REDISKEYS.SERVICE_BY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`,

@@ -38,7 +38,43 @@ class CountryRepository {
     }
   }
 
-  async getCountrySlugObjByCityId(cityId: number) {
+  async getCountryById(id: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const SLUG = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select([
+            "country.name AS name",
+            "slug.slug AS slug",
+            "country.id AS id",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type = 'Country' AND slug.sluggable_id = country.id"
+          )
+          .where("country.id = :id", { id })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`,
+          JSON.stringify(SLUG),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return SLUG;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCountryByCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
         `${REDISKEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`

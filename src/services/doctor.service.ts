@@ -804,7 +804,7 @@ class DoctorService {
   ) {
     try {
       if (pageType.indexOf("city") > -1) {
-        const country = await this.countryRepo.getCountrySlugObjByCityId(
+        const country = await this.countryRepo.getCountryByCityId(
           countryOrCity
         );
         if (country.name === "India") {
@@ -999,7 +999,7 @@ class DoctorService {
           [metaData.type_text]: `/${slug}/${metaData.geo_text}`,
         };
       } else {
-        const country = await this.countryRepo.getCountrySlugObjByCityId(
+        const country = await this.countryRepo.getCountryByCityId(
           countryOrCityId
         );
         breadcrumbs = {

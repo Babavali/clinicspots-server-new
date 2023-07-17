@@ -4,6 +4,11 @@ import { Category, Media, Page, Slug } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { container } from "../loaders/container";
+import { redisClient } from "../loaders/redis";
+import {
+  ASSISTEDKEYSENUM,
+  REDISKEYS,
+} from "../utils/enums/redisQueryParameters.enum";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -294,6 +299,50 @@ class CostRepository {
       }
 
       return result;
+    } catch (error: any) {
+      throw new DbException({
+        message: error?.message,
+      });
+    }
+  }
+
+  async getCountryCategoryIds(countryId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUTNRY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        let costPages: Page[] = await getQueryManager()
+          .createQueryBuilder(Page, "page")
+          .select([
+            "page.id AS id",
+            "page.meta_data AS meta_data",
+            "page.url AS url",
+            "page.title AS title",
+          ])
+          .innerJoin(Cost, "cost", "cost.cost_page_id = page.id")
+          .where("page.type = 'custom_cost_page' AND page.is_active = 1")
+          .andWhere(
+            "cost.location_type = 'Country' AND cost.location_id =:locId",
+            { locId: countryId }
+          )
+          .getRawMany();
+        if (costPages.length === 0) {
+          return [];
+        }
+
+        await redisClient.set(
+          `${REDISKEYS.COUTNRY_CATEGORY_IDS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+          JSON.stringify(costPages),
+          {
+            EX: 60 * 60 * 24 * 3,
+          }
+        );
+
+        return costPages;
+      }
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
