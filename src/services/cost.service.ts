@@ -17,6 +17,8 @@ import {
   Slug,
   ServiceProvider,
   SpecializationOwner,
+  Cost,
+  State,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
