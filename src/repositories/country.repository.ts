@@ -38,42 +38,6 @@ class CountryRepository {
     }
   }
 
-  async getCountryById(id: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const SLUG = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select([
-            "country.name AS name",
-            "slug.slug AS slug",
-            "country.id AS id",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_type = 'Country' AND slug.sluggable_id = country.id"
-          )
-          .where("country.id = :id", { id })
-          .getRawOne();
-        await redisClient.set(
-          `${REDISKEYS.COUNTRY_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`,
-          JSON.stringify(SLUG),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
-        return SLUG;
-      }
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getCountryByCityId(cityId: number) {
     try {
       const country = await getQueryManager()
@@ -124,12 +88,64 @@ class CountryRepository {
 
   async getCountryNameById(id: number) {
     try {
-      const countryName = await getQueryManager()
-        .createQueryBuilder(Country, "country")
-        .select(["name"])
-        .where("country.id = :id", { id })
-        .getRawOne();
-      return countryName;
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_NAME_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const countryName = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select(["name"])
+          .where("country.id = :id", { id })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_NAME_BY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${id}`,
+          JSON.stringify(countryName),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return countryName;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getCountryById(countryId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDISKEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const countryObj = await getQueryManager()
+          .createQueryBuilder(Country, "country")
+          .select([
+            "country.id AS id",
+            "country.name AS name",
+            "country.code AS code",
+            "country.phonecode AS phonecode",
+            "slug.slug AS slug",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
+          .where("country.id = :id", { id: countryId })
+          .getRawOne();
+        await redisClient.set(
+          `${REDISKEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+          JSON.stringify(countryObj),
+          {
+            EX: 60 * 60 * 24 * 30,
+          }
+        );
+        return countryObj;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
