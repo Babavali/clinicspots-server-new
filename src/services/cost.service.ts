@@ -1019,7 +1019,6 @@ class CostService {
           categoryData
         ),
       };
-      console.log(cityData);
 
       return result;
     } catch (error) {
