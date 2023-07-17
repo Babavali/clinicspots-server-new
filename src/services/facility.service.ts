@@ -289,6 +289,9 @@ class FacilityService {
       doctors?.data.forEach((doctor: any) => {
         doctorsNameArray.push(doctor?.full_name);
       });
+      const countryObj = await this.countryRepo.getCountryByCityId(
+        facilityData?.city?.id
+      );
 
       const result = {
         facility: facilityData,
@@ -312,12 +315,27 @@ class FacilityService {
           facilityData.id,
           facilitySlug
         ),
-        location_based_links: { label: "Relevant", links: [] },
         lead_form_source: {
           source: `${metaData?.doctor_text} ${metaData?.facility_text}`,
           service: null,
           specialization: null,
         },
+        nearby_facilities: await this.getNearbyFacilitiesOfProfile(
+          facilityData?.id,
+          facilityData?.type,
+          facilityData?.city?.id
+        ),
+        location_based_links: await this.getLocationBasedLinksForProfile(
+          countryObj?.country_id,
+          facilityData?.type
+        ),
+        category_based_links: await this.getCategoryBasedLinksForProfile(
+          facilityData?.city?.id
+        ),
+        specialization_based_links:
+          await this.getSpecializationBasedLinksOfProfile(
+            facilityData?.city?.id
+          ),
       };
       return result;
     } catch (error) {
@@ -331,7 +349,7 @@ class FacilityService {
         .createQueryBuilder(Review, "review")
         .select([
           "ROUND(AVG(review.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
+          "COUNT(review.id) AS rating_count",
         ])
         .where("review.entity_id = :doctorId AND review.entity_type = :type", {
           doctorId,
@@ -561,6 +579,7 @@ class FacilityService {
         open_status: facility?.meta_data?.["24x7"] ? "Open 24x7" : "Closed",
         city: facility?.city_name
           ? {
+              id: facility?.city_id,
               name: facility?.city_name,
               slug: citySlug?.slug,
             }
@@ -872,7 +891,7 @@ class FacilityService {
 
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.specialization_name}s in ${cityObj?.slug_slug}`
+          `${specialization?.specialization_name}s in ${cityObj?.city_name}`
         ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
       });
       return result;
@@ -2778,7 +2797,7 @@ class FacilityService {
               )
                 arr.links[
                   child.name
-                ] = `/hospitals/${child.slug}/${cityObj?.slug_slug}`;
+                ] = `/hospitals/${child.slug}/${cityObj?.city_name}`;
               else arr.links[child.name] = `/clinics/${child.slug}`;
             });
           }

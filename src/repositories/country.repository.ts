@@ -43,6 +43,7 @@ class CountryRepository {
       const country = await getQueryManager()
         .createQueryBuilder(Country, "country")
         .select([
+          "country.id AS country_id",
           "slug.slug AS country_slug",
           "citySlug.slug AS city_slug",
           "country.name AS name",
