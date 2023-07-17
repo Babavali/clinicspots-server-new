@@ -166,7 +166,9 @@ class CategoryRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let SpecializationIds = await getQueryManager()
+        let SpecializationIds: {
+          specialization_id: number;
+        }[] = await getQueryManager()
           .createQueryBuilder(Categorizable, "cbl")
           .select(["cbl.categorizable_id AS specialization_id"])
           .where(
@@ -174,18 +176,18 @@ class CategoryRepository {
             { categoryId }
           )
           .getRawMany();
-
-        SpecializationIds = SpecializationIds.map((obj) => {
+        let specIds: number[] = [];
+        specIds = SpecializationIds.map((obj) => {
           return obj.specialization_id;
         });
         await redisClient.set(
           `${REDISKEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTEDKEYSENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(SpecializationIds),
+          JSON.stringify(specIds),
           {
             EX: 60 * 60 * 24 * 7,
           }
         );
-        return SpecializationIds;
+        return specIds;
       }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
@@ -200,7 +202,12 @@ class CategoryRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let Specializations = await getQueryManager()
+        let Specializations:
+          | {
+              id: number;
+              name: string;
+            }
+          | undefined = await getQueryManager()
           .createQueryBuilder(Categorizable, "cbl")
           .select(["cbl.categorizable_id AS id", "spec.name AS name"])
           .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")

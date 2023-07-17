@@ -451,7 +451,10 @@ class FacilityRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        const categories = await getQueryManager()
+        const categories: {
+          category_name: string;
+          slug: string;
+        }[] = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select(["category.name AS category_name", "slug.slug AS slug"])
           .innerJoin(
