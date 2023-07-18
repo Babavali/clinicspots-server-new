@@ -37,7 +37,7 @@ export class Question {
   @Column()
   source_url!: string;
   @Column()
-  status_id!: string;
+  status_id!: number;
   @CreateDateColumn()
   created_at!: Date;
 
