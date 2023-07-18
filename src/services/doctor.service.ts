@@ -345,10 +345,11 @@ class DoctorService {
           specializationOrService,
           countryOrCity
         ),
-        specialization_based_links: await this.getSpecializationBasedLinks(
-          pageType,
-          countryOrCity
-        ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            countryOrCity,
+            pageType
+          ),
         service_based_links: await this.getServiceBasedLinks(
           service,
           specialization,
@@ -529,17 +530,6 @@ class DoctorService {
         });
         return result;
       }
-    } catch (error: any) {
-      throw error;
-    }
-  }
-
-  async getSpecializationBasedLinks(pageType: string, countryOrCity: number) {
-    try {
-      return await this.facilityService.getSpecializationBasedLinks(
-        countryOrCity,
-        pageType
-      );
     } catch (error: any) {
       throw error;
     }
@@ -1974,10 +1964,11 @@ class DoctorService {
             result.specializations[0],
             doctor?.city_id
           ),
-        specialization_based_links: await this.getSpecializationBasedLinks(
-          "city",
-          doctor?.city_id
-        ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            doctor?.city_id,
+            "city"
+          ),
         service_based_links:
           services[0] || specializations[0]
             ? await this.getServiceBasedLinksOfProfile(

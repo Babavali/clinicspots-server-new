@@ -940,7 +940,7 @@ class FacilityService {
       categoriesArr.forEach((facility) => {
         result.links[
           `${facility?.category_name} Hospitals in ${cityObj?.city_name}`
-        ] = `/${facility.slug}/${cityObj?.slug_slug}`;
+        ] = `/hospitals/${facility.slug}/${cityObj?.slug_slug}`;
       });
       return result;
     } catch (error) {
@@ -1741,7 +1741,7 @@ class FacilityService {
         categoriesArr.forEach((category) => {
           result.links[
             `${category?.category_name} Hospitals in ${cityObj?.city_name}`
-          ] = `/${category.slug}/${cityObj?.slug_slug}`;
+          ] = `/hospitals/${category.slug}/${cityObj?.slug_slug}`;
         });
       } else if (
         pageType.indexOf("country") > -1 ||
@@ -1775,7 +1775,7 @@ class FacilityService {
           categories.forEach((category) => {
             result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/${category.slug}/${countryObj?.slug}`;
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
       } else if (pageType.indexOf("state") > -1) {
@@ -1806,7 +1806,7 @@ class FacilityService {
           categories.forEach((category) => {
             result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/${category.slug}/${countryObj?.slug}`;
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
       }

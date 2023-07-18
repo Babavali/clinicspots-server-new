@@ -3,7 +3,7 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Page, Slug, Specialization, State } from "../entity";
+import { Country, Page, Slug, Specialization, State } from "../entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
@@ -17,11 +17,13 @@ export default class QuestionAnswerService {
   protected blogRepo = container.cradle.blogRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected docService = container.cradle.doctorService;
+  protected countryRepo = container.cradle.countryRepository;
   protected doctorRepo = container.cradle.doctorRepo;
   protected employeeRepo = container.cradle.employeeRepo;
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected facilityService = container.cradle.facilityService;
 
   async questionPage(
     page: Page,
@@ -137,7 +139,160 @@ export default class QuestionAnswerService {
           result.tag
         ),
         related_blogs: await this.getRelatedBlogs(category_ids),
+        top_facilities: await this.getTopFacilities(),
+        related_services_cost: await this.getRelatedServicesCost(
+          category_ids[0]
+        ),
+        category_based_links: await this.categoryBasedLinks(category_ids[0]),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            101,
+            "country"
+          ),
       };
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async specializationBasedLinks() {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Doctor Specializations",
+        links: {},
+      };
+      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
+        101
+      );
+
+      const costPages = await this.costRepo.getCountryCategoryIds(
+        countryObj?.id
+      );
+      let categoryIds: number[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoryIds.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoryIds = [...new Set(categoryIds)];
+
+      let specIds: number[] = [];
+      for (let index = 0; index < categoryIds.length; index++) {
+        const element = categoryIds[index];
+        specIds.push(
+          ...(await this.categoryRepo.getCategorySpecializationIds(element))
+        );
+      }
+      // Remove duplicate specialization ids if present
+      specIds = [...new Set(specIds)];
+      const specializations =
+        await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
+          countryObj?.id,
+          specIds
+        );
+
+      specializations.forEach((specialization) => {
+        result.links[
+          `${specialization?.specialization_name}s in ${countryObj?.name}`
+        ] = `/${specialization.slug}/${countryObj?.slug}`;
+      });
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async categoryBasedLinks(categoryId: number) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Category Hospitals",
+        links: {},
+      };
+      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
+        101
+      );
+
+      const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
+        countryObj?.id
+      );
+      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+
+      let categoryIds: number[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoryIds.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoryIds = [...new Set(categoryIds)];
+      if (categoryIds && categoryIds?.length > 0) {
+        let categories = await this.categoryRepo.getCategoryByCategoryIds(
+          categoryIds
+        );
+
+        if (categoryObj?.category_name) {
+          categories = categories.filter((item) => {
+            return item !== categoryObj.category_id;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result.links[
+            `${category?.name} Hospitals in ${countryObj?.name}`
+          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
+        });
+      }
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getRelatedServicesCost(categoryId: number) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Services",
+        links: {},
+      };
+
+      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
+        101
+      );
+
+      const serviceIds: number[] =
+        await this.categoryRepo.getCategoryServiceIds(categoryObj?.category_id);
+      const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
+        101,
+        serviceIds
+      );
+      services.forEach((service) => {
+        result.links[
+          `${service?.service_name} in ${countryObj?.name}`
+        ] = `/${service.slug}/${countryObj?.slug}`;
+      });
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getTopFacilities() {
+    try {
+      let arr = {
+        label: `Nearby Hospitals`,
+        links: {},
+      };
+      let nearbyFacilities = await this.questionAnswerRepo.getTopFacilities();
+
+      nearbyFacilities = nearbyFacilities.map((obj) => {
+        return (arr.links[obj?.name] = `/hospitals/${obj.slug}`);
+      });
+      return arr;
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;

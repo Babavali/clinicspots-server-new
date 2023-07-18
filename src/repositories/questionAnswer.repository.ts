@@ -3,6 +3,7 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
   Category,
+  Facility,
   Question,
   QuestionCategory,
   Slug,
@@ -83,6 +84,29 @@ class QuestionAnswerRepository {
     } catch (error: any) {
       Logger.log(error);
       throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getTopFacilities() {
+    try {
+      let nearbyFacilities = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select(["facility.name AS name", "slug.slug AS slug"])
+        .innerJoin(
+          "facility.slug",
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
+        )
+        .where(
+          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 150`
+        )
+        .andWhere("facility.type = 'Hospital'")
+        .limit(10)
+        .getRawMany();
+      return nearbyFacilities;
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
     }
   }
 

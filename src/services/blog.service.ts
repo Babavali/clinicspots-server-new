@@ -465,7 +465,7 @@ class BlogService {
         categories.forEach((category) => {
           result.links[
             `${category?.name} Hospitals in ${countryObj?.name}`
-          ] = `/${category.slug}/${countryObj?.slug}`;
+          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
         });
       }
       return result;

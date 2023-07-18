@@ -539,10 +539,11 @@ class CostService {
           countryData,
           "country"
         ),
-        specialization_based_links: await this.getSpecializationLinks(
-          countryData,
-          "country"
-        ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            countryData?.country_id,
+            "country"
+          ),
         category_based_links: await this.getCategoryBasedLinks(
           countryData?.country_id,
           "country",
@@ -612,7 +613,7 @@ class CostService {
         categoriesArr.forEach((category) => {
           result.links[
             `${category?.category_name} Hospitals in ${cityObj?.city_name}`
-          ] = `/${category.slug}/${cityObj?.slug_slug}`;
+          ] = `/hospitals/${category.slug}/${cityObj?.slug_slug}`;
         });
       } else if (pageType.indexOf("country") > -1) {
         const countryObj: Slug & Country =
@@ -641,7 +642,7 @@ class CostService {
           categories.forEach((category) => {
             result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/${category.slug}/${countryObj?.slug}`;
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
       } else if (pageType.indexOf("state") > -1) {
@@ -671,22 +672,11 @@ class CostService {
           categories.forEach((category) => {
             result.links[
               `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/${category.slug}/${countryObj?.slug}`;
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
       }
       return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getSpecializationLinks(cityOrCountryId: number, type: string) {
-    try {
-      return this.facilityService.getSpecializationBasedLinks(
-        cityOrCountryId,
-        type
-      );
     } catch (error) {
       throw error;
     }
@@ -1026,10 +1016,11 @@ class CostService {
           cityData,
           "city"
         ),
-        specialization_based_links: await this.getSpecializationLinks(
-          cityData?.city_id,
-          "city"
-        ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            cityData?.city_id,
+            "city"
+          ),
         category_based_links: await this.getCategoryBasedLinks(
           cityData?.city_id,
           "city",
