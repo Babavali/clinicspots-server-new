@@ -8,6 +8,7 @@ import {
   Specialization,
   Tag,
   Media,
+  Country,
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
@@ -15,10 +16,14 @@ import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "./canonical.service";
+import Logger from "../loaders/logger";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected facilityService = container.cradle.facilityService;
+  protected countryRepo = container.cradle.countryRepository;
+  protected costRepo = container.cradle.costRepository;
 
   async patientStoryListing(
     customPage: Page,
@@ -108,7 +113,9 @@ class PatientStoryService {
           patientStorySlug
         );
 
-      patientStory.category_id = _.map(patientStory?.category_obj, "id");
+      patientStory.category_ids = [
+        ...new Set(_.map(patientStory?.category_obj, "id")),
+      ];
       let story = {
         title: patientStory?.title,
         slug: patientStory?.slug || null,
@@ -183,25 +190,110 @@ class PatientStoryService {
           [patientStory?.title]: `/${xPublicUrl}`,
         },
         lead_form_source: await this.getLeadFormSource(
-          patientStory?.category_id,
+          patientStory?.category_ids,
           patientStory?.slug
         ),
         related_questions: await this.getRelatedQuestions(
-          patientStory?.category_id,
+          patientStory?.category_ids,
           patientStory?.tag,
           patientStory?.category_obj
         ),
         related_facility_listing: await this.getRelatedFacilityListing(
-          patientStory?.category_id,
+          patientStory?.category_ids,
           patientStory?.tag,
           patientStory?.category_obj
         ),
         related_doctor_listing: await this.getRelatedDoctorListing(
-          patientStory?.category_id,
+          patientStory?.category_ids,
           patientStory?.tag
+        ),
+        category_based_links: await this.categoryBasedLinks(
+          patientStory?.category_ids[0]
+        ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            101,
+            "country"
+          ),
+        location_based_hospital_links: await this.getLocationBasedHospitalLinks(
+          patientStory?.category_ids
         ),
       };
     } catch (error) {
+      throw error;
+    }
+  }
+
+  async getLocationBasedHospitalLinks(categoryIds: number[]) {
+    try {
+      const categoryObj = await this.categoryRepo.getCategoryById(
+        categoryIds[0]
+      );
+
+      return {
+        label: "Other Searched Cities",
+        links: {
+          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
+          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
+          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
+          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
+          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
+          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
+          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
+          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
+          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
+          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+        },
+      };
+    } catch (error: any) {
+      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async categoryBasedLinks(categoryId: number) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Category Hospitals",
+        links: {},
+      };
+      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
+        101
+      );
+
+      const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
+        countryObj?.id
+      );
+      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+
+      let categoryIds: number[] = [];
+      for (const costPage of costPages) {
+        if (costPage?.meta_data?.category?.id)
+          categoryIds.push(costPage?.meta_data?.category?.id);
+      }
+      //remove duplicates from array of category ids
+      categoryIds = [...new Set(categoryIds)];
+      if (categoryIds && categoryIds?.length > 0) {
+        let categories = await this.categoryRepo.getCategoryByCategoryIds(
+          categoryIds
+        );
+
+        if (categoryObj?.category_name) {
+          categories = categories.filter((item) => {
+            return item !== categoryObj.category_id;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result.links[
+            `${category?.name} Hospitals in ${countryObj?.name}`
+          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
+        });
+      }
+      return result;
+    } catch (error: any) {
+      Logger.log(error?.message);
       throw error;
     }
   }
@@ -463,7 +555,7 @@ class PatientStoryService {
             "question.created_at",
             "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
             "qcategory.category_id",
-            ])
+          ])
           .innerJoin(
             "question.answers",
             "answer",
@@ -517,7 +609,11 @@ class PatientStoryService {
           related_questions.questions.push({
             body: questions[i]?.question_body,
             slug: questions[i]?.question_slug,
-            meta_text: `${questions[i]?.patient_gender || ''}${questions[i]?.patient_gender && questions[i]?.patient_age ? ' | ' : ''}${questions[i]?.patient_age || ''}`,
+            meta_text: `${questions[i]?.patient_gender || ""}${
+              questions[i]?.patient_gender && questions[i]?.patient_age
+                ? " | "
+                : ""
+            }${questions[i]?.patient_age || ""}`,
             updated_at: await this.getLastAnsweredAttribute(
               questions[i].updated_at
             ),
@@ -527,17 +623,17 @@ class PatientStoryService {
                 author_type: questions[i]?.top_answer[0]?.author_type,
                 full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
                 display_picture: questions[i].top_answer[0].display_pcture
-                ? {
-                    url: getImageUrl(
-                      questions[i].top_answer[0].display_pcture,
-                      "doctor_listing_desktop"
-                    ),
-                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                  }
-                : {
-                    url: null,
-                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                  },
+                  ? {
+                      url: getImageUrl(
+                        questions[i].top_answer[0].display_pcture,
+                        "doctor_listing_desktop"
+                      ),
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    },
                 slug: questions[i]?.top_answer[0]?.slug,
                 url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
               },

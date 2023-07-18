@@ -167,8 +167,17 @@ class CategoryRepository {
             }
           | undefined = await getQueryManager()
           .createQueryBuilder(Categorizable, "cbl")
-          .select(["cbl.categorizable_id AS id", "spec.name AS name"])
+          .select([
+            "cbl.categorizable_id AS id",
+            "spec.name AS name",
+            "slug.slug AS slug",
+          ])
           .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
+          )
           .where(
             "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
             { categoryId }

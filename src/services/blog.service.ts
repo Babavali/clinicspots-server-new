@@ -38,6 +38,7 @@ class BlogService {
   protected countryRepo = container.cradle.countryRepository;
   protected cityRepo = container.cradle.cityRepository;
   protected costRepo = container.cradle.costRepository;
+  protected specRepo = container.cradle.specializationRepo;
 
   async blogListing(
     customPage: Page,
@@ -336,15 +337,69 @@ class BlogService {
           blog?.category_ids,
           blog?.tag
         ),
-        category_based_links: await this.getCategoryLinks(
-          blog?.tag,
-          blog?.category_ids
-        ),
+        category_based_links: await this.getCategoryLinks(blog?.category_ids),
         specialization_based_links: await this.specializationBasedLinks(),
         service_based_links: await this.serviceBasedLinks(blog?.category_ids),
+        location_based_hospital_links: await this.getLocationBasedHospitalLinks(
+          blog?.category_ids
+        ),
+        location_based_doctor_links: await this.getLocationBasedDoctorLinks(
+          blog?.category_ids
+        ),
       };
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getLocationBasedDoctorLinks(categoryIds: number[]) {
+    try {
+      const specializationObj =
+        await this.categoryRepo.getSpecializationOfCategory(categoryIds[0]);
+
+      return {
+        label: "Other Searched Cities",
+        links: {
+          [`${specializationObj?.name}s in Mumbai`]: `/${specializationObj?.slug}/mumbai`,
+          [`${specializationObj?.name}s in Delhi`]: `/${specializationObj?.slug}/delhi`,
+          [`${specializationObj?.name}s in Bangalore`]: `/${specializationObj?.slug}/bangalore`,
+          [`${specializationObj?.name}s in Chennai`]: `/${specializationObj?.slug}/chennai`,
+          [`${specializationObj?.name}s in Hyderabad`]: `/${specializationObj?.slug}/hyderabad`,
+          [`${specializationObj?.name}s in Pune`]: `/${specializationObj?.slug}/pune`,
+          [`${specializationObj?.name}s in Ahmedabad`]: `/${specializationObj?.slug}/ahmedabad`,
+          [`${specializationObj?.name}s in Kolkata`]: `/${specializationObj?.slug}/kolkata`,
+          [`${specializationObj?.name}s in Noida`]: `/${specializationObj?.slug}/noida`,
+          [`${specializationObj?.name}s in Gurgaon`]: `/${specializationObj?.slug}/gurgaon`,
+        },
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getLocationBasedHospitalLinks(categoryIds: number[]) {
+    try {
+      const categoryObj = await this.categoryRepo.getCategoryById(
+        categoryIds[0]
+      );
+
+      return {
+        label: "Other Searched Cities",
+        links: {
+          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
+          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
+          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
+          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
+          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
+          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
+          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
+          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
+          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
+          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+        },
+      };
+    } catch (error: any) {
+      throw error;
     }
   }
 
@@ -422,13 +477,8 @@ class BlogService {
     }
   }
 
-  async getCategoryLinks(
-    tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category_ids: number[]
-  ) {
+  async getCategoryLinks(category_ids: number[]) {
     try {
-      console.log(tags);
-
       let result: LooseObject = {
         label: "Other Searched Category Hospitals",
         links: {},
