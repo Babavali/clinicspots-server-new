@@ -149,6 +149,8 @@ export default class QuestionAnswerService {
             101,
             "country"
           ),
+        related_questions_list:
+          await this.questionAnswerRepo.getRelatedQuestions(category_ids),
       };
     } catch (error: any) {
       Logger.log(error?.message);
