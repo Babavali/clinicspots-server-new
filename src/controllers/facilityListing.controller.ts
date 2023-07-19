@@ -382,7 +382,7 @@ class FacilityController {
           slugs: { slug: string }
         ) => {
           const IsUrlContainClinic =
-            originalUrl.indexOf("/clincs") > -1 ? true : false;
+            originalUrl.indexOf("/clinics") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
             const category = await this.categoryRepo.getCategoryBySlug(
