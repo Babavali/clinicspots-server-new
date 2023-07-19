@@ -969,6 +969,11 @@ export default class QuestionAnswerService {
           };
         })
       );
+      const category = {
+        category_id: categoryObj?.category_id,
+        category_name: categoryObj?.category_name,
+        categorySlug: categorySlugObj,
+      };
 
       const categorySpecialization: {
         id: number;
@@ -1011,10 +1016,57 @@ export default class QuestionAnswerService {
           service: null,
           specialization: categorySpecialization || null,
         },
+        location_based_links: await this.getLocationBasedHospitalLinks([
+          categoryObj?.category_id,
+        ]),
+        other_category_based_links:
+          await this.facilityService.getCategoryBasedLinks(
+            101,
+            "country",
+            category
+          ),
+        child_category_based_links:
+          await this.facilityService.getChildCategoryBasedLinks(
+            101,
+            "country",
+            category
+          ),
+        specialization_based_links:
+          await this.facilityService.getSpecializationBasedLinks(
+            101,
+            "country"
+          ),
+        top_facilities: await this.getTopFacilities(),
       };
       return result;
     } catch (error: any) {
       Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async getLocationBasedHospitalLinks(categoryIds: number[]) {
+    try {
+      const categoryObj = await this.categoryRepo.getCategoryById(
+        categoryIds[0]
+      );
+
+      return {
+        label: "Other Searched Cities",
+        links: {
+          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
+          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
+          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
+          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
+          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
+          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
+          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
+          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
+          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
+          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+        },
+      };
+    } catch (error: any) {
       throw error;
     }
   }
