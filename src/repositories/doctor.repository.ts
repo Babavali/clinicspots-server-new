@@ -273,6 +273,7 @@ class DoctorRepository {
         // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
         .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
         .groupBy("doctor.id")
+        .addOrderBy("doctor.start_year", "ASC")
         .getRawMany();
 
       const ResultedDoctorIds = _.map(ResultedDoctors, "id");
