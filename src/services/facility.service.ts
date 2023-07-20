@@ -3299,9 +3299,9 @@ class FacilityService {
         }
       }
       if (pageType.indexOf("state") > -1) {
-        const countryId = await this.locationRepo.getCountryIdFromStateId(
-          city_state_country
-        );
+        const countryId = (
+          await this.locationRepo.getCountryIdFromStateId(city_state_country)
+        )?.id;
         if (pageType.indexOf(_.toLower(facilityTypes.CLINIC)) >= 0) {
           if (
             [
@@ -3411,7 +3411,6 @@ class FacilityService {
           if (
             [
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
               FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
