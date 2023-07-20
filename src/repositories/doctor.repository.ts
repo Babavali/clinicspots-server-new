@@ -25,14 +25,15 @@ import {
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
-import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
-import { Review } from "../entity/review.entity";
-import { REVIEWENTITYTYPE } from "../utils/enums/facilityType.enum";
-import { redisClient } from "../loaders/redis";
+import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
+import { redisClient } from "../loaders/redis";
+import Logger from "../loaders/logger";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Review } from "../entity/review.entity";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -43,7 +44,7 @@ class DoctorRepository {
   async getDoctorById(docId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`
+        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${docId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -76,10 +77,10 @@ class DoctorRepository {
           .getRawOne();
         if (result)
           await redisClient.set(
-            `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${docId}`,
+            `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${docId}`,
             JSON.stringify(result),
             {
-              EX: 60 * 60 * 24 * 7,
+              EX: 7 * (60 * 60 * 24), //7 days
             }
           );
         return result;
@@ -99,7 +100,7 @@ class DoctorRepository {
         .leftJoin(Service, "service", "service.id = review.service_id")
         .where("review.entity_id = :doctorId AND review.entity_type =:type", {
           doctorId,
-          type: REVIEWENTITYTYPE.DOCTOR,
+          type: REVIEW_ENTITY_TYPE.DOCTOR,
         })
         .groupBy("review.doctor_id") // Group by doctor_id
         .orderBy("review.created_at", "DESC")
@@ -111,31 +112,10 @@ class DoctorRepository {
     }
   }
 
-  async addReview(doctorId: number, body: Review) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(Review)
-        .values({
-          entity_id: doctorId,
-          entity_type: REVIEWENTITYTYPE.DOCTOR,
-          review: body.review,
-          full_name: body.full_name,
-          anonymity: body.anonymity,
-          service_id: body.service_id,
-          rating: body?.rating,
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getSpecializationBasedLinks(cityId: number, specIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`
+        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -168,7 +148,7 @@ class DoctorRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDISKEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}:${ASSISTEDKEYSENUM.SPECIALIZATION_IDS}#${specIds}`,
+          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`,
           JSON.stringify(specializations),
           {
             EX: 60 * 60 * 24 * 15,
@@ -198,7 +178,7 @@ class DoctorRepository {
       let firstLevelAreaIds: number[] = [];
 
       switch (true) {
-        case [DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
+        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
           pageType
         ):
           const cityIds = await this.locationRepo.getCityIdsByCountryId(
@@ -220,7 +200,7 @@ class DoctorRepository {
               cityIds,
             });
           break;
-        case [DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf()].includes(
+        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
           pageType
         ):
           doctors
@@ -237,7 +217,7 @@ class DoctorRepository {
             )
             .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
           break;
-        case [DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf()].includes(
+        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
           pageType
         ):
           firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
@@ -278,7 +258,7 @@ class DoctorRepository {
           }
 
           break;
-        case [DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf()].includes(pageType):
+        case [DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf()].includes(pageType):
           {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
@@ -300,7 +280,7 @@ class DoctorRepository {
               });
           }
           break;
-        case [DOCTORLISTINGTYPE.SERVICE_CITY.valueOf()].includes(pageType):
+        case [DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf()].includes(pageType):
           {
             doctors
               .innerJoin(
@@ -317,7 +297,7 @@ class DoctorRepository {
               .andWhere("doctor.city_id = :city", { city: countryOrCity });
           }
           break;
-        case [DOCTORLISTINGTYPE.SERVICE_AREA.valueOf()].includes(pageType):
+        case [DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf()].includes(pageType):
           {
             firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
               area.sluggable_id
@@ -378,6 +358,7 @@ class DoctorRepository {
         // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
         .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
         .groupBy("doctor.id")
+        .addOrderBy("doctor.start_year", "ASC")
         .getRawMany();
 
       const ResultedDoctorIds = _.map(ResultedDoctors, "id");
@@ -413,7 +394,7 @@ class DoctorRepository {
             Media,
             "media",
             "media.entity_id = doctor.id AND media.entity_type = :type",
-            { type: REVIEWENTITYTYPE.DOCTOR }
+            { type: REVIEW_ENTITY_TYPE.DOCTOR }
           )
           .innerJoin(
             "doctor.slug",
@@ -443,8 +424,8 @@ class DoctorRepository {
         } else {
           if (
             [
-              DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
-              DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
             ].includes(pageType) &&
             firstLevelAreaIds.length > 0
           )
@@ -482,45 +463,59 @@ class DoctorRepository {
 
   async getListingFaqs(specializationOrService: Slug) {
     try {
-      let faqs;
-      if (specializationOrService.sluggable_type === "Specialization") {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select(["faq.id AS id"])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where(
-            "tag.owner_id = :specId AND tag.owner_type = 'Specialization'",
-            {
-              specId: specializationOrService.sluggable_id,
-            }
-          )
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
       } else {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select(["faq.question AS question", "faq.answer AS answer"])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
-            serviceId: specializationOrService.sluggable_id,
-          })
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .limit(8)
-          .getRawMany();
+        let faqs;
+        if (specializationOrService.sluggable_type === "Specialization") {
+          faqs = await getQueryManager()
+            .createQueryBuilder(Tag, "tag")
+            .select(["faq.id AS id"])
+            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+            .innerJoin(
+              Faq,
+              "faq",
+              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+            )
+            .where(
+              "tag.owner_id = :specId AND tag.owner_type = 'Specialization'",
+              {
+                specId: specializationOrService.sluggable_id,
+              }
+            )
+            .andWhere("faq.status_id = 1")
+            .orderBy("faq.updated_at", "DESC")
+            .getRawMany();
+        } else {
+          faqs = await getQueryManager()
+            .createQueryBuilder(Tag, "tag")
+            .select(["faq.question AS question", "faq.answer AS answer"])
+            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+            .innerJoin(
+              Faq,
+              "faq",
+              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+            )
+            .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+              serviceId: specializationOrService.sluggable_id,
+            })
+            .andWhere("faq.status_id = 1")
+            .orderBy("faq.updated_at", "DESC")
+            .limit(8)
+            .getRawMany();
+        }
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`,
+          JSON.stringify(faqs),
+          {
+            EX: 7 * (60 * 60 * 24), //7 days
+          }
+        );
+        return faqs;
       }
-      return faqs;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -534,10 +529,31 @@ class DoctorRepository {
     }
   }
 
+  async addReview(doctorId: number, body: Review) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(Review)
+        .values({
+          entity_id: doctorId,
+          entity_type: REVIEW_ENTITY_TYPE.DOCTOR,
+          review: body.review,
+          full_name: body.full_name,
+          anonymity: body.anonymity,
+          service_id: body.service_id,
+          rating: body?.rating,
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getDoctorBySlug(doctorSlug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`
+        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_SLUG}:${doctorSlug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -608,13 +624,12 @@ class DoctorRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDISKEYS.DOCTOR_PROFILE}:${ASSISTEDKEYSENUM.DOCTOR_SLUG}:${doctorSlug}`,
+          `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_SLUG}:${doctorSlug}`,
           JSON.stringify(doctor),
           {
-            EX: 60 * 60 * 24 * 2,
+            EX: 2 * (60 * 60 * 24), // 2 days
           }
         );
-
         return doctor;
       }
     } catch (error: any) {
@@ -625,7 +640,7 @@ class DoctorRepository {
   async getDoctorSpecializations(doctorId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
       );
 
       if (cacheResults) {
@@ -653,12 +668,11 @@ class DoctorRepository {
         )
         .leftJoin("spec.slug", "slug", "slug.sluggable_type = 'Specialization'")
         .getRawMany();
-
       await redisClient.set(
-        `${REDISKEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+        `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
         JSON.stringify(specializations),
         {
-          EX: 60 * 60 * 24 * 3,
+          EX: 3 * (60 * 60 * 24), // 3 days
         }
       );
       return specializations;
@@ -670,7 +684,7 @@ class DoctorRepository {
   async getDoctorServices(doctorId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
       );
 
       if (cacheResults) {
@@ -689,12 +703,11 @@ class DoctorRepository {
           { doctorId }
         )
         .getRawMany();
-
       await redisClient.set(
-        `${REDISKEYS.DOCTOR_SERVICES}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+        `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
         JSON.stringify(services),
         {
-          EX: 60 * 60 * 24 * 3,
+          EX: 3 * (60 * 60 * 24), // 3 days
         }
       );
       return services;
@@ -713,7 +726,7 @@ class DoctorRepository {
         ])
         .where("review.entity_id = :doctorId AND review.entity_type = :type", {
           doctorId,
-          type: REVIEWENTITYTYPE.DOCTOR,
+          type: REVIEW_ENTITY_TYPE.DOCTOR,
         })
         .getRawOne();
 
@@ -729,7 +742,7 @@ class DoctorRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`
+        `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -766,7 +779,7 @@ class DoctorRepository {
         }
         const servicesList = await services.limit(10).getRawMany();
         await redisClient.set(
-          `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`,
+          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
           JSON.stringify(servicesList),
           {
             EX: 60 * 60 * 24 * 15,
@@ -786,7 +799,7 @@ class DoctorRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`
+        `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -821,7 +834,7 @@ class DoctorRepository {
           const servicesList = await services.limit(10).getRawMany();
 
           await redisClient.set(
-            `${REDISKEYS.SERVICE_BASED_LINKS}:${ASSISTEDKEYSENUM.CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`,
+            `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
             JSON.stringify(servicesList),
             {
               EX: 60 * 60 * 24 * 15,
@@ -838,21 +851,43 @@ class DoctorRepository {
 
   async getDoctorCitations(doctorId: number) {
     try {
-      const citations = await getQueryManager()
-        .createQueryBuilder(DoctorCitation, "docCitation")
-        .select([
-          "citation.paper_name AS paper_name",
-          "citation.paper_link AS paper_link",
-          "citation.published_year AS published_year",
-        ])
-        .innerJoin(Citation, "citation")
-        .where(
-          "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
-          { doctorId }
-        )
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
+      );
 
-      return citations;
+      if (cacheResults) {
+        Logger.debug(
+          "CACHE_HIT:",
+          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
+        );
+        return JSON.parse(cacheResults);
+      } else {
+        const citations = await getQueryManager()
+          .createQueryBuilder(DoctorCitation, "docCitation")
+          .select([
+            "citation.paper_name AS paper_name",
+            "citation.paper_link AS paper_link",
+            "citation.published_year AS published_year",
+          ])
+          .innerJoin(Citation, "citation")
+          .where(
+            "citation.id = docCitation.citation_id AND docCitation.doctor_id = :doctorId",
+            { doctorId }
+          )
+          .getRawMany();
+        Logger.debug(
+          "CACHE_MISS:",
+          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
+        );
+        await redisClient.set(
+          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
+          JSON.stringify(citations),
+          {
+            EX: 7 * (60 * 60 * 24), //7 days
+          }
+        );
+        return citations;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -861,9 +896,9 @@ class DoctorRepository {
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_ANSWERS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}${
-          limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""
-        }`
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
+          ASSISTED_KEYS_ENUM.DOCTOR_ID
+        }#${doctorId}${limit ? `:${ASSISTED_KEYS_ENUM.LIMIT}#${limit}` : ""}`
       );
 
       if (cacheResults) {
@@ -894,14 +929,13 @@ class DoctorRepository {
         .orderBy("answer.created_at", "DESC");
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
-
       await redisClient.set(
-        `${REDISKEYS.DOCTOR_ANSWERS}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}${
-          limit ? `:${ASSISTEDKEYSENUM.LIMIT}#${limit}` : ""
-        }`,
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
+          ASSISTED_KEYS_ENUM.DOCTOR_ID
+        }#${doctorId}${limit ? `:${ASSISTED_KEYS_ENUM.LIMIT}#${limit}` : ""}`,
         JSON.stringify(answers),
         {
-          EX: 60 * 60 * 24 * 2,
+          EX: 2 * (60 * 60 * 24), // 2 days
         }
       );
 

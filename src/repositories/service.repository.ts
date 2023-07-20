@@ -6,15 +6,15 @@ import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class ServiceRepository {
   async getServiceBySlug(slug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BY_SLUG}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${slug}`
+        `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -27,7 +27,7 @@ class ServiceRepository {
           .andWhere("sluggable_type = 'Service'")
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.SERVICE_BY_SLUG}:${ASSISTEDKEYSENUM.SERVICE_SLUG}:${slug}`,
+          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`,
           JSON.stringify(SLUG),
           {
             EX: 60 * 60 * 24 * 30,
@@ -43,7 +43,7 @@ class ServiceRepository {
   async getServiceCountryPage(serviceIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BY_IDS}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`
+        `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -62,7 +62,7 @@ class ServiceRepository {
           )
           .getRawMany();
         await redisClient.set(
-          `${REDISKEYS.SERVICE_BY_IDS}:${ASSISTEDKEYSENUM.SERVICE_IDS}#${serviceIds}`,
+          `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
           JSON.stringify(services),
           {
             EX: 60 * 60 * 24 * 7,
@@ -78,7 +78,7 @@ class ServiceRepository {
   async getServiceById(serviceId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`
+        `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -94,6 +94,13 @@ class ServiceRepository {
           .where("service.id = :serviceId", { serviceId })
           .getRawOne();
 
+        await redisClient.set(
+          `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
+          JSON.stringify(service),
+          {
+            EX: 30 * (60 * 60 * 24), //30 days
+          }
+        );
         return service;
       }
     } catch (error: any) {
@@ -117,30 +124,45 @@ class ServiceRepository {
 
   async getServiceCategory(serId: number | undefined) {
     try {
-      const service = await getQueryManager()
-        .createQueryBuilder(Categorizable, "categorizable")
-        .select([
-          "slug.slug AS slug",
-          "categorizable.category_id AS category_id",
-          "category.name AS category_name",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
-        )
-        .leftJoin(
-          Category,
-          "category",
-          "category.id = categorizable.category_id"
-        )
-        .where(
-          "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
-          { serId }
-        )
-        .andWhere("category.parent_id IS NULL")
-        .getRawOne();
-      return service;
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const service = await getQueryManager()
+          .createQueryBuilder(Categorizable, "categorizable")
+          .select([
+            "slug.slug AS slug",
+            "categorizable.category_id AS category_id",
+            "category.name AS category_name",
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
+          )
+          .leftJoin(
+            Category,
+            "category",
+            "category.id = categorizable.category_id"
+          )
+          .where(
+            "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
+            { serId }
+          )
+          .andWhere("category.parent_id IS NULL")
+          .getRawOne();
+
+        await redisClient.set(
+          `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
+          JSON.stringify(service),
+          {
+            EX: 30 * (60 * 60 * 24), //30 days
+          }
+        );
+        return service;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

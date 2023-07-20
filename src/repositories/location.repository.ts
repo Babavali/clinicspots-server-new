@@ -3,27 +3,41 @@ import { City, Country, Slug, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class LocationRepository {
   async getCityIdsByCountryId(countryId: number) {
     try {
-      const cities = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select("city.id AS id")
-        .innerJoin(State, "state")
-        .where("city.state_id = state.id AND state.country_id = :countryId", {
-          countryId,
-        })
-        .getRawMany();
-      let ids: number[] = [];
-      cities.forEach((city) => {
-        ids.push(city.id);
-      });
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const cities = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select("city.id AS id")
+          .innerJoin(State, "state")
+          .where("city.state_id = state.id AND state.country_id = :countryId", {
+            countryId,
+          })
+          .getRawMany();
+        let ids: number[] = [];
+        cities.forEach((city) => {
+          ids.push(city.id);
+        });
 
-      return ids;
+        await redisClient.set(
+          `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`,
+          JSON.stringify(ids),
+          {
+            EX: 15 * (60 * 60 * 24), // 15 days
+          }
+        );
+        return ids;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -31,15 +45,29 @@ class LocationRepository {
 
   async getCountryIdFromCityId(cityId: number) {
     try {
-      const country = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select("state.country_id AS id")
-        .innerJoin(State, "state")
-        .where("city.state_id = state.id AND city.id = :cityId", {
-          cityId,
-        })
-        .getRawOne();
-      return country;
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const country = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select("state.country_id AS id")
+          .innerJoin(State, "state")
+          .where("city.state_id = state.id AND city.id = :cityId", {
+            cityId,
+          })
+          .getRawOne();
+        await redisClient.set(
+          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          JSON.stringify(country),
+          {
+            EX: 30 * (60 * 60 * 24), //30 days
+          }
+        );
+        return country;
+      }
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -48,7 +76,7 @@ class LocationRepository {
   async getCountryIdFromStateId(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`
+        `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -61,10 +89,10 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
-          JSON.stringify(country.id),
+          `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`,
+          JSON.stringify(country),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return country;
@@ -77,7 +105,7 @@ class LocationRepository {
   async getCountryObjFromStateId(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`
+        `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -96,7 +124,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
+          `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
             EX: 60 * 60 * 24 * 30,
@@ -112,7 +140,7 @@ class LocationRepository {
   async getCityObjFromCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CITY_OBJ}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -132,7 +160,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.CITY_OBJ}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
           JSON.stringify(city),
           {
             EX: 60 * 60 * 24 * 30,

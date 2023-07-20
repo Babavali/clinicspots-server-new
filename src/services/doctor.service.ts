@@ -21,16 +21,16 @@ import {
 import { getImageUrl } from "./image.service";
 import { PageOptionsDto } from "../dtos";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
-import { Rating } from "../utils/rating.enum";
-import BadRequestException from "../exceptions/badRequest.exception";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
+import BadRequestException from "../exceptions/badRequest.exception";
+import { Review } from "../entity/review.entity";
+import { Rating } from "../utils/rating.enum";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
-import { Review } from "../entity/review.entity";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -384,7 +384,7 @@ class DoctorService {
         links: {},
       };
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`
+        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -448,7 +448,7 @@ class DoctorService {
         }
 
         await redisClient.set(
-          `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTEDKEYSENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTEDKEYSENUM.PAGE_TYPE}:${pageType}`,
+          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,

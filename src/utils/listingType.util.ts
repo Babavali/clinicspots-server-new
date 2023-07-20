@@ -1,4 +1,4 @@
-export enum DOCTORLISTINGTYPE {
+export enum DOCTOR_LISTING_TYPE {
   SERVICE_COUNTRY = "service_country",
   SERVICE_CITY = "service_city",
   SERVICE_AREA = "service_area",

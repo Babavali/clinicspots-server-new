@@ -33,6 +33,8 @@ class LeadService {
   protected cityRepo = container.cradle.cityRepository;
   protected countryRepo = container.cradle.countryRepository;
 
+  protected messageBroker = container.cradle.messageBroker;
+
   async addLead(
     body: LeadRecord & {
       lead_country_code: string;
@@ -158,11 +160,23 @@ class LeadService {
         }
       }
 
-      await axios
-        .post(`${config.clead_backend_url}/web-seo/add-lead`, body)
-        .catch((err) => {
-          Logger.fatal(err);
-        });
+      const MessageAttributes = {
+        leadSource: {
+          DataType: "String",
+          StringValue: "WEB_SEO",
+        },
+        creation_date: {
+          DataType: "String",
+          StringValue: new Date().toISOString(),
+        },
+      };
+      await this.messageBroker.sendMessage(body, MessageAttributes);
+      // TODO (To be deleted)
+      // await axios
+      //   .post(`${config.clead_backend_url}/web-seo/add-lead`, body)
+      //   .catch((err) => {
+      //     Logger.fatal(err);
+      //   });
       return true;
     } catch (err) {
       throw err;
