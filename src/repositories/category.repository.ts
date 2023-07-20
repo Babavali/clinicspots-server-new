@@ -180,7 +180,7 @@ class CategoryRepository {
         });
         await redisClient.set(
           `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(SpecializationIds),
+          JSON.stringify(specIds),
           {
             EX: 7 * (60 * 60 * 24), //7 days
           }
