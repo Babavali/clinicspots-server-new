@@ -1918,10 +1918,11 @@ class DoctorService {
         doctor?.facilitySlug,
         doctorSlug
       );
-
+      const doctorAutomatedFaqs = await this.getAutomatedFaqs(result);
       return {
         doctor: result,
         facilities: facilities,
+        automated_faqs: doctorAutomatedFaqs,
         title: customPage?.title
           ? customPage.title
           : result?.specializations?.length > 0
@@ -1978,6 +1979,21 @@ class DoctorService {
               )
             : {},
       };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getAutomatedFaqs(doctorObj) {
+    try {
+      let result = {
+        label: "Related Faqs",
+        faqs: [],
+      };
+      console.log(doctorObj);
+      return result;
+
+      // result.faqs[`What are ${doctorObj?.full_name}'s qualifications?`] =
     } catch (error: any) {
       throw error;
     }
