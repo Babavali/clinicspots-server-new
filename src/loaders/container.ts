@@ -35,6 +35,7 @@ import QuestionAnswerController from "../controllers/questionAnswer.controller";
 import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 import EmployeeRepository from "../repositories/employee.repository";
+import MessageBroker from "./messageBroker";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -100,6 +101,11 @@ const registrations = {
    * Functions
    */
   // getImageUrl: asFunction(getImageUrl).classic().singleton(),
+
+  /**
+   * 3rd Party Services
+   */
+  messageBroker: asClass(MessageBroker).classic().singleton(),
 };
 
 /**

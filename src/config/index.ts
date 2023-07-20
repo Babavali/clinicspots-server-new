@@ -69,4 +69,8 @@ export default {
     base_url: process.env.APOLLO_BASE_URL,
     x_auth_token: process.env.APOLLO_X_AUTH_TOKEN,
   },
+
+  sqs: {
+    queue_url: process.env.SQS_QUEUE_URL,
+  },
 };

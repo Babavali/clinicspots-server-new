@@ -22,7 +22,6 @@ class DoctorController {
     this.getDoctorBySlug = this.getDoctorBySlug.bind(this);
     this.listing = this.listing.bind(this);
     this.addRating = this.addRating.bind(this);
-    this.addReview = this.addReview.bind(this);
     this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
   }
 
@@ -176,21 +175,6 @@ class DoctorController {
       const doctorSlug = req.params.doctorSlug;
       const rating = req.body.rating;
       const result = await this.doctorService.addRating(doctorSlug, rating);
-      return sendResponse(
-        res,
-        { success: true, data: result },
-        { statusCode: ResponseStatus.OK }
-      );
-    } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
-    }
-  }
-
-  async addReview(req: Request, res: Response) {
-    try {
-      const doctorSlug = req.params.doctorSlug;
-      const result = await this.doctorService.addReview(doctorSlug, req.body);
       return sendResponse(
         res,
         { success: true, data: result },

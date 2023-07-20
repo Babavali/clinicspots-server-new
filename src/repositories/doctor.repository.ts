@@ -37,7 +37,6 @@ import Logger from "../loaders/logger";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
-  protected queryRepo = container.cradle.queryRepo;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
@@ -143,37 +142,6 @@ class DoctorRepository {
           doctor_id: doctorId,
           rating: rating,
           created_at: new Date(),
-        })
-        .execute();
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addReview(doctorId: number, body: DoctorReview & DoctorRating) {
-    try {
-      const rating = await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorRating)
-        .values({
-          doctor_id: doctorId,
-          rating: body.rating,
-          created_at: new Date(),
-        })
-        .execute();
-
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorReview)
-        .values({
-          doctor_id: doctorId,
-          review: body.review,
-          full_name: body.full_name,
-          anonymity: body.anonymity,
-          service_id: body.service_id,
-          rating_id: rating?.raw?.insertId,
         })
         .execute();
     } catch (error: any) {

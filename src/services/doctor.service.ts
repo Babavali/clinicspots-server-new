@@ -24,7 +24,6 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { DoctorRating } from "../entity/doctorRating.entity";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
-import { DoctorReview } from "../entity/doctorReview";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -68,26 +67,6 @@ class DoctorService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
-
-  async addReview(doctorSlug: string, body: DoctorReview & DoctorRating) {
-    try {
-      const doctor: any = await this.slugRepo.getSlugBySlug(doctorSlug);
-      if (
-        body.rating === Rating.ONE ||
-        body.rating === Rating.TWO ||
-        body.rating === Rating.THREE ||
-        body.rating === Rating.FOUR ||
-        body.rating === Rating.FIVE
-      ) {
-        await this.doctorRepo.addReview(doctor.sluggable_id, body);
-      } else {
-        throw new BadRequestException({ message: "Invalid Rating" });
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
 
   async addRating(doctorSlug: string, rating: number) {
     try {
@@ -1736,7 +1715,6 @@ class DoctorService {
         ),
         services: await this.doctorRepo.getDoctorServices(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id),
-        reviews: await this.getDoctorReviews(doctor?.id),
       };
 
       const facilities = await this.getFacility(
@@ -1980,15 +1958,6 @@ class DoctorService {
       ratings.average_rating = parseFloat(ratings.average_rating);
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getDoctorReviews(doctorId: number) {
-    try {
-      const reviews = await this.doctorRepo.getDoctorReviews(doctorId);
-      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
     } catch (error) {
       throw error;
     }

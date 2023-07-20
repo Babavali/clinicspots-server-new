@@ -1,0 +1,41 @@
+import AWS from "aws-sdk";
+import config from "../config";
+import Logger from "./logger";
+
+class MessageBroker {
+  private sqs: AWS.SQS;
+  constructor() {
+    if (!config.sqs.queue_url) {
+      Logger.fatal("Please add sqs queue URL in env variables");
+      process.exit(0);
+    }
+    // Configure the region
+    AWS.config.update({ region: "ap-south-1" });
+    // Create an SQS service object
+    this.sqs = new AWS.SQS({ apiVersion: "2012-11-05" });
+  }
+
+  public async sendMessage(
+    payload: LooseObject,
+    messageAttributes?: LooseObject
+  ) {
+    let sqsOrderData = {
+      MessageBody: JSON.stringify(payload),
+      MessageGroupId: "Leads",
+      QueueUrl: config.sqs.queue_url!,
+      MessageAttributes: messageAttributes,
+    };
+
+    return this.sqs
+      .sendMessage(sqsOrderData)
+      .promise()
+      .then((data) => {
+        Logger.info(`Message sent to SQS | ID: ${data.MessageId}`);
+      })
+      .catch((err) => {
+        Logger.fatal(`Message not sent to SQS | ERROR: ${err}`);
+      });
+  }
+}
+
+export default MessageBroker;

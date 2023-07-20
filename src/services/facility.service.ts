@@ -25,7 +25,6 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 
-import { FacilityRating } from "../entity/facilityRating.entity";
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
@@ -33,7 +32,6 @@ import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { DoctorRating } from "../entity/doctorRating.entity";
-import { FacilityReview } from "../entity/facilityReview.entity";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { redisClient } from "../loaders/redis";
 import {
@@ -63,24 +61,6 @@ class FacilityService {
         await this.facilityRepo.addRating(facility.sluggable_id, rating);
       } else {
         throw new BadRequestException({ message: "Invalid Rating" });
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async addReview(facilitySlug: string, body: FacilityReview & FacilityRating) {
-    try {
-      const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
-      if (
-        body.rating === Rating.ONE ||
-        body.rating === Rating.TWO ||
-        body.rating === Rating.THREE ||
-        body.rating === Rating.FOUR ||
-        body.rating === Rating.FIVE
-      ) {
-        await this.facilityRepo.addReview(facility.sluggable_id, body);
       }
       return true;
     } catch (error) {

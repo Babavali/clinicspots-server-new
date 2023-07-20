@@ -15,7 +15,6 @@ class HospitalController {
 
   constructor() {
     this.profile = this.profile.bind(this);
-    this.addReview = this.addReview.bind(this);
     this.addRating = this.addRating.bind(this);
     this.facilityDoctorsListing = this.facilityDoctorsListing.bind(this);
   }
@@ -57,24 +56,6 @@ class HospitalController {
       const facilitySlug = req.params.facility_slug;
       const rating = req.body.rating;
       const result = await this.facilityService.addRating(facilitySlug, rating);
-      return sendResponse(
-        res,
-        { success: true, data: result },
-        { statusCode: ResponseStatus.OK }
-      );
-    } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
-    }
-  }
-
-  async addReview(req: Request, res: Response) {
-    try {
-      const facilitySlug = req.params.facility_slug;
-      const result = await this.facilityService.addReview(
-        facilitySlug,
-        req.body
-      );
       return sendResponse(
         res,
         { success: true, data: result },
