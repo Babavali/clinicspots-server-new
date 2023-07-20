@@ -24,15 +24,15 @@ import {
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
 import DbException from "../exceptions/Db.exception";
-import { FacilityRating } from "../entity/facilityRating.entity";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
-import { FacilityReview } from "../entity/facilityReview.entity";
 import {
   ASSISTED_KEYS_ENUM,
   REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 import { redisClient } from "../loaders/redis";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Review } from "../entity/review.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -66,16 +66,20 @@ class FacilityRepository {
     }
   }
 
-  async addRating(facilityId: number, _rating: number) {
+  async addReview(facilityId: number, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
         .insert()
-        .into(FacilityRating)
+        .into(Review)
         .values({
-          facility_id: facilityId,
-          rating: _rating,
-          created_at: new Date(),
+          entity_id: facilityId,
+          entity_type: REVIEW_ENTITY_TYPE.FACILITY,
+          review: body.review,
+          full_name: body.full_name,
+          service_id: body.service_id,
+          anonymity: body.anonymity,
+          rating: body.rating,
         })
         .execute();
     } catch (error: any) {
@@ -133,33 +137,21 @@ class FacilityRepository {
 
   async getFacilityReviews(facilityId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let reviews = await getQueryManager()
-          .createQueryBuilder(FacilityReview, "review")
-          .select([
-            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-          ])
-          .leftJoin(Service, "service", "service.id = review.service_id")
-          .leftJoin(FacilityRating, "rating", "rating.id = review.rating_id")
-          .where("review.facility_id = :facilityId", { facilityId })
-          .orderBy("review.created_at", "DESC")
-          .groupBy("review.facility_id")
-          .getRawOne();
-        if (reviews)
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(reviews),
-            {
-              EX: 1 * (60 * 60 * 24), // 1 day
-            }
-          );
-        return reviews;
-      }
+      let reviews = await getQueryManager()
+        .createQueryBuilder(Review, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .where(
+          "review.entity_id = :facilityId AND review.entity_type = :type",
+          { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
+        )
+        .orderBy("review.created_at", "DESC")
+        .groupBy("review.entity_id")
+        .getRawOne();
+
+      return reviews;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -349,32 +341,22 @@ class FacilityRepository {
 
   async getFacilityRatings(facilityId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let ratings = await getQueryManager()
-          .createQueryBuilder(FacilityRating, "rating")
-          .select([
-            "ROUND(AVG(rating.rating),1) AS average_rating",
-            "COUNT(rating.id) AS rating_count",
-          ])
-          .where("rating.facility_id = :facilityId", { facilityId })
-          .getRawOne();
-        if (ratings)
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(ratings),
-            {
-              EX: 1 * (60 * 60 * 24), // 1 day
-            }
-          );
+      let ratings = await getQueryManager()
+        .createQueryBuilder(Review, "review")
+        .select([
+          "ROUND(AVG(review.rating),1) AS average_rating",
+          "COUNT(review.id) AS rating_count",
+        ])
+        .where(
+          "review.entity_id = :facilityId AND review.entity_type = :type",
+          { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
+        )
+        .getRawOne();
+      if (ratings) {
         ratings.average_rating = parseFloat(ratings.average_rating);
         ratings.rating_count = parseInt(ratings.rating_count);
-        return ratings;
       }
+      return ratings;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }

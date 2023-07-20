@@ -31,13 +31,12 @@ import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
-import { DoctorRating } from "../entity/doctorRating.entity";
-import BadRequestException from "../exceptions/badRequest.exception";
 import { redisClient } from "../loaders/redis";
 import {
   ASSISTED_KEYS_ENUM,
   REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
+import { Review } from "../entity/review.entity";
 class FacilityService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
@@ -48,19 +47,17 @@ class FacilityService {
 
   /** Profile */
 
-  async addRating(facilitySlug: string, rating: number) {
+  async addReview(facilitySlug: string, body: Review) {
     try {
       const facility: any = await this.slugRepo.getSlugBySlug(facilitySlug);
       if (
-        rating === Rating.ONE ||
-        rating === Rating.TWO ||
-        rating === Rating.THREE ||
-        rating === Rating.FOUR ||
-        rating === Rating.FIVE
+        body.rating === Rating.ONE ||
+        body.rating === Rating.TWO ||
+        body.rating === Rating.THREE ||
+        body.rating === Rating.FOUR ||
+        body.rating === Rating.FIVE
       ) {
-        await this.facilityRepo.addRating(facility.sluggable_id, rating);
-      } else {
-        throw new BadRequestException({ message: "Invalid Rating" });
+        await this.facilityRepo.addReview(facility.sluggable_id, body);
       }
       return true;
     } catch (error) {
@@ -151,7 +148,7 @@ class FacilityService {
         doctor.specializations = doctor?.specializations?.split(",");
         doctor.educations = doctor?.educations?.split(",");
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
-        doctor.ratings = await this.getDoctorRatings(doctor?.id);
+        doctor.ratings = await this.doctorService.getDoctorRatings(doctor?.id);
       });
 
       metaData.doctor_text = category
@@ -195,25 +192,6 @@ class FacilityService {
         },
       };
       return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getDoctorRatings(doctorId: number) {
-    try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(DoctorRating, "rating")
-        .select([
-          "ROUND(AVG(rating.rating),1) AS average_rating",
-          "COUNT(rating.id) AS rating_count",
-        ])
-        .where("rating.doctor_id = :doctorId", { doctorId })
-        .getRawOne();
-
-      ratings.average_rating = parseFloat(ratings.average_rating);
-      ratings.rating_count = parseInt(ratings.rating_count);
-      return ratings;
     } catch (error) {
       throw error;
     }

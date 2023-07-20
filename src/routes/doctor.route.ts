@@ -8,6 +8,6 @@ const docController = container.cradle.doctorController;
 router.get("/:doctorSlug", docController.getDoctorBySlug); // For India Listing
 //@ts-ignore
 router.get("/:doctorSlug/questions", docController.getDoctorAnswers);
-router.post("/:doctorSlug/rating", docController.addRating);
+router.post("/:doctor_slug/review", docController.addReview);
 
 export default router;

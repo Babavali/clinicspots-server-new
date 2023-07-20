@@ -21,7 +21,6 @@ import { Country } from "./country.entity";
 import { FacilityAchievement } from "./facilityAchievement.entity";
 import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
 import { Media } from "./media.entity";
-import { FacilityRating } from "./facilityRating.entity";
 @Entity({ name: "facilities" })
 export class Facility {
   @PrimaryColumn()
@@ -152,9 +151,6 @@ export class Facility {
     (facility_achievements) => facility_achievements.facility
   )
   achievements: FacilityAchievement[];
-
-  @OneToMany(() => FacilityRating, (facilityRating) => facilityRating.facility)
-  ratings: FacilityRating[];
 
   @OneToMany(() => Media, (media) => media.facility)
   media: Media[];

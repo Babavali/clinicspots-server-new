@@ -21,7 +21,7 @@ class DoctorController {
     this.getAreaDoctorIds = this.getAreaDoctorIds.bind(this);
     this.getDoctorBySlug = this.getDoctorBySlug.bind(this);
     this.listing = this.listing.bind(this);
-    this.addRating = this.addRating.bind(this);
+    this.addReview = this.addReview.bind(this);
     this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
   }
 
@@ -170,11 +170,12 @@ class DoctorController {
     };
   }
 
-  async addRating(req: Request, res: Response) {
+  async addReview(req: Request, res: Response) {
     try {
-      const doctorSlug = req.params.doctorSlug;
-      const rating = req.body.rating;
-      const result = await this.doctorService.addRating(doctorSlug, rating);
+      const result = await this.doctorService.addReview(
+        req.params.doctor_slug,
+        req.body
+      );
       return sendResponse(
         res,
         { success: true, data: result },

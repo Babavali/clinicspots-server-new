@@ -15,7 +15,7 @@ class HospitalController {
 
   constructor() {
     this.profile = this.profile.bind(this);
-    this.addRating = this.addRating.bind(this);
+    this.addReview = this.addReview.bind(this);
     this.facilityDoctorsListing = this.facilityDoctorsListing.bind(this);
   }
 
@@ -51,11 +51,13 @@ class HospitalController {
     }
   }
 
-  async addRating(req: Request, res: Response) {
+  async addReview(req: Request, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
-      const rating = req.body.rating;
-      const result = await this.facilityService.addRating(facilitySlug, rating);
+      const result = await this.facilityService.addReview(
+        facilitySlug,
+        req.body
+      );
       return sendResponse(
         res,
         { success: true, data: result },

@@ -25,14 +25,14 @@ import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
-import { DoctorRating } from "../entity/doctorRating.entity";
-import { DoctorReview } from "../entity/doctorReview";
 import {
   ASSISTED_KEYS_ENUM,
   REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 import { redisClient } from "../loaders/redis";
 import Logger from "../loaders/logger";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Review } from "../entity/review.entity";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -99,51 +99,21 @@ class DoctorRepository {
 
   async getDoctorReviews(doctorId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let reviews = await getQueryManager()
-          .createQueryBuilder(DoctorReview, "review")
-          .select([
-            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', rating.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-          ])
-          .leftJoin(Service, "service", "service.id = review.service_id")
-          .leftJoin(DoctorRating, "rating", "rating.id = review.rating_id")
-          .where("review.doctor_id = :doctorId", { doctorId })
-          .groupBy("review.doctor_id") // Group by doctor_id
-          .orderBy("review.created_at", "DESC")
-          .getRawOne();
-
-        if (reviews)
-          await redisClient.set(
-            `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
-            JSON.stringify(reviews),
-            {
-              EX: 1 * (60 * 60 * 24), // 1 day
-            }
-          );
-        return reviews;
-      }
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async addRating(doctorId: number, rating: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(DoctorRating)
-        .values({
-          doctor_id: doctorId,
-          rating: rating,
-          created_at: new Date(),
+      let reviews = await getQueryManager()
+        .createQueryBuilder(Review, "review")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+        ])
+        .leftJoin(Service, "service", "service.id = review.service_id")
+        .where("review.entity_id = :doctorId AND review.entity_type =:type", {
+          doctorId,
+          type: REVIEW_ENTITY_TYPE.DOCTOR,
         })
-        .execute();
+        .groupBy("review.doctor_id") // Group by doctor_id
+        .orderBy("review.created_at", "DESC")
+        .getRawOne();
+
+      return reviews;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
@@ -526,6 +496,27 @@ class DoctorRepository {
     }
   }
 
+  async addReview(doctorId: number, body: Review) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(Review)
+        .values({
+          entity_id: doctorId,
+          entity_type: REVIEW_ENTITY_TYPE.DOCTOR,
+          review: body.review,
+          full_name: body.full_name,
+          anonymity: body.anonymity,
+          service_id: body.service_id,
+          rating: body?.rating,
+        })
+        .execute();
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
   async getDoctorBySlug(doctorSlug: string) {
     try {
       const cacheResults = await redisClient.get(
@@ -726,12 +717,18 @@ class DoctorRepository {
         return JSON.parse(cacheResults);
       } else {
         let ratings = await getQueryManager()
-          .createQueryBuilder(DoctorRating, "rating")
+          .createQueryBuilder(Review, "review")
           .select([
-            "ROUND(AVG(rating.rating),1) AS average_rating",
-            "COUNT(rating.id) AS rating_count",
+            "ROUND(AVG(review.rating),1) AS average_rating",
+            "COUNT(review.id) AS rating_count",
           ])
-          .where("rating.doctor_id = :doctorId", { doctorId })
+          .where(
+            "review.entity_id = :doctorId AND review.entity_type = :type",
+            {
+              doctorId,
+              type: REVIEW_ENTITY_TYPE.DOCTOR,
+            }
+          )
           .getRawOne();
         Logger.debug(
           "CACHE_MISS:",
