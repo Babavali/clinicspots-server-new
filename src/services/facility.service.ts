@@ -801,7 +801,7 @@ class FacilityService {
           facility?.slug
         ),
         ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-        reviews: reviews.reviews?.length > 0 ? reviews.reviews : null,
+        reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
