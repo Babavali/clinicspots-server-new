@@ -9,6 +9,7 @@ import {
   Slug,
   Taggable,
 } from "../entity";
+import { User } from "../entity/user.entity";
 import DbException from "../exceptions/Db.exception";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
@@ -18,6 +19,73 @@ import {
 } from "../utils/enums/redisQueryParameters.enum";
 
 class QuestionAnswerRepository {
+  async submitQuestionWithoutUser(
+    body: Question & User & { question_id: number }
+  ) {
+    try {
+      if (body?.question_id) {
+        let userId = 0;
+        if (body?.phone || body?.email) {
+          let user = await getQueryManager().find(User, {
+            where: [{ phone: body?.phone }, { email: body?.email }],
+          });
+
+          userId = user[0]?.id;
+          if (!user || user.length === 0) {
+            const newUser = await getQueryManager()
+              .createQueryBuilder()
+              .insert()
+              .into(User)
+              .values({
+                email: body?.email,
+                country_id: body?.country_id,
+                phone: body?.phone,
+                created_at: new Date(),
+                updated_at: new Date(),
+              })
+              .updateEntity(false)
+              .execute();
+
+            userId = newUser?.raw?.insertId;
+          }
+          const question = await getQueryManager()
+            .createQueryBuilder()
+            .update(Question)
+            .set({
+              author_id: userId,
+              author_type: "User",
+              updated_at: new Date(),
+            })
+            .where("id = :questionId", { questionId: body?.question_id })
+            .execute();
+          return question?.raw?.insertId;
+        }
+      } else {
+        const question = await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(Question)
+          .values({
+            body: body?.body,
+            patient_age: body?.patient_age,
+            patient_gender: body?.patient_gender,
+            source_url: body?.source_url,
+            author_id: 3646,
+            author_type: "User",
+            anonymity: 1,
+            status_id: 3,
+            created_at: new Date(),
+            updated_at: new Date(),
+          })
+          .updateEntity(false)
+          .execute();
+        return question?.raw?.insertId;
+      }
+    } catch (error: any) {
+      Logger.log(error);
+      throw new DbException({ message: error?.message });
+    }
+  }
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: Slug | null

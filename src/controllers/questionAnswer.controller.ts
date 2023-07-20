@@ -15,6 +15,7 @@ class QuestionAnswerController {
   constructor() {
     this.questionListing = this.questionListing.bind(this);
     this.questionPage = this.questionPage.bind(this);
+    this.submitQuestionWithoutUser = this.submitQuestionWithoutUser.bind(this);
   }
 
   protected validationRules() {
@@ -28,6 +29,22 @@ class QuestionAnswerController {
         with_sluggable: true,
       },
     };
+  }
+
+  async submitQuestionWithoutUser(req: Request, res: Response) {
+    try {
+      const result = await this.quesAnsService.submitQuestionWithoutUser(
+        req.body
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
   }
 
   async questionListing(

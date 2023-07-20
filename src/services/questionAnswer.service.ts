@@ -25,6 +25,15 @@ export default class QuestionAnswerService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected facilityService = container.cradle.facilityService;
 
+  async submitQuestionWithoutUser(body) {
+    try {
+      return this.questionAnswerRepo.submitQuestionWithoutUser(body);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
   async questionPage(
     page: Page,
     xPublicUrl: string,
