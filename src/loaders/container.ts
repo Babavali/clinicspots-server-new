@@ -35,7 +35,6 @@ import QuestionAnswerController from "../controllers/questionAnswer.controller";
 import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 import EmployeeRepository from "../repositories/employee.repository";
-import QueryRepository from "../repositories/query.repository";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -59,7 +58,6 @@ const registrations = {
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
-  queryRepo: asClass(QueryRepository).classic().singleton(),
   /**
    * Services
    */

@@ -6,8 +6,8 @@ import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class ServiceRepository {
@@ -49,7 +49,7 @@ class ServiceRepository {
   async getServiceById(serviceId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_BY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`
+        `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -60,10 +60,10 @@ class ServiceRepository {
           .getOne();
 
         await redisClient.set(
-          `${REDISKEYS.SERVICE_BY_ID}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serviceId}`,
+          `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
           JSON.stringify(service),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return service;
@@ -90,7 +90,7 @@ class ServiceRepository {
   async getServiceCategory(serId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SERVICE_CATEGORY}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serId}`
+        `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -120,10 +120,10 @@ class ServiceRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDISKEYS.SERVICE_CATEGORY}:${ASSISTEDKEYSENUM.SERVICE_ID}#${serId}`,
+          `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
           JSON.stringify(service),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return service;

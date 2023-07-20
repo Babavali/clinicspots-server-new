@@ -7,14 +7,14 @@ import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.LEAD_TEMPLATES}:${ASSISTEDKEYSENUM.TEMPLATE_ID}#${templateIds}`
+        `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS_ENUM.TEMPLATE_ID}#${templateIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -27,10 +27,10 @@ class LeadRepository {
           })
           .getRawMany();
         await redisClient.set(
-          `${REDISKEYS.LEAD_TEMPLATES}:${ASSISTEDKEYSENUM.TEMPLATE_ID}#${templateIds}`,
+          `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS_ENUM.TEMPLATE_ID}#${templateIds}`,
           JSON.stringify(Result),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: 15 * (60 * 60 * 24), // 15 days
           }
         );
         return Result;

@@ -3,15 +3,15 @@ import { City, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class LocationRepository {
   async getCityIdsByCountryId(countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CITIES_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`
+        `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -30,10 +30,10 @@ class LocationRepository {
         });
 
         await redisClient.set(
-          `${REDISKEYS.CITIES_BY_COUNTRY_ID}:${ASSISTEDKEYSENUM.COUNTRY_ID}#${countryId}`,
+          `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`,
           JSON.stringify(ids),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: 15 * (60 * 60 * 24), // 15 days
           }
         );
         return ids;
@@ -46,7 +46,7 @@ class LocationRepository {
   async getCountryIdFromCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -60,10 +60,10 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.COUNTRY_BY_CITY_ID}:${ASSISTEDKEYSENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
           JSON.stringify(country),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return country;
@@ -76,7 +76,7 @@ class LocationRepository {
   async getCountryIdFromStateId(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`
+        `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -89,10 +89,10 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.COUNTRY_BY_STATE_ID}:${ASSISTEDKEYSENUM.STATE_ID}#${stateId}`,
+          `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return country;

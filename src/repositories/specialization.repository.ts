@@ -3,15 +3,15 @@ import { Categorizable, Category, Slug, Specialization } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class SpecializationRepository {
   async getSpecializationById(specId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SPECIALIZATION_BY_ID}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`
+        `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${specId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -27,10 +27,10 @@ class SpecializationRepository {
           .getOne();
 
         await redisClient.set(
-          `${REDISKEYS.SPECIALIZATION_BY_ID}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`,
+          `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${specId}`,
           JSON.stringify(specialization),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return specialization;
@@ -47,7 +47,7 @@ class SpecializationRepository {
         const element = specializationIds[index];
 
         const cacheResults = await redisClient.get(
-          `${REDISKEYS.SPECIALIZATION_BY_ID}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${element}`
+          `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${element}`
         );
         if (cacheResults) {
           specializations = [...specializations, JSON.parse(cacheResults)];
@@ -69,10 +69,10 @@ class SpecializationRepository {
             .getRawOne();
           if (specialization)
             await redisClient.set(
-              `${REDISKEYS.SPECIALIZATION_BY_ID}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${element}`,
+              `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${element}`,
               JSON.stringify(specialization),
               {
-                EX: 60 * 60 * 24 * 30,
+                EX: 30 * (60 * 60 * 24), //30 days
               }
             );
           specializations = [...specializations, specialization];
@@ -87,7 +87,7 @@ class SpecializationRepository {
   async getSpecializationCategory(specId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SPECIALIZATION_CATEGORY}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`
+        `${REDIS_KEYS.SPECIALIZATION_CATEGORY}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${specId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -117,10 +117,10 @@ class SpecializationRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDISKEYS.SPECIALIZATION_CATEGORY}:${ASSISTEDKEYSENUM.SPECIALIZATION_ID}#${specId}`,
+          `${REDIS_KEYS.SPECIALIZATION_CATEGORY}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_ID}#${specId}`,
           JSON.stringify(specialization),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: 30 * (60 * 60 * 24), //30 days
           }
         );
         return specialization;
