@@ -499,7 +499,7 @@ class BlogService {
       //remove duplicates from array of category ids
       categoryIds = [...new Set(categoryIds)];
       if (categoryIds && categoryIds?.length > 0) {
-        let categories = await this.categoryRepo.getCategoryByCategoryIds(
+        let categories = await this.categoryRepo.getCategoriesByCategoryIds(
           categoryIds
         );
 

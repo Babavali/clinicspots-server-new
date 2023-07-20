@@ -61,13 +61,14 @@ class ServiceRepository {
             { serviceIds }
           )
           .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
-          JSON.stringify(services),
-          {
-            EX: 60 * 60 * 24 * 7,
-          }
-        );
+        if (services.length > 0)
+          await redisClient.set(
+            `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
+            JSON.stringify(services),
+            {
+              EX: 60 * 60 * 24 * 7,
+            }
+          );
         return services;
       }
     } catch (error: any) {
@@ -93,14 +94,14 @@ class ServiceRepository {
           )
           .where("service.id = :serviceId", { serviceId })
           .getRawOne();
-
-        await redisClient.set(
-          `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
-          JSON.stringify(service),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (service)
+          await redisClient.set(
+            `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
+            JSON.stringify(service),
+            {
+              EX: 30 * (60 * 60 * 24), //30 days
+            }
+          );
         return service;
       }
     } catch (error: any) {
@@ -153,14 +154,14 @@ class ServiceRepository {
           )
           .andWhere("category.parent_id IS NULL")
           .getRawOne();
-
-        await redisClient.set(
-          `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
-          JSON.stringify(service),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (service)
+          await redisClient.set(
+            `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
+            JSON.stringify(service),
+            {
+              EX: 30 * (60 * 60 * 24), //30 days
+            }
+          );
         return service;
       }
     } catch (error: any) {

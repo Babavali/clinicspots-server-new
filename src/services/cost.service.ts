@@ -29,7 +29,6 @@ import {
   ASSISTED_KEYS_ENUM,
   REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
-import { NotFound } from "../exceptions";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -54,9 +53,6 @@ class CostService {
     city: string
   ) {
     try {
-      if (!customPage) {
-        throw new NotFound("Page Not Found");
-      }
       let citySlugObj: any;
       const categorySlugObj: any = await this.slugRepo.getSlugBySlug(category);
       const categoryData = await this.categoryRepository.getCategoryBySlug(
@@ -630,7 +626,9 @@ class CostService {
         categoryIds = [...new Set(categoryIds)];
         if (categoryIds && categoryIds?.length > 0) {
           let categories =
-            await this.categoryRepository.getCategoryByCategoryIds(categoryIds);
+            await this.categoryRepository.getCategoriesByCategoryIds(
+              categoryIds
+            );
 
           if (categoryObj?.category_name) {
             categories = categories.filter((item) => {
@@ -661,7 +659,9 @@ class CostService {
         categoryIds = [...new Set(categoryIds)];
         if (categoryIds && categoryIds?.length > 0) {
           let categories =
-            await this.categoryRepository.getCategoryByCategoryIds(categoryIds);
+            await this.categoryRepository.getCategoriesByCategoryIds(
+              categoryIds
+            );
           if (categoryObj?.category_name) {
             categories = categories.filter((item) => {
               return item !== categoryObj.category_id;

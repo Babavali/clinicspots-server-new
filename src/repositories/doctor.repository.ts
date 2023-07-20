@@ -747,6 +747,7 @@ class DoctorRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
+        if (serviceIds.length === 0) return [];
         let services = getQueryManager()
           .createQueryBuilder(Service, "service")
           .select(["service.name AS service_name", "slug.slug AS slug"])

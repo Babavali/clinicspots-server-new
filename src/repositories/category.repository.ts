@@ -58,14 +58,14 @@ class CategoryRepository {
           )
           .where("category.id = :categoryId", { categoryId })
           .getRawOne();
-
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(category),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (categoryId && category)
+          await redisClient.set(
+            `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(category),
+            {
+              EX: 30 * (60 * 60 * 24), //30 days
+            }
+          );
         return category;
       }
     } catch (error: any) {
@@ -223,13 +223,14 @@ class CategoryRepository {
             { categoryId }
           )
           .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(Specializations),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (Specializations)
+          await redisClient.set(
+            `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(Specializations),
+            {
+              EX: 30 * (60 * 60 * 24), //30 days
+            }
+          );
         return Specializations;
       }
     } catch (error: any) {
@@ -305,13 +306,14 @@ class CategoryRepository {
           })
           .limit(3)
           .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.CHILD_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(childCategoryIds),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (childCategoryIds.length > 0)
+          await redisClient.set(
+            `${REDIS_KEYS.CHILD_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(childCategoryIds),
+            {
+              EX: 30 * (60 * 60 * 24), //30 days
+            }
+          );
         return childCategoryIds;
       }
     } catch (error: any) {
@@ -357,40 +359,6 @@ class CategoryRepository {
     }
   }
 
-  async getCategoriesByCategoryIds(categoryIds: string[]) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const categories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select(["category", "slug"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.id IN (:...categoryIds)", {
-            categoryIds,
-          })
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(categories),
-          {
-            EX: 60 * 60 * 24 * 5,
-          }
-        );
-        return categories;
-      }
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
   async getChildCategories(categoryId: number) {
     try {
       const cacheResults = await redisClient.get(
@@ -414,13 +382,14 @@ class CategoryRepository {
           )
           .where("category.parent_id = :categoryId", { categoryId })
           .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
-          JSON.stringify(childCategories),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (childCategories.length > 0)
+          await redisClient.set(
+            `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(childCategories),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return childCategories;
       }
     } catch (error: any) {
@@ -428,10 +397,10 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryByCategoryIds(categoryIds: number[]) {
+  async getCategoriesByCategoryIds(categoryIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`
+        `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -452,13 +421,14 @@ class CategoryRepository {
           .where("category.parent_id IS NULL")
           .andWhere("category.id IN (:...categoryIds)", { categoryIds })
           .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(categories),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (categories.length > 0)
+          await redisClient.set(
+            `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(categories),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
 
         return categories;
       }

@@ -577,8 +577,10 @@ class CostRepository {
         );
         return topcost;
       }
-    } catch (error) {
-      throw error;
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 

@@ -289,6 +289,7 @@ class FacilityRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
+        if (specIds.length === 0) return [];
         const specializations = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
           .select([
@@ -1223,6 +1224,7 @@ class FacilityRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
+        if (categoryIds.length === 0 || specIds.length === 0) return [];
         const categories: {
           category_name: string;
           slug: string;
