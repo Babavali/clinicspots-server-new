@@ -13,8 +13,8 @@ import DbException from "../exceptions/Db.exception";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class QuestionAnswerRepository {
@@ -95,7 +95,7 @@ class QuestionAnswerRepository {
   async getRelatedQuestions(category_ids: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -150,7 +150,7 @@ class QuestionAnswerRepository {
           .limit(5)
           .execute();
         await redisClient.set(
-          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(Questions),
           {
             EX: 60 * 60 * 24 * 5,

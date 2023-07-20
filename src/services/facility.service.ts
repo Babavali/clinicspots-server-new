@@ -38,8 +38,8 @@ import {
   REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 import { Review } from "../entity/review.entity";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 class FacilityService {
-  protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
   protected slugRepo = container.cradle.slugRepo;
@@ -282,7 +282,7 @@ class FacilityService {
         doctor.specializations = doctor?.specializations?.split(",");
         doctor.educations = doctor?.educations?.split(",");
         doctor.experience = this.getDoctorExperience(doctor?.start_year);
-        doctor.ratings = await this.doctorService.getDoctorRatings(doctor?.id);
+        doctor.ratings = await this.getDoctorRatings(doctor?.id);
       });
 
       metaData.doctor_text = category
@@ -344,6 +344,28 @@ class FacilityService {
           ),
       };
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorRatings(doctorId: number) {
+    try {
+      let ratings = await getQueryManager()
+        .createQueryBuilder(Review, "review")
+        .select([
+          "ROUND(AVG(review.rating),1) AS average_rating",
+          "COUNT(review.id) AS rating_count",
+        ])
+        .where("review.entity_id = :doctorId AND review.entity_type = :type", {
+          doctorId,
+          type: REVIEW_ENTITY_TYPE.DOCTOR,
+        })
+        .getRawOne();
+
+      ratings.average_rating = parseFloat(ratings.average_rating);
+      ratings.rating_count = parseInt(ratings.rating_count);
+      return ratings;
     } catch (error) {
       throw error;
     }

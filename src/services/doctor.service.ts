@@ -20,7 +20,7 @@ import {
 } from "../entity";
 import { getImageUrl } from "./image.service";
 import { PageOptionsDto } from "../dtos";
-import { DOCTORLISTINGTYPE } from "../utils/listingType.util";
+import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import BadRequestException from "../exceptions/badRequest.exception";
@@ -130,9 +130,9 @@ class DoctorService {
 
       if (
         [
-          DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
-          DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf(),
-          DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
         ].includes(pageType)
       ) {
         specialization = await this.specializationRepo.getSpecializationById(
@@ -140,9 +140,9 @@ class DoctorService {
         );
       } else if (
         [
-          DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
-          DOCTORLISTINGTYPE.SERVICE_CITY.valueOf(),
-          DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
         ].includes(pageType)
       ) {
         service = await this.serviceRepo.getServiceById(
@@ -1223,9 +1223,9 @@ class DoctorService {
 
         // if (
         //   [
-        //     DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
-        //     DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
-        //     DOCTORLISTINGTYPE.CATEGORY_COUNTRY.valueOf(),
+        //     DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+        //     DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+        //     DOCTOR_LISTING_TYPE.CATEGORY_COUNTRY.valueOf(),
         //   ].includes(pageType)
         // ) {
         //   geoText = metaData.country;
@@ -1251,9 +1251,9 @@ class DoctorService {
       let slug = specializationOrService.slug;
       if (
         [
-          DOCTORLISTINGTYPE.SPECIALIZATION_COUNTRY.valueOf(),
-          DOCTORLISTINGTYPE.SERVICE_COUNTRY.valueOf(),
-          DOCTORLISTINGTYPE.CATEGORY_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.CATEGORY_COUNTRY.valueOf(),
         ].includes(pageType)
       ) {
         const countrySlug = await this.slugRepo.getSlugOfCountry(countryOrCity);
@@ -1261,8 +1261,8 @@ class DoctorService {
       }
       if (
         [
-          DOCTORLISTINGTYPE.SPECIALIZATION_CITY.valueOf(),
-          DOCTORLISTINGTYPE.SERVICE_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
         ].includes(pageType)
       ) {
         const citySlug = await this.slugRepo.getSlugOfCity(countryOrCity);
@@ -1271,8 +1271,8 @@ class DoctorService {
       }
       if (
         [
-          DOCTORLISTINGTYPE.SERVICE_AREA.valueOf(),
-          DOCTORLISTINGTYPE.SPECIALIZATION_AREA.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
         ].includes(pageType)
       ) {
         const citySlug = await this.slugRepo.getSlugOfCity(countryOrCity);

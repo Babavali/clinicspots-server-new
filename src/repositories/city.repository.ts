@@ -4,15 +4,15 @@ import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 
 class CityRepository {
   async getCityBySlug(slug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.SLUG}:${ASSISTEDKEYSENUM.CITY_SLUG}:${slug}`
+        `${REDIS_KEYS.SLUG}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -25,7 +25,7 @@ class CityRepository {
           .andWhere("slug.sluggable_type = 'City'")
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.SLUG}:${ASSISTEDKEYSENUM.CITY_SLUG}:${slug}`,
+          `${REDIS_KEYS.SLUG}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${slug}`,
           JSON.stringify(SLUG),
           {
             EX: 60 * 60 * 24 * 30,
@@ -41,7 +41,7 @@ class CityRepository {
   async getCityById(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CITY_BY_ID}:${ASSISTEDKEYSENUM.CITY_ID}:${cityId}`
+        `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}:${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -52,7 +52,7 @@ class CityRepository {
           .where("city.id = :id", { id: cityId })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.CITY_BY_ID}:${ASSISTEDKEYSENUM.CITY_ID}:${cityId}`,
+          `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}:${cityId}`,
           JSON.stringify(city),
           {
             EX: 60 * 60 * 24 * 30,
@@ -87,7 +87,7 @@ class CityRepository {
   async getCityByName(name: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CITY_BY_NAME}:${ASSISTEDKEYSENUM.CITY_SLUG}:${name}`
+        `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -100,7 +100,7 @@ class CityRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDISKEYS.CITY_BY_NAME}:${ASSISTEDKEYSENUM.CITY_SLUG}:${name}`,
+          `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${name}`,
           JSON.stringify(city),
           {
             EX: 60 * 60 * 24 * 30,
@@ -116,7 +116,7 @@ class CityRepository {
   async getCityObjByCityIds(cityIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.CITIES_BY_CITY_IDS}:${ASSISTEDKEYSENUM.CITY_IDS}#${cityIds}`
+        `${REDIS_KEYS.CITIES_BY_CITY_IDS}:${ASSISTED_KEYS_ENUM.CITY_IDS}#${cityIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -135,7 +135,7 @@ class CityRepository {
           .limit(5)
           .getRawMany();
         await redisClient.set(
-          `${REDISKEYS.CITIES_BY_CITY_IDS}:${ASSISTEDKEYSENUM.CITY_IDS}#${cityIds}`,
+          `${REDIS_KEYS.CITIES_BY_CITY_IDS}:${ASSISTED_KEYS_ENUM.CITY_IDS}#${cityIds}`,
           JSON.stringify(citiesArr),
           {
             EX: 60 * 60 * 24 * 30,

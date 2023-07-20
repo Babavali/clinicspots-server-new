@@ -23,8 +23,8 @@ import { NotFound } from "../exceptions";
 import { getCanonicalUrl } from "./canonical.service";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
@@ -560,7 +560,7 @@ class BlogService {
   async getDoctorBio(doctorId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.DOCTOR_BIO}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`
+        `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -809,7 +809,7 @@ class BlogService {
             (membership_data ? bioAttribute?.memberships : "");
 
         await redisClient.set(
-          `${REDISKEYS.DOCTOR_BIO}:${ASSISTEDKEYSENUM.DOCTOR_ID}#${doctorId}`,
+          `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(bio),
           {
             EX: 60 * 60 * 24 * 15,
@@ -967,7 +967,7 @@ class BlogService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_DOCTORS_LISTING}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1181,7 +1181,7 @@ class BlogService {
           Object.entries(related_doctor_listing.links).slice(0, 6)
         );
         await redisClient.set(
-          `${REDISKEYS.RELATED_DOCTORS_LISTING}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(related_doctor_listing),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1201,7 +1201,7 @@ class BlogService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1266,7 +1266,7 @@ class BlogService {
           });
         }
         await redisClient.set(
-          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(related_questions),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1286,7 +1286,7 @@ class BlogService {
     try {
       let result;
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1371,7 +1371,7 @@ class BlogService {
           };
         }
         await redisClient.set(
-          `${REDISKEYS.RELATED_COST_PAGES}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1452,7 +1452,7 @@ class BlogService {
   async getFaq(tag_ids: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1481,7 +1481,7 @@ class BlogService {
         });
         const result = { label: Label, data: faqs };
         await redisClient.set(
-          `${REDISKEYS.FAQS}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`,
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1497,7 +1497,7 @@ class BlogService {
   async getParentChildBlogs(category_ids: number[], id: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.PARENT_CHILD_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1577,7 +1577,7 @@ class BlogService {
           };
         }
         await redisClient.set(
-          `${REDISKEYS.PARENT_CHILD_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(resultedBlogs),
           {
             EX: 60 * 60 * 24 * 5,

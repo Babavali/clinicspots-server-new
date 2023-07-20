@@ -13,14 +13,14 @@ import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTEDKEYSENUM,
-  REDISKEYS,
+  ASSISTED_KEYS_ENUM,
+  REDIS_KEYS,
 } from "../utils/enums/redisQueryParameters.enum";
 class BlogRepository {
   async getBlogBySlug(blogSlug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.BLOG_BY_SLUG}:${ASSISTEDKEYSENUM.BLOG_SLUG}#${blogSlug}`
+        `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS_ENUM.BLOG_SLUG}#${blogSlug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -93,7 +93,7 @@ class BlogRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDISKEYS.BLOG_BY_SLUG}:${ASSISTEDKEYSENUM.BLOG_SLUG}#${blogSlug}`,
+          `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS_ENUM.BLOG_SLUG}#${blogSlug}`,
           JSON.stringify(blogPage),
           {
             EX: 60 * 60 * 24 * 5,
@@ -111,7 +111,7 @@ class BlogRepository {
   async getRelatedBlogs(categoryIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`
+        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -145,7 +145,7 @@ class BlogRepository {
           .getRawMany();
 
         await redisClient.set(
-          `${REDISKEYS.RELATED_BLOGS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${categoryIds}`,
+          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${categoryIds}`,
           JSON.stringify(relatedBlogs),
           {
             EX: 60 * 60 * 24 * 5,
@@ -163,7 +163,7 @@ class BlogRepository {
   async getRedirectedBlogByCustomPage(pageId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.REDIRECTED_BLOG}:${ASSISTEDKEYSENUM.PAGE_ID}#${pageId}`
+        `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS_ENUM.PAGE_ID}#${pageId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -234,7 +234,7 @@ class BlogRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDISKEYS.REDIRECTED_BLOG}:${ASSISTEDKEYSENUM.PAGE_ID}#${pageId}`,
+          `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS_ENUM.PAGE_ID}#${pageId}`,
           JSON.stringify(blogPage),
           {
             EX: 60 * 60 * 24 * 5,
@@ -252,7 +252,7 @@ class BlogRepository {
   async getRelatedQuestions(category_ids: number[], tag_ids: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -315,7 +315,7 @@ class BlogRepository {
           .limit(5)
           .execute();
         await redisClient.set(
-          `${REDISKEYS.RELATED_QUESTIONS}:${ASSISTEDKEYSENUM.CATEGORY_IDS}#${category_ids}:${ASSISTEDKEYSENUM.TAG_IDS}#${tag_ids}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`,
           JSON.stringify(Questions),
           {
             EX: 60 * 60 * 24 * 5,
@@ -333,7 +333,7 @@ class BlogRepository {
   async getBlogListing(pageOptionsDto: PageOptionsDto) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDISKEYS.BLOG_LISTING}:${ASSISTEDKEYSENUM.PAGE_NUMBER}#${pageOptionsDto.page}`
+        `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS_ENUM.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -395,7 +395,7 @@ class BlogRepository {
         const total = await blogListing.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
         await redisClient.set(
-          `${REDISKEYS.BLOG_LISTING}:${ASSISTEDKEYSENUM.PAGE_NUMBER}#${pageOptionsDto.page}`,
+          `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS_ENUM.PAGE_NUMBER}#${pageOptionsDto.page}`,
           JSON.stringify(new PageDto(blogs, pageMetaDto)),
           {
             EX: 60 * 60 * 24 * 5,
