@@ -1911,6 +1911,7 @@ class DoctorService {
         specializations,
         services,
         ratings: await this.getDoctorRatings(doctor?.id),
+        blogs_reviewed: await this.getBlogsReviewedByDoctor(doctor?.id),
       };
 
       const facilities = await this.getFacility(
@@ -1978,6 +1979,15 @@ class DoctorService {
               )
             : {},
       };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getBlogsReviewedByDoctor(doctorId: number) {
+    try {
+      const blogs = await this.doctorRepo.getBlogsReviewedByDoctor(doctorId);
+      return blogs;
     } catch (error: any) {
       throw error;
     }

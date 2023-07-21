@@ -21,6 +21,7 @@ import {
   Taggable,
   Faq,
   State,
+  Blog,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -516,6 +517,23 @@ class DoctorRepository {
         );
         return faqs;
       }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getBlogsReviewedByDoctor(doctorId: number) {
+    try {
+      const blogs = await getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('title', blog.title, 'description', blog.description, 'url', page.url)) AS blogs",
+        ])
+        .innerJoin(Page, "page", "page.id = blog.page_id")
+        .where("blog.status_id = 1")
+        .andWhere("blog.reviewed_by = :doctorId", { doctorId })
+        .getRawOne();
+      return blogs;
     } catch (error: any) {
       throw new DbException({ message: error?.message });
     }
