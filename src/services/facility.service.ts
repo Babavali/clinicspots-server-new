@@ -20,6 +20,7 @@ import {
   State,
   City,
   Country,
+  Accreditator,
 } from "../entity";
 enum facilityTypes {
   HOSPITAL = "Hospital",
@@ -847,10 +848,13 @@ class FacilityService {
         facilityCity: facility?.city_name,
         facilitySlug: facility?.slug,
       });
-
+      const facilityAutomatedFaqs = await this.getAutomatedFaqs(result);
       return {
         facility: result,
-        faqs: this.getRelatedFaqs(facility?.meta_data?.faqs),
+        faqs: this.getRelatedFaqs(
+          facilityAutomatedFaqs,
+          facility?.meta_data?.faqs
+        ),
         breadcrumbs,
         title,
         description,
@@ -860,6 +864,109 @@ class FacilityService {
     } catch (error) {
       throw error;
     }
+  }
+
+  async getAutomatedFaqs(facilityObj) {
+    try {
+      let result: any = {
+        label: "Related Faqs",
+        data: [],
+      };
+
+      facilityObj?.specializations.length > 0
+        ? result.data.push({
+            question: `Which specializations does the ${facilityObj?.name} provide?`,
+            answer: await this.generateSpecializationData(
+              facilityObj?.name,
+              facilityObj?.specializations
+            ),
+          })
+        : null;
+
+      facilityObj?.doctors_count > 0
+        ? result.data.push({
+            question: `How many doctors visit ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} is visited by ${facilityObj?.doctors_count} doctors who provide medical services across various specialties.`,
+          })
+        : null;
+
+      facilityObj?.beds > 0
+        ? result.data.push({
+            question: `What is the bed capacity of ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} has a bed capacity of ${facilityObj?.beds}. This means that the hospital is equipped with ${facilityObj?.beds} beds to accommodate patients who require medical care and treatment.`,
+          })
+        : null;
+
+      facilityObj?.accreditations.length > 0
+        ? result.data.push({
+            question: `Which accreditations does ${facilityObj?.name} have?`,
+            answer: await this.generateAccreditationsData(
+              facilityObj?.name,
+              facilityObj?.accreditations
+            ),
+          })
+        : null;
+
+      facilityObj?.established_in
+        ? result.data.push({
+            question: `What is the establishment date of ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} was established in the year ${facilityObj?.established_in}.`,
+          })
+        : null;
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async generateSpecializationData(
+    full_name: string,
+    specializations: Specialization[]
+  ) {
+    console.log(specializations);
+
+    let specialtyString = `${full_name} is a multispecialty hospital providing more than `;
+    specialtyString += specializations.length + " specialities, including ";
+    specializations = specializations.slice(0, 10);
+    for (let i = 0; i < specializations.length; i++) {
+      const specialty = specializations[i];
+      specialtyString += specialty.name;
+
+      if (i === specializations.length - 2) {
+        specialtyString += ", and ";
+      } else if (i < specializations.length - 1) {
+        specialtyString += ", ";
+      }
+    }
+
+    specialtyString += ".";
+    console.log(specialtyString);
+
+    return specialtyString;
+  }
+
+  async generateAccreditationsData(
+    full_name: string,
+    accreditations: Accreditator[]
+  ) {
+    let accreditationString = `${full_name} holds prestigious accreditations from `;
+
+    for (let i = 0; i < accreditations.length; i++) {
+      const accreditation = accreditations[i];
+      accreditationString += `${accreditation.name} (${accreditation.abbreviation})`;
+
+      if (i === accreditations.length - 2) {
+        accreditationString += " and ";
+      } else if (i < accreditations.length - 1) {
+        accreditationString += ", ";
+      }
+    }
+
+    accreditationString +=
+      ", underscoring its commitment to high-quality standards. It boasts a team of experienced and highly skilled medical experts who enjoy national and international recognition for their expertise.";
+
+    return accreditationString;
   }
 
   async getSpecializationBasedLinksOfProfile(cityId: number) {
@@ -1038,6 +1145,7 @@ class FacilityService {
   }
 
   getRelatedFaqs(
+    automatedFaqs,
     faqs: {
       question: string;
       answer: string;
@@ -1054,12 +1162,15 @@ class FacilityService {
 
         return {
           label: "Related Frequently Asked Questions",
-          data: Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [],
+          data:
+            Object.keys(mappedFaqs).length > 0
+              ? [...mappedFaqs, ...automatedFaqs?.data].slice(0, 10)
+              : [...automatedFaqs.data],
         };
       }
       return {
         label: "Related Frequently Asked Questions",
-        data: [],
+        data: [...automatedFaqs.data],
       };
     } catch (error) {
       throw error;
