@@ -41,6 +41,7 @@ class CostService {
   protected slugrepo = container.cradle.slugRepo;
   protected doctorRepo = container.cradle.doctorRepo;
   protected facilityService = container.cradle.facilityService;
+  protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
 
@@ -535,6 +536,11 @@ class CostService {
           countryData,
           "country"
         ),
+        related_specialization_based_links:
+          await this.getRelatedSpecializationBasedLinks(
+            categoryData,
+            countryData
+          ),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             countryData?.country_id,
@@ -676,6 +682,38 @@ class CostService {
           });
         }
       }
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedSpecializationBasedLinks(categoryData, cityOrCountryData) {
+    try {
+      let result: LooseObject = {
+        label: "Other Searched Services",
+        links: {},
+      };
+      const countryObj: Slug & Country =
+        await this.countryRepository.getCountryById(
+          cityOrCountryData?.country_id
+        );
+
+      const specializationIds: number[] =
+        await this.categoryRepository.getCategorySpecializationIds(
+          categoryData?.category_id
+        );
+      const specializations =
+        await this.doctorRepo.getSpecializationBasedLinksOfCountry(
+          cityOrCountryData?.country_id,
+          specializationIds
+        );
+      specializations.forEach((specialization) => {
+        result.links[
+          `${specialization?.specialization_name} in ${countryObj?.name}`
+        ] = `/${specialization.slug}/${countryObj?.slug}`;
+      });
+
       return result;
     } catch (error) {
       throw error;

@@ -39,6 +39,7 @@ class BlogService {
   protected cityRepo = container.cradle.cityRepository;
   protected costRepo = container.cradle.costRepository;
   protected specRepo = container.cradle.specializationRepo;
+  protected quesAnsRepo = container.cradle.quesAnsRepository;
 
   async blogListing(
     customPage: Page,
@@ -343,9 +344,27 @@ class BlogService {
         location_based_doctor_links: await this.getLocationBasedDoctorLinks(
           blog?.category_ids
         ),
+        top_facilities: await this.getTopFacilities(),
       };
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getTopFacilities() {
+    try {
+      let arr = {
+        label: `Nearby Hospitals`,
+        links: {},
+      };
+      let nearbyFacilities = await this.quesAnsRepo.getTopFacilities();
+
+      nearbyFacilities = nearbyFacilities.map((obj) => {
+        return (arr.links[obj?.name] = `/hospitals/${obj.slug}`);
+      });
+      return arr;
+    } catch (error: any) {
+      throw error;
     }
   }
 

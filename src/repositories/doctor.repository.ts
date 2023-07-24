@@ -112,7 +112,7 @@ class DoctorRepository {
     }
   }
 
-  async getSpecializationBasedLinks(cityId: number, specIds: number[]) {
+  async getSpecializationBasedLinksOfCity(cityId: number, specIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`
@@ -149,6 +149,62 @@ class DoctorRepository {
           .getRawMany();
         await redisClient.set(
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`,
+          JSON.stringify(specializations),
+          {
+            EX: 60 * 60 * 24 * 15,
+          }
+        );
+
+        return specializations;
+      }
+    } catch (error: any) {
+      throw new DbException({ message: error?.message });
+    }
+  }
+
+  async getSpecializationBasedLinksOfCountry(
+    countryId: number,
+    specIds: number[]
+  ) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const specializations = await getQueryManager()
+          .createQueryBuilder(Specialization, "specialization")
+          .select([
+            "specialization.name AS specialization_name",
+            "slug.slug AS slug",
+          ])
+          .innerJoin(
+            SpecializationOwner,
+            "specOwner",
+            "specOwner.specialization_id = specialization.id"
+          )
+          .innerJoin(
+            Doctor,
+            "doctor",
+            "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .innerJoin(City, "city", "city.id = doctor.city_id")
+          .innerJoin(State, "state", "state.country_id = :countryId", {
+            countryId,
+          })
+          .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
+          .groupBy("specialization.name")
+          .having("COUNT(DISTINCT doctor.id) > 200")
+          .limit(10)
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${countryId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`,
           JSON.stringify(specializations),
           {
             EX: 60 * 60 * 24 * 15,

@@ -114,7 +114,7 @@ class AreaRepository {
           .createQueryBuilder(Area, "area")
           .select([
             "area.name AS name",
-            "slug.slug AS slug",
+            "slug.slug AS area_slug",
             "citySlug.slug AS city_slug",
           ])
           .innerJoin(

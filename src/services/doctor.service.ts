@@ -115,6 +115,7 @@ class DoctorService {
   ) {
     try {
       let specialization: Specialization | null = null;
+      let specObj;
       let service: Service | null = null;
       let doctors: any = [];
       let metaData: MetaData = {
@@ -138,6 +139,7 @@ class DoctorService {
         specialization = await this.specializationRepo.getSpecializationById(
           specializationOrService.sluggable_id
         );
+        specObj = specialization;
       } else if (
         [
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
@@ -148,6 +150,22 @@ class DoctorService {
         service = await this.serviceRepo.getServiceById(
           specializationOrService.sluggable_id
         );
+        const category = await this.categoryRepo.getCategoryByServiceId(
+          specializationOrService?.sluggable_id
+        );
+        if (category) {
+          const specializaiton = (
+            await this.categoryRepo.getCategorySpecializationIds(
+              category?.category_id
+            )
+          )[0];
+
+          if (specializaiton) {
+            specObj = await this.specializationRepo.getSpecializationById(
+              specializaiton
+            );
+          }
+        }
       }
 
       metaData = await this.setMetaData(
@@ -345,6 +363,8 @@ class DoctorService {
           specializationOrService,
           countryOrCity
         ),
+        related_specialization_based_links:
+          await this.getRelatedSpecializationBasedLinks(specObj, countryOrCity),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             countryOrCity,
@@ -928,7 +948,7 @@ class DoctorService {
         links: {},
       };
       nearByAreaIds.forEach(async (nearByAreaId) => {
-        const areaObj = await this.areaRepo.getAreaById(nearByAreaId);
+        const areaObj = await this.areaRepo.getAreaObjFromId(nearByAreaId);
         nearbyLocalities.links[
           `${metaData.type_text} in ${areaObj.name}`
         ] = `/${specializationOrService.slug}/${areaObj.city_slug}/${areaObj.area_slug}`;
@@ -1964,6 +1984,10 @@ class DoctorService {
             result.specializations[0],
             doctor?.city_id
           ),
+        related_services_based_links: await this.getRelatedServiceBasedLinks(
+          result?.services[0],
+          doctor?.city_id
+        ),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             doctor?.city_id,
@@ -2008,16 +2032,55 @@ class DoctorService {
           categoryObj?.category_id
         );
 
-      const specializations = await this.doctorRepo.getSpecializationBasedLinks(
-        cityId,
-        specializationIds
-      );
+      const specializations =
+        await this.doctorRepo.getSpecializationBasedLinksOfCity(
+          cityId,
+          specializationIds
+        );
 
       specializations.forEach((specialization) => {
         result.links[
           `${specialization?.specialization_name}s in ${cityObj?.city_name}`
         ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
       });
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getRelatedServiceBasedLinks(service: Service | null, cityId: number) {
+    try {
+      let result: LooseObject = {
+        label: "Related Services",
+        links: {},
+      };
+
+      const cityObj: {
+        country_id: number;
+        city_name: string;
+        slug_slug: string;
+      } = await this.locationRepo.getCityObjFromCityId(cityId);
+
+      const categoryObj: { category_id: number } =
+        await this.categoryRepo.getCategoryByServiceId(service?.id);
+
+      const specializationIds =
+        await this.categoryRepo.getCategorySpecializationIds(
+          categoryObj?.category_id
+        );
+
+      const services = await this.doctorRepo.getServicesBasedLinksOfCity(
+        cityId,
+        specializationIds
+      );
+
+      services.forEach((specialization) => {
+        result.links[
+          `${specialization?.service_name}s in ${cityObj?.city_name}`
+        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+      });
+
       return result;
     } catch (error: any) {
       throw error;
