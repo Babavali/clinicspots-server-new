@@ -99,13 +99,14 @@ class CityRepository {
             name,
           })
           .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${name}`,
-          JSON.stringify(city),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (city)
+          await redisClient.set(
+            `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${name}`,
+            JSON.stringify(city),
+            {
+              EX: 60 * 60 * 24 * 30,
+            }
+          );
         return city;
       }
     } catch (error: any) {
