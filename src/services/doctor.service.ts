@@ -260,7 +260,10 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility) => facility.id != null
           );
-          const rating = await this.getDoctorRatings(doctor?.id);
+          const rating = await this.getDoctorRatings(
+            doctor?.id,
+            Boolean(doctor?.promotion)
+          );
           if (rating?.average_rating) {
             ratingsTotal += rating?.average_rating * rating?.rating_count;
             ratingsCount += rating?.rating_count;
@@ -1906,7 +1909,7 @@ class DoctorService {
             ? doctor.bio
             : await this.getDoctorBio(doctor),
         info: doctor?.info ? doctor?.info : null,
-        promotion: doctor?.promotion ? true : false,
+        promotion: Boolean(doctor?.promotion),
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
@@ -1930,7 +1933,10 @@ class DoctorService {
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
         specializations,
         services,
-        ratings: await this.getDoctorRatings(doctor?.id),
+        ratings: await this.getDoctorRatings(
+          doctor?.id,
+          Boolean(doctor?.promotion)
+        ),
       };
 
       const facilities = await this.getFacility(
@@ -2226,7 +2232,7 @@ class DoctorService {
             ? doctor.bio
             : await this.getDoctorBio(doctor),
         info: doctor?.info ? doctor?.info : null,
-        promotion: doctor?.promotion ? true : false,
+        promotion: Boolean(doctor?.promotion),
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
@@ -2252,7 +2258,10 @@ class DoctorService {
           doctor?.id
         ),
         services: await this.doctorRepo.getDoctorServices(doctor?.id),
-        ratings: await this.getDoctorRatings(doctor?.id),
+        ratings: await this.getDoctorRatings(
+          doctor?.id,
+          Boolean(doctor?.promotion)
+        ),
       };
 
       const facilities = await this.getFacility(
@@ -2276,7 +2285,7 @@ class DoctorService {
           doctor?.city_name,
           facilities[0]?.name
         ),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -2316,11 +2325,13 @@ class DoctorService {
     }
   }
 
-  async getDoctorRatings(doctorId: number) {
+  async getDoctorRatings(doctorId: number, promotedDoc: Boolean) {
     try {
       let ratings = await this.doctorRepo.getDoctorRatings(doctorId);
 
-      ratings.average_rating = parseFloat(ratings.average_rating);
+      promotedDoc
+        ? (ratings.average_rating = 4.5)
+        : (ratings.average_rating = parseFloat(ratings.average_rating));
       ratings.rating_count = parseInt(ratings.rating_count);
       return ratings;
     } catch (error) {
