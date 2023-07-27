@@ -28,9 +28,9 @@ import { Review } from "../entity/review.entity";
 import { Rating } from "../utils/rating.enum";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -407,7 +407,7 @@ class DoctorService {
         links: {},
       };
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`
+        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -471,7 +471,7 @@ class DoctorService {
         }
 
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`,
+          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,

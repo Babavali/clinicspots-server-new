@@ -31,9 +31,9 @@ import { redisClient } from "../loaders/redis";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -161,7 +161,7 @@ class FacilityRepository {
   async getDoctorsOfProfile(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
+        `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -207,7 +207,7 @@ class FacilityRepository {
           .getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
+          `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(doctors),
           {
             EX: 7 * (60 * 60 * 24), //7 days
@@ -284,7 +284,7 @@ class FacilityRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -318,7 +318,7 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(specializations),
           {
             EX: 60 * 60 * 24 * 15,
@@ -335,7 +335,7 @@ class FacilityRepository {
   async getDoctorCategoryLinks(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
+        `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -372,7 +372,7 @@ class FacilityRepository {
           .where("doctor.status_id=1")
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
+          `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(categories),
           {
             EX: 15 * (60 * 60 * 24), // 15 days
@@ -491,7 +491,7 @@ class FacilityRepository {
   async getSpecializationsOfProfile(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
+        `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -509,7 +509,7 @@ class FacilityRepository {
           return spec.name;
         });
         await redisClient.set(
-          `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
+          `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(specializations),
           {
             EX: 7 * (60 * 60 * 24), //7 days
@@ -525,7 +525,7 @@ class FacilityRepository {
   async getFacilityAmenity(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`
+        `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -539,7 +539,7 @@ class FacilityRepository {
           .where("facility_amenity.facility_id = :facilityId", { facilityId })
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS_ENUM.FACILITY_ID}#${facilityId}`,
+          `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(amenities),
           {
             EX: 15 * (60 * 60 * 24), // 15 days
@@ -626,7 +626,7 @@ class FacilityRepository {
   async profile(_customPage: Page, facilitySlug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS_ENUM.FACILITY_SLUG}:${facilitySlug}`
+        `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -711,7 +711,7 @@ class FacilityRepository {
           .andWhere("slug.sluggable_type = 'Facility'")
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS_ENUM.FACILITY_SLUG}:${facilitySlug}`,
+          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
           JSON.stringify(facilityProfile),
           {
             EX: 1 * (60 * 60 * 24), // 1 day
@@ -1158,7 +1158,7 @@ class FacilityRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${country_id}`
+        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1198,7 +1198,7 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${country_id}`,
+          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country_id}`,
           JSON.stringify(specializationsList),
           {
             EX: 60 * 60 * 24 * 15,
@@ -1219,7 +1219,7 @@ class FacilityRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1261,7 +1261,7 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(categories),
           {
             EX: 60 * 60 * 24 * 15,

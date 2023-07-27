@@ -26,9 +26,9 @@ import { getCanonicalUrl } from "./canonical.service";
 import _ from "lodash";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -207,7 +207,7 @@ class CostService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${category?.category_name}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -256,7 +256,7 @@ class CostService {
           questions: q1,
         };
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${category?.category_name}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -272,7 +272,7 @@ class CostService {
   async getCostCategoryListingFaqs(categoryData: { category_id: number }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}`
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -297,7 +297,7 @@ class CostService {
 
         const result = { label: "Frequently Asked Questions", faqs: faq };
         await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}`,
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1087,7 +1087,7 @@ class CostService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_SECTION}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}:${categoryData?.category_id}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}:${countryData?.country_name}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${cityData?.city_name}`
+        `${REDIS_KEYS.FACILITY_SECTION}:${ASSISTED_KEYS.CATEGORY_ID}:${categoryData?.category_id}:${ASSISTED_KEYS.COUNTRY_SLUG}:${countryData?.country_name}:${ASSISTED_KEYS.CITY_SLUG}:${cityData?.city_name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1203,7 +1203,7 @@ class CostService {
           facilities: result,
         };
         await redisClient.set(
-          `${REDIS_KEYS.FACILITY_SECTION}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}:${categoryData?.category_id}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}:${countryData?.country_name}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${cityData?.city_name}`,
+          `${REDIS_KEYS.FACILITY_SECTION}:${ASSISTED_KEYS.CATEGORY_ID}:${categoryData?.category_id}:${ASSISTED_KEYS.COUNTRY_SLUG}:${countryData?.country_name}:${ASSISTED_KEYS.CITY_SLUG}:${cityData?.city_name}`,
           JSON.stringify(section),
           {
             EX: 60 * 60 * 24 * 30,
@@ -1263,7 +1263,7 @@ class CostService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_SECTION}:${ASSISTED_KEYS_ENUM.SERVICE_ID}:${serviceObj?.service_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${countryData?.country_id}:${ASSISTED_KEYS_ENUM.CITY_ID}:${cityData?.city_id}`
+        `${REDIS_KEYS.DOCTOR_SECTION}:${ASSISTED_KEYS.SERVICE_ID}:${serviceObj?.service_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData?.country_id}:${ASSISTED_KEYS.CITY_ID}:${cityData?.city_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1463,7 +1463,7 @@ class CostService {
           doctors: result,
         };
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_SECTION}:${ASSISTED_KEYS_ENUM.SERVICE_ID}:${serviceObj?.service_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${countryData?.country_id}:${ASSISTED_KEYS_ENUM.CITY_ID}:${cityData?.city_id}`,
+          `${REDIS_KEYS.DOCTOR_SECTION}:${ASSISTED_KEYS.SERVICE_ID}:${serviceObj?.service_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData?.country_id}:${ASSISTED_KEYS.CITY_ID}:${cityData?.city_id}`,
           JSON.stringify(section),
           {
             EX: 60 * 60 * 24 * 2,
@@ -1481,7 +1481,7 @@ class CostService {
     try {
       const service_id = customPage?.meta_data?.path_params?.service_id;
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:Service#${service_id}`
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:Service#${service_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1508,7 +1508,7 @@ class CostService {
           .getRawMany();
         const result = { label, data };
         await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:Service#${service_id}`,
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:Service#${service_id}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1551,7 +1551,7 @@ class CostService {
   }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${categoryData?.category_name}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryData?.category_name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1658,7 +1658,7 @@ class CostService {
           });
         }
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${categoryData?.category_name}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryData?.category_name}`,
           JSON.stringify(related_questions),
           {
             EX: 60 * 60 * 24 * 7,
@@ -1865,7 +1865,7 @@ class CostService {
   async getRelatedBlogs(categoryData: { category_id: number }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}`
+        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1914,7 +1914,7 @@ class CostService {
         });
 
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryData?.category_id}`,
+          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.category_id}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 7,

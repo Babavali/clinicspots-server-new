@@ -34,9 +34,9 @@ import { getCanonicalUrl } from "./canonical.service";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 import { Review } from "../entity/review.entity";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 class FacilityService {
@@ -1856,7 +1856,7 @@ class FacilityService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.STATE_CITY_LINKS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}#${category?.category_name}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS_ENUM.CITY_STATE_OR_COUNTRY}#${city_state_country}`
+        `${REDIS_KEYS.STATE_CITY_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}#${category?.category_name}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -2246,7 +2246,7 @@ class FacilityService {
             });
           });
           await redisClient.set(
-            `${REDIS_KEYS.STATE_CITY_LINKS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}#${category?.category_name}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS_ENUM.CITY_STATE_OR_COUNTRY}#${city_state_country}`,
+            `${REDIS_KEYS.STATE_CITY_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}#${category?.category_name}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}`,
             JSON.stringify(result),
             {
               EX: 15 * (60 * 60 * 24), // 15 days
@@ -2257,7 +2257,6 @@ class FacilityService {
         return result;
       }
     } catch (error) {
-      Logger.log(error);
       throw error;
     }
   }
@@ -2276,7 +2275,7 @@ class FacilityService {
       }
       return arr;
     } catch (error) {
-      Logger.log(error);
+      throw error;
     }
   }
 
@@ -2298,7 +2297,7 @@ class FacilityService {
       }
       return "follow, index";
     } catch (error) {
-      Logger.log(error);
+      throw error;
     }
   }
 
@@ -2317,7 +2316,7 @@ class FacilityService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTED_KEYS_ENUM.AREA_ID}#${area}`
+        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTED_KEYS.AREA_ID}#${area}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -2372,7 +2371,7 @@ class FacilityService {
               page.url;
           }
           await redisClient.set(
-            `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}:${ASSISTED_KEYS_ENUM.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTED_KEYS_ENUM.AREA_ID}#${area}`,
+            `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTED_KEYS.AREA_ID}#${area}`,
             JSON.stringify(result),
             {
               EX: 15 * (60 * 60 * 24), // 15 days
@@ -2788,7 +2787,6 @@ class FacilityService {
       arr.links = Object.fromEntries(Object.entries(arr.links).slice(0, 8));
       return arr;
     } catch (error) {
-      Logger.log(error);
       throw error;
     }
   }
@@ -2823,7 +2821,6 @@ class FacilityService {
 
       return description;
     } catch (error) {
-      Logger.log(error);
       throw error;
     }
   }
@@ -2861,7 +2858,6 @@ class FacilityService {
 
       return heading;
     } catch (error) {
-      Logger.log(error);
       throw error;
     }
   }
@@ -3573,7 +3569,7 @@ class FacilityService {
       const Label = "Frequently Asked Questions";
       if (category?.category_id) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
         );
         if (cacheResults) {
           return JSON.parse(cacheResults);
@@ -3655,7 +3651,7 @@ class FacilityService {
               faq = faq.leftJoin(Tag, "tag", "tag.tag = 'Clinics In India'");
             }
             await redisClient.set(
-              `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${pageType}`,
+              `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
               JSON.stringify({
                 label: Label,
                 data: await faq.limit(10).getRawMany(),
@@ -3684,7 +3680,7 @@ class FacilityService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${listingType}:${ASSISTED_KEYS_ENUM.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${listingType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -3781,7 +3777,7 @@ class FacilityService {
           categoryObj
         );
         await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTED_KEYS_ENUM.PAGE_TYPE}:${listingType}:${ASSISTED_KEYS_ENUM.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`,
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${listingType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`,
           JSON.stringify(result),
           {
             EX: 15 * (60 * 60 * 24), // 15 days
@@ -3790,7 +3786,7 @@ class FacilityService {
         return result;
       }
     } catch (error) {
-      Logger.log(error);
+      throw error;
     }
   }
 
@@ -4013,7 +4009,7 @@ class FacilityService {
       }
       return breadcrumbs;
     } catch (err) {
-      Logger.log(err);
+      throw err;
     }
   }
 
@@ -4146,7 +4142,7 @@ class FacilityService {
 
       return fullAddress;
     } catch (err) {
-      Logger.log(err);
+      throw err;
     }
   }
 }

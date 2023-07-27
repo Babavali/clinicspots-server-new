@@ -17,9 +17,9 @@ import DbException from "../exceptions/Db.exception";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -49,7 +49,7 @@ class CostRepository {
   async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${country?.sluggable_id}`
+        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.sluggable_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -186,7 +186,7 @@ class CostRepository {
           }
         }
         await redisClient.set(
-          `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${country?.sluggable_id}`,
+          `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.sluggable_id}`,
           JSON.stringify(costCategoryPages),
           {
             EX: 60 * 60 * 24 * 7,
@@ -204,7 +204,7 @@ class CostRepository {
   async getCountryCategoryIds(countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`
+        `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -229,7 +229,7 @@ class CostRepository {
         }
 
         await redisClient.set(
-          `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`,
+          `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(costPages),
           {
             EX: 60 * 60 * 24 * 3,
@@ -251,7 +251,7 @@ class CostRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${category?.category_name}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -316,7 +316,7 @@ class CostRepository {
         let questions = await questionQuery.getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS_ENUM.CATEGORY_NAME}:${category?.category_name}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`,
           JSON.stringify(questions),
           {
             EX: 60 * 60 * 24 * 5,
@@ -332,7 +332,7 @@ class CostRepository {
   async getCostCountryListingPage(slugs: Slug) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}#${slugs?.slug}`
+        `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slugs?.slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -458,7 +458,7 @@ class CostRepository {
           if (section.services.length > 0) result.push(section);
         }
         await redisClient.set(
-          `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}#${slugs?.slug}`,
+          `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slugs?.slug}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 3,
@@ -477,7 +477,7 @@ class CostRepository {
   async getCountryCostPage(serviceSlug: string, country: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}:${country}`
+        `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.COUNTRY_SLUG}:${country}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -511,7 +511,7 @@ class CostRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}:${country}`,
+          `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.COUNTRY_SLUG}:${country}`,
           JSON.stringify(cost),
           {
             EX: 60 * 60 * 24 * 30,
@@ -532,7 +532,7 @@ class CostRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS_ENUM.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${countryData.country_id}`
+        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData.country_id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -569,7 +569,7 @@ class CostRepository {
           .getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS_ENUM.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}:${countryData.country_id}`,
+          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData.country_id}`,
           JSON.stringify(topcost),
           {
             EX: 60 * 60 * 24 * 30,
@@ -587,7 +587,7 @@ class CostRepository {
   async cityCostPage(serviceSlug: string, _country: string, city: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${city}`
+        `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -621,7 +621,7 @@ class CostRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS_ENUM.CITY_SLUG}:${city}`,
+          `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`,
           JSON.stringify(cost),
           {
             EX: 60 * 60 * 24 * 3,

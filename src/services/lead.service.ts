@@ -155,7 +155,7 @@ class LeadService {
               Logger.info(res);
             })
             .catch((err) => {
-              Logger.fatal(err);
+              Logger.alert(err);
             });
         }
       }

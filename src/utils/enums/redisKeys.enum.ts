@@ -84,7 +84,7 @@ export enum REDIS_KEYS {
   TOP_CITIES_COST = "TOP_CITIES_COST",
 }
 
-export enum ASSISTED_KEYS_ENUM {
+export enum ASSISTED_KEYS {
   AREA_ID = "AREA_ID",
   AREA_SLUG = "AREA_SLUG",
   BLOG_SLUG = "BLOG_SLUG",

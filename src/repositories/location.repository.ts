@@ -3,15 +3,15 @@ import { City, Country, Slug, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class LocationRepository {
   async getCityIdsByCountryId(countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`
+        `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -30,7 +30,7 @@ class LocationRepository {
         });
 
         await redisClient.set(
-          `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`,
+          `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(ids),
           {
             EX: 15 * (60 * 60 * 24), // 15 days
@@ -46,7 +46,7 @@ class LocationRepository {
   async getCountryIdFromCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -60,7 +60,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(country),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -76,7 +76,7 @@ class LocationRepository {
   async getCountryIdFromStateId(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`
+        `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -89,7 +89,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`,
+          `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -105,7 +105,7 @@ class LocationRepository {
   async getCountryObjFromStateId(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`
+        `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -124,7 +124,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS_ENUM.STATE_ID}#${stateId}`,
+          `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
             EX: 60 * 60 * 24 * 30,
@@ -140,7 +140,7 @@ class LocationRepository {
   async getCityObjFromCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -160,7 +160,7 @@ class LocationRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(city),
           {
             EX: 60 * 60 * 24 * 30,

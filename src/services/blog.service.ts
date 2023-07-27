@@ -23,9 +23,10 @@ import { NotFound } from "../exceptions";
 import { getCanonicalUrl } from "./canonical.service";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -123,7 +124,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: {
           source: "blogs",
           service: null,
@@ -145,16 +146,26 @@ class BlogService {
     try {
       let blog = await this.blogRepo.getBlogBySlug(blogSlug);
 
+      /**
+       * If Blog not found then maybe it's deleted and redirected
+       * to another Page. So, we will find into custom pages table
+       */
       if (!blog?.id && customPage?.id) {
         blog = await this.blogRepo.getRedirectedBlogByCustomPage(
           customPage?.id
         );
       }
+
+      /**
+       * If we neither find blog in blogs nor in custom pages
+       */
+
       if (!blog?.id) {
         throw new NotFound({ message: "Page not found" });
       }
-      blog.category_obj = _.uniqBy(
-        blog?.category_obj,
+
+      blog.categories = _.uniqBy(
+        blog?.categories,
         function (obj: { name: string; slug: string; id: number }) {
           return obj.name;
         }
@@ -165,13 +176,13 @@ class BlogService {
           id: category.id,
         };
       });
-      blog.tag = blog?.tag?.filter((tag) => tag.tag_id != null);
-      blog.category_obj = blog?.category_obj?.filter(
-        (category) => category.id != null
+
+      blog.categories = blog?.categories?.filter(
+        (category) => category.id !== null
       );
+      blog.category_ids = _.map(blog?.categories, "id");
 
-      blog.category_ids = _.map(blog?.category_obj, "id");
-
+      blog.tag = blog?.tag?.filter((tag) => tag.tag_id != null);
       blog.tag = _.uniqBy(
         blog?.tag,
         function (obj: {
@@ -214,9 +225,9 @@ class BlogService {
       let blogDescription = blog?.description;
       let blogBody = blog?.body;
       if (lang_code !== "en") {
+        // TODO (Migrate this code to Repo)
         const translatedBlogObj: any = await getQueryManager()
           .createQueryBuilder(Translation, "translation")
-          // .select(["translation"])
           .where(
             "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
             { blogId: blog?.id }
@@ -240,9 +251,7 @@ class BlogService {
         slug: blog?.slug || null,
         url: `/blog/${blog?.slug}`,
         title: blogTitle,
-        category_id: blog?.category_obj[0]?.id
-          ? blog?.category_obj[0].id
-          : null,
+        category_id: blog?.categories[0]?.id ? blog?.categories[0].id : null,
         description: blogDescription,
         banner: blog?.banner_name
           ? {
@@ -286,7 +295,7 @@ class BlogService {
           new Date(blog?.updated_at),
           new Date(blog?.created_at)
         ),
-        category: _.map(blog?.category_obj, "name"),
+        category: _.map(blog?.categories, "name"),
         body: blogBody,
         views_count: blog?.view_count,
       };
@@ -300,7 +309,7 @@ class BlogService {
           Blogs: "/blogs",
           [blog?.title]: customPage?.url,
         },
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         keywords: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
@@ -320,12 +329,12 @@ class BlogService {
         related_facility_listing: await this.getRelatedFacilityListing(
           blog?.category_ids,
           blog?.tag,
-          blog?.category_obj
+          blog?.categories
         ),
         related_questions: await this.getRelatedQuestions(
           blog?.category_ids,
           blog?.tag,
-          blog?.category_obj
+          blog?.categories
         ),
         related_cost_pages: await this.getRelatedCostPages(
           blog?.tag,
@@ -576,7 +585,7 @@ class BlogService {
   async getDoctorBio(doctorId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
+        `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -825,7 +834,7 @@ class BlogService {
             (membership_data ? bioAttribute?.memberships : "");
 
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
+          `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(bio),
           {
             EX: 60 * 60 * 24 * 15,
@@ -983,7 +992,7 @@ class BlogService {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1197,7 +1206,7 @@ class BlogService {
           Object.entries(related_doctor_listing.links).slice(0, 6)
         );
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_DOCTORS_LISTING}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(related_doctor_listing),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1213,83 +1222,88 @@ class BlogService {
   async getRelatedQuestions(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
-    categoryObj: { name: string; slug: string; id: number }[]
+    categories: { name: string; slug: string; id: number }[]
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let related_questions = {
-          label: "Question and Answers",
-          hub_page_links: {},
-          hub_page_link: "/questions/",
-          questions: [],
-        };
+      let related_questions: {
+        label: string;
+        hub_page_links: { [key: string]: string };
+        hub_page_link: string;
+        questions: { body: string; slug: string; url: string } | never[];
+      } = {
+        label: "Question and Answers",
+        hub_page_links: {},
+        hub_page_link: "/questions/",
+        questions: [],
+      };
 
-        const categoryLength = categoryObj.length > 4 ? 4 : categoryObj.length;
+      const categoryLength = categories.length > 4 ? 4 : categories.length;
 
-        if (categoryObj.length > 0 && tags.length > 0) {
-          for (let i = 0; i < categoryLength; i++) {
-            related_questions.hub_page_links[
-              `${categoryObj[i].name}`
-            ] = `/questions/${categoryObj[i].slug}`;
-          }
-          related_questions.hub_page_link = `/questions/${
-            categoryObj[categoryLength - 1]?.slug
-          }`;
-
-          const tag_ids: number[] = _.map(tags, "id");
-          const Questions = await this.blogRepo.getRelatedQuestions(
-            category_ids,
-            tag_ids
-          );
-
-          related_questions.questions = Questions.map((question) => {
-            return {
-              body: question?.question_body,
-              slug: question?.question_slug,
-              meta_text:
-                question?.patient_age && question.patient_gender
-                  ? `${question?.patient_gender} | ${question?.patient_age}`
-                  : null,
-              updated_at: this.getLastAnsweredAttribute(question.updated_at),
-
-              top_answer: {
-                body: question?.top_answer[0]?.body,
-                author: {
-                  author_type: question?.top_answer[0]?.author_type,
-                  full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
-                  display_picture: question?.media_name
-                    ? {
-                        url: getImageUrl(
-                          question?.media_name,
-                          "display_picture"
-                        ),
-                        alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                      }
-                    : {
-                        url: null,
-                        alt_text: "Doctor's profile picture",
-                      },
-                },
-                url: `/doctor/${question?.top_answer[0]?.slug}`,
-                slug: question?.top_answer[0]?.slug,
-              },
-            };
-          });
+      if (categories.length > 0) {
+        for (let i = 0; i < categoryLength; i++) {
+          related_questions.hub_page_links[
+            `${categories[i].name}`
+          ] = `/questions/${categories[i].slug}`;
         }
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
-          JSON.stringify(related_questions),
-          {
-            EX: 60 * 60 * 24 * 5,
-          }
+        related_questions.hub_page_link = `/questions/${
+          categories[categoryLength - 1]?.slug
+        }`;
+
+        let questions = await this.quesAnsRepo.getQuestionsByCategoryIds(
+          category_ids,
+          5
         );
-        return related_questions;
+
+        /**
+         * If number of questions linked with specified category is not equals
+         * to required number then we will find questions based on tags next
+         */
+
+        if (questions.length < 5 && tags.length > 0) {
+          const TagIds: number[] = _.map(tags, "id");
+          const TaggedQuestions = await this.quesAnsRepo.getQuestionsByTagIds(
+            TagIds,
+            5
+          );
+          questions.push(...TaggedQuestions);
+        }
+
+        //@ts-ignore
+        related_questions.questions = questions.map((question) => {
+          return {
+            body: question?.question_body,
+            slug: question?.question_slug,
+            meta_text:
+              question?.patient_age && question.patient_gender
+                ? `${question?.patient_gender} | ${question?.patient_age}`
+                : null,
+            updated_at: this.getLastAnsweredAttribute(
+              new Date(question.updated_at)
+            ),
+
+            top_answer: {
+              body: question?.top_answer[0]?.body,
+              author: {
+                author_type: question?.top_answer[0]?.author_type,
+                full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
+                display_picture: question?.media_name
+                  ? {
+                      url: getImageUrl(question?.media_name, "display_picture"),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
+              },
+              url: `/doctor/${question?.top_answer[0]?.slug}`,
+              slug: question?.top_answer[0]?.slug,
+            },
+          };
+        });
       }
+
+      return related_questions;
     } catch (err: any) {
       throw err;
     }
@@ -1302,7 +1316,7 @@ class BlogService {
     try {
       let result;
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1387,7 +1401,7 @@ class BlogService {
           };
         }
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1468,7 +1482,7 @@ class BlogService {
   async getFaq(tag_ids: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tag_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1497,7 +1511,7 @@ class BlogService {
         });
         const result = { label: Label, data: faqs };
         await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.TAG_IDS}#${tag_ids}`,
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tag_ids}`,
           JSON.stringify(result),
           {
             EX: 60 * 60 * 24 * 5,
@@ -1512,8 +1526,9 @@ class BlogService {
 
   async getParentChildBlogs(category_ids: number[], id: number) {
     try {
+      // TODO (Migrate this code to Repo)
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
+        `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -1593,10 +1608,10 @@ class BlogService {
           };
         }
         await redisClient.set(
-          `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
+          `${REDIS_KEYS.PARENT_CHILD_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(resultedBlogs),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.SEVEN_DAYS,
           }
         );
         return resultedBlogs;

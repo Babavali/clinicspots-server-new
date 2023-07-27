@@ -4,15 +4,15 @@ import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class CountryRepository {
   async getCountryBySlug(slug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}#${slug}`
+        `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -25,7 +25,7 @@ class CountryRepository {
           .andWhere("slug.sluggable_type = 'Country'")
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS_ENUM.COUNTRY_SLUG}#${slug}`,
+          `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`,
           JSON.stringify(SLUG),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -41,7 +41,7 @@ class CountryRepository {
   async getCountryByCityId(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`
+        `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -68,7 +68,7 @@ class CountryRepository {
           .where("city.id = :id", { id: cityId })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}`,
+          `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(country),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -84,7 +84,7 @@ class CountryRepository {
   async getCountryIdByCode(code: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS_ENUM.PHONE_CODE}#${code}`
+        `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -101,7 +101,7 @@ class CountryRepository {
           })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS_ENUM.PHONE_CODE}#${code}`,
+          `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`,
           JSON.stringify(result),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -117,7 +117,7 @@ class CountryRepository {
   async getCountryNameById(id: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${id}`
+        `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -128,7 +128,7 @@ class CountryRepository {
           .where("country.id = :id", { id })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${id}`,
+          `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${id}`,
           JSON.stringify(countryName),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -144,7 +144,7 @@ class CountryRepository {
   async getCountryById(countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`
+        `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -166,7 +166,7 @@ class CountryRepository {
           .where("country.id = :id", { id: countryId })
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryId}`,
+          `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(countryObj),
           {
             EX: 60 * 60 * 24 * 30,

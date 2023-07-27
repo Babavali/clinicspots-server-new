@@ -6,7 +6,7 @@ class MessageBroker {
   private sqs: AWS.SQS;
   constructor() {
     if (!config.sqs.queue_url) {
-      Logger.fatal("Please add sqs queue URL in env variables");
+      Logger.alert("Please add sqs queue URL in env variables");
       process.exit(0);
     }
     // Configure the region
@@ -33,7 +33,7 @@ class MessageBroker {
         Logger.info(`Message sent to SQS | ID: ${data.MessageId}`);
       })
       .catch((err) => {
-        Logger.fatal(`Message not sent to SQS | ERROR: ${err}`);
+        Logger.alert(`Message not sent to SQS | ERROR: ${err}`);
       });
   }
 }

@@ -6,15 +6,15 @@ import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
+  ASSISTED_KEYS,
   REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+} from "../utils/enums/redisKeys.enum";
 
 class ServiceRepository {
   async getServiceBySlug(slug: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`
+        `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}:${slug}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -27,7 +27,7 @@ class ServiceRepository {
           .andWhere("sluggable_type = 'Service'")
           .getRawOne();
         await redisClient.set(
-          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`,
+          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}:${slug}`,
           JSON.stringify(SLUG),
           {
             EX: 60 * 60 * 24 * 30,
@@ -43,7 +43,7 @@ class ServiceRepository {
   async getServiceCountryPage(serviceIds: number[]) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
+        `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -63,7 +63,7 @@ class ServiceRepository {
           .getRawMany();
         if (services.length > 0)
           await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
+            `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
             JSON.stringify(services),
             {
               EX: 60 * 60 * 24 * 7,
@@ -79,7 +79,7 @@ class ServiceRepository {
   async getServiceById(serviceId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`
+        `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -96,7 +96,7 @@ class ServiceRepository {
           .getRawOne();
         if (service)
           await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
+            `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
             JSON.stringify(service),
             {
               EX: 30 * (60 * 60 * 24), //30 days
@@ -126,7 +126,7 @@ class ServiceRepository {
   async getServiceCategory(serId: number | undefined) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`
+        `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -156,7 +156,7 @@ class ServiceRepository {
           .getRawOne();
         if (service)
           await redisClient.set(
-            `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
+            `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`,
             JSON.stringify(service),
             {
               EX: 30 * (60 * 60 * 24), //30 days
