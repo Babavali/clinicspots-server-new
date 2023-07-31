@@ -33,6 +33,7 @@ class CategoryRepository {
             "category.name AS name",
             "category.facility_listing_type AS facility_listing_type",
             "slug.slug AS slug",
+            "category.parent_id AS parent_id",
           ])
           .innerJoin(Category, "category", "category.id = slug.sluggable_id")
           .where("slug = :categorySlug", { categorySlug })

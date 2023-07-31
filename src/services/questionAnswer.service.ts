@@ -920,10 +920,16 @@ export default class QuestionAnswerService {
     categorySlug: string
   ) {
     try {
-      const categorySlugObj = await this.slugRepo.getSlugBySlug(categorySlug);
-      const categoryObj = await this.categoryRepo.getCategoryBySlug(
+      const categorySlugObj: Slug = await this.slugRepo.getSlugBySlug(
         categorySlug
       );
+      const categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+        facility_listing_type: string;
+        parent_id: number;
+      } = await this.categoryRepo.getCategoryBySlug(categorySlug);
 
       let questionAnswers: any = await this.questionAnswerRepo.questionListing(
         pageOptionsDto,
@@ -1000,18 +1006,20 @@ export default class QuestionAnswerService {
           };
         })
       );
-      const category = {
-        category_id: categoryObj?.category_id,
-        category_name: categoryObj?.category_name,
+      const category: {
+        category_id: number;
+        category_name: string;
+        categorySlug: Slug;
+      } = {
+        category_id: categoryObj?.id,
+        category_name: categoryObj?.name,
         categorySlug: categorySlugObj,
       };
 
       const categorySpecialization: {
         id: number;
         name: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(
-        categoryObj?.category_id
-      );
+      } = await this.categoryRepo.getSpecializationOfCategory(categoryObj?.id);
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,
@@ -1020,25 +1028,18 @@ export default class QuestionAnswerService {
         listing_type: pageType,
         title: page?.title
           ? page.title
-          : `${categoryObj?.category_name} - Questions & Discussions | ClinicSpots`,
+          : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
         robots: this.robots(page, questionAnswers),
         canonical_url: getCanonicalUrl(page, xPublicUrl),
-        page_heading:
-          page?.meta_data?.page_heading || categoryObj?.category_name,
+        page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
         total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,
         hospital_link: {
-          label: _.toUpper(
-            `BEST ${categoryObj?.category_name} hospitals IN INDIA`
-          ),
+          label: _.toUpper(`BEST ${categoryObj?.name} hospitals IN INDIA`),
           url: `/hospitals/${categorySlugObj?.slug}`,
         },
-        breadcrumbs: await this.getBreadcrumbs(
-          categoryObj.category_name,
-          categoryObj.category_parent_id,
-          categorySlug
-        ),
+        breadcrumbs: await this.getBreadcrumbs(categoryObj),
         relevant_links: await this.questionAnswerRepo.getRelevantLinks(
           categorySlugObj?.sluggable_id
         ),
@@ -1048,7 +1049,7 @@ export default class QuestionAnswerService {
           specialization: categorySpecialization || null,
         },
         location_based_links: await this.getLocationBasedHospitalLinks([
-          categoryObj?.category_id,
+          categoryObj?.id,
         ]),
         other_category_based_links:
           await this.facilityService.getCategoryBasedLinks(
@@ -1104,18 +1105,19 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getBreadcrumbs(
-    categoryName: string,
-    categoryParentId: number | null,
-    categorySlug: string
-  ) {
+  async getBreadcrumbs(category: {
+    id: number;
+    name: string;
+    slug: string;
+    parent_id: number;
+  }) {
     try {
-      if (categoryParentId) {
+      if (category?.parent_id) {
         const categoryParent: {
           id: number;
           name: string;
           slug: string;
-        } = await this.categoryRepo.getCategoryById(categoryParentId);
+        } = await this.categoryRepo.getCategoryById(category?.parent_id);
         return {
           Home: "/",
           Questions: "/questions",
@@ -1126,7 +1128,7 @@ export default class QuestionAnswerService {
       return {
         Home: "/",
         Questions: "/questions",
-        [categoryName]: `/questions/${categorySlug}`,
+        [category?.name]: `/questions/${category?.slug}`,
       };
     } catch (error: any) {
       Logger.log(error?.message);
@@ -1150,7 +1152,7 @@ export default class QuestionAnswerService {
 
   getLastAnsweredAttribute(updated_at: Date) {
     try {
-      const monthNames = [
+      const monthNames: string[] = [
         "January",
         "February",
         "March",

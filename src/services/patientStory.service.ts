@@ -8,7 +8,6 @@ import {
   Specialization,
   Tag,
   Media,
-  Country,
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
@@ -31,7 +30,7 @@ class PatientStoryService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const monthNames = [
+      const monthNames: string[] = [
         "Jan",
         "Feb",
         "Mar",
@@ -259,13 +258,19 @@ class PatientStoryService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
-      );
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.countryRepo.getCountryById(101);
 
-      const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
-        countryObj?.id
-      );
+      const costPages: {
+        meta_data: {
+          category: {
+            id: number;
+          };
+        };
+      }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
       let categoryObj: {
         id: number;
         name: string;
@@ -313,7 +318,7 @@ class PatientStoryService {
         label: "Related Doctors",
         links: {},
       };
-      let service_ids: any = [];
+      let service_ids: number[] = [];
       let doctors: any = [];
       for (let i = 0; i < category_ids.length; i++) {
         service_ids = [
@@ -484,7 +489,7 @@ class PatientStoryService {
 
   getLastEditAttribute(updated_at: Date, created_at: Date) {
     try {
-      const monthNames = [
+      const monthNames: string[] = [
         "Jan",
         "Feb",
         "Mar",
@@ -517,9 +522,15 @@ class PatientStoryService {
     categoryObj: { name: string; slug: string; id: number }[]
   ) {
     try {
-      let related_questions: any = {
+      let related_questions: {
+        label: string;
+        questions_count: number;
+        hub_page_links: LooseObject;
+        hub_page_link: string;
+        questions: LooseObject[];
+      } = {
         label: "",
-        questions_count: "",
+        questions_count: 0,
         hub_page_links: {},
         hub_page_link: "",
         questions: [],
@@ -661,7 +672,10 @@ class PatientStoryService {
     CATEGORY: { name: string; slug: string; id: number }[]
   ) {
     try {
-      let related_facility_listing: any = {
+      let related_facility_listing: {
+        label: string;
+        links: LooseObject;
+      } = {
         label: "Relevant Hospitals",
         links: {},
       };
@@ -715,7 +729,7 @@ class PatientStoryService {
 
   getLastAnsweredAttribute(updated_at: Date) {
     try {
-      const monthNames = [
+      const monthNames: string[] = [
         "Jan",
         "Feb",
         "Mar",
@@ -753,7 +767,14 @@ class PatientStoryService {
 
   async getLeadFormSource(category_ids: number[], title: string) {
     try {
-      let lead_form_source = {
+      let lead_form_source: {
+        source: string;
+        service: null;
+        specialization: {
+          id: number | null;
+          name: string;
+        };
+      } = {
         source: "",
         service: null,
         specialization: {

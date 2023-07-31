@@ -58,13 +58,16 @@ class FacilityController {
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           if (slugs?.[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs[0]?.slug);
 
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Hospital" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Hospital" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -86,13 +89,16 @@ class FacilityController {
             originalUrl.indexOf("/clinics") > -1 ? true : false;
           if (slugs?.[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs?.[0]?.slug);
 
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Clinic" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Clinic" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -238,12 +244,15 @@ class FacilityController {
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs?.[0]?.slug);
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Hospital" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Hospital" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -266,12 +275,15 @@ class FacilityController {
             originalUrl.indexOf("/clinics") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs?.[0]?.slug);
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Clinic" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Clinic" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
 
@@ -295,12 +307,15 @@ class FacilityController {
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs?.[0]?.slug);
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Hospital" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Hospital" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -325,12 +340,15 @@ class FacilityController {
             originalUrl.indexOf("/clinics") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs?.[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs?.[0]?.slug);
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Clinic" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Clinic" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -356,13 +374,16 @@ class FacilityController {
 
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs[0]?.slug);
 
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Hospital" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Hospital" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
@@ -385,12 +406,15 @@ class FacilityController {
             originalUrl.indexOf("/clinics") > -1 ? true : false;
           if (slugs[0]?.sluggable_type === "Category") {
             // Second element in slugs array will always be category
-            const category = await this.categoryRepo.getCategoryBySlug(
-              slugs[0]?.slug
-            );
+            const category: {
+              id: number;
+              name: string;
+              slug: string;
+              facility_listing_type: string;
+            } = await this.categoryRepo.getCategoryBySlug(slugs[0]?.slug);
             const IsCategoryHasListingType =
-              category?.category_facility_listing_type === "Clinic" ||
-              category?.category_facility_listing_type === "Both"
+              category?.facility_listing_type === "Clinic" ||
+              category?.facility_listing_type === "Both"
                 ? true
                 : false;
             return {
