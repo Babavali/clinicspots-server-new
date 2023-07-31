@@ -30,10 +30,10 @@ import { InternalException } from "../exceptions";
 import { redisClient } from "../loaders/redis";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import logger from "../loaders/logger";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1153,16 +1153,24 @@ class FacilityRepository {
   }
 
   async getSpecializationBasedLinksOnCountryBasis(
-    country_id: number,
+    countryId: number,
     specIds: number[]
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country_id}`
+        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
+        logger.debug(
+          "[FACILITY] Cache Hit <getSpecializationBasedLinksOnCountryBasis>"
+        );
+
         return JSON.parse(cacheResults);
       } else {
+        logger.debug(
+          "[FACILITY] Cache Miss <getSpecializationBasedLinksOnCountryBasis>"
+        );
+
         let specializations = getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
           .select([
@@ -1186,10 +1194,10 @@ class FacilityRepository {
           )
           .innerJoin(City, "city", "city.id = doctor.city_id")
           .innerJoin(State, "state", "state.id = city.state_id")
-          .where("state.country_id = :country_id", { country_id })
+          .where("state.country_id = :countryId", { countryId })
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("specialization.name");
-        if (country_id !== 101)
+        if (countryId !== 101)
           specializations.having("COUNT(DISTINCT doctor.id) > 20");
         else {
           specializations.having("COUNT(DISTINCT doctor.id) > 2000");
@@ -1198,17 +1206,17 @@ class FacilityRepository {
           .limit(10)
           .getRawMany();
         await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country_id}`,
+          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(specializationsList),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
 
         return specializationsList;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 

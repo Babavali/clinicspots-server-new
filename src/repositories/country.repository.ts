@@ -2,12 +2,13 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
-
+import { ENTITY } from "../utils/enums/entity.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CountryRepository {
   async getCountryBySlug(slug: string) {
     try {
@@ -15,26 +16,35 @@ class CountryRepository {
         `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COUNTRY, this.getCountryBySlug.name);
+
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COUNTRY, "getCountryBySlug");
+
         const SLUG = await getQueryManager()
           .createQueryBuilder(Slug, "slug")
-          .select(["country"])
+          .select([
+            "country.id AS id",
+            "country.name AS name",
+            "slug.slug AS slug",
+          ])
           .innerJoin("slug.country", "country")
           .where("slug = :slug", { slug })
           .andWhere("slug.sluggable_type = 'Country'")
           .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`,
-          JSON.stringify(SLUG),
-          {
-            EX: 30 * (60 * 60 * 24), //30 days
-          }
-        );
+        if (SLUG)
+          await redisClient.set(
+            `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`,
+            JSON.stringify(SLUG),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
         return SLUG;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -144,12 +154,16 @@ class CountryRepository {
   async getCountryById(countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
+        `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
+        logger.debug("[COUNTRY] Cache Hit <getCountryById>");
+
         return JSON.parse(cacheResults);
       } else {
-        const countryObj = await getQueryManager()
+        logger.debug("[COUNTRY] Cache Miss <getCountryById>");
+
+        const country = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select([
             "country.id AS id",
@@ -165,17 +179,18 @@ class CountryRepository {
           )
           .where("country.id = :id", { id: countryId })
           .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
-          JSON.stringify(countryObj),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
-        return countryObj;
+        if (country)
+          await redisClient.set(
+            `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
+            JSON.stringify(country),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+        return country;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

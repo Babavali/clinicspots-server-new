@@ -114,7 +114,7 @@ class PatientStoryService {
         );
 
       patientStory.category_ids = [
-        ...new Set(_.map(patientStory?.category_obj, "id")),
+        ...new Set(_.map(patientStory?.CATEGORY, "id")),
       ];
       let story = {
         title: patientStory?.title,
@@ -196,12 +196,12 @@ class PatientStoryService {
         related_questions: await this.getRelatedQuestions(
           patientStory?.category_ids,
           patientStory?.tag,
-          patientStory?.category_obj
+          patientStory?.CATEGORY
         ),
         related_facility_listing: await this.getRelatedFacilityListing(
           patientStory?.category_ids,
           patientStory?.tag,
-          patientStory?.category_obj
+          patientStory?.CATEGORY
         ),
         related_doctor_listing: await this.getRelatedDoctorListing(
           patientStory?.category_ids,
@@ -652,7 +652,7 @@ class PatientStoryService {
   async getRelatedFacilityListing(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category_obj: { name: string; slug: string; id: number }[]
+    CATEGORY: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_facility_listing: any = {
@@ -693,10 +693,10 @@ class PatientStoryService {
           ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
         }
       } else {
-        for (let i = 0; i < category_obj.length; i++) {
+        for (let i = 0; i < CATEGORY.length; i++) {
           related_facility_listing.links[
-            `${category_obj[i].name} Hospitals in India`
-          ] = `/hospitals/${category_obj[i].slug}/india`;
+            `${CATEGORY[i].name} Hospitals in India`
+          ] = `/hospitals/${CATEGORY[i].slug}/india`;
         }
       }
       return related_facility_listing;

@@ -52,8 +52,8 @@ class BlogService {
 
       const blogsArray = await Promise.all(
         blogs.data.map(async (blog) => {
-          blog.category_obj = _.uniqBy(
-            blog.category_obj,
+          blog.CATEGORY = _.uniqBy(
+            blog.CATEGORY,
             function (obj: { name: string; slug: string; id: number }) {
               return obj.name;
             }
@@ -103,7 +103,7 @@ class BlogService {
                   },
             },
 
-            categories: _.map(blog?.category_obj, "name"),
+            categories: _.map(blog?.CATEGORY, "name"),
             created_at: this.getLastAnsweredAttribute(
               new Date(blog?.created_at)
             ),
@@ -1417,7 +1417,7 @@ class BlogService {
   async getRelatedFacilityListing(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category_obj: { name: string; slug: string; id: number }[]
+    CATEGORY: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_facility_listing: any = {
@@ -1427,10 +1427,10 @@ class BlogService {
       let facilities: any = [];
       for (let i = 0; i < tags.length; i++) {
         if (tags[i].tag === "Turkey") {
-          for (let i = 0; i < category_obj.length; i++) {
+          for (let i = 0; i < CATEGORY.length; i++) {
             related_facility_listing.links[
-              `${category_obj[i].name} Hospitals in Turkey`
-            ] = `/hospitals/${category_obj[i].slug}/turkey`;
+              `${CATEGORY[i].name} Hospitals in Turkey`
+            ] = `/hospitals/${CATEGORY[i].slug}/turkey`;
           }
           return related_facility_listing;
         }
@@ -1466,10 +1466,10 @@ class BlogService {
           ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
         }
       } else {
-        for (let i = 0; i < category_obj.length; i++) {
+        for (let i = 0; i < CATEGORY.length; i++) {
           related_facility_listing.links[
-            `${category_obj[i].name} Hospitals in India`
-          ] = `/hospitals/${category_obj[i].slug}/india`;
+            `${CATEGORY[i].name} Hospitals in India`
+          ] = `/hospitals/${CATEGORY[i].slug}/india`;
         }
       }
 

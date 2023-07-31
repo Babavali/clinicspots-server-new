@@ -16,10 +16,12 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import DbException from "../exceptions/Db.exception";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import logger from "../loaders/logger";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -474,19 +476,22 @@ class CostRepository {
     }
   }
 
-  async getCountryCostPage(serviceSlug: string, country: string) {
+  async getCountryCostPage(serviceId: number, countryId: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.COUNTRY_SLUG}:${country}`
+        `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCountryCostPage.name);
+
         return JSON.parse(cacheResults);
       } else {
-        let service = await this.slugRepo.getSlugBySlug(serviceSlug);
+        logCacheMiss(ENTITY.COST, this.getCountryCostPage.name);
+
         const cost = await getQueryManager()
           .createQueryBuilder(Cost, "cost")
           .select([
-            "cost.costable_id AS idd",
+            "cost.costable_id AS id",
             "slug.slug AS slug",
             "cost.min AS min",
             "cost.max AS max",
@@ -495,48 +500,46 @@ class CostRepository {
           .innerJoin(
             Country,
             "country",
-            "cost.location_id = country.id AND country.name = :name",
-            { name: country }
+            "cost.location_type = 'Country' AND cost.location_id = country.id AND cost.costable_type = 'Service'"
           )
           .innerJoin(
-            Service,
-            "service",
-            "cost.costable_id = service.id AND service.id = :sid",
-            { sid: service?.sluggable_id }
+            Slug,
+            "slug",
+            "slug.sluggable_id = cost.costable_id AND slug.sluggable_type = 'Service'"
           )
-          .where("cost.location_type = 'Country'")
-          .leftJoin("cost.slug", "slug", "slug.slug = :serviceSlug", {
-            serviceSlug,
+          .where("cost.location_id = :countryId", {
+            countryId,
           })
+          .andWhere("cost.costable_id = :serviceId", { serviceId })
           .getRawOne();
 
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.COUNTRY_SLUG}:${country}`,
-          JSON.stringify(cost),
-          {
-            EX: 60 * 60 * 24 * 30,
-          }
-        );
+        if (cost)
+          await redisClient.set(
+            `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
+            JSON.stringify(cost),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         return cost;
       }
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
 
-  async getTopCitiesCost(
-    countryData: { country_id: number },
-    service: { sluggable_id: number }
-  ) {
+  async getTopCitiesCost(country: { id: number }, service: { id: number }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData.country_id}`
+        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country.id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getTopCitiesCost.name);
+
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.getTopCitiesCost.name);
+
         const topcost = await getQueryManager()
           .createQueryBuilder(Cost, "cost")
           .select([
@@ -544,7 +547,7 @@ class CostRepository {
             "cost.min AS min",
             "cost.max AS max",
             "cost.avg AS avg",
-            "slug.slug AS citySlug",
+            "slug.slug AS city_slug",
             "cost.cost_page_id AS page_id",
           ])
           .innerJoin(City, "city", "city.id = cost.location_id")
@@ -557,30 +560,28 @@ class CostRepository {
             State,
             "state",
             "state.id = city.state_id AND state.country_id = :countryId",
-            { countryId: countryData?.country_id }
+            { countryId: country?.id }
           )
           .where(
             "cost.costable_id = :serviceId AND cost.costable_type = 'Service'",
             {
-              serviceId: service?.sluggable_id,
+              serviceId: service.id,
             }
           )
           .andWhere("cost.location_type = 'City'")
           .getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${countryData.country_id}`,
+          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country.id}`,
           JSON.stringify(topcost),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.SEVEN_DAYS,
           }
         );
         return topcost;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 

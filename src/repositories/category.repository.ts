@@ -1,56 +1,284 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Specialization } from "../entity";
+import { Blog, Media, Page, Question, Specialization } from "../entity";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
-import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
-
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import redis from "../plugins/redis";
+import { getImageUrl } from "../services/image.service";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { getLastEditAttribute } from "../utils/index.util";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CategoryRepository {
-  async getCategoryBySlug(slug: string) {
+  async getCategoryBySlug(categorySlug: string) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${slug}`
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`
       );
+
       if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
+
         return JSON.parse(cacheResults);
       } else {
-        const SLUG = await getQueryManager()
+        logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
+
+        const result = await getQueryManager()
           .createQueryBuilder(Slug, "slug")
-          .select(["category"])
+          .select([
+            "category.id AS id",
+            "category.name AS name",
+            "category.facility_listing_type AS facility_listing_type",
+            "slug.slug AS slug",
+          ])
           .innerJoin(Category, "category", "category.id = slug.sluggable_id")
-          .where("slug = :slug", { slug })
+          .where("slug = :categorySlug", { categorySlug })
           .andWhere("sluggable_type = 'Category'")
           .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${slug}`,
-          JSON.stringify(SLUG),
+
+        await redis.set(
+          `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`,
+          JSON.stringify(result),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.SIXTY_DAYS,
           }
         );
-        return SLUG;
+        return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
+    }
+  }
+
+  async getCategoryRelatedQuestions(category: {
+    id: number;
+    name: string;
+    slug: string;
+  }) {
+    try {
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
+
+        let related_questions: any = {
+          label: "",
+          questions_count: "",
+          hub_page_link: "",
+          questions: [],
+        };
+
+        related_questions.hub_page_link = `/questions/${category.slug}`;
+
+        let questions = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS question_body",
+            "question_slug.slug AS question_slug",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
+            "question.author_id",
+            "question.author_type",
+            "question.created_at",
+            "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'updated_at',answer.updated_at, 'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
+            "qcategory.category_id",
+          ])
+          .innerJoin(
+            "question.answers",
+            "answer",
+            "answer.author_type = 'Doctor'"
+          )
+          .orderBy("answer.created_at", "DESC")
+          .groupBy("answer.id")
+          .groupBy("question.id")
+          .innerJoin("answer.doctor", "doctor")
+          .leftJoin(
+            "doctor.slug",
+            "slug",
+            "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
+          )
+          .leftJoin(
+            Media,
+            "media",
+            "doctor.id = media.entity_id AND media.entity_type = 'Doctor'"
+          )
+          .leftJoin(
+            "question.slug",
+            "question_slug",
+            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+          )
+          .innerJoin(
+            "question.questionCategory",
+            "qcategory",
+            "qcategory.category_id =:categoryId",
+            { categoryId: category.id }
+          )
+          .innerJoin("qcategory.category", "category")
+
+          .orderBy("question.created_at", "DESC")
+          .where("question.status_id = 1 and answer.status_id = 1")
+          .execute();
+
+        related_questions.questions_count = questions.length;
+        questions = questions.slice(0, 5);
+        related_questions.label = `Question and Answers on ${category.name} (${related_questions.questions_count})`;
+        const length =
+          related_questions.questions_count < 5
+            ? related_questions.questions_count
+            : 5;
+
+        for (let i = 0; i < length; i++) {
+          related_questions.questions.push({
+            body: questions[i].question_body,
+            slug: questions[i].question_slug,
+            meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
+            updated_at: getLastEditAttribute(
+              new Date(questions[i].top_answer[0].updated_at)
+            ),
+            top_answer: {
+              body: questions[i].top_answer[0].body,
+              author: {
+                author_type: questions[i].top_answer[0].author_type,
+                full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
+                display_picture: questions[i].top_answer[0].display_pcture
+                  ? {
+                      url: getImageUrl(
+                        questions[i].top_answer[0].display_pcture,
+                        "doctor_listing_desktop"
+                      ),
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    },
+              },
+
+              url: `/doctor/${questions[i].top_answer[0].slug}`,
+              slug: questions[i].top_answer[0].slug,
+            },
+          });
+        }
+
+        await redis.set(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
+          JSON.stringify(related_questions),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+
+        return related_questions;
+      }
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getCategoryRelatedBlogs(category: { id: number }) {
+    try {
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getCategoryRelatedBlogs.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedBlogs.name);
+
+        const blogPages = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
+          ])
+          .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
+          .where("slug.sluggable_type = 'Blog'")
+          .innerJoin(
+            Categorizable,
+            "categorizable",
+            "categorizable.category_id = :categoryId AND categorizable.categorizable_type = 'Blog'",
+            { categoryId: category.id }
+          )
+          .innerJoin(Page, "page", "page.id = blog.page_id")
+          .leftJoin(
+            Media,
+            "media",
+            "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+          )
+          .andWhere("page.is_active = true")
+
+          .andWhere(
+            "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
+          )
+          .groupBy("blog.id")
+          .limit(5)
+          .getRawMany();
+
+        let result: any = [];
+
+        blogPages.forEach((blog: any) => {
+          result.push({
+            id: blog.id,
+            label: blog.title,
+            description: blog.description,
+            url: `/blog/${blog?.blog_slug}`,
+            banner: {
+              url: blog?.name ? getImageUrl(blog.name) : null,
+              alt_text: "Blog Banner Image",
+            },
+            slug: blog.blog_slug,
+          });
+        });
+
+        await redis.set(
+          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
+          JSON.stringify(result),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+
+        return result;
+      }
+    } catch (error) {
+      throw error;
     }
   }
 
   async getCategoryById(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
+
       if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
+
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
+
         const category = await getQueryManager()
           .createQueryBuilder(Category, "category")
-          .select(["category", "slug.slug AS category_slug"])
+          .select([
+            "category.id AS id",
+            "category.name AS name",
+            "category.facility_listing_type AS facility_listing_type",
+            "slug.slug AS slug",
+          ])
           .innerJoin(
             Slug,
             "slug",
@@ -58,25 +286,26 @@ class CategoryRepository {
           )
           .where("category.id = :categoryId", { categoryId })
           .getRawOne();
-        if (categoryId && category)
-          await redisClient.set(
-            `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+
+        if (category)
+          await redis.set(
+            `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(category),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.SIXTY_DAYS,
             }
           );
         return category;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getCategoryByServiceId(serviceId: number | undefined) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -109,8 +338,8 @@ class CategoryRepository {
             )
             .getRawOne();
         }
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_OBJ}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+        await redis.set(
+          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
           JSON.stringify(category),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -125,7 +354,7 @@ class CategoryRepository {
 
   async getCategoryServiceIds(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.CATEGORY_SERVICE_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
@@ -142,7 +371,7 @@ class CategoryRepository {
         ServiceIds = ServiceIds.map((obj) => {
           return obj.service_id;
         });
-        await redisClient.set(
+        await redis.set(
           `${REDIS_KEYS.CATEGORY_SERVICE_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(ServiceIds),
           {
@@ -158,7 +387,7 @@ class CategoryRepository {
 
   async getCategorySpecializationIds(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
@@ -178,7 +407,7 @@ class CategoryRepository {
         specIds = SpecializationIds.map((obj) => {
           return obj.specialization_id;
         });
-        await redisClient.set(
+        await redis.set(
           `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(specIds),
           {
@@ -194,7 +423,7 @@ class CategoryRepository {
 
   async getSpecializationOfCategory(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
@@ -224,7 +453,7 @@ class CategoryRepository {
           )
           .getRawOne();
         if (Specializations)
-          await redisClient.set(
+          await redis.set(
             `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(Specializations),
             {
@@ -240,7 +469,7 @@ class CategoryRepository {
 
   async getParentCategoryId(categoryId: number, categoryName: string) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`
       );
       if (cacheResults) {
@@ -266,7 +495,7 @@ class CategoryRepository {
           })
           .getRawOne();
         if (parentId)
-          await redisClient.set(
+          await redis.set(
             `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`,
             JSON.stringify(parentId),
             {
@@ -282,7 +511,7 @@ class CategoryRepository {
 
   async getChildCategoryIds(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.CHILD_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
@@ -307,7 +536,7 @@ class CategoryRepository {
           .limit(3)
           .getRawMany();
         if (childCategoryIds.length > 0)
-          await redisClient.set(
+          await redis.set(
             `${REDIS_KEYS.CHILD_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(childCategoryIds),
             {
@@ -323,9 +552,7 @@ class CategoryRepository {
 
   async getHubCategories() {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.HUB_CATEGORIES}`
-      );
+      const cacheResults = await redis.get(`${REDIS_KEYS.HUB_CATEGORIES}`);
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
@@ -344,8 +571,8 @@ class CategoryRepository {
           )
           .where("category.parent_id IS NULL")
           .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_OBJ}`,
+        await redis.set(
+          `${REDIS_KEYS.CATEGORY}`,
           JSON.stringify(hubCategories),
           {
             EX: 30 * (60 * 60 * 24), //30 days
@@ -361,7 +588,7 @@ class CategoryRepository {
 
   async getChildCategories(categoryId: number) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
@@ -383,7 +610,7 @@ class CategoryRepository {
           .where("category.parent_id = :categoryId", { categoryId })
           .getRawMany();
         if (childCategories.length > 0)
-          await redisClient.set(
+          await redis.set(
             `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(childCategories),
             {
@@ -399,7 +626,7 @@ class CategoryRepository {
 
   async getCategoriesByCategoryIds(categoryIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
+      const cacheResults = await redis.get(
         `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
       );
       if (cacheResults) {
@@ -422,7 +649,7 @@ class CategoryRepository {
           .andWhere("category.id IN (:...categoryIds)", { categoryIds })
           .getRawMany();
         if (categories.length > 0)
-          await redisClient.set(
+          await redis.set(
             `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(categories),
             {
