@@ -110,7 +110,11 @@ class LocationRepository {
       } else {
         const country = await getQueryManager()
           .createQueryBuilder(State, "state")
-          .select(["country.*", "slug.*"])
+          .select([
+            "country.id AS id",
+            "slug.slug AS slug",
+            "country.name AS name",
+          ])
           .innerJoin(Country, "country", "country.id = state.country_id")
           .innerJoin(
             Slug,
@@ -145,7 +149,7 @@ class LocationRepository {
       } else {
         const city = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["city", "slug", "state", "country"])
+          .select(["city", "slug.slug AS slug", "state", "country"])
           .innerJoin(
             Slug,
             "slug",

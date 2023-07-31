@@ -28,18 +28,34 @@ class CostRepository {
 
   async getCostFromServiceIds(serviceIds: number[]) {
     try {
-      if (serviceIds.length > 0)
-        return getQueryManager()
-          .createQueryBuilder(Cost, "cost")
-          .select(["cost_page_id", "avg", "page.url", "service.name"])
-          .where("cost.costable_id IN (:...serviceIds)", { serviceIds })
-          .andWhere("costable_type = 'Service'")
-          .andWhere("location_type = 'Country' and location_id = 101")
-          .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-          .innerJoin(Service, "service", "service.id = cost.costable_id")
-          .limit(10)
-          .getRawMany();
-      return [];
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        if (serviceIds.length > 0) {
+          const costPages = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select(["cost_page_id", "avg", "page.url", "service.name"])
+            .where("cost.costable_id IN (:...serviceIds)", { serviceIds })
+            .andWhere("costable_type = 'Service'")
+            .andWhere("location_type = 'Country' and location_id = 101")
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(Service, "service", "service.id = cost.costable_id")
+            .limit(10)
+            .getRawMany();
+          await redisClient.set(
+            `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
+            JSON.stringify(costPages),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+          return costPages;
+        }
+        return [];
+      }
     } catch (error: any) {
       throw new DbException({
         message: error?.message,
@@ -59,7 +75,13 @@ class CostRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let allCostPages;
+        let allCostPages: {
+          id: number;
+          meta_data: any;
+          url: string;
+          title: string;
+          service: any;
+        }[];
         let cityIds;
         if (country.slug === "united-arab-emirates") {
           cityIds = await this.locationRepo.getCityIdsByCountryId(country.id);
@@ -211,7 +233,12 @@ class CostRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let costPages: Page[] = await getQueryManager()
+        let costPages: {
+          id: number;
+          meta_data: any;
+          url: string;
+          title: string;
+        }[] = await getQueryManager()
           .createQueryBuilder(Page, "page")
           .select([
             "page.id AS id",
@@ -247,10 +274,11 @@ class CostRepository {
     }
   }
 
-  async getCostCategoryListingRelatedQuestions(
-    category: { id: any; name: string },
-    categorySlug: string
-  ) {
+  async getCostCategoryListingRelatedQuestions(category: {
+    id: any;
+    name: string;
+    slug: string;
+  }) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
@@ -307,7 +335,7 @@ class CostRepository {
           .where("question.status_id = 1")
           .orderBy("question.created_at", "DESC");
         // .limit(5);
-        if (category && categorySlug) {
+        if (category && category.slug) {
           questionQuery = questionQuery.innerJoin(
             QuestionCategory,
             "qc",
@@ -339,7 +367,12 @@ class CostRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        let costPages;
+        let costPages: {
+          id: number;
+          meta_data: any;
+          url: string;
+          title: string;
+        }[];
         if (slugs.slug === "united-arab-emirates") {
           const cityIds = await this.locationRepo.getCityIdsByCountryId(
             slugs.sluggable_id
@@ -593,8 +626,14 @@ class CostRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        const citySlugObj = await this.slugRepo.getSlugBySlug(city);
-        const serviceSlugObj = await this.slugRepo.getSlugBySlug(serviceSlug);
+        const citySlugObj: {
+          slug: string;
+          sluggable_id: number;
+        } = await this.slugRepo.getSlugBySlug(city);
+        const serviceSlugObj: {
+          slug: string;
+          sluggable_id: number;
+        } = await this.slugRepo.getSlugBySlug(serviceSlug);
 
         const cost = await getQueryManager()
           .createQueryBuilder(Cost, "cost")

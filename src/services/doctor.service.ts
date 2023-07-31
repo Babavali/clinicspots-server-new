@@ -532,7 +532,7 @@ class DoctorService {
         const cityObj: {
           country_id: number;
           city_name: string;
-          slug_slug: string;
+          slug: string;
         } = await this.locationRepo.getCityObjFromCityId(countryOrCity);
 
         const serviceIds: number[] =
@@ -546,8 +546,8 @@ class DoctorService {
 
         services.forEach((service) => {
           result.links[
-            `${service?.service_name} in ${cityObj?.city_name}`
-          ] = `/${service.slug}/${cityObj?.slug_slug}`;
+            `${service?.name} in ${cityObj?.city_name}`
+          ] = `/${service.slug}/${cityObj?.slug}`;
         });
         return result;
       }
@@ -2024,7 +2024,7 @@ class DoctorService {
       const cityObj: {
         country_id: number;
         city_name: string;
-        slug_slug: string;
+        slug: string;
       } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categoryObj: { category_id: number } =
@@ -2045,7 +2045,7 @@ class DoctorService {
       specializations.forEach((specialization) => {
         result.links[
           `${specialization?.specialization_name}s in ${cityObj?.city_name}`
-        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+        ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
       return result;
     } catch (error: any) {
@@ -2063,7 +2063,7 @@ class DoctorService {
       const cityObj: {
         country_id: number;
         city_name: string;
-        slug_slug: string;
+        slug: string;
       } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categoryObj: { category_id: number } =
@@ -2081,8 +2081,8 @@ class DoctorService {
 
       services.forEach((specialization) => {
         result.links[
-          `${specialization?.service_name}s in ${cityObj?.city_name}`
-        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+          `${specialization?.name}s in ${cityObj?.city_name}`
+        ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
 
       return result;
@@ -2117,7 +2117,7 @@ class DoctorService {
       const cityObj: {
         country_id: number;
         city_name: string;
-        slug_slug: string;
+        slug: string;
       } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const serviceIds: number[] =
@@ -2129,8 +2129,8 @@ class DoctorService {
 
       services.forEach((service) => {
         result.links[
-          `${service?.service_name} in ${cityObj?.city_name}`
-        ] = `/${service.slug}/${cityObj?.slug_slug}`;
+          `${service?.name} in ${cityObj?.city_name}`
+        ] = `/${service.slug}/${cityObj?.slug}`;
       });
       return result;
     } catch (error: any) {

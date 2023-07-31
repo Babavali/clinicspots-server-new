@@ -173,10 +173,7 @@ class DoctorRepository {
       } else {
         const specializations = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
-          .select([
-            "specialization.name AS specialization_name",
-            "slug.slug AS slug",
-          ])
+          .select(["specialization.name AS name", "slug.slug AS slug"])
           .innerJoin(
             SpecializationOwner,
             "specOwner",
@@ -804,7 +801,7 @@ class DoctorRepository {
         if (serviceIds.length === 0) return [];
         let services = getQueryManager()
           .createQueryBuilder(Service, "service")
-          .select(["service.name AS service_name", "slug.slug AS slug"])
+          .select(["service.name AS name", "slug.slug AS slug"])
           .innerJoin(
             ServiceProvider,
             "serviceProvider",
@@ -862,7 +859,7 @@ class DoctorRepository {
         if (serviceIds.length > 0) {
           let services = getQueryManager()
             .createQueryBuilder(Service, "service")
-            .select(["service.name AS service_name", "slug.slug AS slug"])
+            .select(["service.name AS name", "slug.slug AS slug"])
             .innerJoin(
               ServiceProvider,
               "serviceProvider",

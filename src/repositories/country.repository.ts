@@ -17,7 +17,6 @@ class CountryRepository {
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COUNTRY, this.getCountryBySlug.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COUNTRY, "getCountryBySlug");

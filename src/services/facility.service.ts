@@ -80,7 +80,7 @@ class FacilityService {
         const cityObj: {
           country_id: number;
           city_name: string;
-          slug_slug: string;
+          slug: string;
         } = await this.locationRepo.getCityObjFromCityId(city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
@@ -112,7 +112,7 @@ class FacilityService {
         specializations.forEach((specialization) => {
           result.links[
             `${specialization?.specialization_name}s in ${cityObj?.city_name}`
-          ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+          ] = `/${specialization.slug}/${cityObj?.slug}`;
         });
         return result;
       } else if (
@@ -155,11 +155,11 @@ class FacilityService {
         });
         return result;
       } else if (pageType.indexOf("state") > -1) {
-        const countryObj: Slug & Country & { country_id: number } =
+        const countryObj: { id: number; name: string; slug: string } =
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
-          countryObj?.sluggable_id
+          countryObj?.id
         );
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
@@ -181,7 +181,7 @@ class FacilityService {
         specIds = [...new Set(specIds)];
         const specializations =
           await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-            countryObj?.sluggable_id,
+            countryObj?.id,
             specIds
           );
 
@@ -869,7 +869,7 @@ class FacilityService {
       const cityObj: {
         country_id: number;
         city_name: string;
-        slug_slug: string;
+        slug: string;
       } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categories = await this.categoryRepo.getHubCategories();
@@ -896,7 +896,7 @@ class FacilityService {
       specializations.forEach((specialization) => {
         result.links[
           `${specialization?.specialization_name}s in ${cityObj?.city_name}`
-        ] = `/${specialization.slug}/${cityObj?.slug_slug}`;
+        ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
       return result;
     } catch (error) {
@@ -913,7 +913,7 @@ class FacilityService {
       const cityObj: {
         country_id: number;
         city_name: string;
-        slug_slug: string;
+        slug: string;
       } = await this.locationRepo.getCityObjFromCityId(cityId);
 
       const categories = await this.categoryRepo.getHubCategories();
@@ -943,7 +943,7 @@ class FacilityService {
       categoriesArr.forEach((facility) => {
         result.links[
           `${facility?.category_name} Hospitals in ${cityObj?.city_name}`
-        ] = `/hospitals/${facility.slug}/${cityObj?.slug_slug}`;
+        ] = `/hospitals/${facility.slug}/${cityObj?.slug}`;
       });
       return result;
     } catch (error) {
@@ -1708,7 +1708,7 @@ class FacilityService {
         const cityObj: {
           country_id: number;
           city_name: string;
-          slug_slug: string;
+          slug: string;
         } = await this.locationRepo.getCityObjFromCityId(city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
@@ -1744,7 +1744,7 @@ class FacilityService {
         categoriesArr.forEach((category) => {
           result.links[
             `${category?.category_name} Hospitals in ${cityObj?.city_name}`
-          ] = `/hospitals/${category.slug}/${cityObj?.slug_slug}`;
+          ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
         });
       } else if (
         pageType.indexOf("country") > -1 ||
@@ -1782,11 +1782,11 @@ class FacilityService {
           });
         }
       } else if (pageType.indexOf("state") > -1) {
-        const countryObj: Slug & Country =
+        const countryObj: { id: number; name: string; slug: string } =
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
 
         const costPages = await this.costRepo.getCountryCategoryIds(
-          countryObj?.sluggable_id
+          countryObj?.id
         );
         let categoryIds: number[] = [];
         for (const costPage of costPages) {

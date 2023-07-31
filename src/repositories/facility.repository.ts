@@ -1238,7 +1238,7 @@ class FacilityRepository {
           slug: string;
         }[] = await getQueryManager()
           .createQueryBuilder(Category, "category")
-          .select(["category.name AS category_name", "slug.slug AS slug"])
+          .select(["category.name AS name", "slug.slug AS slug"])
           .innerJoin(
             Categorizable,
             "categorizable",
