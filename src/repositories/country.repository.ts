@@ -81,7 +81,7 @@ class CountryRepository {
           `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(country),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return country;
@@ -114,7 +114,7 @@ class CountryRepository {
           `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`,
           JSON.stringify(result),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return result;
@@ -141,7 +141,7 @@ class CountryRepository {
           `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${id}`,
           JSON.stringify(countryName),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return countryName;

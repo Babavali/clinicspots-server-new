@@ -210,7 +210,7 @@ class FacilityRepository {
           `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(doctors),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return doctors;
@@ -321,7 +321,7 @@ class FacilityRepository {
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(specializations),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
 
@@ -375,7 +375,7 @@ class FacilityRepository {
           `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(categories),
           {
-            EX: 15 * (60 * 60 * 24), // 15 days
+            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
           }
         );
         return categories;
@@ -512,7 +512,7 @@ class FacilityRepository {
           `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(specializations),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return result;
@@ -542,7 +542,7 @@ class FacilityRepository {
           `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
           JSON.stringify(amenities),
           {
-            EX: 15 * (60 * 60 * 24), // 15 days
+            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
           }
         );
         return amenities;
@@ -714,7 +714,7 @@ class FacilityRepository {
           `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
           JSON.stringify(facilityProfile),
           {
-            EX: 1 * (60 * 60 * 24), // 1 day
+            EX: EXPIRY.ONE_DAY, // 1 day
           }
         );
         return facilityProfile;
@@ -1272,7 +1272,7 @@ class FacilityRepository {
           `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(categories),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
         return categories;

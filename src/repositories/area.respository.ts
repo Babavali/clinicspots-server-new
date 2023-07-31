@@ -3,10 +3,8 @@ import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 
 class AreaRepository {
   async getAreaBySlug(areaSlug: string) {
@@ -26,7 +24,7 @@ class AreaRepository {
           `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`,
           JSON.stringify(area),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return area;
@@ -64,7 +62,7 @@ class AreaRepository {
             `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
             JSON.stringify(nearByAreaIds),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
           return nearByAreaIds;
@@ -92,7 +90,7 @@ class AreaRepository {
           `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
           JSON.stringify(areaName),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return areaName;
@@ -133,7 +131,7 @@ class AreaRepository {
           `${REDIS_KEYS.AREA_OBJ_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
           JSON.stringify(areaName),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return areaName;

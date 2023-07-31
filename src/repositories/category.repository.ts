@@ -278,6 +278,8 @@ class CategoryRepository {
             "category.name AS name",
             "category.facility_listing_type AS facility_listing_type",
             "slug.slug AS slug",
+            "category.parent_id AS parent_id",
+            "category.deleted_at AS deleted_at",
           ])
           .innerJoin(
             Slug,
@@ -342,7 +344,7 @@ class CategoryRepository {
           `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
           JSON.stringify(category),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return category;
@@ -375,7 +377,7 @@ class CategoryRepository {
           `${REDIS_KEYS.CATEGORY_SERVICE_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(ServiceIds),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return ServiceIds;
@@ -411,7 +413,7 @@ class CategoryRepository {
           `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(specIds),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return specIds;
@@ -457,7 +459,7 @@ class CategoryRepository {
             `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(Specializations),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
         return Specializations;
@@ -499,7 +501,7 @@ class CategoryRepository {
             `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`,
             JSON.stringify(parentId),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
         return parentId;
@@ -540,7 +542,7 @@ class CategoryRepository {
             `${REDIS_KEYS.CHILD_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(childCategoryIds),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
         return childCategoryIds;
@@ -575,7 +577,7 @@ class CategoryRepository {
           `${REDIS_KEYS.CATEGORY}`,
           JSON.stringify(hubCategories),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
 
@@ -614,7 +616,7 @@ class CategoryRepository {
             `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(childCategories),
             {
-              EX: 60 * 60 * 24 * 30,
+              EX: EXPIRY.THIRTY_DAYS,
             }
           );
         return childCategories;
@@ -653,7 +655,7 @@ class CategoryRepository {
             `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(categories),
             {
-              EX: 60 * 60 * 24 * 30,
+              EX: EXPIRY.THIRTY_DAYS,
             }
           );
 

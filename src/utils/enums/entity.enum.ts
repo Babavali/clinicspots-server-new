@@ -14,4 +14,5 @@ export enum ENTITY {
   AREA = "AREA",
   FACILITY = "FACILITY",
   SLUG = "SLUG",
+  STATE = "STATE",
 }

@@ -15,7 +15,7 @@ import { getImageUrl } from "./image.service";
 import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
-import { getCanonicalUrl } from "./canonical.service";
+import { getCanonicalUrl } from "../utils/canonical.util";
 import Logger from "../loaders/logger";
 
 class PatientStoryService {
@@ -226,23 +226,25 @@ class PatientStoryService {
 
   async getLocationBasedHospitalLinks(categoryIds: number[]) {
     try {
-      const categoryObj = await this.categoryRepo.getCategoryById(
-        categoryIds[0]
-      );
+      const categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.categoryRepo.getCategoryById(categoryIds[0]);
 
       return {
         label: "Other Searched Cities",
         links: {
-          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
-          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
-          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
-          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
-          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
-          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
-          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
-          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
-          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
-          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+          [`${categoryObj?.name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.slug}/mumbai`,
+          [`${categoryObj?.name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.slug}/delhi`,
+          [`${categoryObj?.name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.slug}/bangalore`,
+          [`${categoryObj?.name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.slug}/chennai`,
+          [`${categoryObj?.name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.slug}/hyderabad`,
+          [`${categoryObj?.name} Hospitals in Pune`]: `/hospitals/${categoryObj?.slug}/pune`,
+          [`${categoryObj?.name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.slug}/ahmedabad`,
+          [`${categoryObj?.name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.slug}/kolkata`,
+          [`${categoryObj?.name} Hospitals in Noida`]: `/hospitals/${categoryObj?.slug}/noida`,
+          [`${categoryObj?.name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.slug}/gurgaon`,
         },
       };
     } catch (error: any) {
@@ -264,7 +266,11 @@ class PatientStoryService {
       const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
         countryObj?.id
       );
-      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+      let categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.categoryRepo.getCategoryById(categoryId);
 
       let categoryIds: number[] = [];
       for (const costPage of costPages) {
@@ -278,9 +284,9 @@ class PatientStoryService {
           categoryIds
         );
 
-        if (categoryObj?.category_name) {
+        if (categoryObj?.name) {
           categories = categories.filter((item) => {
-            return item !== categoryObj.category_id;
+            return item !== categoryObj.id;
           });
         }
 

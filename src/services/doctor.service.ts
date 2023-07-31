@@ -21,16 +21,14 @@ import {
 import { getImageUrl } from "./image.service";
 import { PageOptionsDto } from "../dtos";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
-import { getCanonicalUrl } from "./canonical.service";
+import { getCanonicalUrl } from "../utils/canonical.util";
 import { NotFound } from "../exceptions";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { Review } from "../entity/review.entity";
 import { Rating } from "../utils/rating.enum";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -474,7 +472,7 @@ class DoctorService {
           `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
           JSON.stringify(result),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.FIVE_DAYS,
           }
         );
         return result;

@@ -26,14 +26,12 @@ import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import DbException from "../exceptions/Db.exception";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import Logger from "../loaders/logger";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -80,7 +78,7 @@ class DoctorRepository {
             `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`,
             JSON.stringify(result),
             {
-              EX: 7 * (60 * 60 * 24), //7 days
+              EX: EXPIRY.SEVEN_DAYS, //7 days
             }
           );
         return result;
@@ -151,7 +149,7 @@ class DoctorRepository {
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`,
           JSON.stringify(specializations),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
 
@@ -207,7 +205,7 @@ class DoctorRepository {
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${countryId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`,
           JSON.stringify(specializations),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
 
@@ -567,7 +565,7 @@ class DoctorRepository {
           `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`,
           JSON.stringify(faqs),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return faqs;
@@ -683,7 +681,7 @@ class DoctorRepository {
           `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`,
           JSON.stringify(doctor),
           {
-            EX: 2 * (60 * 60 * 24), // 2 days
+            EX: EXPIRY.TWO_DAYS, // 2 days
           }
         );
         return doctor;
@@ -728,7 +726,7 @@ class DoctorRepository {
         `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
         JSON.stringify(specializations),
         {
-          EX: 3 * (60 * 60 * 24), // 3 days
+          EX: EXPIRY.THREE_DAYS, // 3 days
         }
       );
       return specializations;
@@ -763,7 +761,7 @@ class DoctorRepository {
         `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
         JSON.stringify(services),
         {
-          EX: 3 * (60 * 60 * 24), // 3 days
+          EX: EXPIRY.THREE_DAYS, // 3 days
         }
       );
       return services;
@@ -839,7 +837,7 @@ class DoctorRepository {
           `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
           JSON.stringify(servicesList),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
 
@@ -894,7 +892,7 @@ class DoctorRepository {
             `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
             JSON.stringify(servicesList),
             {
-              EX: 60 * 60 * 24 * 15,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
           return servicesList;
@@ -940,7 +938,7 @@ class DoctorRepository {
           `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(citations),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return citations;
@@ -953,9 +951,9 @@ class DoctorRepository {
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
-          ASSISTED_KEYS.DOCTOR_ID
-        }#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""}`
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        }`
       );
 
       if (cacheResults) {
@@ -987,12 +985,12 @@ class DoctorRepository {
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
       await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
-          ASSISTED_KEYS.DOCTOR_ID
-        }#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""}`,
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        }`,
         JSON.stringify(answers),
         {
-          EX: 2 * (60 * 60 * 24), // 2 days
+          EX: EXPIRY.TWO_DAYS, // 2 days
         }
       );
 

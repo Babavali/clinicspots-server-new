@@ -2,10 +2,8 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, Slug, State } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 
 class LocationRepository {
   async getCityIdsByCountryId(countryId: number) {
@@ -33,7 +31,7 @@ class LocationRepository {
           `${REDIS_KEYS.CITIES_BY_COUNTRY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(ids),
           {
-            EX: 15 * (60 * 60 * 24), // 15 days
+            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
           }
         );
         return ids;
@@ -63,7 +61,7 @@ class LocationRepository {
           `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(country),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return country;
@@ -92,7 +90,7 @@ class LocationRepository {
           `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return country;
@@ -127,7 +125,7 @@ class LocationRepository {
           `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
         return country;
@@ -163,7 +161,7 @@ class LocationRepository {
           `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(city),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
         return city;

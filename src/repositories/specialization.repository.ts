@@ -2,10 +2,8 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Categorizable, Category, Slug, Specialization } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 
 class SpecializationRepository {
   async getSpecializationById(specId: number) {
@@ -30,7 +28,7 @@ class SpecializationRepository {
           `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
           JSON.stringify(specialization),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return specialization;
@@ -72,7 +70,7 @@ class SpecializationRepository {
               `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${element}`,
               JSON.stringify(specialization),
               {
-                EX: 30 * (60 * 60 * 24), //30 days
+                EX: EXPIRY.THIRTY_DAYS, //30 days
               }
             );
           specializations = [...specializations, specialization];
@@ -120,7 +118,7 @@ class SpecializationRepository {
           `${REDIS_KEYS.SPECIALIZATION_CATEGORY}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
           JSON.stringify(specialization),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return specialization;

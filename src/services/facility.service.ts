@@ -30,15 +30,13 @@ import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/rating.enum";
-import { getCanonicalUrl } from "./canonical.service";
+import { getCanonicalUrl } from "../utils/canonical.util";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { Review } from "../entity/review.entity";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
@@ -2249,7 +2247,7 @@ class FacilityService {
             `${REDIS_KEYS.STATE_CITY_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}#${category?.category_name}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}`,
             JSON.stringify(result),
             {
-              EX: 15 * (60 * 60 * 24), // 15 days
+              EX: EXPIRY.FOURTEEN_DAYS, // 15 days
             }
           );
           return result;
@@ -2374,7 +2372,7 @@ class FacilityService {
             `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${cityStateCountry}:${ASSISTED_KEYS.AREA_ID}#${area}`,
             JSON.stringify(result),
             {
-              EX: 15 * (60 * 60 * 24), // 15 days
+              EX: EXPIRY.FOURTEEN_DAYS, // 15 days
             }
           );
           return result;
@@ -3657,7 +3655,7 @@ class FacilityService {
                 data: await faq.limit(10).getRawMany(),
               }),
               {
-                EX: 15 * (60 * 60 * 24), // 15 days
+                EX: EXPIRY.FOURTEEN_DAYS, // 15 days
               }
             );
             return { label: Label, data: await faq.limit(10).getRawMany() };
@@ -3780,7 +3778,7 @@ class FacilityService {
           `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.category_id}:${ASSISTED_KEYS.PAGE_TYPE}:${listingType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}:${cityStateCountrySlug}`,
           JSON.stringify(result),
           {
-            EX: 15 * (60 * 60 * 24), // 15 days
+            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
           }
         );
         return result;

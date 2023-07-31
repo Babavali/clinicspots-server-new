@@ -2,10 +2,8 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 class SlugRepository {
   async getSlugBySlug(slug: string) {
     try {
@@ -24,7 +22,7 @@ class SlugRepository {
           `${REDIS_KEYS.SLUG}:${slug}`,
           JSON.stringify(SLUGS),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUGS;
@@ -52,7 +50,7 @@ class SlugRepository {
           `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
           JSON.stringify(SLUG),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUG;
@@ -80,7 +78,7 @@ class SlugRepository {
           `${REDIS_KEYS.CITY_SLUG}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(SLUG),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUG;
@@ -108,7 +106,7 @@ class SlugRepository {
           `${REDIS_KEYS.STATE_SLUG}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(SLUG),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUG;
@@ -136,7 +134,7 @@ class SlugRepository {
           `${REDIS_KEYS.COUNTRY_SLUG}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(SLUG),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUG;
@@ -164,7 +162,7 @@ class SlugRepository {
           `${REDIS_KEYS.AREA_SLUG}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
           JSON.stringify(SLUG),
           {
-            EX: 30 * (60 * 60 * 24), //30 days
+            EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
         return SLUG;

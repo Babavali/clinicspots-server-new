@@ -16,10 +16,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 
 class QuestionAnswerRepository {
   async submitQuestionWithoutUser(
@@ -224,7 +221,7 @@ class QuestionAnswerRepository {
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`,
           JSON.stringify(Questions),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.FIVE_DAYS,
           }
         );
         return Questions;

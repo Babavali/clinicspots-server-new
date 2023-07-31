@@ -8,7 +8,6 @@ import redis from "../plugins/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-import logger from "../loaders/logger";
 import { Faq, Tag, Taggable } from "../entity";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
@@ -21,7 +20,6 @@ class ServiceRepository {
 
       if (cacheResults) {
         logCacheHit(ENTITY.SERVICE, this.getServiceBySlug.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.SERVICE, this.getServiceBySlug.name);
@@ -129,7 +127,7 @@ class ServiceRepository {
             `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
             JSON.stringify(services),
             {
-              EX: 60 * 60 * 24 * 7,
+              EX: EXPIRY.SEVEN_DAYS,
             }
           );
         return services;
@@ -162,7 +160,7 @@ class ServiceRepository {
             `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
             JSON.stringify(service),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
         return service;
@@ -222,7 +220,7 @@ class ServiceRepository {
             `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`,
             JSON.stringify(service),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
         return service;

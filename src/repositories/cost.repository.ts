@@ -19,7 +19,6 @@ import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
-import logger from "../loaders/logger";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 
@@ -48,10 +47,14 @@ class CostRepository {
     }
   }
 
-  async costCategoryListingPage(category: Slug, country: Slug, _city: Slug) {
+  async costCategoryListingPage(
+    category: { id: number; name: string; slug: string },
+    country: { id: number; name: string; slug: string },
+    _city: Slug
+  ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.sluggable_id}`
+        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -59,9 +62,7 @@ class CostRepository {
         let allCostPages;
         let cityIds;
         if (country.slug === "united-arab-emirates") {
-          cityIds = await this.locationRepo.getCityIdsByCountryId(
-            country.sluggable_id
-          );
+          cityIds = await this.locationRepo.getCityIdsByCountryId(country.id);
 
           allCostPages = await getQueryManager()
             .createQueryBuilder(Page, "page")
@@ -96,9 +97,8 @@ class CostRepository {
 
         for (let costPage of allCostPages) {
           if (
-            costPage?.meta_data?.category?.id === category.sluggable_id &&
-            costPage?.meta_data?.path_params?.country_id ===
-              country.sluggable_id
+            costPage?.meta_data?.category?.id === category.id &&
+            costPage?.meta_data?.path_params?.country_id === country.id
           ) {
             if (country.slug === "united-arab-emirates") {
               const service = await getQueryManager()
@@ -175,7 +175,7 @@ class CostRepository {
                 .andWhere(
                   "cost.location_id = :location AND cost.location_type = 'Country'",
                   {
-                    location: country.sluggable_id,
+                    location: country.id,
                   }
                 )
                 .getRawOne();
@@ -188,10 +188,10 @@ class CostRepository {
           }
         }
         await redisClient.set(
-          `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.sluggable_id}`,
+          `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.id}`,
           JSON.stringify(costCategoryPages),
           {
-            EX: 60 * 60 * 24 * 7,
+            EX: EXPIRY.SEVEN_DAYS,
           }
         );
         return costCategoryPages;
@@ -234,7 +234,7 @@ class CostRepository {
           `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(costPages),
           {
-            EX: 60 * 60 * 24 * 3,
+            EX: EXPIRY.THREE_DAYS,
           }
         );
 
@@ -248,12 +248,12 @@ class CostRepository {
   }
 
   async getCostCategoryListingRelatedQuestions(
-    category: { category_id: any; category_name: string },
-    categorySlug: { slug: any }
+    category: { id: any; name: string },
+    categorySlug: string
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -312,16 +312,16 @@ class CostRepository {
             QuestionCategory,
             "qc",
             "qc.category_id = :categoryId AND qc.question_id = question.id",
-            { categoryId: category.category_id }
+            { categoryId: category.id }
           );
         }
         let questions = await questionQuery.getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.category_id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.category_name}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`,
           JSON.stringify(questions),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.FIVE_DAYS,
           }
         );
         return questions;
@@ -463,7 +463,7 @@ class CostRepository {
           `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slugs?.slug}`,
           JSON.stringify(result),
           {
-            EX: 60 * 60 * 24 * 3,
+            EX: EXPIRY.THREE_DAYS,
           }
         );
 
@@ -625,7 +625,7 @@ class CostRepository {
           `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`,
           JSON.stringify(cost),
           {
-            EX: 60 * 60 * 24 * 3,
+            EX: EXPIRY.THREE_DAYS,
           }
         );
         return cost;

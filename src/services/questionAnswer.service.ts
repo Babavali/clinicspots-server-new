@@ -4,7 +4,7 @@ import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
 import { Country, Page, Slug, Specialization, State } from "../entity";
-import { getCanonicalUrl } from "./canonical.service";
+import { getCanonicalUrl } from "../utils/canonical.util";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
 import config from "../config";
@@ -228,7 +228,11 @@ export default class QuestionAnswerService {
       const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
         countryObj?.id
       );
-      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+      let categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.categoryRepo.getCategoryById(categoryId);
 
       let categoryIds: number[] = [];
       for (const costPage of costPages) {
@@ -242,9 +246,9 @@ export default class QuestionAnswerService {
           categoryIds
         );
 
-        if (categoryObj?.category_name) {
+        if (categoryObj?.name) {
           categories = categories.filter((item) => {
-            return item !== categoryObj.category_id;
+            return item !== categoryObj.id;
           });
         }
 
@@ -269,13 +273,17 @@ export default class QuestionAnswerService {
         links: {},
       };
 
-      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+      let categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.categoryRepo.getCategoryById(categoryId);
       const countryObj: Slug & Country = await this.countryRepo.getCountryById(
         101
       );
 
       const serviceIds: number[] =
-        await this.categoryRepo.getCategoryServiceIds(categoryObj?.category_id);
+        await this.categoryRepo.getCategoryServiceIds(categoryObj?.id);
       const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
         101,
         serviceIds
@@ -730,19 +738,26 @@ export default class QuestionAnswerService {
     try {
       let result: any = [];
       category?.forEach(async (obj) => {
-        const categoryObj = await this.categoryRepo.getCategoryById(obj.id);
-        if (categoryObj?.category_id) {
+        const categoryObj: {
+          id: number;
+          name: string;
+          slug: string;
+          parent_id: number;
+          facility_listing_type: string;
+          deleted_at: Date;
+        } = await this.categoryRepo.getCategoryById(obj.id);
+        if (categoryObj?.id) {
           result.push({
-            id: categoryObj.category_id,
-            name: categoryObj.category_name,
+            id: categoryObj.id,
+            name: categoryObj.name,
             slug: {
-              slug: categoryObj.category_slug,
+              slug: categoryObj.slug,
               entity_type: "Category",
             },
-            parent_id: categoryObj.category_parent_id,
-            facility_listing_type: categoryObj.category_facility_listing_type,
-            deleted_at: categoryObj.category_deleted_at,
-            trashed: categoryObj.category_deleted_at ? true : false,
+            parent_id: categoryObj.parent_id,
+            facility_listing_type: categoryObj.facility_listing_type,
+            deleted_at: categoryObj.deleted_at,
+            trashed: categoryObj.deleted_at ? true : false,
             services: [],
             specializations: [],
           });
@@ -1056,23 +1071,25 @@ export default class QuestionAnswerService {
 
   async getLocationBasedHospitalLinks(categoryIds: number[]) {
     try {
-      const categoryObj = await this.categoryRepo.getCategoryById(
-        categoryIds[0]
-      );
+      const categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.categoryRepo.getCategoryById(categoryIds[0]);
 
       return {
         label: "Other Searched Cities",
         links: {
-          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
-          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
-          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
-          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
-          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
-          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
-          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
-          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
-          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
-          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+          [`${categoryObj?.name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.slug}/mumbai`,
+          [`${categoryObj?.name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.slug}/delhi`,
+          [`${categoryObj?.name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.slug}/bangalore`,
+          [`${categoryObj?.name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.slug}/chennai`,
+          [`${categoryObj?.name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.slug}/hyderabad`,
+          [`${categoryObj?.name} Hospitals in Pune`]: `/hospitals/${categoryObj?.slug}/pune`,
+          [`${categoryObj?.name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.slug}/ahmedabad`,
+          [`${categoryObj?.name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.slug}/kolkata`,
+          [`${categoryObj?.name} Hospitals in Noida`]: `/hospitals/${categoryObj?.slug}/noida`,
+          [`${categoryObj?.name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.slug}/gurgaon`,
         },
       };
     } catch (error: any) {
@@ -1087,13 +1104,15 @@ export default class QuestionAnswerService {
   ) {
     try {
       if (categoryParentId) {
-        const categoryParent = await this.categoryRepo.getCategoryById(
-          categoryParentId
-        );
+        const categoryParent: {
+          id: number;
+          name: string;
+          slug: string;
+        } = await this.categoryRepo.getCategoryById(categoryParentId);
         return {
           Home: "/",
           Questions: "/questions",
-          [categoryParent?.category_name]: `/questions/${categoryParent?.slug}`,
+          [categoryParent?.name]: `/questions/${categoryParent?.slug}`,
         };
       }
 

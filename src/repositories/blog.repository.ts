@@ -3,10 +3,7 @@ import { Blog, Categorizable, Doctor, Media, Page, Slug } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import logger from "../loaders/logger";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -146,7 +143,7 @@ class BlogRepository {
           `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
           JSON.stringify(relatedBlogs),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.FIVE_DAYS,
           }
         );
         return relatedBlogs;
@@ -317,7 +314,7 @@ class BlogRepository {
           `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
           JSON.stringify(new PageDto(blogs, pageMetaDto)),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.FIVE_DAYS,
           }
         );
         return new PageDto(blogs, pageMetaDto);

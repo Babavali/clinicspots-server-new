@@ -3,10 +3,8 @@ import { Area, City } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 
 class CityRepository {
   async getCityBySlug(slug: string) {
@@ -19,7 +17,7 @@ class CityRepository {
       } else {
         const SLUG = await getQueryManager()
           .createQueryBuilder(Slug, "slug")
-          .select(["city"])
+          .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
           .innerJoin("slug.city", "city")
           .where("slug = :slug", { slug })
           .andWhere("slug.sluggable_type = 'City'")
@@ -28,7 +26,7 @@ class CityRepository {
           `${REDIS_KEYS.SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`,
           JSON.stringify(SLUG),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
         return SLUG;
@@ -55,7 +53,7 @@ class CityRepository {
           `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`,
           JSON.stringify(city),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
         return city;
@@ -104,7 +102,7 @@ class CityRepository {
             `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_SLUG}:${name}`,
             JSON.stringify(city),
             {
-              EX: 60 * 60 * 24 * 30,
+              EX: EXPIRY.THIRTY_DAYS,
             }
           );
         return city;
@@ -139,7 +137,7 @@ class CityRepository {
           `${REDIS_KEYS.CITIES_BY_CITY_IDS}:${ASSISTED_KEYS.CITY_IDS}#${cityIds}`,
           JSON.stringify(citiesArr),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
         return citiesArr;
