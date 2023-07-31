@@ -142,15 +142,17 @@ class FacilityService {
         }
         // Remove duplicate specialization ids if present
         specIds = [...new Set(specIds)];
-        const specializations =
-          await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-            countryObj?.id,
-            specIds
-          );
+        const specializations: {
+          name: string;
+          slug: string;
+        }[] = await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
+          countryObj?.id,
+          specIds
+        );
 
         specializations.forEach((specialization) => {
           result.links[
-            `${specialization?.specialization_name}s in ${countryObj?.name}`
+            `${specialization?.name}s in ${countryObj?.name}`
           ] = `/${specialization.slug}/${countryObj?.slug}`;
         });
         return result;
@@ -179,15 +181,17 @@ class FacilityService {
 
         // Remove duplicate specialization ids if present
         specIds = [...new Set(specIds)];
-        const specializations =
-          await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-            countryObj?.id,
-            specIds
-          );
+        const specializations: {
+          name: string;
+          slug: string;
+        }[] = await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
+          countryObj?.id,
+          specIds
+        );
 
         specializations.forEach((specialization) => {
           result.links[
-            `${specialization?.specialization_name}s in ${countryObj?.name}`
+            `${specialization?.name}s in ${countryObj?.name}`
           ] = `/${specialization.slug}/${countryObj?.slug}`;
         });
         return result;

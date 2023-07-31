@@ -1173,10 +1173,7 @@ class FacilityRepository {
 
         let specializations = getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
-          .select([
-            "specialization.name AS specialization_name",
-            "slug.slug AS slug",
-          ])
+          .select(["specialization.name AS name", "slug.slug AS slug"])
           .innerJoin(
             SpecializationOwner,
             "specOwner",

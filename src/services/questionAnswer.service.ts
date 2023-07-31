@@ -197,15 +197,17 @@ export default class QuestionAnswerService {
       }
       // Remove duplicate specialization ids if present
       specIds = [...new Set(specIds)];
-      const specializations =
-        await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-          countryObj?.id,
-          specIds
-        );
+      const specializations: {
+        name: string;
+        slug: string;
+      }[] = await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
+        countryObj?.id,
+        specIds
+      );
 
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.specialization_name}s in ${countryObj?.name}`
+          `${specialization?.name}s in ${countryObj?.name}`
         ] = `/${specialization.slug}/${countryObj?.slug}`;
       });
       return result;
@@ -284,13 +286,16 @@ export default class QuestionAnswerService {
 
       const serviceIds: number[] =
         await this.categoryRepo.getCategoryServiceIds(categoryObj?.id);
-      const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
+      const services: {
+        name: string;
+        slug: string;
+      }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
         101,
         serviceIds
       );
       services.forEach((service) => {
         result.links[
-          `${service?.service_name} in ${countryObj?.name}`
+          `${service?.name} in ${countryObj?.name}`
         ] = `/${service.slug}/${countryObj?.slug}`;
       });
       return result;
@@ -358,7 +363,9 @@ export default class QuestionAnswerService {
 
   async getRelatedBlogs(categoryIds: number[]) {
     try {
-      const blogPages = await this.blogRepo.getRelatedBlogs(categoryIds);
+      const blogPages = await this.blogRepo.getRelatedBlogsByCategoryIds(
+        categoryIds
+      );
 
       let result: any = [];
       blogPages.forEach((blog: any) => {
@@ -366,9 +373,9 @@ export default class QuestionAnswerService {
           id: blog.id,
           label: blog.title,
           description: blog.description,
-          url: `/blog/${blog?.blog_slug}`,
+          url: `/blog/${blog?.slug}`,
           banner: {
-            url: blog?.name ? getImageUrl(blog.name) : null,
+            url: blog?.banner ? getImageUrl(blog.banner) : null,
             alt_text: "Blog Banner Image",
           },
           slug: blog.blog_slug,

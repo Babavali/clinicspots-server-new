@@ -1,12 +1,11 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Blog, Categorizable, Doctor, Media, Page, Slug } from "../entity";
+import { Blog, Categorizable, Doctor, Faq, Slug, Translation } from "../entity";
 import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import logger from "../loaders/logger";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
-import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 class BlogRepository {
   async getBlogBySlug(blogSlug: string) {
     try {
@@ -97,56 +96,6 @@ class BlogRepository {
         );
 
         return blogPage;
-      }
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
-  async getRelatedBlogs(categoryIds: number[]) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const relatedBlogs = await getQueryManager()
-          .createQueryBuilder(Blog, "blog")
-          .select([
-            "blog.id, blog.title, blog.description, slug.slug AS blog_slug,media.name",
-          ])
-          .leftJoin(Slug, "slug", "slug.sluggable_id = blog.id")
-          .where("slug.sluggable_type = 'Blog'")
-          .innerJoin(
-            Categorizable,
-            "categorizable",
-            "categorizable.category_id IN (:...categoryIds) AND categorizable.categorizable_type = 'Blog'",
-            { categoryIds }
-          )
-          .innerJoin(Page, "page", "page.id = blog.page_id")
-          .leftJoin(
-            Media,
-            "media",
-            "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
-          )
-          .andWhere("page.is_active = true")
-
-          .andWhere(
-            "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
-          )
-          .groupBy("blog.id")
-          .limit(5)
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(relatedBlogs),
-          {
-            EX: EXPIRY.FIVE_DAYS,
-          }
-        );
-        return relatedBlogs;
       }
     } catch (err: any) {
       throw new DbException({
@@ -242,7 +191,146 @@ class BlogRepository {
         return blogPage;
       }
     } catch (err: any) {
-      handleDbException(err);
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getRelatedBlogsByCategoryIds(categoryIds: number[]) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const relatedBlogs = await getQueryManager()
+          .createQueryBuilder(Categorizable, "categorizable")
+          .select([
+            "blog.id AS id",
+            "categorizable.category_id AS category_ids",
+            "categorizable.id AS cat_id",
+            "blog.title AS title",
+            "blog.description AS description",
+            "slug.slug AS slug",
+            "media.name AS banner",
+          ])
+          .innerJoin(Blog, "blog", "blog.id = categorizable.categorizable_id")
+          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+          .leftJoin(
+            "blog.media",
+            "media",
+            "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
+          )
+          .where(
+            "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
+            { id: categoryIds }
+          )
+          .andWhere("blog.parent_id IS null and blog.status_id = 1")
+          .limit(8)
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+          JSON.stringify(relatedBlogs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return relatedBlogs;
+      }
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getRelatedFaqs(faqIds: any) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Faq, "faq")
+        .select(["faq.question AS question", "faq.answer AS answer"])
+        .where("faq.id IN (:...faqIds)", { faqIds })
+        .getRawMany();
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getTranslatedBlogById(blog: { id: number }, lang_code: string) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blog.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const translatedBlog = await getQueryManager()
+          .createQueryBuilder(Translation, "translation")
+          .where(
+            "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
+            { blogId: blog?.id }
+          )
+          .andWhere("translation.language_code = :langCode", {
+            langCode: lang_code,
+          })
+          .getOne();
+        await redisClient.set(
+          `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blog.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
+          JSON.stringify(translatedBlog),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return translatedBlog;
+      }
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
+    }
+  }
+
+  async getChildBlogsByParentId(id: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${id}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const childBlogs = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id AS id",
+            "blog.title AS title",
+            "blog.description AS description",
+            "slug.slug AS slug",
+            "media.name AS banner",
+          ])
+          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+          .leftJoin(
+            "blog.media",
+            "media",
+            "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
+          )
+          .where("blog.parent_id=:id", { id })
+          .limit(8)
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${id}`,
+          JSON.stringify(childBlogs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return childBlogs;
+      }
+    } catch (err: any) {
+      throw new DbException({
+        message: err?.message,
+      });
     }
   }
 
