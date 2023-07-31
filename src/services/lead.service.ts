@@ -160,6 +160,46 @@ class LeadService {
         }
       }
 
+      const dentalTurkeyLeads=[
+        "https://www.clinicspots.com/hospitals/dental-treatement/turkey",
+        "https://www.clinicspots.com/cost/dental-crowns/turkey",
+        "https://www.clinicspots.com/cost/blepharoplasty/turkey",
+        "https://www.clinicspots.com/12-best-dental-clinics-in-turkey",
+        "https://www.clinicspots.com/blog/dental-crown-in-turkey-complete-guide-on-cost-and-clinics",
+        "https://www.clinicspots.com/blog/dental-implants-in-turkey-cost-comparison-and-clinics",
+        "https://www.clinicspots.com/cost/teeth-whitening/turkey",
+        "https://www.clinicspots.com/dentist/turkey"
+      ]
+      
+      for(let i=0;i<dentalTurkeyLeads.length;i++){
+        if(dentalTurkeyLeads[i].includes(body?.source_url)){
+          body.is_reserved=1;
+          if (process.env.NODE_ENV === "production"){
+            const leadService = new EmailService();
+            const from = "support@clinicspots.com";
+            const to = "clinicprimeistanbul@gmail.com";
+            const subject = "Hey! you just got a lead";
+            const html = `A new lead has been received, please kindly get back to the enquirer.<br>
+            Below are the details submitted by the enquirer.<br>
+            Name: ${body.lead_name}<br>
+            Phone No: ${body.lead_contact}<br>
+            Email: ${body.lead_email}<br>
+            Country: ${body.lead_country}<br>
+            City: ${body.lead_city}<br>
+            Message: ${body?.message}<br>
+            Thank You.`;
+
+            await leadService.sendMail(from, to, subject, html)
+                  .then((res) => {
+                    Logger.info(res);
+                  })
+                  .catch((err) => {
+                    Logger.alert(err);
+                  })
+          }
+        }
+      }
+
       const MessageAttributes = {
         leadSource: {
           DataType: "String",
