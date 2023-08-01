@@ -1276,11 +1276,7 @@ class FacilityService {
         id: number;
         name: string;
         slug: string;
-      }[] = await this.facilityRepo.getNearbyFacilitiesOfProfile(
-        facilityId,
-        type,
-        cityId
-      );
+      }[] = await this.facilityRepo.getNearbyFacilitiesOfProfile(type, cityId);
       nearbyFacilities = nearbyFacilities.filter(
         (facility) => facility.id !== facilityId
       );

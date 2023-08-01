@@ -221,11 +221,7 @@ class FacilityRepository {
     }
   }
 
-  async getNearbyFacilitiesOfProfile(
-    _facilityId: number,
-    type: string,
-    cityId: number
-  ) {
+  async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
     try {
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
@@ -256,7 +252,11 @@ class FacilityRepository {
           ...nearbyFacilities,
           await getQueryManager()
             .createQueryBuilder(Facility, "facility")
-            .select(["facility.name AS name", "slug.slug AS slug"])
+            .select([
+              "facility.id AS id",
+              "facility.name AS name",
+              "slug.slug AS slug",
+            ])
             .innerJoin(
               "facility.slug",
               "slug",
