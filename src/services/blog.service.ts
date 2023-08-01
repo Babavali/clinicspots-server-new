@@ -631,8 +631,6 @@ class BlogService {
             template_data: leadTemplate?.lead_template_template_data,
           };
         });
-        console.log(result);
-
         return result;
       }
     } catch (err) {

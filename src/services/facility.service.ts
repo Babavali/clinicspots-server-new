@@ -105,7 +105,7 @@ class FacilityService {
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
+            categoryIds.push(costPage.meta_data.category.id);
         }
         //remove duplicates from array of category ids
         categoryIds = [...new Set(categoryIds)];
@@ -153,7 +153,7 @@ class FacilityService {
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
+            categoryIds.push(costPage.meta_data.category.id);
         }
         //remove duplicates from array of category ids
         categoryIds = [...new Set(categoryIds)];
@@ -195,7 +195,7 @@ class FacilityService {
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
-            categoryIds.push(costPage?.meta_data?.category?.id);
+            categoryIds.push(costPage.meta_data.category.id);
         }
         //remove duplicates from array of category ids
         categoryIds = [...new Set(categoryIds)];
@@ -2929,7 +2929,7 @@ class FacilityService {
   ) {
     try {
       if (customPage?.meta_data["page_heading"]) {
-        return customPage?.meta_data["page_heading"];
+        return customPage.meta_data["page_heading"];
       }
       let type: string = "";
       if (
@@ -3638,12 +3638,6 @@ class FacilityService {
             }
           } else {
             if (countryId === COUNTRY_ID.INDIA) {
-              console.log(
-                cityObj?.city_name !== _.startCase(CITY_NAME.MUMBAI),
-                _.startCase(CITY_NAME.MUMBAI.toLowerCase()),
-                cityObj?.city_name
-              );
-
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.MUMBAI.toLowerCase())
