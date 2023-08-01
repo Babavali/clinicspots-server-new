@@ -974,7 +974,7 @@ class DoctorService {
           name: string;
           city_slug: string;
           area_slug: string;
-        } = await this.areaRepo.getAreaObjFromId(nearByAreaId);
+        } = await this.areaRepo.getAreaById(nearByAreaId);
         nearbyLocalities.links[
           `${metaData.type_text} in ${areaObj.name}`
         ] = `/${specializationOrService.slug}/${areaObj.city_slug}/${areaObj.area_slug}`;

@@ -85,7 +85,7 @@ class CityRepository {
   async getCityByName(name: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_SLUG}:${name}`
+        `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${name}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -99,7 +99,7 @@ class CityRepository {
           .getRawOne();
         if (city)
           await redisClient.set(
-            `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_SLUG}:${name}`,
+            `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${name}`,
             JSON.stringify(city),
             {
               EX: EXPIRY.THIRTY_DAYS,

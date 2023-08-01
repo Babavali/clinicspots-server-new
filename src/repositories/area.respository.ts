@@ -84,36 +84,10 @@ class AreaRepository {
       } else {
         const areaName = await getQueryManager()
           .createQueryBuilder(Area, "area")
-          .where("id = :areaId", { areaId })
-          .getOne();
-        await redisClient.set(
-          `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
-          JSON.stringify(areaName),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
-        );
-        return areaName;
-      }
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getAreaObjFromId(areaId: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.AREA_OBJ_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const areaName = await getQueryManager()
-          .createQueryBuilder(Area, "area")
           .select([
             "area.name AS name",
-            "slug.slug AS area_slug",
             "citySlug.slug AS city_slug",
+            "slug.slug AS area_slug",
           ])
           .innerJoin(
             Slug,
@@ -127,8 +101,9 @@ class AreaRepository {
           )
           .where("area.id = :areaId", { areaId })
           .getRawOne();
+
         await redisClient.set(
-          `${REDIS_KEYS.AREA_OBJ_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
+          `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
           JSON.stringify(areaName),
           {
             EX: EXPIRY.THIRTY_DAYS, //30 days
