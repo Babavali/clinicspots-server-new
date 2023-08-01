@@ -8,6 +8,7 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
 import config from "../config";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
@@ -1007,13 +1008,13 @@ export default class QuestionAnswerService {
         })
       );
       const category: {
-        category_id: number;
-        category_name: string;
-        categorySlug: Slug;
+        id: number;
+        name: string;
+        slug: string;
       } = {
-        category_id: categoryObj?.id,
-        category_name: categoryObj?.name,
-        categorySlug: categorySlugObj,
+        id: categoryObj?.id,
+        name: categoryObj?.name,
+        slug: categorySlugObj?.slug,
       };
 
       const categorySpecialization: {
@@ -1054,19 +1055,19 @@ export default class QuestionAnswerService {
         other_category_based_links:
           await this.facilityService.getCategoryBasedLinks(
             101,
-            "country",
+            _.toLower(ENTITY.COUNTRY),
             category
           ),
         child_category_based_links:
           await this.facilityService.getChildCategoryBasedLinks(
             101,
-            "country",
+            _.toLower(ENTITY.COUNTRY),
             category
           ),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             101,
-            "country"
+            _.toLower(ENTITY.COUNTRY)
           ),
         top_facilities: await this.getTopFacilities(),
       };

@@ -697,7 +697,14 @@ class DoctorRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       }
-      let specializations: any = await getQueryManager()
+      let specializations: {
+        id: number;
+        name: string;
+        common_name: string;
+        adjective: string;
+        description: string;
+        slug: string;
+      }[] = await getQueryManager()
         .createQueryBuilder(SpecializationOwner, "specOwner")
         .select([
           // "specOwner.id",
@@ -741,7 +748,11 @@ class DoctorRepository {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       }
-      let services: any = await getQueryManager()
+      let services: {
+        id: number;
+        name: string;
+        description: string;
+      }[] = await getQueryManager()
         .createQueryBuilder(ServiceProvider, "serProvider")
         .select([
           "service.id AS id",

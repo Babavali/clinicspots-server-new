@@ -90,7 +90,7 @@ class FacilityRepository {
 
   async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
     try {
-      const facilityProfile = getQueryManager()
+      const facilityProfile = await getQueryManager()
         .createQueryBuilder(Slug, "slug")
         .select([
           "facility.id AS id",
@@ -292,10 +292,7 @@ class FacilityRepository {
         if (specIds.length === 0) return [];
         const specializations = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
-          .select([
-            "specialization.name AS specialization_name",
-            "slug.slug AS slug",
-          ])
+          .select(["specialization.name AS name", "slug.slug AS slug"])
           .innerJoin(
             SpecializationOwner,
             "specOwner",
@@ -552,10 +549,11 @@ class FacilityRepository {
     }
   }
 
-  async relatedQuestions(
-    categoryObj: { category_id: number; category_name: string },
-    categorySlug: Slug | null
-  ) {
+  async relatedQuestions(categoryObj: {
+    id: number;
+    name: string;
+    slug: string;
+  }) {
     try {
       let questionQuery = getQueryManager()
         .createQueryBuilder(Question, "question")
@@ -607,12 +605,12 @@ class FacilityRepository {
         .where("question.status_id = 1")
         .orderBy("question.updated_at", "DESC");
 
-      if (categoryObj && categorySlug) {
+      if (categoryObj && categoryObj?.slug) {
         questionQuery = questionQuery.innerJoin(
           QuestionCategory,
           "qc",
           "qc.category_id = :categoryId AND qc.question_id = question.id",
-          { categoryId: categoryObj.category_id }
+          { categoryId: categoryObj.id }
         );
       }
       let questions = await questionQuery.groupBy("question.id").getRawMany();
@@ -1282,7 +1280,7 @@ class FacilityRepository {
   protected async addServicesSpecializationsQuery(
     customPage: Page,
     category: {
-      category_id: number;
+      id: number;
     }
   ) {
     try {
@@ -1290,12 +1288,10 @@ class FacilityRepository {
       let serviceProvidersIds: number[] = [];
       if (category) {
         let serviceIds = await this.categoryRepo.getCategoryServiceIds(
-          category?.category_id
+          category?.id
         );
         let specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(
-            category?.category_id
-          );
+          await this.categoryRepo.getCategorySpecializationIds(category?.id);
 
         serviceIds =
           serviceIds?.concat(

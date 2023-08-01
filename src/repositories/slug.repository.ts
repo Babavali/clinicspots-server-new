@@ -32,10 +32,10 @@ class SlugRepository {
     }
   }
 
-  async getSlugOfCategory(categoryId: number) {
+  async getSlugOfCategory(category: { id: number }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+        `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -43,11 +43,11 @@ class SlugRepository {
         const SLUG = await getQueryManager()
           .createQueryBuilder(Slug, "slugs")
           .where("slugs.sluggable_type = 'Category'")
-          .andWhere("slugs.sluggable_id = :categoryId", { categoryId })
+          .andWhere("slugs.sluggable_id = :id", { id: category.id })
           .getOne();
 
         await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+          `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
           JSON.stringify(SLUG),
           {
             EX: EXPIRY.THIRTY_DAYS, //30 days

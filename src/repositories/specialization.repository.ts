@@ -94,8 +94,8 @@ class SpecializationRepository {
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
             "slug.slug AS slug",
-            "categorizable.category_id AS category_id",
-            "category.name AS category_name",
+            "categorizable.category_id AS id",
+            "category.name AS name",
           ])
           .innerJoin(
             Slug,
