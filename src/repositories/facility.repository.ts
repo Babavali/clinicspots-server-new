@@ -243,7 +243,7 @@ class FacilityRepository {
           }
         )
         .andWhere(
-          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 50`
         )
         .limit(10)
         .getRawMany();
@@ -270,7 +270,7 @@ class FacilityRepository {
               }
             )
             .andWhere(
-              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 20`
+              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 50`
             )
             .limit(10)
             .getRawMany(),

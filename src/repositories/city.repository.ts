@@ -46,7 +46,7 @@ class CityRepository {
       } else {
         const city = await getQueryManager()
           .createQueryBuilder(City, "city")
-          .select(["name"])
+          .select(["id", "name"])
           .where("city.id = :id", { id: cityId })
           .getRawOne();
         await redisClient.set(

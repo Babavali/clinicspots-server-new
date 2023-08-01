@@ -1,6 +1,6 @@
 export enum COUNTRY_ID {
   INDIA = 101,
-  TURKEY = 224,
+  TURKEY = 223,
   THAILAND = 217,
   UNITED_ARAB_EMIRATES = 223,
 }

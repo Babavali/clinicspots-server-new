@@ -424,13 +424,17 @@ class DoctorService {
           name: "",
           slug: "",
         };
-        if (pageType.indexOf(_.toLower(ENTITY.CITY)) > -1) {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+        if (_.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             categoryIdObj =
               await this.specializationRepo.getSpecializationCategory(
                 specialization?.id
               );
-          } else if (pageType.indexOf(_.toLower(ENTITY.SERVICE)) > -1) {
+          } else if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SERVICE)) > -1
+          ) {
             categoryIdObj = await this.serviceRepo.getServiceCategory(
               service?.id
             );
@@ -516,15 +520,15 @@ class DoctorService {
         slug: "",
       };
 
-      if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+      if (_.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
         categoryObj = await this.specializationRepo.getSpecializationCategory(
           specialization?.id
         );
       }
-      if (pageType.indexOf(_.toLower(ENTITY.SERVICE)) > -1) {
+      if (_.toLower(pageType).indexOf(_.toLower(ENTITY.SERVICE)) > -1) {
         categoryObj = await this.serviceRepo.getServiceCategory(service?.id);
       }
-      if (pageType.indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
+      if (_.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(countryOrCity);
 
@@ -544,8 +548,8 @@ class DoctorService {
         });
         return result;
       } else if (
-        pageType.indexOf(_.toLower(ENTITY.CITY)) > -1 ||
-        pageType.indexOf(_.toLower(ENTITY.AREA)) > -1
+        _.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1 ||
+        _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
       ) {
         const cityObj: {
           country_id: number;
@@ -1015,7 +1019,7 @@ class DoctorService {
     countryOrCity: number
   ) {
     try {
-      if (pageType.indexOf(_.toLower(ENTITY.CITY)) > -1) {
+      if (_.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1) {
         const country = await this.countryRepo.getCountryByCityId(
           countryOrCity
         );
@@ -1024,7 +1028,9 @@ class DoctorService {
         } = await this.locationRepo.getCityObjFromCityId(countryOrCity);
 
         if (country.name === "India") {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1157,7 +1163,9 @@ class DoctorService {
             },
           };
         } else if (country.name === "Turkey") {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1194,7 +1202,9 @@ class DoctorService {
             },
           };
         } else if (country.name === "Thailand") {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1219,7 +1229,9 @@ class DoctorService {
             },
           };
         } else if (country.name === "United Arab Emirates") {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1265,9 +1277,11 @@ class DoctorService {
             links: [],
           };
         }
-      } else if (pageType.indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
+      } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
         if (countryOrCity === COUNTRY_ID.INDIA) {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1300,7 +1314,9 @@ class DoctorService {
             },
           };
         } else if (countryOrCity === COUNTRY_ID.TURKEY) {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1317,7 +1333,9 @@ class DoctorService {
             },
           };
         } else if (countryOrCity === COUNTRY_ID.THAILAND) {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1332,7 +1350,9 @@ class DoctorService {
             },
           };
         } else if (countryOrCity === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
+          if (
+            _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
+          ) {
             return {
               label: "Other searched Cities",
               links: {
