@@ -494,7 +494,7 @@ class CostService {
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             country.id,
-            "country"
+            ENTITY.COUNTRY
           ),
         category_based_links: await this.getCategoryBasedLinks(
           country.id,

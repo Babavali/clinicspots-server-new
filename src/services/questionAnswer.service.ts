@@ -9,6 +9,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
 import config from "../config";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
@@ -156,8 +157,8 @@ export default class QuestionAnswerService {
         category_based_links: await this.categoryBasedLinks(category_ids[0]),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
-            101,
-            "country"
+            COUNTRY_ID.INDIA,
+            ENTITY.COUNTRY
           ),
         related_questions_list:
           await this.questionAnswerRepo.getRelatedQuestions(category_ids),
@@ -175,7 +176,7 @@ export default class QuestionAnswerService {
         links: {},
       };
       const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
+        COUNTRY_ID.INDIA
       );
 
       const costPages = await this.costRepo.getCountryCategoryIds(
@@ -225,7 +226,7 @@ export default class QuestionAnswerService {
         links: {},
       };
       const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
+        COUNTRY_ID.INDIA
       );
 
       const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
@@ -282,7 +283,7 @@ export default class QuestionAnswerService {
         slug: string;
       } = await this.categoryRepo.getCategoryById(categoryId);
       const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
+        COUNTRY_ID.INDIA
       );
 
       const serviceIds: number[] =
@@ -291,7 +292,7 @@ export default class QuestionAnswerService {
         name: string;
         slug: string;
       }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
-        101,
+        COUNTRY_ID.INDIA,
         serviceIds
       );
       services.forEach((service) => {
@@ -315,7 +316,7 @@ export default class QuestionAnswerService {
       let nearbyFacilities = await this.questionAnswerRepo.getTopFacilities();
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
-        return (arr.links[obj?.name] = `/hospitals/${obj.slug}`);
+        return (arr.links[obj?.name] = `/hospital/${obj.slug}`);
       });
       return arr;
     } catch (error: any) {
@@ -1054,20 +1055,20 @@ export default class QuestionAnswerService {
         ]),
         other_category_based_links:
           await this.facilityService.getCategoryBasedLinks(
-            101,
-            _.toLower(ENTITY.COUNTRY),
+            COUNTRY_ID.INDIA,
+            ENTITY.COUNTRY,
             category
           ),
         child_category_based_links:
           await this.facilityService.getChildCategoryBasedLinks(
-            101,
-            _.toLower(ENTITY.COUNTRY),
+            COUNTRY_ID.INDIA,
+            ENTITY.COUNTRY,
             category
           ),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
-            101,
-            _.toLower(ENTITY.COUNTRY)
+            COUNTRY_ID.INDIA,
+            ENTITY.COUNTRY
           ),
         top_facilities: await this.getTopFacilities(),
       };

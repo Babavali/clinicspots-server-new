@@ -29,6 +29,8 @@ import { Rating } from "../utils/rating.enum";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { CITY_NAME, COUNTRY_ID } from "../utils/enums/location.enum";
+import { ENTITY } from "../utils/enums/entity.enum";
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -422,13 +424,13 @@ class DoctorService {
           name: "",
           slug: "",
         };
-        if (pageType.indexOf("city") > -1) {
-          if (pageType.indexOf("specialization") > -1) {
+        if (pageType.indexOf(_.toLower(ENTITY.CITY)) > -1) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             categoryIdObj =
               await this.specializationRepo.getSpecializationCategory(
                 specialization?.id
               );
-          } else if (pageType.indexOf("service") > -1) {
+          } else if (pageType.indexOf(_.toLower(ENTITY.SERVICE)) > -1) {
             categoryIdObj = await this.serviceRepo.getServiceCategory(
               service?.id
             );
@@ -514,15 +516,15 @@ class DoctorService {
         slug: "",
       };
 
-      if (pageType.indexOf("specialization") > -1) {
+      if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
         categoryObj = await this.specializationRepo.getSpecializationCategory(
           specialization?.id
         );
       }
-      if (pageType.indexOf("service") > -1) {
+      if (pageType.indexOf(_.toLower(ENTITY.SERVICE)) > -1) {
         categoryObj = await this.serviceRepo.getServiceCategory(service?.id);
       }
-      if (pageType.indexOf("country") > -1) {
+      if (pageType.indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
         const countryObj: Slug & Country =
           await this.countryRepo.getCountryById(countryOrCity);
 
@@ -542,8 +544,8 @@ class DoctorService {
         });
         return result;
       } else if (
-        pageType.indexOf("city") > -1 ||
-        pageType.indexOf("area") > -1
+        pageType.indexOf(_.toLower(ENTITY.CITY)) > -1 ||
+        pageType.indexOf(_.toLower(ENTITY.AREA)) > -1
       ) {
         const cityObj: {
           country_id: number;
@@ -958,6 +960,8 @@ class DoctorService {
   ) {
     try {
       let nearByAreaIds = await this.areaRepo.nearByAreaIds(area?.sluggable_id);
+      nearByAreaIds = nearByAreaIds.filter((id) => id !== area?.sluggable_id);
+
       let nearbyLocalities: {
         label: string;
         links: { [key: string]: string };
@@ -1011,90 +1015,248 @@ class DoctorService {
     countryOrCity: number
   ) {
     try {
-      if (pageType.indexOf("city") > -1) {
+      if (pageType.indexOf(_.toLower(ENTITY.CITY)) > -1) {
         const country = await this.countryRepo.getCountryByCityId(
           countryOrCity
         );
+        const cityObj: {
+          city_name: string;
+        } = await this.locationRepo.getCityObjFromCityId(countryOrCity);
+
         if (country.name === "India") {
-          if (pageType.indexOf("specialization") > -1) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.adjective}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-                [`${specialization?.adjective}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
-                [`${specialization?.adjective}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-                [`${specialization?.adjective}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
-                [`${specialization?.adjective}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-                [`${specialization?.adjective}s in Pune`]: `/${specializationOrService.slug}/pune`,
-                [`${specialization?.adjective}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-                [`${specialization?.adjective}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
-                [`${specialization?.adjective}s in Noida`]: `/${specializationOrService.slug}/noida`,
-                [`${specialization?.adjective}s in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
+                [`${specialization?.adjective}s in Mumbai`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.MUMBAI.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/mumbai`,
+                [`${specialization?.adjective}s in Delhi`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.DELHI.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/delhi`,
+                [`${specialization?.adjective}s in Bangalore`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.BANGALORE.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/bangalore`,
+                [`${specialization?.adjective}s in Chennai`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.CHENNAI.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/chennai`,
+                [`${specialization?.adjective}s in Hyderabad`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.HYDERABAD.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/hyderabad`,
+                [`${specialization?.adjective}s in Pune`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.PUNE.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/pune`,
+                [`${specialization?.adjective}s in Ahmedabad`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.AHMEDABAD.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/ahmedabad`,
+                [`${specialization?.adjective}s in Kolkata`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.KOLKATA.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/kolkata`,
+                [`${specialization?.adjective}s in Noida`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.NOIDA.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/noida`,
+                [`${specialization?.adjective}s in Gurgaon`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.GURGAON.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specialization?.slug}/gurgaon`,
               },
             };
           }
           return {
             label: "Other searched Cities",
             links: {
-              [`${service?.name} doctors in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-              [`${service?.name} doctors in Delhi`]: `/${specializationOrService.slug}/delhi`,
-              [`${service?.name} doctors in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-              [`${service?.name} doctors in Chennai`]: `/${specializationOrService.slug}/chennai`,
-              [`${service?.name} doctors in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-              [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
-              [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-              [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
-              [`${service?.name} doctors in Noida`]: `/${specializationOrService.slug}/noida`,
-              [`${service?.name} doctors in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
+              [`${service?.name} doctors in Mumbai`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.MUMBAI.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/mumbai`,
+              [`${service?.name} doctors in Delhi`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.DELHI.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/delhi`,
+              [`${service?.name} doctors in Bangalore`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.BANGALORE.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/bangalore`,
+              [`${service?.name} doctors in Chennai`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.CHENNAI.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/chennai`,
+              [`${service?.name} doctors in Hyderabad`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.HYDERABAD.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/hyderabad`,
+              [`${service?.name} doctors in Pune`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.PUNE.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/pune`,
+              [`${service?.name} doctors in Ahmedabad`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.AHMEDABAD.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/ahmedabad`,
+              [`${service?.name} doctors in Kolkata`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.KOLKATA.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/kolkata`,
+              [`${service?.name} doctors in Noida`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.NOIDA.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/noida`,
+              [`${service?.name} doctors in Gurgaon`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.GURGAON.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/gurgaon`,
             },
           };
         } else if (country.name === "Turkey") {
-          if (pageType.indexOf("specialization") > -1) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.adjective}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-                [`${specialization?.adjective}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
+                [`${specialization?.adjective}s in Istanbul`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specializationOrService.slug}/istanbul`,
+                [`${specialization?.adjective}s in Ankara`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.ANKARA.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specializationOrService.slug}/ankara`,
               },
             };
           }
           return {
             label: "Other searched Cities",
             links: {
-              [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-              [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
+              [`${service?.name} doctors in Istanbul`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/istanbul`,
+              [`${service?.name} doctors in Ankara`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.ANKARA.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/ankara`,
             },
           };
         } else if (country.name === "Thailand") {
-          if (pageType.indexOf("specialization") > -1) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.adjective}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+                [`${specialization?.adjective}s in Bangkok`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.BANGKOK.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specializationOrService.slug}/bangkok`,
               },
             };
           }
           return {
             label: "Other searched Cities",
             links: {
-              [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
+              [`${service?.name} doctors in Bangkok`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.BANGKOK.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/bangkok`,
             },
           };
         } else if (country.name === "United Arab Emirates") {
-          if (pageType.indexOf("specialization") > -1) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
-                [`${specialization?.adjective}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
-                [`${specialization?.adjective}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+                [`${specialization?.adjective}s in Dubai`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(CITY_NAME.DUBAI.toLowerCase())
+                  )
+                    ? undefined
+                    : `/${specializationOrService.slug}/dubai`,
+                [`${specialization?.adjective}s in Abu Dhabi`]:
+                  cityObj?.city_name?.includes(
+                    _.startCase(
+                      CITY_NAME.ABU_DHABI.replace(/_/g, " ").toLowerCase()
+                    )
+                  )
+                    ? undefined
+                    : `/${specializationOrService.slug}/abu-dhabi`,
               },
             };
           }
           return {
             label: "Other searched Cities",
             links: {
-              [`${service?.name} doctors in Dubai`]: `/${specializationOrService.slug}/dubai`,
-              [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
+              [`${service?.name} doctors in Dubai`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(CITY_NAME.DUBAI.toLowerCase())
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/dubai`,
+              [`${service?.name} doctors in Abu Dhabi`]:
+                cityObj?.city_name?.includes(
+                  _.startCase(
+                    CITY_NAME.ABU_DHABI.replace(/_/g, " ").toLowerCase()
+                  )
+                )
+                  ? undefined
+                  : `/${specializationOrService.slug}/abu-dhabi`,
             },
           };
         } else {
@@ -1103,9 +1265,9 @@ class DoctorService {
             links: [],
           };
         }
-      } else if (pageType.indexOf("country") > -1) {
-        if (countryOrCity === 101) {
-          if (pageType.indexOf("specialization") > -1) {
+      } else if (pageType.indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
+        if (countryOrCity === COUNTRY_ID.INDIA) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1137,8 +1299,8 @@ class DoctorService {
               [`${service?.name} doctors in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
             },
           };
-        } else if (countryOrCity === 223) {
-          if (pageType.indexOf("specialization") > -1) {
+        } else if (countryOrCity === COUNTRY_ID.TURKEY) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1154,8 +1316,8 @@ class DoctorService {
               [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
             },
           };
-        } else if (countryOrCity === 217) {
-          if (pageType.indexOf("specialization") > -1) {
+        } else if (countryOrCity === COUNTRY_ID.THAILAND) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
@@ -1169,8 +1331,8 @@ class DoctorService {
               [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
             },
           };
-        } else if (countryOrCity === 229) {
-          if (pageType.indexOf("specialization") > -1) {
+        } else if (countryOrCity === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+          if (pageType.indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1) {
             return {
               label: "Other searched Cities",
               links: {
@@ -2064,18 +2226,29 @@ class DoctorService {
           facilities
         ),
         related_specialization_based_links:
-          await this.getRelatedSpecializationBasedLinks(
-            result.specializations[0],
-            doctor?.city_id
-          ),
-        related_services_based_links: await this.getRelatedServiceBasedLinks(
-          result?.services[0],
-          doctor?.city_id
-        ),
+          result.specializations.length > 0
+            ? await this.getRelatedSpecializationBasedLinks(
+                result.specializations[0],
+                doctor?.city_id
+              )
+            : {
+                label: "Related Specializations",
+                links: {},
+              },
+        related_services_based_links:
+          result?.services.length > 0
+            ? await this.getRelatedServiceBasedLinks(
+                result?.services[0],
+                doctor?.city_id
+              )
+            : {
+                label: "Related Services",
+                links: {},
+              },
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
             doctor?.city_id,
-            "city"
+            ENTITY.CITY
           ),
         service_based_links:
           services[0] || specializations[0]
@@ -2204,7 +2377,11 @@ class DoctorService {
 
       const serviceIds: number[] =
         await this.categoryRepo.getCategoryServiceIds(categoryObj?.id);
-      const services = await this.doctorRepo.getServicesBasedLinksOfCity(
+      const services: {
+        id: number;
+        name: string;
+        slug: string;
+      }[] = await this.doctorRepo.getServicesBasedLinksOfCity(
         cityId,
         serviceIds
       );

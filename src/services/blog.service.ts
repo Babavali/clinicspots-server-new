@@ -20,6 +20,7 @@ import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -361,7 +362,7 @@ class BlogService {
       }[] = await this.quesAnsRepo.getTopFacilities();
 
       nearbyFacilities.map((obj) => {
-        return (arr.links[obj?.name] = `/hospitals/${obj.slug}`);
+        return (arr.links[obj?.name] = `/hospital/${obj.slug}`);
       });
 
       return arr;
@@ -444,7 +445,7 @@ class BlogService {
       const countryObj: {
         name: string;
         slug: string;
-      } = await this.countryRepo.getCountryById(101);
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const serviceIds: number[] =
         await this.categoryRepo.getCategoryServiceIds(category_ids[0]);
@@ -452,7 +453,7 @@ class BlogService {
         name: string;
         slug: string;
       }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
-        101,
+        COUNTRY_ID.INDIA,
         serviceIds
       );
       services.forEach((service) => {
@@ -477,7 +478,7 @@ class BlogService {
         id: number;
         name: string;
         slug: string;
-      } = await this.countryRepo.getCountryById(101);
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const costPages: {
         meta_data: {
@@ -532,7 +533,7 @@ class BlogService {
         id: number;
         name: string;
         slug: string;
-      } = await this.countryRepo.getCountryById(101);
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const costPages: {
         meta_data: {

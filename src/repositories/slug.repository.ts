@@ -34,6 +34,8 @@ class SlugRepository {
 
   async getSlugOfCategory(category: { id: number }) {
     try {
+      console.log(category);
+
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
       );

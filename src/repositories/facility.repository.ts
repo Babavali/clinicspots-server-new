@@ -34,6 +34,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import logger from "../loaders/logger";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -228,7 +229,11 @@ class FacilityRepository {
     try {
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
-        .select(["facility.name AS name", "slug.slug AS slug"])
+        .select([
+          "facility.id AS id",
+          "facility.name AS name",
+          "slug.slug AS slug",
+        ])
         .innerJoin(
           "facility.slug",
           "slug",
@@ -309,6 +314,8 @@ class FacilityRepository {
             "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
           )
           .where("doctor.city_id = :cityId", { cityId })
+          .andWhere("specialization.status_id = 1")
+          .andWhere("specialization.has_city_page = 1")
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("specialization.name")
           .having("COUNT(DISTINCT doctor.id) > 100")
@@ -1009,7 +1016,7 @@ class FacilityRepository {
 
       if (listingType === "Country") {
         facilitiesQBuilder.andWhere("facility.country_id = :countryId", {
-          countryId: 101, // for India
+          countryId: COUNTRY_ID.INDIA, // for India
         });
       }
 
@@ -1190,9 +1197,11 @@ class FacilityRepository {
           .innerJoin(City, "city", "city.id = doctor.city_id")
           .innerJoin(State, "state", "state.id = city.state_id")
           .where("state.country_id = :countryId", { countryId })
+          .andWhere("specialization.status_id = 1")
+          .andWhere("specialization.has_country_page = 1")
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("specialization.name");
-        if (countryId !== 101)
+        if (countryId !== COUNTRY_ID.INDIA)
           specializations.having("COUNT(DISTINCT doctor.id) > 20");
         else {
           specializations.having("COUNT(DISTINCT doctor.id) > 2000");

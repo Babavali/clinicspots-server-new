@@ -21,6 +21,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -447,7 +448,7 @@ class CostRepository {
           section.category.name = categories[i].category_name;
           section.category.url = `/cost-list/${categories[i].slug_slug}/${country}`;
           for (let j = 0; j < costPages.length; j++) {
-            if (slugs.sluggable_id !== 229) {
+            if (slugs.sluggable_id !== COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               if (
                 costPages[j].meta_data.category.id ===
                   categories[i].category_id &&

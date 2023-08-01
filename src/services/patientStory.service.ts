@@ -16,6 +16,8 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import Logger from "../loaders/logger";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -211,8 +213,8 @@ class PatientStoryService {
         ),
         specialization_based_links:
           await this.facilityService.getSpecializationBasedLinks(
-            101,
-            "country"
+            COUNTRY_ID.INDIA,
+            ENTITY.COUNTRY
           ),
         location_based_hospital_links: await this.getLocationBasedHospitalLinks(
           patientStory?.category_ids
@@ -262,7 +264,7 @@ class PatientStoryService {
         id: number;
         name: string;
         slug: string;
-      } = await this.countryRepo.getCountryById(101);
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const costPages: {
         meta_data: {

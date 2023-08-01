@@ -32,6 +32,7 @@ import Logger from "../loaders/logger";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -831,11 +832,13 @@ class DoctorRepository {
           .innerJoin(City, "city", "city.id = doctor.city_id")
           .innerJoin(State, "state", "state.id = city.state_id")
           .where("state.country_id = :countryOrCity", { countryOrCity })
+          .andWhere("service.status_id = 1")
+          .andWhere("service.has_country_page = 1")
           .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
             serviceIds,
           })
           .groupBy("service.name");
-        if (countryOrCity !== 101)
+        if (countryOrCity !== COUNTRY_ID.INDIA)
           services.having("COUNT(DISTINCT doctor.id) > 5");
         else {
           services.having("COUNT(DISTINCT doctor.id) > 100");
@@ -888,6 +891,8 @@ class DoctorRepository {
             )
             .innerJoin(City, "city", "city.id = doctor.city_id")
             .where("city.id = :countryOrCity", { countryOrCity })
+            .andWhere("service.status_id = 1")
+            .andWhere("service.has_city_page = 1")
             .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
               serviceIds,
             })
