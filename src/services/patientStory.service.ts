@@ -19,7 +19,6 @@ import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import Logger from "../loaders/logger";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
-import { ENTITY } from "../utils/enums/entity.enum";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
