@@ -8,8 +8,6 @@ import {
   Specialization,
   Tag,
   Media,
-  PatientStory,
-  Categorizable,
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
@@ -223,6 +221,7 @@ class PatientStoryService {
           patientStory?.category_ids
         ),
         related_patient_stories: await this.getRelatedPatientStories(
+          patientStory?.id,
           patientStory?.category_ids
         ),
       };
@@ -257,6 +256,26 @@ class PatientStoryService {
           [`${specialization.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
         };
       }
+      if (countryId?.id === COUNTRY_ID.TURKEY) {
+        result.links = {
+          [`${specialization.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
+          [`${specialization.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
+          [`${specialization.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
+          [`${specialization.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
+          [`${specialization.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
+        };
+      }
+      if (countryId?.id === COUNTRY_ID.THAILAND) {
+        result.links = {
+          [`${specialization.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
+        };
+      }
+      if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+        result.links = {
+          [`${specialization.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
+          [`${specialization.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
+        };
+      }
 
       return result;
     } catch (error) {
@@ -264,7 +283,7 @@ class PatientStoryService {
     }
   }
 
-  async getRelatedPatientStories(categoryIds: number[]) {
+  async getRelatedPatientStories(id: number, categoryIds: number[]) {
     try {
       let result: {
         label: string;
@@ -273,29 +292,14 @@ class PatientStoryService {
         label: "Related Patient Stories",
         links: {},
       };
-      const patientStories = await getQueryManager()
-        .createQueryBuilder(PatientStory, "patientStory")
-        .select([
-          "patientStory.id AS id",
-          "patientStory.title AS title",
-          "slug.slug AS slug",
-        ])
-        .innerJoin(
-          Categorizable,
-          "categorizable",
-          "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = patientStory.id AND slug.sluggable_type = 'PatientStory'"
-        )
-        .where(
-          "categorizable.category_id IN (:...categoryIds) AND patientStory.status_id = 1",
-          { categoryIds }
-        )
-        .limit(10)
-        .getRawMany();
+      let patientStories: {
+        id: number;
+        title: string;
+        slug: string;
+      }[] = await this.patientStoryRepository.getRelatedPatientStories(
+        categoryIds
+      );
+      patientStories = patientStories.filter((story) => story.id !== id);
       patientStories.forEach((patientStory) => {
         result.links[
           patientStory.title

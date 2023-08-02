@@ -316,10 +316,8 @@ class BlogService {
         ),
         related_faqs: await this.getRelatedFaqs(blog?.meta_data),
         faqs: await this.getFaq(_.map(blog?.tag, "id")),
-        related_facility_listing: await this.getRelatedFacilityListing(
-          blog?.category_ids,
-          blog?.tag,
-          blog?.categories
+        related_facility_listing: await this.getLocationBasedHospitalLinks(
+          blog?.category_ids
         ),
         related_questions: await this.getRelatedQuestions(
           blog?.category_ids,
@@ -330,19 +328,12 @@ class BlogService {
           blog?.tag,
           blog?.category_ids
         ),
-        related_doctor_listing: await this.getRelatedDoctorListing(
-          blog?.category_ids,
-          blog?.tag
+        related_doctor_listing: await this.getLocationBasedDoctorLinks(
+          blog?.category_ids
         ),
         category_based_links: await this.getCategoryLinks(blog?.category_ids),
         specialization_based_links: await this.specializationBasedLinks(),
         service_based_links: await this.serviceBasedLinks(blog?.category_ids),
-        location_based_hospital_links: await this.getLocationBasedHospitalLinks(
-          blog?.category_ids
-        ),
-        location_based_doctor_links: await this.getLocationBasedDoctorLinks(
-          blog?.category_ids
-        ),
         top_facilities: await this.getTopFacilities(),
       };
     } catch (err) {

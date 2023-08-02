@@ -1,6 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
-import { Employee, Media, PatientStory, Slug } from "../entity";
+import { Categorizable, Employee, Media, PatientStory, Slug } from "../entity";
 import DbException from "../exceptions/Db.exception";
 
 class PatientStoryRepository {
@@ -47,6 +47,37 @@ class PatientStoryRepository {
       throw new DbException({
         message: error?.message,
       });
+    }
+  }
+  async getRelatedPatientStories(categoryIds: number[]) {
+    try {
+      const patientStories = await getQueryManager()
+        .createQueryBuilder(PatientStory, "patientStory")
+        .select([
+          "patientStory.id AS id",
+          "patientStory.title AS title",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
+        )
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = patientStory.id AND slug.sluggable_type = 'PatientStory'"
+        )
+        .where(
+          "categorizable.category_id IN (:...categoryIds) AND patientStory.status_id = 1",
+          { categoryIds }
+        )
+        .limit(10)
+        .getRawMany();
+
+      return patientStories;
+    } catch (error) {
+      throw error;
     }
   }
 

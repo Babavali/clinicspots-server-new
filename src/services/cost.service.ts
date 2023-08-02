@@ -497,7 +497,7 @@ class CostService {
             country.id,
             ENTITY.COUNTRY
           ),
-        category_based_links: await this.getRelatedCategoryBasedLinks(
+        category_based_links: await this.getRelatedCategoryBasedLinksForCountry(
           categoryData,
           country.id
         ),
@@ -508,7 +508,64 @@ class CostService {
     }
   }
 
-  async getRelatedCategoryBasedLinks(
+  async getRelatedCategoryBasedLinksForCity(
+    category: {
+      id: number;
+      name: string;
+      slug: string;
+    },
+    city_state_country: number
+  ) {
+    try {
+      let result: LooseObject = {
+        label: "Related Category Hospitals",
+        links: {},
+      };
+      const country: { id: number } =
+        await this.locationRepo.getCountryIdFromCityId(city_state_country);
+
+      if (country?.id === COUNTRY_ID.INDIA) {
+        result.links = {
+          [`${category.name} Hospitals in Mumbai`]: `/hospitals/${category?.slug}/mumbai`,
+          [`${category.name} Hospitals in Delhi`]: `/hospitals/${category?.slug}/delhi`,
+          [`${category.name} Hospitals in Bangalore`]: `/hospitals/${category?.slug}/bangalore`,
+          [`${category.name} Hospitals in Chennai`]: `/hospitals/${category?.slug}/chennai`,
+          [`${category.name} Hospitals in Hyderabad`]: `/hospitals/${category?.slug}/hyderabad`,
+          [`${category.name} Hospitals in Kolkata`]: `/hospitals/${category?.slug}/kolkata`,
+          [`${category.name} Hospitals in Pune`]: `/hospitals/${category?.slug}/pune`,
+          [`${category.name} Hospitals in Ahmedabad`]: `/hospitals/${category?.slug}/ahmedabad`,
+          [`${category.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
+          [`${category.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
+        };
+      }
+      if (country?.id === COUNTRY_ID.TURKEY) {
+        result.links = {
+          [`${category.name} Hospitals in Istanbul`]: `/hospitals/${category?.slug}/istanbul`,
+          [`${category.name} Hospitals in Ankara`]: `/hospitals/${category?.slug}/ankara`,
+          [`${category.name} Hospitals in Antalya`]: `/hospitals/${category?.slug}/antalya`,
+          [`${category.name} Hospitals in Bursa`]: `/hospitals/${category?.slug}/bursa`,
+          [`${category.name} Hospitals in Izmir`]: `/hospitals/${category?.slug}/izmir`,
+        };
+      }
+      if (country?.id === COUNTRY_ID.THAILAND) {
+        result.links = {
+          [`${category.name} Hospitals in Bangkok`]: `/hospitals/${category?.slug}/bangkok`,
+        };
+      }
+      if (country?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+        result.links = {
+          [`${category.name} Hospitals in Abu Dhabi`]: `/hospitals/${category?.slug}/abu-dhabi`,
+          [`${category.name} Hospitals in Dubai`]: `/hospitals/${category?.slug}/dubai`,
+        };
+      }
+
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedCategoryBasedLinksForCountry(
     category: {
       id: number;
       name: string;
@@ -533,6 +590,26 @@ class CostService {
           [`${category.name} Hospitals in Ahmedabad`]: `/hospitals/${category?.slug}/ahmedabad`,
           [`${category.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
           [`${category.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
+        };
+      }
+      if (city_state_country === COUNTRY_ID.TURKEY) {
+        result.links = {
+          [`${category.name} Hospitals in Istanbul`]: `/hospitals/${category?.slug}/istanbul`,
+          [`${category.name} Hospitals in Ankara`]: `/hospitals/${category?.slug}/ankara`,
+          [`${category.name} Hospitals in Antalya`]: `/hospitals/${category?.slug}/antalya`,
+          [`${category.name} Hospitals in Bursa`]: `/hospitals/${category?.slug}/bursa`,
+          [`${category.name} Hospitals in Izmir`]: `/hospitals/${category?.slug}/izmir`,
+        };
+      }
+      if (city_state_country === COUNTRY_ID.THAILAND) {
+        result.links = {
+          [`${category.name} Hospitals in Bangkok`]: `/hospitals/${category?.slug}/bangkok`,
+        };
+      }
+      if (city_state_country === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+        result.links = {
+          [`${category.name} Hospitals in Abu Dhabi`]: `/hospitals/${category?.slug}/abu-dhabi`,
+          [`${category.name} Hospitals in Dubai`]: `/hospitals/${category?.slug}/dubai`,
         };
       }
 
@@ -683,6 +760,42 @@ class CostService {
           });
         }
       }
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedSpecializationBasedLinksForCity(
+    category: { id: number; name: string; slug: string },
+    cityOrCountry: { id: number; name: string; slug: string }
+  ) {
+    try {
+      let result: LooseObject = {
+        label: "Related Specializations",
+        links: {},
+      };
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = await this.countryRepository.getCountryByCityId(cityOrCountry.id);
+
+      const specializationIds: number[] =
+        await this.categoryRepository.getCategorySpecializationIds(category.id);
+      const specializations: {
+        specialization_name: string;
+        specialization_slug: string;
+      }[] = await this.doctorRepo.getSpecializationBasedLinksOfCity(
+        cityOrCountry.id,
+        specializationIds
+      );
+      specializations.forEach((specialization) => {
+        result.links[
+          `${specialization?.specialization_name} in ${countryObj?.name}`
+        ] = `/${specialization.specialization_slug}/${countryObj?.slug}`;
+      });
+
       return result;
     } catch (error) {
       throw error;
@@ -1068,14 +1181,18 @@ class CostService {
           ENTITY.CITY
         ),
         specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
-            cityData?.id,
-            ENTITY.CITY
+          await this.getRelatedSpecializationBasedLinksForCity(
+            categoryData,
+            cityData
           ),
-        category_based_links: await this.getCategoryBasedLinks(
-          cityData?.id,
-          ENTITY.CITY,
-          categoryData
+        related_specialization_based_links:
+          await this.getRelatedSpecializationBasedLinksForCity(
+            categoryData,
+            cityData
+          ),
+        category_based_links: await this.getRelatedCategoryBasedLinksForCity(
+          categoryData,
+          cityData?.id
         ),
       };
 
