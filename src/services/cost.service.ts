@@ -775,25 +775,26 @@ class CostService {
         label: "Related Specializations",
         links: {},
       };
-      const countryObj: {
-        id: number;
-        name: string;
+
+      const cityObj: {
+        country_id: number;
+        city_name: string;
         slug: string;
-      } = await this.countryRepository.getCountryByCityId(cityOrCountry.id);
+      } = await this.locationRepo.getCityObjFromCityId(cityOrCountry?.id);
 
       const specializationIds: number[] =
         await this.categoryRepository.getCategorySpecializationIds(category.id);
       const specializations: {
         specialization_name: string;
-        specialization_slug: string;
+        slug: string;
       }[] = await this.doctorRepo.getSpecializationBasedLinksOfCity(
         cityOrCountry.id,
         specializationIds
       );
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.specialization_name} in ${countryObj?.name}`
-        ] = `/${specialization.specialization_slug}/${countryObj?.slug}`;
+          `${specialization?.specialization_name}s in ${cityObj?.city_name}`
+        ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
 
       return result;
