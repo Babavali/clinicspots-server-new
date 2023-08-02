@@ -1791,6 +1791,27 @@ class FacilityService {
             `${category?.name} Hospitals in ${countryObj?.name}`
           ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
         });
+      } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1) {
+        let cityObj = await this.locationRepo.getCityObjFromCityId(
+          city_state_country
+        );
+
+        let categories = await this.categoryRepo.getChildCategories(
+          categoryObj?.id
+        );
+
+        if (categoryObj?.name) {
+          categories = categories.filter((item) => {
+            return item.name !== categoryObj.name;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result.links[
+            `${category?.name} Hospitals in ${cityObj?.city_name}`
+          ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
+        });
       }
       return result;
     } catch (error) {

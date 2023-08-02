@@ -1186,11 +1186,6 @@ class CostService {
             categoryData,
             cityData
           ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationBasedLinksForCity(
-            categoryData,
-            cityData
-          ),
         category_based_links: await this.getRelatedCategoryBasedLinksForCity(
           categoryData,
           cityData?.id
