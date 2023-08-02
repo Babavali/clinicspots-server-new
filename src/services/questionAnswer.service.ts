@@ -3,7 +3,7 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Country, Page, Slug, Specialization, State } from "../entity";
+import { Page, Slug, Specialization, State } from "../entity";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
@@ -175,9 +175,11 @@ export default class QuestionAnswerService {
         label: "Other Searched Doctor Specializations",
         links: {},
       };
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        COUNTRY_ID.INDIA
-      );
+      const countryObj: {
+        name: string;
+        slug: string;
+        id: number;
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const costPages = await this.costRepo.getCountryCategoryIds(
         countryObj?.id
@@ -225,9 +227,11 @@ export default class QuestionAnswerService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        COUNTRY_ID.INDIA
-      );
+      const countryObj: {
+        name: string;
+        slug: string;
+        id: number;
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
         countryObj?.id
@@ -282,9 +286,11 @@ export default class QuestionAnswerService {
         name: string;
         slug: string;
       } = await this.categoryRepo.getCategoryById(categoryId);
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        COUNTRY_ID.INDIA
-      );
+      const countryObj: {
+        name: string;
+        slug: string;
+        id: number;
+      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const serviceIds: number[] =
         await this.categoryRepo.getCategoryServiceIds(categoryObj?.id);

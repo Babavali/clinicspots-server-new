@@ -19,7 +19,6 @@ import {
   Category,
   State,
   City,
-  Country,
 } from "../entity";
 enum facilityTypes {
   HOSPITAL = "Hospital",
@@ -346,7 +345,7 @@ class FacilityService {
           doctorsNameArray
         ),
         robots: this.getRobotsOfFacilityDoctorListing(customPage),
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
@@ -920,7 +919,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
         lead_form_source: leadFormSourceOfProfile,
       };
     } catch (error) {
@@ -1773,8 +1772,11 @@ class FacilityService {
         _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
         _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
       ) {
-        const countryObj: Slug & Country =
-          await this.countryRepo.getCountryById(city_state_country);
+        const countryObj: {
+          name: string;
+          slug: string;
+          id: number;
+        } = await this.countryRepo.getCountryById(city_state_country);
         let categories = await this.categoryRepo.getChildCategories(
           categoryObj?.id
         );
@@ -1790,6 +1792,27 @@ class FacilityService {
           result.links[
             `${category?.name} Hospitals in ${countryObj?.name}`
           ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
+        });
+      } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1) {
+        let cityObj = await this.locationRepo.getCityObjFromCityId(
+          city_state_country
+        );
+
+        let categories = await this.categoryRepo.getChildCategories(
+          categoryObj?.id
+        );
+
+        if (categoryObj?.name) {
+          categories = categories.filter((item) => {
+            return item.name !== categoryObj.name;
+          });
+        }
+
+        categories = categories?.slice(0, 10);
+        categories.forEach((category) => {
+          result.links[
+            `${category?.name} Hospitals in ${cityObj?.city_name}`
+          ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
         });
       }
       return result;
@@ -1861,8 +1884,11 @@ class FacilityService {
         _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
         _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
       ) {
-        const countryObj: Slug & Country =
-          await this.countryRepo.getCountryById(city_state_country);
+        const countryObj: {
+          name: string;
+          slug: string;
+          id: number;
+        } = await this.countryRepo.getCountryById(city_state_country);
 
         const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
