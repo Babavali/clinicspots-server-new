@@ -1039,61 +1039,61 @@ class DoctorService {
                     _.startCase(CITY_NAME.MUMBAI.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/mumbai`,
+                    : `/${specializationOrService?.slug}/mumbai`,
                 [`${specialization?.adjective}s in Delhi`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.DELHI.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/delhi`,
+                    : `/${specializationOrService?.slug}/delhi`,
                 [`${specialization?.adjective}s in Bangalore`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.BANGALORE.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/bangalore`,
+                    : `/${specializationOrService?.slug}/bangalore`,
                 [`${specialization?.adjective}s in Chennai`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.CHENNAI.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/chennai`,
+                    : `/${specializationOrService?.slug}/chennai`,
                 [`${specialization?.adjective}s in Hyderabad`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.HYDERABAD.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/hyderabad`,
+                    : `/${specializationOrService?.slug}/hyderabad`,
                 [`${specialization?.adjective}s in Pune`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.PUNE.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/pune`,
+                    : `/${specializationOrService?.slug}/pune`,
                 [`${specialization?.adjective}s in Ahmedabad`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.AHMEDABAD.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/ahmedabad`,
+                    : `/${specializationOrService?.slug}/ahmedabad`,
                 [`${specialization?.adjective}s in Kolkata`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.KOLKATA.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/kolkata`,
+                    : `/${specializationOrService?.slug}/kolkata`,
                 [`${specialization?.adjective}s in Noida`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.NOIDA.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/noida`,
+                    : `/${specializationOrService?.slug}/noida`,
                 [`${specialization?.adjective}s in Gurgaon`]:
                   cityObj?.city_name?.includes(
                     _.startCase(CITY_NAME.GURGAON.toLowerCase())
                   )
                     ? undefined
-                    : `/${specialization?.slug}/gurgaon`,
+                    : `/${specializationOrService?.slug}/gurgaon`,
               },
             };
           }

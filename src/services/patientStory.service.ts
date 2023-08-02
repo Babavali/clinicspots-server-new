@@ -8,6 +8,8 @@ import {
   Specialization,
   Tag,
   Media,
+  PatientStory,
+  Categorizable,
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
@@ -25,6 +27,8 @@ class PatientStoryService {
   protected facilityService = container.cradle.facilityService;
   protected countryRepo = container.cradle.countryRepository;
   protected costRepo = container.cradle.costRepository;
+  protected cityRepo = container.cradle.cityRepository;
+  protected locationRepo = container.cradle.locationRepo;
 
   async patientStoryListing(
     customPage: Page,
@@ -212,14 +216,92 @@ class PatientStoryService {
           patientStory?.category_ids[0]
         ),
         specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
-            COUNTRY_ID.INDIA,
-            ENTITY.COUNTRY
+          await this.getRelatedSpecializationBasedLinks(
+            patientStory?.category_ids[0],
+            patientStory?.facility?.city
           ),
         location_based_hospital_links: await this.getLocationBasedHospitalLinks(
           patientStory?.category_ids
         ),
+        related_blogs: await this.getRelatedBlogs(patientStory?.category_ids),
       };
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedSpecializationBasedLinks(categoryId: number, city: string) {
+    try {
+      const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
+      const countryId: { id: number } =
+        await this.locationRepo.getCountryIdFromCityId(cityObj?.id);
+      const specialization =
+        await this.categoryRepo.getSpecializationOfCategory(categoryId);
+
+      let result: LooseObject = {
+        label: "Related Specialization Doctors",
+        links: {},
+      };
+      if (countryId?.id === COUNTRY_ID.INDIA) {
+        result.links = {
+          [`${specialization.name} Hospitals in Mumbai`]: `/hospitals/${specialization?.slug}/mumbai`,
+          [`${specialization.name} Hospitals in Delhi`]: `/hospitals/${specialization?.slug}/delhi`,
+          [`${specialization.name} Hospitals in Bangalore`]: `/hospitals/${specialization?.slug}/bangalore`,
+          [`${specialization.name} Hospitals in Chennai`]: `/hospitals/${specialization?.slug}/chennai`,
+          [`${specialization.name} Hospitals in Hyderabad`]: `/hospitals/${specialization?.slug}/hyderabad`,
+          [`${specialization.name} Hospitals in Kolkata`]: `/hospitals/${specialization?.slug}/kolkata`,
+          [`${specialization.name} Hospitals in Pune`]: `/hospitals/${specialization?.slug}/pune`,
+          [`${specialization.name} Hospitals in Ahmedabad`]: `/hospitals/${specialization?.slug}/ahmedabad`,
+          [`${specialization.name} Hospitals in Noida`]: `/hospitals/${specialization?.slug}/noida`,
+          [`${specialization.name} Hospitals in Gurgaon`]: `/hospitals/${specialization?.slug}/gurgaon`,
+        };
+      }
+
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedBlogs(categoryIds: number[]) {
+    try {
+      let result: {
+        label: string;
+        links: LooseObject;
+      } = {
+        label: "Related Blogs",
+        links: {},
+      };
+      const patientStories = await getQueryManager()
+        .createQueryBuilder(PatientStory, "patientStory")
+        .select([
+          "patientStory.id AS id",
+          "patientStory.title AS title",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
+        )
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = patientStory.id AND slug.sluggable_type = 'PatientStory'"
+        )
+        .where(
+          "categorizable.category_id IN (:...categoryIds) AND patientStory.status_id = 1",
+          { categoryIds }
+        )
+        .limit(10)
+        .getRawMany();
+      patientStories.forEach((patientStory) => {
+        result.links[
+          patientStory.title
+        ] = `/patient-story/${patientStory.slug}`;
+      });
+
+      return result;
     } catch (error) {
       throw error;
     }

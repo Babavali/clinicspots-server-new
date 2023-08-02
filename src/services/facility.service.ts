@@ -331,9 +331,9 @@ class FacilityService {
       doctors?.data.forEach((doctor: any) => {
         doctorsNameArray.push(doctor?.full_name);
       });
-      const countryObj = await this.countryRepo.getCountryByCityId(
-        facilityData?.city?.id
-      );
+      const countryObj: {
+        id: number;
+      } = await this.countryRepo.getCountryByCityId(facilityData?.city?.id);
 
       const result = {
         facility: facilityData,
@@ -368,7 +368,7 @@ class FacilityService {
           facilityData?.city?.id
         ),
         location_based_links: await this.getLocationBasedLinksForProfile(
-          countryObj?.country_id,
+          countryObj?.id,
           facilityData?.type
         ),
         category_based_links: await this.getCategoryBasedLinksForProfile(
@@ -1071,8 +1071,7 @@ class FacilityService {
         result.links[`${_.startCase(type)}s in Gurgaon`] = `/${_.toLower(
           type
         )}s/gurgaon`;
-      }
-      if (country && country === COUNTRY_ID.TURKEY) {
+      } else if (country && country === COUNTRY_ID.TURKEY) {
         result.links[`${_.startCase(type)}s in Istanbul`] = `/${_.toLower(
           type
         )}s/istanbul`;
@@ -1088,13 +1087,11 @@ class FacilityService {
         result.links[`${_.startCase(type)}s in Izmir`] = `/${_.toLower(
           type
         )}s/izmir`;
-      }
-      if (country && country === COUNTRY_ID.THAILAND) {
+      } else if (country && country === COUNTRY_ID.THAILAND) {
         result.links[`${_.startCase(type)}s in Bangkok`] = `/${_.toLower(
           type
         )}s/bangkok`;
-      }
-      if (country && country === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+      } else if (country && country === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
         result.links[`${_.startCase(type)}s in Dubai`] = `/${_.toLower(
           type
         )}s/dubai`;
@@ -1282,8 +1279,19 @@ class FacilityService {
       nearbyFacilities = nearbyFacilities.filter(
         (facility) => facility.id !== facilityId
       );
-
-      nearbyFacilities.map((obj) => {
+      let seenIds = new Set<number>();
+      const facilities: {
+        id: number;
+        name: string;
+        slug: string;
+      }[] = [];
+      for (const item of nearbyFacilities) {
+        if (!seenIds.has(item.id)) {
+          seenIds.add(item.id);
+          facilities.push(item);
+        }
+      }
+      facilities.map((obj) => {
         return (arr.links[obj?.name] = `/${type.toLowerCase()}/${obj.slug}`);
       });
       return arr;

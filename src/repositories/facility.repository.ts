@@ -38,6 +38,7 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
+  protected countryRepo = container.cradle.countryRepository;
 
   async getFacilityByTag(tag: string, id: number, categoryIds: number[]) {
     try {
@@ -250,7 +251,7 @@ class FacilityRepository {
       if (nearbyFacilities.length < 8) {
         nearbyFacilities = [
           ...nearbyFacilities,
-          await getQueryManager()
+          ...(await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
               "facility.id AS id",
@@ -273,7 +274,7 @@ class FacilityRepository {
               `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 50`
             )
             .limit(10)
-            .getRawMany(),
+            .getRawMany()),
         ];
       }
 
@@ -288,6 +289,9 @@ class FacilityRepository {
     specIds: number[]
   ) {
     try {
+      const countryObj: {
+        id: number;
+      } = await this.countryRepo.getCountryByCityId(cityId);
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
@@ -295,7 +299,7 @@ class FacilityRepository {
         return JSON.parse(cacheResults);
       } else {
         if (specIds.length === 0) return [];
-        const specializations = await getQueryManager()
+        let specializations: any = getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
           .select(["specialization.name AS name", "slug.slug AS slug"])
           .innerJoin(
@@ -317,10 +321,17 @@ class FacilityRepository {
           .andWhere("specialization.status_id = 1")
           .andWhere("specialization.has_city_page = 1")
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
-          .groupBy("specialization.name")
-          .having("COUNT(DISTINCT doctor.id) > 100")
-          .limit(10)
-          .getRawMany();
+          .groupBy("specialization.name");
+        if (countryObj?.id === COUNTRY_ID.INDIA) {
+          specializations = specializations.having(
+            "COUNT(DISTINCT doctor.id) > 80"
+          );
+        } else {
+          specializations = specializations.having(
+            "COUNT(DISTINCT doctor.id) > 20"
+          );
+        }
+        specializations = await specializations.limit(10).getRawMany();
         await redisClient.set(
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(specializations),

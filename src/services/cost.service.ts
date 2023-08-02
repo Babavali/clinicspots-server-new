@@ -25,6 +25,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import redis from "../plugins/redis";
 import { getCanonicalUrl } from "../utils/canonical.util";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -496,12 +497,44 @@ class CostService {
             country.id,
             ENTITY.COUNTRY
           ),
-        category_based_links: await this.getCategoryBasedLinks(
-          country.id,
-          ENTITY.COUNTRY,
-          categoryData
+        category_based_links: await this.getRelatedCategoryBasedLinks(
+          categoryData,
+          country.id
         ),
       };
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedCategoryBasedLinks(
+    category: {
+      id: number;
+      name: string;
+      slug: string;
+    },
+    city_state_country: number
+  ) {
+    try {
+      let result: LooseObject = {
+        label: "Related Category Hospitals",
+        links: {},
+      };
+      if (city_state_country === COUNTRY_ID.INDIA) {
+        result.links = {
+          [`${category.name} Hospitals in Mumbai`]: `/hospitals/${category?.slug}/mumbai`,
+          [`${category.name} Hospitals in Delhi`]: `/hospitals/${category?.slug}/delhi`,
+          [`${category.name} Hospitals in Bangalore`]: `/hospitals/${category?.slug}/bangalore`,
+          [`${category.name} Hospitals in Chennai`]: `/hospitals/${category?.slug}/chennai`,
+          [`${category.name} Hospitals in Hyderabad`]: `/hospitals/${category?.slug}/hyderabad`,
+          [`${category.name} Hospitals in Kolkata`]: `/hospitals/${category?.slug}/kolkata`,
+          [`${category.name} Hospitals in Pune`]: `/hospitals/${category?.slug}/pune`,
+          [`${category.name} Hospitals in Ahmedabad`]: `/hospitals/${category?.slug}/ahmedabad`,
+          [`${category.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
+          [`${category.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
+        };
+      }
 
       return result;
     } catch (error) {
@@ -662,7 +695,7 @@ class CostService {
   ) {
     try {
       let result: LooseObject = {
-        label: "Other Searched Services",
+        label: "Related Specializations",
         links: {},
       };
       const countryObj: {
@@ -680,6 +713,7 @@ class CostService {
         cityOrCountry.id,
         specializationIds
       );
+
       specializations.forEach((specialization) => {
         result.links[
           `${specialization?.name} in ${countryObj?.name}`
@@ -699,7 +733,7 @@ class CostService {
   ) {
     try {
       let result: LooseObject = {
-        label: "Other Searched Services",
+        label: "Related Services",
         links: {},
       };
       if (pageType === ENTITY.COUNTRY) {
