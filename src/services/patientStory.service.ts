@@ -222,7 +222,9 @@ class PatientStoryService {
         location_based_hospital_links: await this.getLocationBasedHospitalLinks(
           patientStory?.category_ids
         ),
-        related_blogs: await this.getRelatedBlogs(patientStory?.category_ids),
+        related_patient_stories: await this.getRelatedPatientStories(
+          patientStory?.category_ids
+        ),
       };
     } catch (error) {
       throw error;
@@ -262,13 +264,13 @@ class PatientStoryService {
     }
   }
 
-  async getRelatedBlogs(categoryIds: number[]) {
+  async getRelatedPatientStories(categoryIds: number[]) {
     try {
       let result: {
         label: string;
         links: LooseObject;
       } = {
-        label: "Related Blogs",
+        label: "Related Patient Stories",
         links: {},
       };
       const patientStories = await getQueryManager()
