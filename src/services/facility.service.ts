@@ -3023,8 +3023,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.name} clinics in Gurgaon`
               ] = `/clinics/${categorySlugString}/gurgaon`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.TURKEY
             ) {
@@ -3044,8 +3043,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.name} clinics in Izmir`
               ] = `/clinics/${categorySlugString}/izmir`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.THAILAND
             ) {
@@ -3053,8 +3051,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.name} clinics in Bangkok`
               ] = `/clinics/${categorySlugString}/bangkok`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.UNITED_ARAB_EMIRATES
             ) {
@@ -3081,8 +3078,7 @@ class FacilityService {
               result.links[`Clinics in Kolkata`] = `/clinics/kolkata`;
               result.links[`Clinics in Noida`] = `/clinics/noida`;
               result.links[`Clinics in Gurgaon`] = `/clinics/gurgaon`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.TURKEY
             ) {
@@ -3091,14 +3087,12 @@ class FacilityService {
               result.links[`Clinics in Antalya`] = `/clinics/antalya`;
               result.links[`Clinics in Bursa`] = `/clinics/bursa`;
               result.links[`Clinics in Izmir`] = `/clinics/izmir`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.THAILAND
             ) {
               result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.UNITED_ARAB_EMIRATES
             ) {
@@ -3447,8 +3441,7 @@ class FacilityService {
                 _.startCase(CITY_NAME.GURGAON.toLowerCase())
               )
                 result.links[`Clinics in Gurgaon`] = `/clinics/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
@@ -3474,15 +3467,13 @@ class FacilityService {
                 _.startCase(CITY_NAME.IZMIR.toLowerCase())
               )
                 result.links[`Clinics in Izmir`] = `/clinics/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.BANGKOK.toLowerCase())
               )
                 result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.DUBAI.toLowerCase())
@@ -3697,8 +3688,7 @@ class FacilityService {
                 _.startCase(CITY_NAME.GURGAON.toLowerCase())
               )
                 result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
@@ -3724,15 +3714,13 @@ class FacilityService {
                 _.startCase(CITY_NAME.IZMIR.toLowerCase())
               )
                 result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.BANGKOK.toLowerCase())
               )
                 result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               if (
                 cityObj?.city_name !==
                 _.startCase(CITY_NAME.DUBAI.toLowerCase())
@@ -3794,8 +3782,7 @@ class FacilityService {
               result.links[
                 `${categoryObj.name} clinics in Gurgaon`
               ] = `/clinics/${categorySlugString}/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               result.links[
                 `${categoryObj.name} clinics in Istanbul`
@@ -3812,14 +3799,12 @@ class FacilityService {
               result.links[
                 `${categoryObj.name} clinics in Izmir`
               ] = `/clinics/${categorySlugString}/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               result.links[
                 `${categoryObj.name} clinics in Bangkok`
               ] = `/clinics/${categorySlugString}/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               result.links[
                 `${categoryObj.name} clinics in Dubai`
@@ -3840,18 +3825,15 @@ class FacilityService {
               result.links[`Clinics in Kolkata`] = `/clinics/kolkata`;
               result.links[`Clinics in Noida`] = `/clinics/noida`;
               result.links[`Clinics in Gurgaon`] = `/clinics/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               result.links[`Clinics in Istanbul`] = `/clinics/istanbul`;
               result.links[`Clinics in Ankara`] = `/clinics/ankara`;
               result.links[`Clinics in Antalya`] = `/clinics/antalya`;
               result.links[`Clinics in Bursa`] = `/clinics/bursa`;
               result.links[`Clinics in Izmir`] = `/clinics/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               result.links[`Clinics in Bangkok`] = `/clinics/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               result.links[`Clinics in Dubai`] = `/clinics/dubai`;
               result.links[`Clinics in Abu Dhabi`] = `/clinics/abu-dhabi`;
             }
@@ -3944,18 +3926,15 @@ class FacilityService {
               result.links[`Hospitals in Kolkata`] = `/hospitals/kolkata`;
               result.links[`Hospitals in Noida`] = `/hospitals/noida`;
               result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               result.links[`Hospitals in Istanbul`] = `/hospitals/istanbul`;
               result.links[`Hospitals in Ankara`] = `/hospitals/ankara`;
               result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
               result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
               result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
               result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
             }
@@ -3984,18 +3963,18 @@ class FacilityService {
             result.links[`Hospitals in Kolkata`] = `/hospitals/kolkata`;
             result.links[`Hospitals in Noida`] = `/hospitals/noida`;
             result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
-          }
-          if (countryId && countryId === COUNTRY_ID.TURKEY) {
+          } else if (countryId && countryId === COUNTRY_ID.TURKEY) {
             result.links[`Hospitals in Istanbul`] = `/hospitals/istanbul`;
             result.links[`Hospitals in Ankara`] = `/hospitals/ankara`;
             result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
             result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
             result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
-          }
-          if (countryId && countryId === COUNTRY_ID.THAILAND) {
+          } else if (countryId && countryId === COUNTRY_ID.THAILAND) {
             result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
-          }
-          if (countryId && countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+          } else if (
+            countryId &&
+            countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES
+          ) {
             result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
             result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
           }
