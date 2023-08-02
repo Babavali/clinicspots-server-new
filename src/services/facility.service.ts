@@ -3199,8 +3199,7 @@ class FacilityService {
               result.links[`Hospitals in Kolkata`] = `/hospitals/kolkata`;
               result.links[`Hospitals in Noida`] = `/hospitals/noida`;
               result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.TURKEY
             ) {
@@ -3209,14 +3208,12 @@ class FacilityService {
               result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
               result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
               result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.THAILAND
             ) {
               result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
-            }
-            if (
+            } else if (
               city_state_country &&
               city_state_country === COUNTRY_ID.UNITED_ARAB_EMIRATES
             ) {
@@ -3324,8 +3321,7 @@ class FacilityService {
                 result.links[
                   `${categoryObj.name} clinics in Gurgaon`
                 ] = `/clinics/${categorySlugString}/gurgaon`;
-            }
-            if (countryId === COUNTRY_ID.TURKEY) {
+            } else if (countryId === COUNTRY_ID.TURKEY) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               if (
                 cityObj?.city_name !==
@@ -3362,8 +3358,7 @@ class FacilityService {
                 result.links[
                   `${categoryObj.name} clinics in Izmir`
                 ] = `/clinics/${categorySlugString}/izmir`;
-            }
-            if (countryId === COUNTRY_ID.THAILAND) {
+            } else if (countryId === COUNTRY_ID.THAILAND) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               if (
                 cityObj?.city_name !==
@@ -3372,8 +3367,7 @@ class FacilityService {
                 result.links[
                   `${categoryObj.name} clinics in Bangkok`
                 ] = `/clinics/${categorySlugString}/bangkok`;
-            }
-            if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+            } else if (countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
               let categorySlugString: string | undefined = categoryObj?.slug;
               if (
                 cityObj?.city_name !==
