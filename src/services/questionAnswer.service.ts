@@ -589,21 +589,21 @@ export default class QuestionAnswerService {
   async getRelatedFacilityListing(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
-    CATEGORY: { name: string; slug: string; id: number }[]
+    category: { name: string; slug: string; id: number }[]
   ) {
     try {
       let related_facility_listing: any = {
         label: "Relevant Hospitals",
         links: {},
       };
-      if (CATEGORY[0].id) {
+      if (category[0].id) {
         let facilities: any = [];
         for (let i = 0; i < tags.length; i++) {
           if (tags[i].tag === "Turkey") {
-            for (let i = 0; i < CATEGORY.length; i++) {
+            for (let i = 0; i < category.length; i++) {
               related_facility_listing.links[
-                `${CATEGORY[i].name} Hospitals in Turkey`
-              ] = `/hospitals/${CATEGORY[i].slug}/turkey`;
+                `${category[i].name} Hospitals in Turkey`
+              ] = `/hospitals/${category[i].slug}/turkey`;
             }
             return related_facility_listing;
           }
@@ -622,10 +622,10 @@ export default class QuestionAnswerService {
             ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
           }
         } else {
-          for (let i = 0; i < CATEGORY.length; i++) {
+          for (let i = 0; i < category.length; i++) {
             related_facility_listing.links[
-              `${CATEGORY[i].name} Hospitals in India`
-            ] = `/hospitals/${CATEGORY[i].slug}/india`;
+              `${category[i].name} Hospitals in India`
+            ] = `/hospitals/${category[i].slug}/india`;
           }
         }
       }

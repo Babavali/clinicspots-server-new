@@ -248,11 +248,26 @@ class BlogRepository {
 
   async getRelatedFaqs(faqIds: any) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Faq, "faq")
-        .select(["faq.question AS question", "faq.answer AS answer"])
-        .where("faq.id IN (:...faqIds)", { faqIds })
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const relatedFaqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`,
+          JSON.stringify(relatedFaqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return relatedFaqs;
+      }
     } catch (error) {
       throw error;
     }

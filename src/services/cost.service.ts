@@ -26,6 +26,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import redis from "../plugins/redis";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { getLastEditAttribute } from "../utils/index.util";
 
 class CostService {
   protected costRepository = container.cradle.costRepository;
@@ -474,13 +475,8 @@ class CostService {
         faqs: await this.serviceRepository.getServiceRelatedFaqs(
           customPage.meta_data?.path_params?.service_id
         ),
-        related_questions:
-          await this.categoryRepository.getCategoryRelatedQuestions(
-            categoryData
-          ),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
-          categoryData
-        ),
+        related_questions: await this.getRelatedQuestions(categoryData),
+        related_blogs: await this.getRelatedBlogs(categoryData),
         service_based_links: await this.getServiceRelatedLinks(
           service,
           country
@@ -503,6 +499,93 @@ class CostService {
         ),
       };
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedBlogs(category: { id: number; name: string; slug: string }) {
+    try {
+      const blogPages = await this.categoryRepository.getCategoryRelatedBlogs(
+        category
+      );
+      let result: any = [];
+
+      blogPages.forEach((blog: any) => {
+        result.push({
+          id: blog.id,
+          label: blog.title,
+          description: blog.description,
+          url: `/blog/${blog?.blog_slug}`,
+          banner: {
+            url: blog?.name ? getImageUrl(blog.name) : null,
+            alt_text: "Blog Banner Image",
+          },
+          slug: blog.blog_slug,
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getRelatedQuestions(category: {
+    id: number;
+    name: string;
+    slug: string;
+  }) {
+    try {
+      let related_questions: any = {
+        label: "",
+        questions_count: "",
+        hub_page_link: "",
+        questions: [],
+      };
+
+      related_questions.hub_page_link = `/questions/${category.slug}`;
+      let questions = await this.categoryRepository.getCategoryRelatedQuestions(
+        category
+      );
+      related_questions.questions_count = questions.length;
+      questions = questions.slice(0, 5);
+      related_questions.label = `Question and Answers on ${category.name} (${related_questions.questions_count})`;
+      const length =
+        related_questions.questions_count < 5
+          ? related_questions.questions_count
+          : 5;
+
+      for (let i = 0; i < length; i++) {
+        related_questions.questions.push({
+          body: questions[i].question_body,
+          slug: questions[i].question_slug,
+          meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
+          updated_at: getLastEditAttribute(
+            new Date(questions[i].top_answer[0].updated_at)
+          ),
+          top_answer: {
+            body: questions[i].top_answer[0].body,
+            author: {
+              author_type: questions[i].top_answer[0].author_type,
+              full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
+              display_picture: questions[i].top_answer[0].display_pcture
+                ? {
+                    url: getImageUrl(
+                      questions[i].top_answer[0].display_pcture,
+                      "doctor_listing_desktop"
+                    ),
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                  }
+                : {
+                    url: null,
+                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                  },
+            },
+
+            url: `/doctor/${questions[i].top_answer[0].slug}`,
+            slug: questions[i].top_answer[0].slug,
+          },
+        });
+      }
     } catch (error) {
       throw error;
     }
@@ -1051,10 +1134,7 @@ class CostService {
           customPage.meta_data?.path_params?.service_id
         ),
         related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
-        related_questions:
-          await this.categoryRepository.getCategoryRelatedQuestions(
-            categoryData
-          ),
+        related_questions: await this.getRelatedQuestions(categoryData),
         related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
           categoryData
         ),

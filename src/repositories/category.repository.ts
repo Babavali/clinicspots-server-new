@@ -6,11 +6,9 @@ import { Slug } from "../entity/slug.entity";
 import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import redis from "../plugins/redis";
-import { getImageUrl } from "../services/image.service";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
-import { getLastEditAttribute } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CategoryRepository {
   async getCategoryBySlug(categorySlug: string) {
@@ -71,15 +69,6 @@ class CategoryRepository {
       } else {
         logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
 
-        let related_questions: any = {
-          label: "",
-          questions_count: "",
-          hub_page_link: "",
-          questions: [],
-        };
-
-        related_questions.hub_page_link = `/questions/${category.slug}`;
-
         let questions = await getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -130,57 +119,15 @@ class CategoryRepository {
           .orderBy("question.created_at", "DESC")
           .where("question.status_id = 1 and answer.status_id = 1")
           .execute();
-
-        related_questions.questions_count = questions.length;
-        questions = questions.slice(0, 5);
-        related_questions.label = `Question and Answers on ${category.name} (${related_questions.questions_count})`;
-        const length =
-          related_questions.questions_count < 5
-            ? related_questions.questions_count
-            : 5;
-
-        for (let i = 0; i < length; i++) {
-          related_questions.questions.push({
-            body: questions[i].question_body,
-            slug: questions[i].question_slug,
-            meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
-            updated_at: getLastEditAttribute(
-              new Date(questions[i].top_answer[0].updated_at)
-            ),
-            top_answer: {
-              body: questions[i].top_answer[0].body,
-              author: {
-                author_type: questions[i].top_answer[0].author_type,
-                full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
-                display_picture: questions[i].top_answer[0].display_pcture
-                  ? {
-                      url: getImageUrl(
-                        questions[i].top_answer[0].display_pcture,
-                        "doctor_listing_desktop"
-                      ),
-                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                    },
-              },
-
-              url: `/doctor/${questions[i].top_answer[0].slug}`,
-              slug: questions[i].top_answer[0].slug,
-            },
-          });
-        }
-
         await redis.set(
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
-          JSON.stringify(related_questions),
+          JSON.stringify(questions),
           {
             EX: EXPIRY.SEVEN_DAYS,
           }
         );
 
-        return related_questions;
+        return questions;
       }
     } catch (err: any) {
       throw err;
@@ -228,31 +175,15 @@ class CategoryRepository {
           .limit(5)
           .getRawMany();
 
-        let result: any = [];
-
-        blogPages.forEach((blog: any) => {
-          result.push({
-            id: blog.id,
-            label: blog.title,
-            description: blog.description,
-            url: `/blog/${blog?.blog_slug}`,
-            banner: {
-              url: blog?.name ? getImageUrl(blog.name) : null,
-              alt_text: "Blog Banner Image",
-            },
-            slug: blog.blog_slug,
-          });
-        });
-
         await redis.set(
           `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
-          JSON.stringify(result),
+          JSON.stringify(blogPages),
           {
             EX: EXPIRY.SEVEN_DAYS,
           }
         );
 
-        return result;
+        return blogPages;
       }
     } catch (error) {
       throw error;
@@ -459,7 +390,7 @@ class CategoryRepository {
   async getParentCategoryId(categoryId: number, categoryName: string) {
     try {
       const cacheResults = await redis.get(
-        `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`
+        `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}#${categoryName}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -485,7 +416,7 @@ class CategoryRepository {
           .getRawOne();
         if (parentId)
           await redis.set(
-            `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`,
+            `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}#${categoryName}`,
             JSON.stringify(parentId),
             {
               EX: EXPIRY.THIRTY_DAYS, //30 days
