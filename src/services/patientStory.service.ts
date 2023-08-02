@@ -245,16 +245,16 @@ class PatientStoryService {
       };
       if (countryId?.id === COUNTRY_ID.INDIA) {
         result.links = {
-          [`${specialization.name} Hospitals in Mumbai`]: `/hospitals/${specialization?.slug}/mumbai`,
-          [`${specialization.name} Hospitals in Delhi`]: `/hospitals/${specialization?.slug}/delhi`,
-          [`${specialization.name} Hospitals in Bangalore`]: `/hospitals/${specialization?.slug}/bangalore`,
-          [`${specialization.name} Hospitals in Chennai`]: `/hospitals/${specialization?.slug}/chennai`,
-          [`${specialization.name} Hospitals in Hyderabad`]: `/hospitals/${specialization?.slug}/hyderabad`,
-          [`${specialization.name} Hospitals in Kolkata`]: `/hospitals/${specialization?.slug}/kolkata`,
-          [`${specialization.name} Hospitals in Pune`]: `/hospitals/${specialization?.slug}/pune`,
-          [`${specialization.name} Hospitals in Ahmedabad`]: `/hospitals/${specialization?.slug}/ahmedabad`,
-          [`${specialization.name} Hospitals in Noida`]: `/hospitals/${specialization?.slug}/noida`,
-          [`${specialization.name} Hospitals in Gurgaon`]: `/hospitals/${specialization?.slug}/gurgaon`,
+          [`${specialization.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
+          [`${specialization.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
+          [`${specialization.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
+          [`${specialization.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
+          [`${specialization.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
+          [`${specialization.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
+          [`${specialization.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
+          [`${specialization.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
+          [`${specialization.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
+          [`${specialization.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
         };
       }
 
