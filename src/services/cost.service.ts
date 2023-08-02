@@ -427,7 +427,7 @@ class CostService {
           //? (Is this correct link)
           link: `/info/${service.slug}`,
         },
-        doctor_listing_page_link: await this.getDoctorListingPageLink(
+        doctor_listing_page_link: this.getDoctorListingPageLink(
           country,
           service
         ),
@@ -785,7 +785,7 @@ class CostService {
       const specializationIds: number[] =
         await this.categoryRepository.getCategorySpecializationIds(category.id);
       const specializations: {
-        specialization_name: string;
+        name: string;
         slug: string;
       }[] = await this.doctorRepo.getSpecializationBasedLinksOfCity(
         cityOrCountry.id,
@@ -793,7 +793,7 @@ class CostService {
       );
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.specialization_name}s in ${cityObj?.city_name}`
+          `${specialization?.name}s in ${cityObj?.city_name}`
         ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
 

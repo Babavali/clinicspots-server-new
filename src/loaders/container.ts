@@ -6,7 +6,6 @@ import SlugRepository from "../repositories/slug.repository";
 import DoctorService from "../services/doctor.service";
 import HospitalController from "../controllers/hospital.controller";
 import CategoryRepository from "../repositories/category.repository";
-import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
 import AreaRepository from "../repositories/area.respository";
 import LeadRepository from "../repositories/lead.repository";
@@ -36,6 +35,7 @@ import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
+import FacilityRepository from "../repositories/facility.repository";
 
 // import { getImageUrl } from "../services/image.service";
 
