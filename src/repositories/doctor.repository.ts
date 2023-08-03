@@ -29,12 +29,13 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
-import Logger from "../loaders/logger";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -48,8 +49,10 @@ class DoctorRepository {
         `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorById.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorById.name);
         const result = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -122,8 +125,16 @@ class DoctorRepository {
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`
       );
       if (cacheResults) {
+        logCacheHit(
+          ENTITY.DOCTOR,
+          this.getSpecializationsOfCityBySpecializationIds.name
+        );
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(
+          ENTITY.DOCTOR,
+          this.getSpecializationsOfCityBySpecializationIds.name
+        );
         const specializations = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
           .select(["specialization.name AS name", "slug.slug AS slug"])
@@ -242,8 +253,16 @@ class DoctorRepository {
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`
       );
       if (cacheResults) {
+        logCacheHit(
+          ENTITY.DOCTOR,
+          this.getSpecializationLinksByLocationOfCountry.name
+        );
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(
+          ENTITY.DOCTOR,
+          this.getSpecializationLinksByLocationOfCountry.name
+        );
         const specializations = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")
           .select(["specialization.name AS name", "slug.slug AS slug"])
@@ -591,8 +610,10 @@ class DoctorRepository {
         `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getListingFaqs.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getListingFaqs.name);
         let faqs;
         if (specializationOrService.sluggable_type === "Specialization") {
           faqs = await getQueryManager()
@@ -680,8 +701,10 @@ class DoctorRepository {
         `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorBySlug.name);
         let doctor: any = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -766,10 +789,11 @@ class DoctorRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
-
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
         return JSON.parse(cacheResults);
       }
+      logCacheMiss(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
       let specializations: {
         id: number;
         name: string;
@@ -817,10 +841,11 @@ class DoctorRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
-
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorServices.name);
         return JSON.parse(cacheResults);
       }
+      logCacheMiss(ENTITY.DOCTOR, this.getDoctorServices.name);
       let services: {
         id: number;
         name: string;
@@ -880,8 +905,10 @@ class DoctorRepository {
         `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
         if (serviceIds.length === 0) return [];
         let services = getQueryManager()
           .createQueryBuilder(Service, "service")
@@ -940,8 +967,10 @@ class DoctorRepository {
         `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getServicesOfCityByServiceIds.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getServicesOfCityByServiceIds.name);
         if (serviceIds.length > 0) {
           let services = getQueryManager()
             .createQueryBuilder(Service, "service")
@@ -994,14 +1023,11 @@ class DoctorRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
-
       if (cacheResults) {
-        Logger.debug(
-          "CACHE_HIT:",
-          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
-        );
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorCitations.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorCitations.name);
         const citations = await getQueryManager()
           .createQueryBuilder(DoctorCitation, "docCitation")
           .select([
@@ -1015,10 +1041,7 @@ class DoctorRepository {
             { doctorId }
           )
           .getRawMany();
-        Logger.debug(
-          "CACHE_MISS:",
-          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
-        );
+
         await redisClient.set(
           `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(citations),
@@ -1040,10 +1063,11 @@ class DoctorRepository {
           limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
         }`
       );
-
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getAnswersOfDoctor.name);
         return JSON.parse(cacheResults);
       }
+      logCacheMiss(ENTITY.DOCTOR, this.getAnswersOfDoctor.name);
       let answers: any = getQueryManager()
         .createQueryBuilder(Answer, "answer")
         .select([

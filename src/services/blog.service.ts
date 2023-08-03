@@ -456,7 +456,7 @@ class BlogService {
   //       name: string;
   //       slug: string;
   //     }[] =
-  //       await this.facilityRepo.getSpecializationLinksByLocationOnCountryBasis(
+  //       await this.facilityRepo.getSpecializationLinksByLocationByCountry(
   //         country?.id,
   //         specIds
   //       );

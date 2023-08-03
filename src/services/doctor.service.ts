@@ -74,7 +74,7 @@ class DoctorService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
-  protected internalLinkingService = container.cradle.internalLinkingService;
+  protected internalLinking = container.cradle.internalLinking;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -363,7 +363,7 @@ class DoctorService {
         related_specialization_based_links:
           await this.getRelatedSpecializationLinks(spec, countryOrCity),
         specialization_based_links:
-          await this.internalLinkingService.getSpecializationLinksByLocation(
+          await this.internalLinking.getSpecializationLinksByLocation(
             countryOrCity,
             pageType
           ),
@@ -405,8 +405,10 @@ class DoctorService {
         `${REDIS_KEYS.RELATED_COST_PAGES}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.slug}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getRelatedCostPages.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getRelatedCostPages.name);
         let categoryIdObj: {
           id: number;
           name: string;
@@ -1607,8 +1609,10 @@ class DoctorService {
         `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorBio.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorBio.name);
         const doctor = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -2165,7 +2169,7 @@ class DoctorService {
           doctor?.city_id
         ),
         specialization_based_links:
-          await this.internalLinkingService.getSpecializationLinksByLocation(
+          await this.internalLinking.getSpecializationLinksByLocation(
             doctor?.city_id,
             ENTITY.CITY
           ),

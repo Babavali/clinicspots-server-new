@@ -67,7 +67,7 @@ class CityRepository {
     try {
       const city = await getQueryManager()
         .createQueryBuilder(City, "city")
-        .select(["area", "city", "slug"])
+        .select(["city.name AS name", "slug.slug AS slug"])
         .innerJoin(Area, "area", "area.city_id = city.id")
         .innerJoin(
           Slug,

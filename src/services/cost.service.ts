@@ -42,7 +42,7 @@ class CostService {
   protected doctorService = container.cradle.doctorService;
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
-  protected internalLinkingService = container.cradle.internalLinkingService;
+  protected internalLinking = container.cradle.internalLinking;
 
   async costCategoryListingPage(
     customPage: Page,
@@ -492,7 +492,7 @@ class CostService {
         related_specialization_based_links:
           await this.getRelatedSpecializationLinks(categoryData, country),
         specialization_based_links:
-          await this.internalLinkingService.getSpecializationLinksByLocation(
+          await this.internalLinking.getSpecializationLinksByLocation(
             country.id,
             ENTITY.COUNTRY
           ),
@@ -742,7 +742,7 @@ class CostService {
         const categoriesArr: {
           name: string;
           slug: string;
-        }[] = await this.facilityRepo.getCategoryBasedLinksForProfile(
+        }[] = await this.categoryRepository.getCategoryLinks(
           city_state_country,
           specIds,
           categoryIds

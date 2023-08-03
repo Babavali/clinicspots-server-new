@@ -25,7 +25,7 @@ export default class QuestionAnswerService {
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
-  protected internalLinkingService = container.cradle.internalLinkingService;
+  protected internalLinking = container.cradle.internalLinking;
   protected facilityService = container.cradle.facilityService;
 
   async submitQuestionWithoutUser(body) {
@@ -157,7 +157,7 @@ export default class QuestionAnswerService {
         ),
         category_based_links: await this.categoryBasedLinks(category_ids[0]),
         specialization_based_links:
-          await this.internalLinkingService.getSpecializationLinksByLocation(
+          await this.internalLinking.getSpecializationLinksByLocation(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY
           ),
@@ -205,11 +205,10 @@ export default class QuestionAnswerService {
       const specializations: {
         name: string;
         slug: string;
-      }[] =
-        await this.facilityRepo.getSpecializationLinksByLocationOnCountryBasis(
-          countryObj?.id,
-          specIds
-        );
+      }[] = await this.facilityRepo.getSpecializationLinksByLocationByCountry(
+        countryObj?.id,
+        specIds
+      );
 
       specializations.forEach((specialization) => {
         result.links[
@@ -1074,13 +1073,13 @@ export default class QuestionAnswerService {
             category
           ),
         child_category_based_links:
-          await this.facilityService.getChildCategoryBasedLinks(
+          await this.internalLinking.getChildCategoryLinks(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY,
             category
           ),
         specialization_based_links:
-          await this.internalLinkingService.getSpecializationLinksByLocation(
+          await this.internalLinking.getSpecializationLinksByLocation(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY
           ),

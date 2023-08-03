@@ -283,69 +283,6 @@ class FacilityRepository {
     }
   }
 
-  async getSpecializationLinksByLocationOfProfile(
-    cityId: number,
-    specIds: number[]
-  ) {
-    try {
-      const country: {
-        id: number;
-      } = await this.countryRepo.getCountryByCityId(cityId);
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        if (specIds.length === 0) return [];
-        let specializations: any = getQueryManager()
-          .createQueryBuilder(Specialization, "specialization")
-          .select(["specialization.name AS name", "slug.slug AS slug"])
-          .innerJoin(
-            SpecializationOwner,
-            "specOwner",
-            "specOwner.specialization_id = specialization.id"
-          )
-          .innerJoin(
-            Doctor,
-            "doctor",
-            "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-          )
-          .where("doctor.city_id = :cityId", { cityId })
-          .andWhere("specialization.status_id = 1")
-          .andWhere("specialization.has_city_page = 1")
-          .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
-          .groupBy("specialization.name");
-        if (country?.id === COUNTRY_ID.INDIA) {
-          specializations = specializations.having(
-            "COUNT(DISTINCT doctor.id) > 80"
-          );
-        } else {
-          specializations = specializations.having(
-            "COUNT(DISTINCT doctor.id) > 20"
-          );
-        }
-        specializations = await specializations.limit(10).getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-          JSON.stringify(specializations),
-          {
-            EX: EXPIRY.FOURTEEN_DAYS,
-          }
-        );
-
-        return specializations;
-      }
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
   async getDoctorCategoryLinks(facilityId: number) {
     try {
       const cacheResults = await redisClient.get(
@@ -1165,7 +1102,7 @@ class FacilityRepository {
     }
   }
 
-  async getSpecializationLinksByLocationOnCountryBasis(
+  async getSpecializationLinksByLocationByCountry(
     countryId: number,
     specIds: number[]
   ) {
@@ -1175,13 +1112,13 @@ class FacilityRepository {
       );
       if (cacheResults) {
         logger.debug(
-          "[FACILITY] Cache Hit <getSpecializationLinksByLocationOnCountryBasis>"
+          "[FACILITY] Cache Hit <getSpecializationLinksByLocationByCountry>"
         );
 
         return JSON.parse(cacheResults);
       } else {
         logger.debug(
-          "[FACILITY] Cache Miss <getSpecializationLinksByLocationOnCountryBasis>"
+          "[FACILITY] Cache Miss <getSpecializationLinksByLocationByCountry>"
         );
 
         let specializations = getQueryManager()
@@ -1232,7 +1169,7 @@ class FacilityRepository {
     }
   }
 
-  async getCategoryBasedLinksForProfile(
+  async getCategoryLinks(
     cityId: number,
     specIds: number[],
     categoryIds: number[]
@@ -1291,6 +1228,49 @@ class FacilityRepository {
       }
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getCategoriesOfFacility(facility: { id: number }) {
+    try {
+      const categories: {
+        slug: string;
+        name: string;
+      }[] = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["slug.slug AS slug", "category.name AS name"])
+        .innerJoin(
+          DoctorVisit,
+          "docVisit",
+          "docVisit.doctor_id = doctor.id AND docVisit.facility_id = :facilityId",
+          { facilityId: facility.id }
+        )
+        .innerJoin(
+          SpecializationOwner,
+          "specOwner",
+          "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
+        )
+        .innerJoin(
+          Categorizable,
+          "categorizable",
+          "categorizable.categorizable_id = specOwner.specialization_id AND categorizable.categorizable_type = 'Specialization'"
+        )
+        .innerJoin(
+          Category,
+          "category",
+          "category.id = categorizable.category_id AND category.parent_id IS NULL"
+        )
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("doctor.status_id=1")
+        .getRawMany();
+
+      return categories;
+    } catch (error) {
+      throw error;
     }
   }
 
