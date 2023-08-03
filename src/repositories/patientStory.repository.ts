@@ -1,7 +1,7 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { Categorizable, Employee, Media, PatientStory, Slug } from "../entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 
 class PatientStoryRepository {
   async getPatientStoryListing(pageOptionsDto: PageOptionsDto) {
@@ -44,9 +44,7 @@ class PatientStoryRepository {
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(patientStories, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
   async getRelatedPatientStories(categoryIds: number[]) {
@@ -171,9 +169,7 @@ class PatientStoryRepository {
 
       return patientStory;
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException;
     }
   }
 }

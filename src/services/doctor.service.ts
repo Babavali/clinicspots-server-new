@@ -40,7 +40,7 @@ type MetaData = {
   geo_text?: string;
 };
 
-type DoctorObj = {
+type doctor = {
   membershipsObj: { name: string }[];
   experience: {
     role: string;
@@ -113,7 +113,7 @@ class DoctorService {
   ) {
     try {
       let specialization: Specialization | null = null;
-      let specObj: Specialization | null | undefined = null;
+      let spec: Specialization | null | undefined = null;
       let service: Service | null = null;
       let doctors: any = [];
       let metaData: MetaData = {
@@ -137,7 +137,7 @@ class DoctorService {
         specialization = await this.specializationRepo.getSpecializationById(
           specializationOrService.sluggable_id
         );
-        specObj = specialization;
+        spec = specialization;
       } else if (
         [
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
@@ -159,7 +159,7 @@ class DoctorService {
           )[0];
 
           if (specialization) {
-            specObj = await this.specializationRepo.getSpecializationById(
+            spec = await this.specializationRepo.getSpecializationById(
               specialization
             );
           }
@@ -252,7 +252,10 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility: { id: number }) => facility.id != null
           );
-          const rating = await this.getDoctorRatings(
+          const rating: {
+            average_rating: number;
+            rating_count: number;
+          } = await this.getDoctorRatings(
             doctor?.id,
             Boolean(doctor?.promotion)
           );
@@ -260,7 +263,7 @@ class DoctorService {
             ratingsTotal += rating?.average_rating * rating?.rating_count;
             ratingsCount += rating?.rating_count;
           }
-          // if (doctor?.facilities?.length > 0)
+
           return {
             id: doctor.id,
             full_name: doctor?.middle_name
@@ -338,12 +341,11 @@ class DoctorService {
           countryOrCity,
           area
         ),
-        nearby_links: area
-          ? await this.getNearbyListing(metaData, specializationOrService, area)
-          : {
-              label: "Nearby Localities",
-              links: {},
-            },
+        nearby_links: await this.getNearbyListing(
+          metaData,
+          specializationOrService,
+          area
+        ),
         related_cost_pages: await this.getRelatedCostPages(
           service,
           specialization,
@@ -359,7 +361,7 @@ class DoctorService {
           countryOrCity
         ),
         related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(specObj, countryOrCity),
+          await this.getRelatedSpecializationLinks(spec, countryOrCity),
         specialization_based_links:
           await this.internalLinkingService.getSpecializationLinksByLocation(
             countryOrCity,
@@ -519,7 +521,7 @@ class DoctorService {
         category = await this.serviceRepo.getServiceCategory(service?.id);
       }
       if (_.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
-        const countryObj: {
+        const country: {
           name: string;
           slug: string;
           id: number;
@@ -536,8 +538,8 @@ class DoctorService {
         );
         services.forEach((service) => {
           result.links[
-            `${service?.name} in ${countryObj?.name}`
-          ] = `/${service.slug}/${countryObj?.slug}`;
+            `${service?.name} in ${country?.name}`
+          ] = `/${service.slug}/${country?.slug}`;
         });
         return result;
       } else if (
@@ -572,7 +574,7 @@ class DoctorService {
     }
   }
 
-  async getDoctorTextInfo(doctor: DoctorObj) {
+  async getDoctorTextInfo(doctor: doctor) {
     try {
       const highlights: string[] = [];
       let requiredNumOHighlights: number = 3;
@@ -580,9 +582,7 @@ class DoctorService {
 
       doctor.membershipsObj = _.uniqBy(
         doctor?.membershipsObj,
-        function (obj: { name: string }) {
-          return obj.name;
-        }
+        (obj: { name: string }) => obj.name
       ).map((membership) => {
         return {
           name: membership.name,
@@ -591,14 +591,12 @@ class DoctorService {
 
       doctor.experience = _.uniqBy(
         doctor?.experience,
-        function (obj: {
+        (obj: {
           role: string;
           organization: string;
           started_at: string;
           ended_at: string;
-        }) {
-          return obj.organization;
-        }
+        }) => obj.organization
       ).map((experience) => {
         return {
           role: experience.role,
@@ -610,9 +608,7 @@ class DoctorService {
 
       doctor.awards = _.uniqBy(
         doctor?.awards,
-        function (obj: { name: string; year: string }) {
-          return obj.name;
-        }
+        (obj: { name: string; year: string }) => obj.name
       ).map((award) => {
         return {
           name: award.name,
@@ -830,7 +826,7 @@ class DoctorService {
       );
 
       const faqIds: number[] = [...new Set(faqs.map((faq) => faq.id))];
-      let faqObj: any = [];
+      let faq: any = [];
       for (let index = 0; index < faqIds.length; index++) {
         const id = faqIds[index];
 
@@ -847,19 +843,19 @@ class DoctorService {
           .where("taggable.taggable_id =:faqIds", { faqIds: id })
           .andWhere("taggable.taggable_type = 'Faq'")
           .getRawMany();
-        tags[0].faq_id ? faqObj.push(tags[0]) : null;
+        tags[0].faq_id ? faq.push(tags[0]) : null;
       }
 
-      const faqsConstObj = faqObj;
+      const constFaq = faq;
 
-      faqObj = [];
+      faq = [];
 
       if (metaData?.area && metaData?.area?.length > 0) {
         const area: string = metaData.area;
         const inputTags = [area?.trim()];
-        faqObj = [
-          ...faqObj,
-          ...faqsConstObj.filter((obj: { tags: any }) => {
+        faq = [
+          ...faq,
+          ...constFaq.filter((obj: { tags: any }) => {
             const objTags = obj.tags;
             return inputTags.every((tag) => objTags.includes(tag));
           }),
@@ -868,9 +864,9 @@ class DoctorService {
       if (metaData?.country && metaData?.country?.length > 0) {
         const country: string = metaData.country;
         const inputTags = [country?.trim()];
-        faqObj = [
-          ...faqObj,
-          ...faqsConstObj.filter((obj: { tags: any }) => {
+        faq = [
+          ...faq,
+          ...constFaq.filter((obj: { tags: any }) => {
             const objTags = obj.tags;
             return inputTags.every((tag) => objTags.includes(tag));
           }),
@@ -880,20 +876,20 @@ class DoctorService {
         const city: string = metaData?.city;
         const inputTags = [city.trim()];
 
-        faqObj = [
-          ...faqObj,
-          ...faqsConstObj.filter((obj: { tags: any }) => {
+        faq = [
+          ...faq,
+          ...constFaq.filter((obj: { tags: any }) => {
             const objTags = obj.tags;
             return inputTags.every((tag) => objTags.includes(tag));
           }),
         ];
       }
-      if (faqObj.length < 8) {
-        faqObj = [...new Set([...faqObj, ...faqsConstObj])];
-        faqObj = faqObj.slice(0, 8);
+      if (faq.length < 8) {
+        faq = [...new Set([...faq, ...constFaq])];
+        faq = faq.slice(0, 8);
       }
 
-      return { data: faqObj, label: "Frequently Asked Questions" };
+      return { data: faq, label: "Frequently Asked Questions" };
     } catch (error: any) {
       throw error;
     }
@@ -905,11 +901,6 @@ class DoctorService {
     area: Slug
   ) {
     try {
-      let nearByAreaIds = await this.areaRepo.nearByAreaIds(area?.sluggable_id);
-      nearByAreaIds = nearByAreaIds.filter(
-        (id: number) => id !== area?.sluggable_id
-      );
-
       let nearbyLocalities: {
         label: string;
         links: { [key: string]: string };
@@ -917,17 +908,25 @@ class DoctorService {
         label: "Nearby Localities",
         links: {},
       };
-      nearByAreaIds.forEach(async (nearByAreaId: number) => {
-        const areaObj: {
-          name: string;
-          city_slug: string;
-          area_slug: string;
-        } = await this.areaRepo.getAreaById(nearByAreaId);
-        nearbyLocalities.links[
-          `${metaData.type_text} in ${areaObj.name}`
-        ] = `/${specializationOrService.slug}/${areaObj.city_slug}/${areaObj.area_slug}`;
-      });
+      if (area) {
+        let nearByAreaIds = await this.areaRepo.nearByAreaIds(
+          area?.sluggable_id
+        );
+        nearByAreaIds = nearByAreaIds.filter(
+          (id: number) => id !== area?.sluggable_id
+        );
 
+        nearByAreaIds.forEach(async (nearByAreaId: number) => {
+          const area: {
+            name: string;
+            city_slug: string;
+            area_slug: string;
+          } = await this.areaRepo.getAreaById(nearByAreaId);
+          nearbyLocalities.links[
+            `${metaData.type_text} in ${area.name}`
+          ] = `/${specializationOrService.slug}/${area.city_slug}/${area.area_slug}`;
+        });
+      }
       return nearbyLocalities;
     } catch (error: any) {
       throw error;
@@ -1326,7 +1325,9 @@ class DoctorService {
     areaSlug: Slug
   ) {
     try {
-      let breadcrumbs: any = {};
+      let breadcrumbs: {
+        [key: string]: string;
+      } = {};
       const slug: string = specializationOrServiceSlug?.slug;
 
       if (["specialization_country", "service_country"].includes(pageType)) {
@@ -1608,7 +1609,7 @@ class DoctorService {
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
-        const doctorObj = await getQueryManager()
+        const doctor = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
             "doctor.id AS id",
@@ -1667,16 +1668,15 @@ class DoctorService {
           )
           .getRawOne();
 
-        doctorObj.specializations =
-          await this.doctorRepo.getDoctorSpecializations(doctorObj?.id);
+        doctor.specializations = await this.doctorRepo.getDoctorSpecializations(
+          doctor?.id
+        );
 
-        doctorObj.memberships = [...new Set(doctorObj.memberships)];
+        doctor.memberships = [...new Set(doctor.memberships)];
 
-        doctorObj.awards = _.uniqBy(
-          doctorObj?.awards,
-          function (obj: { name: string; year: string }) {
-            return obj.name;
-          }
+        doctor.awards = _.uniqBy(
+          doctor?.awards,
+          (obj: { name: string; year: string }) => obj.name
         ).map((award) => {
           return {
             name: award.name,
@@ -1684,15 +1684,13 @@ class DoctorService {
           };
         });
 
-        doctorObj.registrations = _.uniqBy(
-          doctorObj?.registrations,
-          function (obj: {
+        doctor.registrations = _.uniqBy(
+          doctor?.registrations,
+          (obj: {
             council_name: string;
             year_registered: string;
             registration_number: string;
-          }) {
-            return obj.registration_number;
-          }
+          }) => obj.registration_number
         ).map((registration) => {
           return {
             council_name: registration.council_name,
@@ -1701,16 +1699,14 @@ class DoctorService {
           };
         });
 
-        doctorObj.educations = _.uniqBy(
-          doctorObj?.educations,
-          function (obj: {
+        doctor.educations = _.uniqBy(
+          doctor?.educations,
+          (obj: {
             field_of_study: string;
             course: string;
             college: string;
             graduation_year: string;
-          }) {
-            return obj.course;
-          }
+          }) => obj.course
         ).map((education) => {
           return {
             field_of_study: education.field_of_study,
@@ -1720,16 +1716,14 @@ class DoctorService {
           };
         });
 
-        doctorObj.experience = _.uniqBy(
-          doctorObj?.experience,
-          function (obj: {
+        doctor.experience = _.uniqBy(
+          doctor?.experience,
+          (obj: {
             role: string;
             organization: string;
             started_at: string;
             ended_at: string;
-          }) {
-            return obj.organization;
-          }
+          }) => obj.organization
         ).map((experience) => {
           return {
             role: experience.role,
@@ -1739,18 +1733,16 @@ class DoctorService {
           };
         });
 
-        doctorObj.visits = _.uniqBy(
-          doctorObj?.visits,
-          function (obj: {
+        doctor.visits = _.uniqBy(
+          doctor?.visits,
+          (obj: {
             facility_name: string;
             facility_slug: string;
             area: string;
             area_slug: string;
             city: string;
             city_slug: string;
-          }) {
-            return obj.facility_name;
-          }
+          }) => obj.facility_name
         ).map((facility) => {
           return {
             facility_name: facility.facility_name,
@@ -1762,42 +1754,39 @@ class DoctorService {
           };
         });
 
-        const awards_data = await this.stringifyArray(
-          doctorObj?.awards,
-          "awards"
-        );
+        const awards_data = await this.stringifyArray(doctor?.awards, "awards");
         const education_data = await this.stringifyArray(
-          doctorObj?.educations,
+          doctor?.educations,
           "education"
         );
         const specialization_data = await this.stringifyArray(
-          doctorObj?.specializations,
+          doctor?.specializations,
           "specialization"
         );
         const facilities_data = await this.stringifyArray(
-          doctorObj?.visits,
+          doctor?.visits,
           "facilities"
         );
         const membership_data = await this.stringifyArray(
-          doctorObj?.memberships,
+          doctor?.memberships,
           "memberships"
         );
 
         const obj: any = {
-          fullName: `${doctorObj?.title_name} ${doctorObj?.first_name}${
-            doctorObj?.middle_name ? " " + doctorObj?.middle_name : ""
-          } ${doctorObj?.last_name}`,
-          he_she: doctorObj?.gender === "Female" ? "She" : "He",
-          he_she_lower: doctorObj?.gender === "Female" ? "she" : "he",
-          his_her: doctorObj?.gender === "Female" ? "her" : "his",
-          his_her_upper: doctorObj?.gender === "Female" ? "Her" : "His",
-          total_exp: `${new Date().getFullYear() - doctorObj?.start_year} ${
-            new Date().getFullYear() - doctorObj?.start_year === 1
+          fullName: `${doctor?.title_name} ${doctor?.first_name}${
+            doctor?.middle_name ? " " + doctor?.middle_name : ""
+          } ${doctor?.last_name}`,
+          he_she: doctor?.gender === "Female" ? "She" : "He",
+          he_she_lower: doctor?.gender === "Female" ? "she" : "he",
+          his_her: doctor?.gender === "Female" ? "her" : "his",
+          his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
+          total_exp: `${new Date().getFullYear() - doctor?.start_year} ${
+            new Date().getFullYear() - doctor?.start_year === 1
               ? "year"
               : "years"
           }`,
-          city: doctorObj.city_name ? doctorObj.city_name : "",
-          website: doctorObj?.website,
+          city: doctor.city_name ? doctor.city_name : "",
+          website: doctor?.website,
           awards_data: awards_data,
           education_data: education_data,
           specialization_data:
@@ -1841,7 +1830,7 @@ class DoctorService {
           },
         };
         let bio = [];
-        const bioAttribute = Modules[doctorObj.bio];
+        const bioAttribute = Modules[doctor.bio];
 
         bio = bioAttribute?.intro
           ? bioAttribute.intro
@@ -2005,9 +1994,7 @@ class DoctorService {
         };
       });
 
-      result = await Promise.all(result);
-
-      return result;
+      return await Promise.all(result);
     } catch (error: any) {
       throw error;
     }
@@ -2209,7 +2196,7 @@ class DoctorService {
           links: {},
         };
         if (specialization?.id && cityId) {
-          const countryObj: {
+          const country: {
             country_id: number;
             city_name: string;
             slug: string;
@@ -2231,8 +2218,8 @@ class DoctorService {
 
           specializations.forEach((specialization) => {
             result.links[
-              `${specialization?.name}s in ${countryObj?.city_name}`
-            ] = `/${specialization.slug}/${countryObj?.slug}`;
+              `${specialization?.name}s in ${country?.city_name}`
+            ] = `/${specialization.slug}/${country?.slug}`;
           });
         }
         if (result.links.length > 0)
@@ -2257,11 +2244,11 @@ class DoctorService {
       );
 
       if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
+        logCacheHit(ENTITY.CATEGORY, this.getRelatedServiceLinks.name);
 
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
+        logCacheMiss(ENTITY.CATEGORY, this.getRelatedServiceLinks.name);
         let result: LooseObject = {
           label: "Related Services",
           links: {},
@@ -2319,11 +2306,11 @@ class DoctorService {
       );
 
       if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
+        logCacheHit(ENTITY.CATEGORY, this.getServiceLinksOfDoctorProfile.name);
 
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
+        logCacheMiss(ENTITY.CATEGORY, this.getServiceLinksOfDoctorProfile.name);
         let result: LooseObject = {
           label: "Other Searched Services",
           links: {},
@@ -2619,9 +2606,9 @@ class DoctorService {
             updated_at: string | number | Date;
             answer: string;
             question: string;
-            slug: any;
-            patient_age: any;
-            patient_gender: any;
+            slug: string;
+            patient_age: number;
+            patient_gender: string;
           }) => {
             answer.updated_at = new Date(answer?.updated_at);
             let result = {
@@ -2691,7 +2678,7 @@ class DoctorService {
         if (facility?.area?.nearby_localities) {
           // @ts-ignore
           facility.area.nearby_localities.forEach(
-            (nearbyArea: { slug: any; name: any }) => {
+            (nearbyArea: { slug: string; name: string }) => {
               if (
                 nearbyArea?.slug &&
                 facility?.city?.slug &&
@@ -2803,7 +2790,7 @@ class DoctorService {
   }
 
   getPageDescription(
-    customPage: any,
+    customPage: Page,
     doctor: {
       full_name: string;
       specializations: Specialization[] | null;

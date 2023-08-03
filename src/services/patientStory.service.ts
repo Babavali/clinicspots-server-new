@@ -11,12 +11,12 @@ import {
 } from "../entity";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
-import DbException from "../exceptions/Db.exception";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import Logger from "../loaders/logger";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -51,33 +51,34 @@ class PatientStoryService {
         await this.patientStoryRepository.getPatientStoryListing(
           pageOptionsDto
         );
-      patientStoryList.data.map((patientStory: any) => {
-        if (patientStory?.created_at?.getDate() === 1)
-          patientStory.created_at = `${patientStory?.created_at?.getDate()}st, ${
-            monthNames[patientStory?.created_at?.getMonth()]
-          }'${patientStory?.created_at?.getFullYear() % 100}`;
-        else if (patientStory?.created_at?.getDate() === 2)
-          patientStory.created_at = `${patientStory?.created_at?.getDate()}nd, ${
-            monthNames[patientStory?.created_at?.getMonth()]
-          }'${patientStory?.created_at?.getFullYear() % 100}`;
-        else if (patientStory?.created_at?.getDate() === 3)
-          patientStory.created_at = `${patientStory?.created_at?.getDate()}rd, ${
-            monthNames[patientStory?.created_at?.getMonth()]
-          }'${patientStory?.created_at?.getFullYear() % 100}`;
-        else
-          patientStory.created_at = `${patientStory?.created_at?.getDate()}th, ${
-            monthNames[patientStory?.created_at?.getMonth()]
-          }'${patientStory?.created_at?.getFullYear() % 100}`;
-        patientStory.banner = patientStory?.banner
-          ? {
-              url: getImageUrl(patientStory.banner),
-              alt_text: `Patient Story Banner Image`,
-            }
-          : {
-              url: null,
-              alt_text: `Patient Story Banner Image`,
-            };
-      });
+      if (patientStoryList)
+        patientStoryList.data.map((patientStory: any) => {
+          if (patientStory?.created_at?.getDate() === 1)
+            patientStory.created_at = `${patientStory?.created_at?.getDate()}st, ${
+              monthNames[patientStory?.created_at?.getMonth()]
+            }'${patientStory?.created_at?.getFullYear() % 100}`;
+          else if (patientStory?.created_at?.getDate() === 2)
+            patientStory.created_at = `${patientStory?.created_at?.getDate()}nd, ${
+              monthNames[patientStory?.created_at?.getMonth()]
+            }'${patientStory?.created_at?.getFullYear() % 100}`;
+          else if (patientStory?.created_at?.getDate() === 3)
+            patientStory.created_at = `${patientStory?.created_at?.getDate()}rd, ${
+              monthNames[patientStory?.created_at?.getMonth()]
+            }'${patientStory?.created_at?.getFullYear() % 100}`;
+          else
+            patientStory.created_at = `${patientStory?.created_at?.getDate()}th, ${
+              monthNames[patientStory?.created_at?.getMonth()]
+            }'${patientStory?.created_at?.getFullYear() % 100}`;
+          patientStory.banner = patientStory?.banner
+            ? {
+                url: getImageUrl(patientStory.banner),
+                alt_text: `Patient Story Banner Image`,
+              }
+            : {
+                url: null,
+                alt_text: `Patient Story Banner Image`,
+              };
+        });
       return {
         patientStories: patientStoryList,
         title:
@@ -569,9 +570,7 @@ class PatientStoryService {
       );
       return related_doctor_listing;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -748,9 +747,7 @@ class PatientStoryService {
       }
       return related_questions;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -809,9 +806,7 @@ class PatientStoryService {
       }
       return related_facility_listing;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -889,9 +884,7 @@ class PatientStoryService {
 
       return lead_form_source;
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 }

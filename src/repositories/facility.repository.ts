@@ -24,7 +24,6 @@ import {
 } from "../entity";
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
-import DbException from "../exceptions/Db.exception";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 import { redisClient } from "../loaders/redis";
@@ -65,7 +64,7 @@ class FacilityRepository {
         .limit(8)
         .getRawMany();
     } catch (e: any) {
-      throw new DbException({ message: e?.message });
+      handleDbException(e);
     }
   }
 
@@ -289,7 +288,7 @@ class FacilityRepository {
     specIds: number[]
   ) {
     try {
-      const countryObj: {
+      const country: {
         id: number;
       } = await this.countryRepo.getCountryByCityId(cityId);
       const cacheResults = await redisClient.get(
@@ -322,7 +321,7 @@ class FacilityRepository {
           .andWhere("specialization.has_city_page = 1")
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("specialization.name");
-        if (countryObj?.id === COUNTRY_ID.INDIA) {
+        if (country?.id === COUNTRY_ID.INDIA) {
           specializations = specializations.having(
             "COUNT(DISTINCT doctor.id) > 80"
           );
@@ -425,7 +424,7 @@ class FacilityRepository {
 
   async getDoctorsOfFacilityProfile(
     facilityId: number,
-    categoryObj: { category_id: any; slug: { sluggable_id: number } },
+    category: { id: any; slug: string },
     pageOptionsDto: any
   ) {
     try {
@@ -463,11 +462,9 @@ class FacilityRepository {
         )
         .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
 
-      if (categoryObj?.category_id) {
+      if (category?.id) {
         const specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(
-            categoryObj?.slug?.sluggable_id
-          );
+          await this.categoryRepo.getCategorySpecializationIds(category?.id);
 
         doctors = doctors
           .leftJoin(
@@ -567,11 +564,7 @@ class FacilityRepository {
     }
   }
 
-  async relatedQuestions(categoryObj: {
-    id: number;
-    name: string;
-    slug: string;
-  }) {
+  async relatedQuestions(category: { id: number; name: string; slug: string }) {
     try {
       let questionQuery = getQueryManager()
         .createQueryBuilder(Question, "question")
@@ -623,12 +616,12 @@ class FacilityRepository {
         .where("question.status_id = 1")
         .orderBy("question.updated_at", "DESC");
 
-      if (categoryObj && categoryObj?.slug) {
+      if (category && category?.slug) {
         questionQuery = questionQuery.innerJoin(
           QuestionCategory,
           "qc",
           "qc.category_id = :categoryId AND qc.question_id = question.id",
-          { categoryId: categoryObj.id }
+          { categoryId: category.id }
         );
       }
       let questions = await questionQuery.groupBy("question.id").getRawMany();
@@ -892,9 +885,11 @@ class FacilityRepository {
         .limit(pageOptionsDto?.perPage)
         .getRawMany();
 
-      resultedFacilityIds = resultedFacilityIds.map((obj: { id: number }) => {
-        return obj.id;
-      });
+      resultedFacilityIds = resultedFacilityIds.map(
+        (facility: { id: number }) => {
+          return facility.id;
+        }
+      );
 
       let facilitiesArr: any = [];
       /** Fetching all the relations for very small number of facilities (default: 10) */
@@ -993,7 +988,7 @@ class FacilityRepository {
 
       return new PageDto(facilitiesArr, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({ message: error?.message, error });
+      handleDbException(error);
     }
   }
 

@@ -163,7 +163,7 @@ class DoctorRepository {
     }
   }
 
-  async getRelatedQuestions(categoryObj: {
+  async getRelatedQuestions(category: {
     id: number;
     name: string;
     slug: string;
@@ -218,12 +218,12 @@ class DoctorRepository {
         .groupBy("question.id")
         .orderBy("question.created_at", "DESC");
 
-      if (categoryObj && categoryObj?.slug) {
+      if (category && category?.slug) {
         questionQuery = questionQuery.innerJoin(
           QuestionCategory,
           "questionCategory",
           "questionCategory.category_id = :categoryId AND questionCategory.question_id = question.id",
-          { categoryId: categoryObj.id }
+          { categoryId: category.id }
         );
       }
       let questions = await questionQuery.getRawMany();
@@ -466,10 +466,10 @@ class DoctorRepository {
       /** Fetching if there are custom doctor listing provided in Custom Page */
       let orderedDoctorIds: number[] = [];
 
-      const OrderedDoctorsObj = customPage?.meta_data?.ordered_doctors;
+      const OrderedDoctors = customPage?.meta_data?.ordered_doctors;
 
-      if (OrderedDoctorsObj?.length > 0) {
-        orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
+      if (OrderedDoctors?.length > 0) {
+        orderedDoctorIds = _.map(OrderedDoctors, "id").reverse();
         doctors = doctors
           .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
           .orWhere("doctor.id IN (:...orderedDoctorIds)", {
@@ -569,7 +569,7 @@ class DoctorRepository {
           return {
             ...doctor,
             // attaching the meta info from Custom Page if having for this doctor
-            custom_page_meta: _.find(OrderedDoctorsObj, (meta) => {
+            custom_page_meta: _.find(OrderedDoctors, (meta) => {
               if (doctor.id === meta?.id) return true;
             }),
           };
@@ -1089,7 +1089,9 @@ class DoctorRepository {
     try {
       const areaIds = await this.areaRepo.nearByAreaIds(areaId);
 
-      let doctorIds: any = await getQueryManager()
+      let doctorIdsObj: {
+        doctorId: number;
+      }[] = await getQueryManager()
         .createQueryBuilder(DoctorVisit, "doctor_visits")
         .select(["doctor.id AS doctorId"])
         .innerJoin(
@@ -1115,9 +1117,11 @@ class DoctorRepository {
         .getRawMany<{
           doctorId: number;
         }>();
-      doctorIds = doctorIds.map((obj: any) => {
-        return obj.doctorId;
-      });
+      let doctorIds: number[] = doctorIdsObj.map(
+        (obj: { doctorId: number }) => {
+          return obj.doctorId;
+        }
+      );
       const MyPosition = doctorIds.indexOf(doctorId) + 1;
       return { doctorIds, myPosition: MyPosition };
     } catch (error: any) {

@@ -1,25 +1,23 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Blog, Categorizable, Doctor, Faq, Slug, Translation } from "../entity";
-import DbException from "../exceptions/Db.exception";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
-import logger from "../loaders/logger";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { ENTITY } from "../utils/enums/entity.enum";
 class BlogRepository {
   async getBlogBySlug(blogSlug: string) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`
       );
-
       if (cacheResults) {
-        logger.debug("[BLOG] Cache Hit <getBlogBySlug>");
-
+        logCacheHit(ENTITY.BLOG, this.getBlogBySlug.name);
         return JSON.parse(cacheResults);
       } else {
-        logger.debug("[BLOG] Cache Miss <getBlogBySlug>");
-
+        logCacheMiss(ENTITY.BLOG, this.getBlogBySlug.name);
         const blogPage = await getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
@@ -94,13 +92,10 @@ class BlogRepository {
             EX: EXPIRY.FIVE_DAYS,
           }
         );
-
         return blogPage;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -109,14 +104,11 @@ class BlogRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`
       );
-
       if (cacheResults) {
-        logger.debug("[BLOG] Cache Hit <getRedirectedBlogByCustomPage>");
-
+        logCacheHit(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
         return JSON.parse(cacheResults);
       } else {
-        logger.debug("[BLOG] Cache Miss <getRedirectedBlogByCustomPage>");
-
+        logCacheMiss(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
         const blogPage = await getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
@@ -191,9 +183,7 @@ class BlogRepository {
         return blogPage;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -203,8 +193,10 @@ class BlogRepository {
         `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
         const relatedBlogs = await getQueryManager()
           .createQueryBuilder(Categorizable, "categorizable")
           .select([
@@ -240,19 +232,34 @@ class BlogRepository {
         return relatedBlogs;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
   async getRelatedFaqs(faqIds: any) {
     try {
-      return getQueryManager()
-        .createQueryBuilder(Faq, "faq")
-        .select(["faq.question AS question", "faq.answer AS answer"])
-        .where("faq.id IN (:...faqIds)", { faqIds })
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getRelatedFaqs.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.BLOG, this.getRelatedFaqs.name);
+        const faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return faqs;
+      }
     } catch (error) {
       throw error;
     }
@@ -264,8 +271,10 @@ class BlogRepository {
         `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blog.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getTranslatedBlogById.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
         const translatedBlog = await getQueryManager()
           .createQueryBuilder(Translation, "translation")
           .where(
@@ -286,9 +295,7 @@ class BlogRepository {
         return translatedBlog;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -298,8 +305,10 @@ class BlogRepository {
         `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getChildBlogsByParentId.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.BLOG, this.getChildBlogsByParentId.name);
         const childBlogs = await getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
@@ -328,9 +337,7 @@ class BlogRepository {
         return childBlogs;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 
@@ -340,8 +347,10 @@ class BlogRepository {
         `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getBlogListing.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.BLOG, this.getBlogListing.name);
         let blogListing = getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
@@ -355,7 +364,7 @@ class BlogRepository {
             "blog.created_at AS created_at",
             "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
             "JSON_OBJECT('slug',docSlug.slug,'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
-            "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS CATEGORY",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
           ])
           .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
           .leftJoin("blog.employee", "employee")
@@ -408,9 +417,7 @@ class BlogRepository {
         return new PageDto(blogs, pageMetaDto);
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 }

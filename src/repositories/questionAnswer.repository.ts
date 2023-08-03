@@ -11,7 +11,6 @@ import {
   Taggable,
 } from "../entity";
 import { User } from "../entity/user.entity";
-import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
@@ -227,9 +226,7 @@ class QuestionAnswerRepository {
         return Questions;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 

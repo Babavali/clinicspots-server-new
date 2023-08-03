@@ -246,7 +246,15 @@ class FacilityService {
         doctor_text: string;
         facility_text: string;
       } = { doctor_text: "", facility_text: "" };
-      let categoryObj: any = {};
+      let categoryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } = {
+        id: 0,
+        name: "",
+        slug: "",
+      };
       if (category) {
         categoryObj = await this.categoryRepo.getCategoryBySlug(category);
         categoryObj.slug = await this.slugRepo.getSlugBySlug(category);
@@ -323,7 +331,7 @@ class FacilityService {
       });
 
       metaData.doctor_text = category
-        ? `${categoryObj?.category_name} Doctor`
+        ? `${categoryObj?.name} Doctor`
         : `Doctor`;
       metaData.facility_text = facilityData?.area
         ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
@@ -339,7 +347,7 @@ class FacilityService {
       const result = {
         facility: facilityData,
         doctors: doctors,
-        current_category: category ? categoryObj?.category_name : "All",
+        current_category: category ? categoryObj?.name : "All",
         title: this.getTitleOfFacilityDoctorListing(customPage, metaData),
         description: this.getDescriptionOfFacilityDoctorListing(
           customPage,
@@ -484,25 +492,12 @@ class FacilityService {
 
   async getBreadCrumbsOfFacilityDoctorListing(
     facility: {
-      id?: any;
       name: any;
       type: any;
       slug: any;
-      url?: string | null;
-      logo?: any;
-      calling_number?: any;
-      beds?: any;
-      ambulance?: any;
-      doctors_count?: number;
-      open_status?: string;
       city: any;
-      area?: {
-        name: any;
-        slug: string | undefined;
-        nearby_localities: any;
-      } | null;
     },
-    category: Slug & { category_name: string; slug: Slug }
+    category: { name: string; slug: string }
   ) {
     try {
       const facility_type_slug: string =
@@ -521,13 +516,13 @@ class FacilityService {
           "Doctors"
         ] = `${facility_type_slug}/${facility.slug}/doctors`;
       }
-      if (category.category_name) {
+      if (category.name) {
         breadcrumbs[
           "Doctors"
         ] = `${facility_type_slug}/${facility.slug}/doctors`;
         breadcrumbs[
-          category.category_name
-        ] = `${facility_type_slug}/${facility.slug}/doctors/${category?.slug?.slug}`;
+          category.name
+        ] = `${facility_type_slug}/${facility.slug}/doctors/${category?.slug}`;
       }
       return breadcrumbs;
     } catch (error) {

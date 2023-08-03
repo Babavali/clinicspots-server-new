@@ -10,10 +10,8 @@ import {
   Service,
   State,
 } from "../entity";
-// import { container } from "../loaders/container";
 import { Media, Page, Slug } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
-import DbException from "../exceptions/Db.exception";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -33,8 +31,10 @@ class CostRepository {
         `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCostFromServiceIds.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.getCostFromServiceIds.name);
         if (serviceIds.length > 0) {
           const costPages = await getQueryManager()
             .createQueryBuilder(Cost, "cost")
@@ -58,24 +58,23 @@ class CostRepository {
         return [];
       }
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
 
   async costCategoryListingPage(
     category: { id: number; name: string; slug: string } | undefined,
-    country: { id: number; name: string; slug: string },
-    _city: Slug
+    country: { id: number; name: string; slug: string }
   ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.costCategoryListingPage.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.costCategoryListingPage.name);
         let allCostPages: {
           id: number;
           meta_data: any;
@@ -221,9 +220,7 @@ class CostRepository {
         return costCategoryPages;
       }
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
 
@@ -233,9 +230,11 @@ class CostRepository {
         `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCountryCategoryIds.name);
         return JSON.parse(cacheResults);
       } else {
-        let costPages: {
+        logCacheMiss(ENTITY.COST, this.getCountryCategoryIds.name);
+        const costPages: {
           id: number;
           meta_data: any;
           url: string;
@@ -270,16 +269,14 @@ class CostRepository {
         return costPages;
       }
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
 
   async getCostCategoryListingRelatedQuestions(
     category:
       | {
-          id: any;
+          id: number;
           name: string;
           slug: string;
         }
@@ -290,8 +287,16 @@ class CostRepository {
         `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
       );
       if (cacheResults) {
+        logCacheHit(
+          ENTITY.COST,
+          this.getCostCategoryListingRelatedQuestions.name
+        );
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(
+          ENTITY.COST,
+          this.getCostCategoryListingRelatedQuestions.name
+        );
         let questionQuery = getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -341,7 +346,7 @@ class CostRepository {
           .where("question.status_id = 1")
           .orderBy("question.created_at", "DESC");
         // .limit(5);
-        if (category && category.slug) {
+        if (category?.slug) {
           questionQuery = questionQuery.innerJoin(
             QuestionCategory,
             "qc",
@@ -349,7 +354,7 @@ class CostRepository {
             { categoryId: category.id }
           );
         }
-        let questions = await questionQuery.getRawMany();
+        const questions = await questionQuery.getRawMany();
 
         await redisClient.set(
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`,
@@ -371,8 +376,10 @@ class CostRepository {
         `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slugs?.slug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCostCountryListingPage.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.getCostCountryListingPage.name);
         let costPages: {
           id: number;
           meta_data: any;
@@ -439,10 +446,19 @@ class CostRepository {
           })
           .getRawMany();
 
-        let result: any = [];
+        const result: any = [];
         const country: string = slugs?.slug;
         for (let i = 0; i < categories.length; i++) {
-          let section: any = {
+          let section: {
+            category: {
+              name: string;
+              url: string;
+            };
+            services: {
+              name: string;
+              url: string;
+            }[];
+          } = {
             category: {
               name: "",
               url: "",
@@ -509,9 +525,7 @@ class CostRepository {
         return result;
       }
     } catch (error: any) {
-      throw new DbException({
-        message: error?.message,
-      });
+      handleDbException(error);
     }
   }
 
@@ -522,7 +536,6 @@ class CostRepository {
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getCountryCostPage.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COST, this.getCountryCostPage.name);
@@ -574,7 +587,6 @@ class CostRepository {
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getTopCitiesCost.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COST, this.getTopCitiesCost.name);
@@ -630,8 +642,10 @@ class CostRepository {
         `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.cityCostPage.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.cityCostPage.name);
         const citySlugObj: {
           slug: string;
           sluggable_id: number;
@@ -676,9 +690,7 @@ class CostRepository {
         return cost;
       }
     } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+      handleDbException(err);
     }
   }
 }

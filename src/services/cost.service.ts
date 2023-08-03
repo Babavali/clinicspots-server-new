@@ -48,24 +48,18 @@ class CostService {
     customPage: Page,
     xPublicUrl: string,
     pageType: string,
-    category: string,
-    country: string,
-    city: string
+    categorySlug: string,
+    countrySlug: string
   ) {
     try {
-      let citySlugObj: any;
-      const categoryData:
-        | { id: number; name: string; slug: string }
-        | undefined = await this.categoryRepository.getCategoryBySlug(category);
+      const category: { id: number; name: string; slug: string } | undefined =
+        await this.categoryRepository.getCategoryBySlug(categorySlug);
 
-      const countryData: {
+      const country: {
         id: number;
         name: string;
         slug: string;
-      } = await this.countryRepository.getCountryBySlug(country);
-      if (city) {
-        citySlugObj = await this.slugRepo.getSlugBySlug(city);
-      }
+      } = await this.countryRepository.getCountryBySlug(countrySlug);
 
       const pages: {
         service: {
@@ -76,16 +70,15 @@ class CostService {
           cost_max: string;
           cost_avg: string;
         };
-        url: any;
+        url: string;
       }[] = await this.costRepository.costCategoryListingPage(
-        categoryData,
-        countryData,
-        citySlugObj
+        category,
+        country
       );
 
-      let res: any[] = [];
+      const result: any[] = [];
       pages.map((page) => {
-        let obj: any = {};
+        const obj: any = {};
         obj.name = page.service?.service_name;
         obj.description = page.service?.service_description;
         obj.url = page.url;
@@ -100,34 +93,39 @@ class CostService {
           max: page.service?.cost_max ? `$${page.service.cost_max}` : "N/A",
           avg: page.service?.cost_avg ? `$${page.service.cost_avg}` : "N/A",
         };
-        res.push(obj);
+        result.push(obj);
       });
 
-      const result = {
-        cost_pages: res,
+      return {
+        cost_pages: result,
         listing_type: pageType,
-        title: this.getCostCategoryListingTitle(
-          customPage,
-          categoryData,
-          countryData
-        ),
-        description: this.getCostCategoryListingDescription(customPage),
-        page_heading: `${categoryData?.name} treatments in ${countryData.name}`,
+        title: customPage?.title
+          ? customPage?.title
+          : `${category?.name} treatment cost in ${country.name}`,
+        description: customPage?.description
+          ? customPage.description
+          : "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?",
+        page_heading: `${category?.name} treatments in ${country.name}`,
         canonical_url: getCanonicalUrl(customPage, xPublicUrl),
-        breadcrumbs: {
-          Home: "/",
-          Cost: `/cost/${countryData.slug}`,
-          //@ts-ignore
-          [categoryData?.name]: `/cost-list/${category}/${countryData.slug}`,
+        breadcrumbs: () => {
+          const breadcrumbs = {
+            Home: "/",
+            Cost: `/cost/${country.slug}`,
+          };
+          if (category)
+            breadcrumbs[
+              category.name
+            ] = `/cost-list/${category}/${country.slug}`;
+          return breadcrumbs;
         },
         lead_form_source: {
           source: "",
           service: null,
           specialization: null,
         },
-        faqs: await this.getCostCategoryListingFaqs(categoryData),
+        faqs: await this.getCostCategoryListingFaqs(category),
         related_questions: await this.getCostCategoryListingRelatedQuestions(
-          categoryData
+          category
         ),
         countries: await this.getCountries(),
         categories: await this.CostCategoryListingCategories(),
@@ -136,8 +134,6 @@ class CostService {
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
       };
-
-      return result;
     } catch (error) {
       throw error;
     }
@@ -166,8 +162,10 @@ class CostService {
         `${REDIS_KEYS.COST_CATEGORY_COUNTRIES}:${countries}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCountries.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.getCountries.name);
         const result = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select(["slug.slug AS slug", "country.name AS name"])
@@ -207,8 +205,16 @@ class CostService {
         `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
       );
       if (cacheResults) {
+        logCacheHit(
+          ENTITY.COST,
+          this.getCostCategoryListingRelatedQuestions.name
+        );
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(
+          ENTITY.COST,
+          this.getCostCategoryListingRelatedQuestions.name
+        );
         let questions =
           await this.costRepository.getCostCategoryListingRelatedQuestions(
             category
@@ -271,9 +277,11 @@ class CostService {
         `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getCostCategoryListingFaqs.name);
         return JSON.parse(cacheResults);
       } else {
-        let faq = await getQueryManager()
+        logCacheMiss(ENTITY.COST, this.getCostCategoryListingFaqs.name);
+        const faq = await getQueryManager()
           .createQueryBuilder(Faq, "faq")
           .select(["faq.question AS question", "faq.answer AS answer"])
 
@@ -306,20 +314,6 @@ class CostService {
     }
   }
 
-  getCostCategoryListingTitle(
-    customPage: Page,
-    categoryData: { name: string } | undefined,
-    countryData: { name: string }
-  ) {
-    if (customPage?.title) return customPage.title;
-    return categoryData?.name + " treatment cost in " + countryData.name;
-  }
-
-  getCostCategoryListingDescription(customPage: Page) {
-    if (customPage?.description) return customPage.description;
-    return "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?";
-  }
-
   async costCountryListingPage(
     customPage: Page,
     pageType: string,
@@ -330,7 +324,7 @@ class CostService {
       country = country ? country : "india";
       const slugs: Slug = await this.slugRepo.getSlugBySlug(country);
 
-      const countryObj: {
+      const countryData: {
         name: string;
       } = await this.countryRepository.getCountryById(slugs?.sluggable_id);
       const categories = await this.costRepository.getCostCountryListingPage(
@@ -340,7 +334,7 @@ class CostService {
       return {
         cost_pages: categories,
         listing_type: pageType,
-        title: this.getCostListingTitle(customPage, countryObj),
+        title: this.getCostListingTitle(customPage, countryData),
         description: this.getListingDescription(customPage),
         page_heading: "Cost Page",
         canonical_url: getCanonicalUrl(customPage, xPublicUrl),
@@ -365,10 +359,10 @@ class CostService {
     return "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?";
   }
 
-  getCostListingTitle(customPage: Page, countryObj: { name: string }) {
+  getCostListingTitle(customPage: Page, countryData: { name: string }) {
     if (customPage?.title) return customPage.title;
-    if (countryObj.name) {
-      return "Medical treatment & surgery cost in " + countryObj.name;
+    if (countryData.name) {
+      return "Medical treatment & surgery cost in " + countryData.name;
     }
     return "Medical treatment & surgery cost around the world";
   }
@@ -519,9 +513,14 @@ class CostService {
     slug: string;
   }) {
     try {
-      let related_questions: any = {
+      let related_questions: {
+        label: string;
+        questions_count: number;
+        hub_page_link: string;
+        questions: any[];
+      } = {
         label: "",
-        questions_count: "",
+        questions_count: 0,
         hub_page_link: "",
         questions: [],
       };
@@ -755,7 +754,7 @@ class CostService {
           ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
         });
       } else if (pageType === ENTITY.COUNTRY) {
-        const countryObj: { id: number; name: string; slug: string } =
+        const countryData: { id: number; name: string; slug: string } =
           await this.countryRepository.getCountryById(city_state_country);
 
         const costPages: {
@@ -764,7 +763,7 @@ class CostService {
               id: number;
             };
           };
-        }[] = await this.costRepository.getCountryCategoryIds(countryObj?.id);
+        }[] = await this.costRepository.getCountryCategoryIds(countryData?.id);
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
@@ -787,12 +786,12 @@ class CostService {
           categories = categories?.slice(0, 10);
           categories.forEach((category) => {
             result.links[
-              `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
+              `${category?.name} Hospitals in ${countryData?.name}`
+            ] = `/hospitals/${category.slug}/${countryData?.slug}`;
           });
         }
       } else if (pageType === ENTITY.STATE) {
-        const countryObj: { id: number; name: string; slug: string } =
+        const countryData: { id: number; name: string; slug: string } =
           await this.locationRepo.getCountryObjFromStateId(city_state_country);
 
         const costPages: {
@@ -801,7 +800,7 @@ class CostService {
               id: number;
             };
           };
-        }[] = await this.costRepository.getCountryCategoryIds(countryObj?.id);
+        }[] = await this.costRepository.getCountryCategoryIds(countryData?.id);
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
@@ -826,8 +825,8 @@ class CostService {
           categories = categories?.slice(0, 10);
           categories.forEach((category) => {
             result.links[
-              `${category?.name} Hospitals in ${countryObj?.name}`
-            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
+              `${category?.name} Hospitals in ${countryData?.name}`
+            ] = `/hospitals/${category.slug}/${countryData?.slug}`;
           });
         }
       }
@@ -883,7 +882,7 @@ class CostService {
         label: "Related Specializations",
         links: {},
       };
-      const countryObj: {
+      const countryData: {
         id: number;
         name: string;
         slug: string;
@@ -901,8 +900,8 @@ class CostService {
 
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.name} in ${countryObj?.name}`
-        ] = `/${specialization.slug}/${countryObj?.slug}`;
+          `${specialization?.name} in ${countryData?.name}`
+        ] = `/${specialization.slug}/${countryData?.slug}`;
       });
 
       return result;
@@ -922,7 +921,7 @@ class CostService {
         links: {},
       };
       if (pageType === ENTITY.COUNTRY) {
-        const countryObj: {
+        const countryData: {
           id: number;
           name: string;
           slug: string;
@@ -939,8 +938,8 @@ class CostService {
         );
         services.forEach((service) => {
           result.links[
-            `${service?.name} in ${countryObj?.name}`
-          ] = `/${service.slug}/${countryObj?.slug}`;
+            `${service?.name} in ${countryData?.name}`
+          ] = `/${service.slug}/${countryData?.slug}`;
         });
       } else {
         const cityObj: {
@@ -1037,8 +1036,10 @@ class CostService {
         `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.CITY_COST_SLUG}:${faqs}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COST, this.getRelatedFaqs.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COST, this.getRelatedFaqs.name);
         if (faqs?.faqs?.length > 0) {
           const faqsArr = faqs?.faqs[0];
           if (Object.keys(faqsArr)?.length > 0) {
@@ -1292,10 +1293,8 @@ class CostService {
           `${REDIS_KEYS.COST_FACILITY_SECTION}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`
         );
       }
-
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getFacilitySection.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COST, this.getFacilitySection.name);
@@ -1509,7 +1508,6 @@ class CostService {
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getDoctorsSection.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COST, this.getDoctorsSection.name);
@@ -1538,7 +1536,7 @@ class CostService {
 
         const customDoctors =
           customPage?.meta_data["doctors_section"]["doctors"]?.map(
-            (doctor: any) => doctor.id
+            (doctor: { id: number }) => doctor.id
           ) || [];
 
         const customDoctorListing = await getQueryManager()
@@ -1555,7 +1553,7 @@ class CostService {
         if (customDoctorListing) {
           custom_doctor_listing_ids =
             customDoctorListing?.meta_data?.ordered_doctors?.map(
-              (doctor: { id: any }) => doctor.id
+              (doctor: { id: number }) => doctor.id
             );
         }
 

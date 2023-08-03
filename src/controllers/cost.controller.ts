@@ -63,7 +63,6 @@ class CostController {
     try {
       const category = req.params?.category;
       const country = req.params?.country;
-      const city = req.params?.city;
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
         req.params,
@@ -75,8 +74,7 @@ class CostController {
         req.xPublicUrl,
         pageType,
         category,
-        country,
-        city
+        country
       );
       if (result)
         return sendResponse(
