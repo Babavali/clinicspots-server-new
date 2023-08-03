@@ -68,7 +68,7 @@ class CostRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.id}`
+        `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country?.id}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.costCategoryListingPage.name);
@@ -115,6 +115,7 @@ class CostRepository {
             .andWhere("cost.location_type = 'Country'")
             .getRawMany();
         }
+
         let costCategoryPages: any[] = [];
 
         for (let costPage of allCostPages) {
@@ -210,13 +211,15 @@ class CostRepository {
             }
           }
         }
-        await redisClient.set(
-          `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country?.id}`,
-          JSON.stringify(costCategoryPages),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
+        if (costCategoryPages.length > 0) {
+          await redisClient.set(
+            `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country?.id}`,
+            JSON.stringify(costCategoryPages),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+        }
         return costCategoryPages;
       }
     } catch (error: any) {

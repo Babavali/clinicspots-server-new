@@ -33,10 +33,10 @@ class internalLinking {
         `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`
       );
       if (cacheResults) {
-        logCacheHit(ENTITY.COST, this.getCategoryBasedLinks.name);
+        logCacheHit(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.COST, this.getCategoryBasedLinks.name);
+        logCacheMiss(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
         let result: LooseObject = {
           label: "Other Searched Category Hospitals",
           links: {},
@@ -183,10 +183,16 @@ class internalLinking {
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
       );
       if (cacheResults) {
-        logCacheHit(ENTITY.COST, this.getSpecializationLinksByLocation.name);
+        logCacheHit(
+          ENTITY.SPECIALIZATION,
+          this.getSpecializationLinksByLocation.name
+        );
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.COST, this.getSpecializationLinksByLocation.name);
+        logCacheMiss(
+          ENTITY.SPECIALIZATION,
+          this.getSpecializationLinksByLocation.name
+        );
         let result: {
           label: string;
           links: LooseObject;
@@ -365,10 +371,10 @@ class internalLinking {
         `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`
       );
       if (cacheResults) {
-        logCacheHit(ENTITY.COST, this.getChildCategoryLinks.name);
+        logCacheHit(ENTITY.CATEGORY, this.getChildCategoryLinks.name);
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.COST, this.getChildCategoryLinks.name);
+        logCacheMiss(ENTITY.CATEGORY, this.getChildCategoryLinks.name);
         let result: {
           label: string;
           links: LooseObject;
