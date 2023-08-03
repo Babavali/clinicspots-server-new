@@ -65,7 +65,7 @@ class CostRepository {
   }
 
   async costCategoryListingPage(
-    category: { id: number; name: string; slug: string },
+    category: { id: number; name: string; slug: string } | undefined,
     country: { id: number; name: string; slug: string },
     _city: Slug
   ) {
@@ -120,6 +120,7 @@ class CostRepository {
 
         for (let costPage of allCostPages) {
           if (
+            category &&
             costPage?.meta_data?.category?.id === category.id &&
             costPage?.meta_data?.path_params?.country_id === country.id
           ) {
@@ -275,11 +276,15 @@ class CostRepository {
     }
   }
 
-  async getCostCategoryListingRelatedQuestions(category: {
-    id: any;
-    name: string;
-    slug: string;
-  }) {
+  async getCostCategoryListingRelatedQuestions(
+    category:
+      | {
+          id: any;
+          name: string;
+          slug: string;
+        }
+      | undefined
+  ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`

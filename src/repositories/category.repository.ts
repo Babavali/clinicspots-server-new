@@ -3,14 +3,12 @@ import { Blog, Media, Page, Question, Specialization } from "../entity";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import redis from "../plugins/redis";
 import { getImageUrl } from "../services/image.service";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
-import { getLastEditAttribute } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CategoryRepository {
   async getCategoryBySlug(categorySlug: string) {
@@ -71,15 +69,6 @@ class CategoryRepository {
       } else {
         logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
 
-        let related_questions: any = {
-          label: "",
-          questions_count: "",
-          hub_page_link: "",
-          questions: [],
-        };
-
-        related_questions.hub_page_link = `/questions/${category.slug}`;
-
         let questions = await getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -131,59 +120,18 @@ class CategoryRepository {
           .where("question.status_id = 1 and answer.status_id = 1")
           .execute();
 
-        related_questions.questions_count = questions.length;
-        questions = questions.slice(0, 5);
-        related_questions.label = `Question and Answers on ${category.name} (${related_questions.questions_count})`;
-        const length =
-          related_questions.questions_count < 5
-            ? related_questions.questions_count
-            : 5;
-
-        for (let i = 0; i < length; i++) {
-          related_questions.questions.push({
-            body: questions[i].question_body,
-            slug: questions[i].question_slug,
-            meta_text: `${questions[i].patient_gender} | ${questions[i].patient_age}`,
-            updated_at: getLastEditAttribute(
-              new Date(questions[i].top_answer[0].updated_at)
-            ),
-            top_answer: {
-              body: questions[i].top_answer[0].body,
-              author: {
-                author_type: questions[i].top_answer[0].author_type,
-                full_name: `${questions[i].top_answer[0].title_name} ${questions[i].top_answer[0].first_name} ${questions[i].top_answer[0].last_name}`,
-                display_picture: questions[i].top_answer[0].display_pcture
-                  ? {
-                      url: getImageUrl(
-                        questions[i].top_answer[0].display_pcture,
-                        "doctor_listing_desktop"
-                      ),
-                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                    },
-              },
-
-              url: `/doctor/${questions[i].top_answer[0].slug}`,
-              slug: questions[i].top_answer[0].slug,
-            },
-          });
-        }
-
         await redis.set(
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
-          JSON.stringify(related_questions),
+          JSON.stringify(questions),
           {
             EX: EXPIRY.SEVEN_DAYS,
           }
         );
 
-        return related_questions;
+        return questions;
       }
-    } catch (err: any) {
-      throw err;
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 
@@ -255,7 +203,7 @@ class CategoryRepository {
         return result;
       }
     } catch (error) {
-      throw error;
+      handleDbException(error);
     }
   }
 
@@ -316,7 +264,7 @@ class CategoryRepository {
         let category = await getQueryManager()
           .createQueryBuilder(Categorizable, "cbl")
           .select([
-            "cbl.category_id AS category_id, slug.slug AS category_slug, category.name AS category_name",
+            "cbl.category_id AS id, slug.slug AS slug, category.name AS name",
           ])
           .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
           .innerJoin(Category, "category", "category.id = slug.sluggable_id")
@@ -337,7 +285,7 @@ class CategoryRepository {
         return category;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -370,7 +318,7 @@ class CategoryRepository {
         return ServiceIds;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -406,7 +354,7 @@ class CategoryRepository {
         return specIds;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -452,7 +400,7 @@ class CategoryRepository {
         return Specializations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -494,7 +442,7 @@ class CategoryRepository {
         return parentId;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -535,7 +483,7 @@ class CategoryRepository {
         return childCategoryIds;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -571,7 +519,7 @@ class CategoryRepository {
         return hubCategories;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -609,7 +557,7 @@ class CategoryRepository {
         return childCategories;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -649,7 +597,7 @@ class CategoryRepository {
         return categories;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

@@ -498,10 +498,11 @@ class BlogService {
       const specializations: {
         name: string;
         slug: string;
-      }[] = await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-        countryObj?.id,
-        specIds
-      );
+      }[] =
+        await this.facilityRepo.getSpecializationLinksByLocationOnCountryBasis(
+          countryObj?.id,
+          specIds
+        );
 
       specializations.forEach((specialization) => {
         result.links[

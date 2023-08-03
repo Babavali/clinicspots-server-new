@@ -212,11 +212,10 @@ class PatientStoryService {
         category_based_links: await this.categoryBasedLinks(
           patientStory?.category_ids[0]
         ),
-        specialization_based_links:
-          await this.getRelatedSpecializationBasedLinks(
-            patientStory?.category_ids[0],
-            patientStory?.facility?.city
-          ),
+        specialization_based_links: await this.getRelatedSpecializationLinks(
+          patientStory?.category_ids[0],
+          patientStory?.facility?.city
+        ),
         location_based_hospital_links: await this.getLocationBasedHospitalLinks(
           patientStory?.category_ids
         ),
@@ -230,7 +229,7 @@ class PatientStoryService {
     }
   }
 
-  async getRelatedSpecializationBasedLinks(categoryId: number, city: string) {
+  async getRelatedSpecializationLinks(categoryId: number, city: string) {
     try {
       const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
       const countryId: { id: number } =

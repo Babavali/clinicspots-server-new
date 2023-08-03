@@ -86,7 +86,7 @@ class FacilityRepository {
         })
         .execute();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -134,7 +134,7 @@ class FacilityRepository {
         .getRawOne();
       return facilityProfile;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -156,7 +156,7 @@ class FacilityRepository {
 
       return reviews;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -218,7 +218,7 @@ class FacilityRepository {
         return doctors;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -280,11 +280,11 @@ class FacilityRepository {
 
       return nearbyFacilities;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getSpecializationBasedLinksOfProfile(
+  async getSpecializationLinksByLocationOfProfile(
     cityId: number,
     specIds: number[]
   ) {
@@ -343,7 +343,7 @@ class FacilityRepository {
         return specializations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -396,7 +396,7 @@ class FacilityRepository {
         return categories;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -419,7 +419,7 @@ class FacilityRepository {
       }
       return ratings;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -499,7 +499,7 @@ class FacilityRepository {
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -533,7 +533,7 @@ class FacilityRepository {
         return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -563,7 +563,7 @@ class FacilityRepository {
         return amenities;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -635,7 +635,7 @@ class FacilityRepository {
 
       return questions;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -736,7 +736,7 @@ class FacilityRepository {
         return facilityProfile;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -761,9 +761,11 @@ class FacilityRepository {
       if (category) {
         const serviceSpecializationIds =
           await this.addServicesSpecializationsQuery(customPage, category);
-        specializationOwnersIds =
-          serviceSpecializationIds.specializationOwnersIds;
-        serviceProvidersIds = serviceSpecializationIds.serviceProvidersIds;
+        if (serviceSpecializationIds) {
+          specializationOwnersIds =
+            serviceSpecializationIds.specializationOwnersIds;
+          serviceProvidersIds = serviceSpecializationIds.serviceProvidersIds;
+        }
       }
 
       const facilityIds = [...specializationOwnersIds, ...serviceProvidersIds];
@@ -1038,7 +1040,7 @@ class FacilityRepository {
       }
       return facilitiesQBuilder;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1066,7 +1068,7 @@ class FacilityRepository {
         });
       return facilitiesQBuilder;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1093,7 +1095,7 @@ class FacilityRepository {
         });
       return facilitiesQBuilder;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1146,7 +1148,7 @@ class FacilityRepository {
       }
       return facilitiesQBuilder;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1164,11 +1166,11 @@ class FacilityRepository {
         .andWhere("facility.country_id = 101"); // for India
       return facilitiesQBuilder;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getSpecializationBasedLinksOnCountryBasis(
+  async getSpecializationLinksByLocationOnCountryBasis(
     countryId: number,
     specIds: number[]
   ) {
@@ -1178,13 +1180,13 @@ class FacilityRepository {
       );
       if (cacheResults) {
         logger.debug(
-          "[FACILITY] Cache Hit <getSpecializationBasedLinksOnCountryBasis>"
+          "[FACILITY] Cache Hit <getSpecializationLinksByLocationOnCountryBasis>"
         );
 
         return JSON.parse(cacheResults);
       } else {
         logger.debug(
-          "[FACILITY] Cache Miss <getSpecializationBasedLinksOnCountryBasis>"
+          "[FACILITY] Cache Miss <getSpecializationLinksByLocationOnCountryBasis>"
         );
 
         let specializations = getQueryManager()
@@ -1293,7 +1295,7 @@ class FacilityRepository {
         return categories;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1358,7 +1360,7 @@ class FacilityRepository {
         serviceProvidersIds,
       };
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

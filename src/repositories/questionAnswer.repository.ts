@@ -83,7 +83,7 @@ class QuestionAnswerRepository {
       }
     } catch (error: any) {
       Logger.log(error);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
   async questionListing(
@@ -156,7 +156,7 @@ class QuestionAnswerRepository {
       return new PageDto(resultedQuestions, pageMetaDto);
     } catch (error: any) {
       Logger.log(error);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -435,7 +435,7 @@ class QuestionAnswerRepository {
       return new PageDto(result, pageMetaDto);
     } catch (error: any) {
       Logger.log(error);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -497,7 +497,7 @@ class QuestionAnswerRepository {
       return question;
     } catch (error: any) {
       Logger.log(error?.message);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 

@@ -1,6 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, Slug, State } from "../entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -37,7 +37,7 @@ class LocationRepository {
         return ids;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -67,7 +67,7 @@ class LocationRepository {
         return country;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -96,7 +96,7 @@ class LocationRepository {
         return country;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -135,11 +135,11 @@ class LocationRepository {
         return country;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getCityObjFromCityId(cityId: number) {
+  async getCityById(cityId: number) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.CITY_OBJ}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
@@ -171,7 +171,7 @@ class LocationRepository {
         return city;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

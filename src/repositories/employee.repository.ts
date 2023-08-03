@@ -1,6 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Employee } from "../entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 
 class EmployeeRepository {
   async getEmployeeById(empId: number) {
@@ -15,7 +15,7 @@ class EmployeeRepository {
         .where("emp.id = :empId", { empId })
         .getRawOne();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

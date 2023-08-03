@@ -1,7 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Service } from "../entity/service.entity";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
 import redis from "../plugins/redis";
@@ -133,7 +132,7 @@ class ServiceRepository {
         return services;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -166,7 +165,7 @@ class ServiceRepository {
         return service;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -180,7 +179,7 @@ class ServiceRepository {
 
       return service;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -226,7 +225,7 @@ class ServiceRepository {
         return service;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

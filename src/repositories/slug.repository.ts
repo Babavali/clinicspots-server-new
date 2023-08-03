@@ -1,6 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -28,7 +28,7 @@ class SlugRepository {
         return SLUGS;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -56,7 +56,7 @@ class SlugRepository {
         return SLUG;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -84,7 +84,7 @@ class SlugRepository {
         return SLUG;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -112,7 +112,7 @@ class SlugRepository {
         return SLUG;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -140,7 +140,7 @@ class SlugRepository {
         return SLUG;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -168,7 +168,7 @@ class SlugRepository {
         return SLUG;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 }

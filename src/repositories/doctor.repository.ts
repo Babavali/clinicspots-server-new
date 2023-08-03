@@ -26,7 +26,6 @@ import {
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
-import DbException from "../exceptions/Db.exception";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
@@ -35,6 +34,7 @@ import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -87,7 +87,7 @@ class DoctorRepository {
         return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -109,11 +109,14 @@ class DoctorRepository {
 
       return reviews;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getSpecializationBasedLinksOfCity(cityId: number, specIds: number[]) {
+  async getSpecializationsOfCityBySpecializationIds(
+    cityId: number,
+    specIds: number[]
+  ) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`
@@ -142,7 +145,7 @@ class DoctorRepository {
           .where("doctor.city_id = :cityId", { cityId })
           .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
           .groupBy("specialization.name")
-          .having("COUNT(DISTINCT doctor.id) > 10")
+          .having("COUNT(DISTINCT doctor.id) > 3")
           .limit(10)
           .getRawMany();
         await redisClient.set(
@@ -156,7 +159,7 @@ class DoctorRepository {
         return specializations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -226,11 +229,11 @@ class DoctorRepository {
       let questions = await questionQuery.getRawMany();
       return questions;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getSpecializationBasedLinksOfCountry(
+  async getSpecializationLinksByLocationOfCountry(
     countryId: number,
     specIds: number[]
   ) {
@@ -279,7 +282,7 @@ class DoctorRepository {
         return specializations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -578,7 +581,7 @@ class DoctorRepository {
       const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
       return new PageDto(doctorsArr, pageMetaDto);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -638,7 +641,7 @@ class DoctorRepository {
         return faqs;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -667,7 +670,7 @@ class DoctorRepository {
         })
         .execute();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -754,7 +757,7 @@ class DoctorRepository {
         return doctor;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -805,7 +808,7 @@ class DoctorRepository {
       );
       return specializations;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -844,7 +847,7 @@ class DoctorRepository {
       );
       return services;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -864,7 +867,7 @@ class DoctorRepository {
 
       return ratings;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -924,11 +927,11 @@ class DoctorRepository {
         return servicesList;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getServicesBasedLinksOfCity(
+  async getServicesOfCityByServiceIds(
     countryOrCity: number,
     serviceIds: number[]
   ) {
@@ -982,7 +985,7 @@ class DoctorRepository {
         return [];
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1026,7 +1029,7 @@ class DoctorRepository {
         return citations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1078,7 +1081,7 @@ class DoctorRepository {
 
       return answers;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1118,7 +1121,7 @@ class DoctorRepository {
       const MyPosition = doctorIds.indexOf(doctorId) + 1;
       return { doctorIds, myPosition: MyPosition };
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -1149,7 +1152,7 @@ class DoctorRepository {
       });
       return Promise.all(result);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

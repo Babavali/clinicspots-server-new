@@ -25,6 +25,7 @@ export default class QuestionAnswerService {
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected internalLinkingService = container.cradle.internalLinkingService;
   protected facilityService = container.cradle.facilityService;
 
   async submitQuestionWithoutUser(body) {
@@ -156,7 +157,7 @@ export default class QuestionAnswerService {
         ),
         category_based_links: await this.categoryBasedLinks(category_ids[0]),
         specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
+          await this.internalLinkingService.getSpecializationLinksByLocation(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY
           ),
@@ -204,10 +205,11 @@ export default class QuestionAnswerService {
       const specializations: {
         name: string;
         slug: string;
-      }[] = await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
-        countryObj?.id,
-        specIds
-      );
+      }[] =
+        await this.facilityRepo.getSpecializationLinksByLocationOnCountryBasis(
+          countryObj?.id,
+          specIds
+        );
 
       specializations.forEach((specialization) => {
         result.links[
@@ -680,61 +682,67 @@ export default class QuestionAnswerService {
         questionId,
         pageOptionsDto
       );
-
-      let data = await Promise.all(
-        answers.data.map(async (obj) => {
-          let author: any = {};
-          if (obj.author_type === "Employee") {
-            author = await this.employeeRepo.getEmployeeById(obj.author_id);
-          } else {
-            author = await this.docRepo.getDoctorById(obj.author_id);
-          }
-          const doctorSpecializations =
-            obj.author_type === "Doctor"
-              ? await this.doctorRepo.getDoctorSpecializations(author.id)
-              : null;
-          const specializations = doctorSpecializations?.map(
-            (specialization) => {
-              return specialization.adjective;
+      if (answers) {
+        let data = await Promise.all(
+          answers.data.map(async (obj) => {
+            let author: any = {};
+            if (obj.author_type === "Employee") {
+              author = await this.employeeRepo.getEmployeeById(obj.author_id);
+            } else {
+              author = await this.docRepo.getDoctorById(obj.author_id);
             }
-          );
-          return {
-            id: obj.id,
-            body: obj.body,
-            last_update_text: `Answered on ${this.getLastAnsweredAttribute(
-              obj.updated_at
-            )}`,
-            author: {
-              author_type: obj.author_type,
-              full_name:
-                obj.author_type === "Doctor"
-                  ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
-                  : `${author?.first_name} ${author?.last_name}`,
-              bio: null,
-              slug: (author?.status_id && author?.slug) || null,
-              url:
-                author?.status_id && author?.slug
-                  ? `/doctor/${author?.slug}`
-                  : null,
-              phone: author?.phone || null,
-              experience: this.getDoctorExperience(author?.start_year) || null,
-              display_picture: author?.media
-                ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
-                : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
-              specializations: specializations,
-            },
-          };
-        })
-      );
+            const doctorSpecializations =
+              obj.author_type === "Doctor"
+                ? await this.doctorRepo.getDoctorSpecializations(author.id)
+                : null;
+            const specializations = doctorSpecializations?.map(
+              (specialization) => {
+                return specialization.adjective;
+              }
+            );
+            return {
+              id: obj.id,
+              body: obj.body,
+              last_update_text: `Answered on ${this.getLastAnsweredAttribute(
+                obj.updated_at
+              )}`,
+              author: {
+                author_type: obj.author_type,
+                full_name:
+                  obj.author_type === "Doctor"
+                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                    : `${author?.first_name} ${author?.last_name}`,
+                bio: null,
+                slug: (author?.status_id && author?.slug) || null,
+                url:
+                  author?.status_id && author?.slug
+                    ? `/doctor/${author?.slug}`
+                    : null,
+                phone: author?.phone || null,
+                experience:
+                  this.getDoctorExperience(author?.start_year) || null,
+                display_picture: author?.media
+                  ? {
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
+                specializations: specializations,
+              },
+            };
+          })
+        );
+        return {
+          data: data,
+          meta: answers.meta,
+        };
+      }
       return {
-        data: data,
-        meta: answers.meta,
+        data: [],
+        meta: null,
       };
     } catch (error: any) {
       Logger.log(error?.message);
@@ -1072,7 +1080,7 @@ export default class QuestionAnswerService {
             category
           ),
         specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
+          await this.internalLinkingService.getSpecializationLinksByLocation(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY
           ),

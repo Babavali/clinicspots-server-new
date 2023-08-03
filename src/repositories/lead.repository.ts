@@ -3,7 +3,6 @@ import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
-import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -34,7 +33,7 @@ class LeadRepository {
         return Result;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -130,7 +129,7 @@ class LeadRepository {
         .execute();
       return true;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -155,7 +154,7 @@ class LeadRepository {
         .updateEntity(false)
         .execute();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

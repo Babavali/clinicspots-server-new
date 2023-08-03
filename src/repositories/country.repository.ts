@@ -1,7 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
@@ -87,7 +86,7 @@ class CountryRepository {
         return country;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -120,7 +119,7 @@ class CountryRepository {
         return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -147,7 +146,7 @@ class CountryRepository {
         return countryName;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 

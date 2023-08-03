@@ -1,7 +1,7 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -30,7 +30,7 @@ class AreaRepository {
         return area;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -70,7 +70,7 @@ class AreaRepository {
       }
       return [];
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -112,7 +112,7 @@ class AreaRepository {
         return areaName;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

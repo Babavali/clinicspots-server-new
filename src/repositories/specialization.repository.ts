@@ -1,6 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Categorizable, Category, Slug, Specialization } from "../entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -34,7 +34,7 @@ class SpecializationRepository {
         return specialization;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -78,7 +78,7 @@ class SpecializationRepository {
       }
       return specializations;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -124,7 +124,7 @@ class SpecializationRepository {
         return specialization;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

@@ -36,6 +36,7 @@ import QuestionAnswerRepository from "../repositories/questionAnswer.repository"
 import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
 import FacilityRepository from "../repositories/facility.repository";
+import InternalLinkingService from "../services/internalLinking.service";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -71,6 +72,7 @@ const registrations = {
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
   searchService: asClass(SearchService).classic().singleton(),
+  internalLinkingService: asClass(InternalLinkingService).classic().singleton(),
 
   /**
    * Controllers
