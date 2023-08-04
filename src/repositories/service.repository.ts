@@ -7,9 +7,19 @@ import redis from "../plugins/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-import { Faq, Tag, Taggable } from "../entity";
+import {
+  City,
+  Doctor,
+  Faq,
+  ServiceProvider,
+  State,
+  Tag,
+  Taggable,
+} from "../entity";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { redisClient } from "../loaders/redis";
 class ServiceRepository {
   async getServiceBySlug(serviceSlug: string) {
     try {
@@ -131,6 +141,71 @@ class ServiceRepository {
           );
         return services;
       }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getServicesBasedLinksOfCountry(
+    countryOrCity: number,
+    serviceIds: number[]
+  ) {
+    try {
+      if (countryOrCity && serviceIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
+          if (serviceIds.length === 0) return [];
+          let services = getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select(["service.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              ServiceProvider,
+              "serviceProvider",
+              "serviceProvider.service_id = service.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
+            )
+            .innerJoin(City, "city", "city.id = doctor.city_id")
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .where("state.country_id = :countryOrCity", { countryOrCity })
+            .andWhere("service.status_id = 1")
+            .andWhere("service.has_country_page = 1")
+            .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
+              serviceIds,
+            })
+            .groupBy("service.name");
+          if (countryOrCity !== COUNTRY_ID.INDIA)
+            services.having("COUNT(DISTINCT doctor.id) > 5");
+          else {
+            services.having("COUNT(DISTINCT doctor.id) > 100");
+          }
+          const servicesList = await services.limit(10).getRawMany();
+          await redisClient.set(
+            `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
+            JSON.stringify(servicesList),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+
+          return servicesList;
+        }
+      }
+      return [];
     } catch (error: any) {
       handleDbException(error);
     }

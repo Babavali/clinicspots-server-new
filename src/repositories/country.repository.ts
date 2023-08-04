@@ -90,7 +90,7 @@ class CountryRepository {
     }
   }
 
-  async getCountryIdByCode(code: string) {
+  async getCountryIdByPhoneCode(code: string) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`
@@ -117,33 +117,6 @@ class CountryRepository {
           }
         );
         return result;
-      }
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
-  async getCountryNameById(id: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${id}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const countryName = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select(["name"])
-          .where("country.id = :id", { id })
-          .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_NAME_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${id}`,
-          JSON.stringify(countryName),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
-        );
-        return countryName;
       }
     } catch (error: any) {
       handleDbException(error);

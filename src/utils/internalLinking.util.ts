@@ -287,7 +287,7 @@ class internalLinking {
             name: string;
             slug: string;
           }[] =
-            await this.facilityRepo.getSpecializationLinksByLocationByCountry(
+            await this.specializationRepo.getSpecializationLinksByLocationByCountry(
               countryObj?.id,
               specIds
             );
@@ -332,7 +332,7 @@ class internalLinking {
             name: string;
             slug: string;
           }[] =
-            await this.facilityRepo.getSpecializationLinksByLocationByCountry(
+            await this.specializationRepo.getSpecializationLinksByLocationByCountry(
               countryObj?.id,
               specIds
             );

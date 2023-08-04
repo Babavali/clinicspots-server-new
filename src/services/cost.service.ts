@@ -43,6 +43,7 @@ class CostService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected locationRepo = container.cradle.locationRepo;
   protected internalLinking = container.cradle.internalLinking;
+  protected specializationRepo = container.cradle.specializationRepo;
 
   async costCategoryListingPage(
     customPage: Page,
@@ -107,16 +108,22 @@ class CostService {
           : "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?",
         page_heading: `${category?.name} treatments in ${country.name}`,
         canonical_url: getCanonicalUrl(customPage, xPublicUrl),
-        breadcrumbs: () => {
-          const breadcrumbs = {
-            Home: "/",
-            Cost: `/cost/${country.slug}`,
-          };
-          if (category)
-            breadcrumbs[
-              category.name
-            ] = `/cost-list/${category}/${country.slug}`;
-          return breadcrumbs;
+        // breadcrumbs: () => {
+        //   const breadcrumbs = {
+        //     Home: "/",
+        //     Cost: `/cost/${country.slug}`,
+        //   };
+        //   if (category)
+        //     breadcrumbs[
+        //       category.name
+        //     ] = `/cost-list/${category}/${country.slug}`;
+        //   return breadcrumbs;
+        // },
+        breadcrumbs: {
+          Home: "/",
+          Cost: `/cost/${country.slug}`,
+          //@ts-ignore
+          [category?.name]: `/cost-list/${category}/${country.slug}`,
         },
         lead_form_source: {
           source: "",
@@ -857,10 +864,11 @@ class CostService {
       const specializations: {
         name: string;
         slug: string;
-      }[] = await this.doctorRepo.getSpecializationsOfCityBySpecializationIds(
-        cityOrCountry.id,
-        specializationIds
-      );
+      }[] =
+        await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
+          cityOrCountry.id,
+          specializationIds
+        );
       specializations.forEach((specialization) => {
         result.links[
           `${specialization?.name}s in ${cityObj?.city_name}`
@@ -893,10 +901,11 @@ class CostService {
       const specializations: {
         name: string;
         slug: string;
-      }[] = await this.doctorRepo.getSpecializationLinksByLocationOfCountry(
-        cityOrCountry.id,
-        specializationIds
-      );
+      }[] =
+        await this.specializationRepo.getSpecializationLinksByLocationOfCountry(
+          cityOrCountry.id,
+          specializationIds
+        );
 
       specializations.forEach((specialization) => {
         result.links[
@@ -932,7 +941,7 @@ class CostService {
         const services: {
           name: string;
           slug: string;
-        }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
+        }[] = await this.serviceRepository.getServicesBasedLinksOfCountry(
           cityOrCountry.id,
           serviceIds
         );

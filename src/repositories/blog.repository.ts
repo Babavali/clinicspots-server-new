@@ -189,77 +189,83 @@ class BlogRepository {
 
   async getRelatedBlogsByCategoryIds(categoryIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
-        const relatedBlogs = await getQueryManager()
-          .createQueryBuilder(Categorizable, "categorizable")
-          .select([
-            "blog.id AS id",
-            "categorizable.category_id AS category_ids",
-            "categorizable.id AS cat_id",
-            "blog.title AS title",
-            "blog.description AS description",
-            "slug.slug AS slug",
-            "media.name AS banner",
-          ])
-          .innerJoin(Blog, "blog", "blog.id = categorizable.categorizable_id")
-          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
-          .leftJoin(
-            "blog.media",
-            "media",
-            "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
-          )
-          .where(
-            "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
-            { id: categoryIds }
-          )
-          .andWhere("blog.parent_id IS null and blog.status_id = 1")
-          .limit(8)
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(relatedBlogs),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
-        return relatedBlogs;
+        if (cacheResults) {
+          logCacheHit(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
+          const relatedBlogs = await getQueryManager()
+            .createQueryBuilder(Categorizable, "categorizable")
+            .select([
+              "blog.id AS id",
+              "categorizable.category_id AS category_ids",
+              "categorizable.id AS cat_id",
+              "blog.title AS title",
+              "blog.description AS description",
+              "slug.slug AS slug",
+              "media.name AS banner",
+            ])
+            .innerJoin(Blog, "blog", "blog.id = categorizable.categorizable_id")
+            .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+            .leftJoin(
+              "blog.media",
+              "media",
+              "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
+            )
+            .where(
+              "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
+              { id: categoryIds }
+            )
+            .andWhere("blog.parent_id IS null and blog.status_id = 1")
+            .limit(8)
+            .getRawMany();
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(relatedBlogs),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+          return relatedBlogs;
+        }
       }
+      return [];
     } catch (err: any) {
       handleDbException(err);
     }
   }
 
-  async getRelatedFaqs(faqIds: any) {
+  async getRelatedFaqs(faqIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.BLOG, this.getRelatedFaqs.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.BLOG, this.getRelatedFaqs.name);
-        const faqs = await getQueryManager()
-          .createQueryBuilder(Faq, "faq")
-          .select(["faq.question AS question", "faq.answer AS answer"])
-          .where("faq.id IN (:...faqIds)", { faqIds })
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`,
-          JSON.stringify(faqs),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      if (faqIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
         );
-        return faqs;
+        if (cacheResults) {
+          logCacheHit(ENTITY.BLOG, this.getRelatedFaqs.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.BLOG, this.getRelatedFaqs.name);
+          const faqs = await getQueryManager()
+            .createQueryBuilder(Faq, "faq")
+            .select(["faq.question AS question", "faq.answer AS answer"])
+            .where("faq.id IN (:...faqIds)", { faqIds })
+            .getRawMany();
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`,
+            JSON.stringify(faqs),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+          return faqs;
+        }
       }
+      return [];
     } catch (error) {
       throw error;
     }

@@ -2126,7 +2126,7 @@ class FacilityService {
           });
         });
 
-        const childCategories = await this.categoryRepo.getChildCategoryIds(
+        const childCategories = await this.categoryRepo.getChildCategories(
           categoryObj?.id
         );
 
@@ -2272,7 +2272,7 @@ class FacilityService {
         FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf()
       ) {
         const childCategories: { name: string; slug: number }[] =
-          await this.categoryRepo.getChildCategoryIds(categoryObj?.id);
+          await this.categoryRepo.getChildCategories(categoryObj?.id);
 
         if (childCategories) {
           childCategories.forEach((child) => {
@@ -2284,7 +2284,7 @@ class FacilityService {
         FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf()
       ) {
         const childCategories: { name: string; slug: number }[] =
-          await this.categoryRepo.getChildCategoryIds(categoryObj?.id);
+          await this.categoryRepo.getChildCategories(categoryObj?.id);
 
         const parentCategory: { name: string; slug: number } =
           await this.categoryRepo.getParentCategoryId(
@@ -2312,7 +2312,7 @@ class FacilityService {
           name: string;
           slug: number;
           facility_listing_type: string;
-        }[] = await this.categoryRepo.getChildCategoryIds(categoryObj?.id);
+        }[] = await this.categoryRepo.getChildCategories(categoryObj?.id);
 
         const parentCategory: {
           name: string;
@@ -2456,7 +2456,7 @@ class FacilityService {
           name: string;
           slug: number;
           facility_listing_type: string;
-        }[] = await this.categoryRepo.getChildCategoryIds(categoryObj?.id);
+        }[] = await this.categoryRepo.getChildCategories(categoryObj?.id);
 
         const parentCategory: {
           name: string;

@@ -534,7 +534,7 @@ class DoctorService {
         const services: {
           name: string;
           slug: string;
-        }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
+        }[] = await this.serviceRepo.getServicesBasedLinksOfCountry(
           countryOrCity,
           serviceIds
         );
@@ -723,7 +723,7 @@ class DoctorService {
         const childCategories: {
           name: string;
           slug: string;
-        }[] = await this.categoryRepo.getChildCategoryIds(category?.id);
+        }[] = await this.categoryRepo.getChildCategories(category?.id);
 
         const parentCategory: {
           name: string;
@@ -1553,7 +1553,7 @@ class DoctorService {
         ["specialization_country", "service_country"].includes(pageType)
       ) {
         const countryName: { name: string } =
-          await this.countryRepo.getCountryNameById(countryOrCityId);
+          await this.countryRepo.getCountryById(countryOrCityId);
 
         metaData.geo_text = countryName?.name;
         metaData.country = countryName?.name;
@@ -2215,16 +2215,16 @@ class DoctorService {
             await this.categoryRepo.getCategorySpecializationIds(category?.id);
 
           const specializations: { name: string; slug: string }[] =
-            await this.doctorRepo.getSpecializationsOfCityBySpecializationIds(
+            await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
               cityId,
               specializationIds
             );
-
-          specializations.forEach((specialization) => {
-            result.links[
-              `${specialization?.name}s in ${country?.city_name}`
-            ] = `/${specialization.slug}/${country?.slug}`;
-          });
+          if (specializations.length > 0)
+            specializations.forEach((specialization) => {
+              result.links[
+                `${specialization?.name}s in ${country?.city_name}`
+              ] = `/${specialization.slug}/${country?.slug}`;
+            });
         }
         if (result.links.length > 0)
           await redis.set(

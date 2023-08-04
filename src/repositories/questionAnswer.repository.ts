@@ -159,72 +159,75 @@ class QuestionAnswerRepository {
     }
   }
 
-  async getRelatedQuestions(category_ids: number[]) {
+  async getRelatedQuestions(categoryIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const Questions = await getQueryManager()
-          .createQueryBuilder(Question, "question")
-          .select([
-            "question.id AS id",
-            "question.title AS title",
-            "question.body AS question_body",
-            "question_slug.slug AS question_slug",
-            "question.patient_age AS patient_age",
-            "question.patient_gender AS patient_gender",
-            "question.author_id",
-            "question.author_type",
-            "question.created_at",
-            "answer.updated_at AS updated_at",
-            "answer.created_at AS created_at",
-            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
-            "qcategory.category_id",
-            "media.name AS media_name",
-          ])
-          .innerJoin(
-            "question.answers",
-            "answer",
-            "answer.author_type = 'Doctor'"
-          )
-          .orderBy("answer.created_at", "DESC")
-          .groupBy("answer.id")
-          .groupBy("question.id")
-          .innerJoin("answer.doctor", "doctor")
-          .leftJoin(
-            "doctor.media",
-            "media",
-            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-          )
-          .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
-          .leftJoin(
-            "question.slug",
-            "question_slug",
-            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-          )
-          .innerJoin(
-            "question.questionCategory",
-            "qcategory",
-            "qcategory.category_id IN (:...category_ids)",
-            { category_ids }
-          )
-          .innerJoin("qcategory.category", "category")
-          .orderBy("question.created_at", "DESC")
-          .where("question.status_id = 1 and answer.status_id = 1")
-          .limit(5)
-          .execute();
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${category_ids}`,
-          JSON.stringify(Questions),
-          {
-            EX: EXPIRY.FIVE_DAYS,
-          }
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
-        return Questions;
+        if (cacheResults) {
+          return JSON.parse(cacheResults);
+        } else {
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+              "qcategory.category_id",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.author_type = 'Doctor'"
+            )
+            .orderBy("answer.created_at", "DESC")
+            .groupBy("answer.id")
+            .groupBy("question.id")
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .leftJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              "question.questionCategory",
+              "qcategory",
+              "qcategory.category_id IN (:...categoryIds)",
+              { categoryIds }
+            )
+            .innerJoin("qcategory.category", "category")
+            .orderBy("question.created_at", "DESC")
+            .where("question.status_id = 1 and answer.status_id = 1")
+            .limit(5)
+            .execute();
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.FIVE_DAYS,
+            }
+          );
+          return Questions;
+        }
       }
+      return [];
     } catch (err: any) {
       handleDbException(err);
     }
@@ -232,7 +235,7 @@ class QuestionAnswerRepository {
 
   async getTopFacilities() {
     try {
-      let nearbyFacilities = await getQueryManager()
+      return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select(["facility.name AS name", "slug.slug AS slug"])
         .innerJoin(
@@ -246,7 +249,6 @@ class QuestionAnswerRepository {
         .andWhere("facility.type = 'Hospital'")
         .limit(10)
         .getRawMany();
-      return nearbyFacilities;
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;
@@ -258,72 +260,75 @@ class QuestionAnswerRepository {
     questionCount: number
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-      );
-      if (cacheResults) {
-        Logger.debug("Cache Hit <getQuestionsByCategoryIds>");
-
-        return JSON.parse(cacheResults);
-      } else {
-        Logger.debug("Cache Miss <getQuestionsByCategoryIds>");
-
-        const Questions = await getQueryManager()
-          .createQueryBuilder(Question, "question")
-          .select([
-            "question.id AS id",
-            "question.title AS title",
-            "question.body AS question_body",
-            "question_slug.slug AS question_slug",
-            "question.patient_age AS patient_age",
-            "question.patient_gender AS patient_gender",
-            "question.author_id",
-            "question.author_type",
-            "question.created_at",
-            "answer.updated_at AS updated_at",
-            "answer.created_at AS created_at",
-            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
-            "media.name AS media_name",
-          ])
-          .innerJoin(
-            "question.answers",
-            "answer",
-            "answer.question_id = question.id"
-          )
-          .innerJoin("answer.doctor", "doctor")
-          .leftJoin(
-            "doctor.media",
-            "media",
-            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-          )
-          .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
-          .innerJoin(
-            "question.slug",
-            "question_slug",
-            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-          )
-          .innerJoin(
-            "question.questionCategory",
-            "qcategory",
-            "qcategory.category_id IN (:...categoryIds)",
-            { categoryIds }
-          )
-          .where("question.status_id = 1 AND answer.status_id = 1")
-          .groupBy("question.id")
-          .orderBy("answer.created_at", "DESC")
-          .limit(questionCount)
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(Questions),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
+        if (cacheResults) {
+          Logger.debug("Cache Hit <getQuestionsByCategoryIds>");
 
-        return Questions;
+          return JSON.parse(cacheResults);
+        } else {
+          Logger.debug("Cache Miss <getQuestionsByCategoryIds>");
+
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.question_id = question.id"
+            )
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .innerJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              "question.questionCategory",
+              "qcategory",
+              "qcategory.category_id IN (:...categoryIds)",
+              { categoryIds }
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy("answer.created_at", "DESC")
+            .limit(questionCount)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return Questions;
+        }
       }
+      return [];
     } catch (err: any) {
       handleDbException(err);
     }
@@ -331,74 +336,77 @@ class QuestionAnswerRepository {
 
   async getQuestionsByTagIds(tagIds: number[], questionCount: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
-      );
-      if (cacheResults) {
-        Logger.debug("Cache Hit <getQuestionsByTagIds>");
-
-        return JSON.parse(cacheResults);
-      } else {
-        Logger.debug("Cache Miss <getQuestionsByTagIds>");
-
-        const Questions = await getQueryManager()
-          .createQueryBuilder(Question, "question")
-          .select([
-            "question.id AS id",
-            "question.title AS title",
-            "question.body AS question_body",
-            "question_slug.slug AS question_slug",
-            "question.patient_age AS patient_age",
-            "question.patient_gender AS patient_gender",
-            "question.author_id",
-            "question.author_type",
-            "question.created_at",
-            "answer.updated_at AS updated_at",
-            "answer.created_at AS created_at",
-            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
-            "media.name AS media_name",
-          ])
-          .innerJoin(
-            "question.answers",
-            "answer",
-            "answer.question_id = question.id"
-          )
-          .innerJoin("answer.doctor", "doctor")
-          .leftJoin(
-            "doctor.media",
-            "media",
-            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-          )
-          .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
-          .innerJoin(
-            "question.slug",
-            "question_slug",
-            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-          )
-          .innerJoin(
-            Tag,
-            "tag",
-            "tag.owner_type = 'City' and tag.id in (:...tag_ids)",
-            {
-              tag_ids: tagIds,
-            }
-          )
-          .where("question.status_id = 1 AND answer.status_id = 1")
-          .groupBy("question.id")
-          .orderBy("answer.created_at", "DESC")
-          .limit(questionCount)
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
-          JSON.stringify(Questions),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      if (tagIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
         );
+        if (cacheResults) {
+          Logger.debug("Cache Hit <getQuestionsByTagIds>");
 
-        return Questions;
+          return JSON.parse(cacheResults);
+        } else {
+          Logger.debug("Cache Miss <getQuestionsByTagIds>");
+
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.question_id = question.id"
+            )
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .innerJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              Tag,
+              "tag",
+              "tag.owner_type = 'City' and tag.id in (:...tag_ids)",
+              {
+                tag_ids: tagIds,
+              }
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy("answer.created_at", "DESC")
+            .limit(questionCount)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return Questions;
+        }
       }
+      return [];
     } catch (err: any) {
       handleDbException(err);
     }

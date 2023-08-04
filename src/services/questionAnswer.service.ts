@@ -205,7 +205,7 @@ export default class QuestionAnswerService {
       const specializations: {
         name: string;
         slug: string;
-      }[] = await this.facilityRepo.getSpecializationLinksByLocationByCountry(
+      }[] = await this.specRepo.getSpecializationLinksByLocationByCountry(
         countryObj?.id,
         specIds
       );
@@ -298,7 +298,7 @@ export default class QuestionAnswerService {
       const services: {
         name: string;
         slug: string;
-      }[] = await this.doctorRepo.getServicesBasedLinksOfCountry(
+      }[] = await this.serviceRepo.getServicesBasedLinksOfCountry(
         COUNTRY_ID.INDIA,
         serviceIds
       );
@@ -1067,7 +1067,7 @@ export default class QuestionAnswerService {
           categoryObj?.id,
         ]),
         other_category_based_links:
-          await this.facilityService.getCategoryBasedLinks(
+          await this.internalLinking.getCategoryBasedLinks(
             COUNTRY_ID.INDIA,
             ENTITY.COUNTRY,
             category

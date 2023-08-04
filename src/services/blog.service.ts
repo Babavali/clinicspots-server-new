@@ -913,7 +913,7 @@ class BlogService {
   }
 
   async getRelatedCostPages(blog: {
-    tags: { tag_id: number; tag: string; type: string; id: number }[];
+    tag: { tag_id: number; tag: string; type: string; id: number }[];
     category_ids: number[];
   }) {
     try {
@@ -929,7 +929,9 @@ class BlogService {
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.BLOG, this.getRelatedCostPages.name);
-        for (const tag of blog?.tags) {
+        console.log(blog);
+
+        for (const tag of blog?.tag) {
           if (tag.tag === "Turkey" && blog?.category_ids.length > 0) {
             let related_cost_pages: {
               label: string;
@@ -1156,7 +1158,7 @@ class BlogService {
     }
   }
 
-  async getParentChildBlogs(blog: { categoryIds: number[]; id: number }) {
+  async getParentChildBlogs(blog: { category_ids: number[]; id: number }) {
     try {
       const resultedBlogs: {
         label: string;
@@ -1188,14 +1190,14 @@ class BlogService {
         slug: string;
       }[] = await this.blogRepo.getChildBlogsByParentId(blog.id);
 
-      if (parentBlog.length < 8 && blog?.categoryIds.length > 0) {
+      if (parentBlog.length < 8 && blog?.category_ids.length > 0) {
         let childBlog: {
           id: number;
           title: string;
           description: string;
           slug: string;
         }[] = await this.blogRepo.getRelatedBlogsByCategoryIds(
-          blog?.categoryIds
+          blog?.category_ids
         );
         blogs = [...blogs, ...childBlog];
       }
