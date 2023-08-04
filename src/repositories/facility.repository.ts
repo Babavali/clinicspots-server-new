@@ -694,8 +694,10 @@ class FacilityRepository {
       }
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.listing.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.listing.name);
         const queryBuilder = getQueryManager().createQueryBuilder(
           Facility,
           "facility"

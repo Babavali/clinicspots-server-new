@@ -689,7 +689,9 @@ class DoctorService {
       }
 
       if (category) {
-        let questions = await this.doctorRepo.getRelatedQuestions(category);
+        let questions = await this.categoryRepo.getCategoryRelatedQuestions(
+          category
+        );
         const questionsLength: number | undefined = questions?.length;
         questions = questions?.slice(0, 5);
 

@@ -20,8 +20,6 @@ import {
   Tag,
   Taggable,
   Faq,
-  Question,
-  QuestionCategory,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -114,76 +112,6 @@ class DoctorRepository {
     }
   }
 
-  async getRelatedQuestions(category: {
-    id: number;
-    name: string;
-    slug: string;
-  }) {
-    try {
-      let questionQuery = getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id AS id",
-          "question.title AS title",
-          "question.body AS body",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "slug.slug AS slug",
-          "doctor.first_name AS first_name",
-          "answer.updated_at AS updated_at",
-          "doctor.last_name AS last_name",
-          "docSlug.slug AS docSlug",
-          "doctor.title_name AS title_name",
-          "answer.body AS answer_body",
-          "answer.author_type AS answer_author_type",
-          "answer.author_id AS answer_author_id",
-          "docSlug.slug AS docSlug",
-          "media.name AS media_name",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
-          "answers_count"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
-        )
-        .innerJoin(
-          Answer,
-          "answer",
-          "question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1"
-        )
-        .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
-        .leftJoin(
-          Slug,
-          "docSlug",
-          "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .where("question.status_id = 1 AND answer.status_id = 1")
-        .groupBy("question.id")
-        .orderBy("question.created_at", "DESC");
-
-      if (category && category?.slug) {
-        questionQuery = questionQuery.innerJoin(
-          QuestionCategory,
-          "questionCategory",
-          "questionCategory.category_id = :categoryId AND questionCategory.question_id = question.id",
-          { categoryId: category.id }
-        );
-      }
-      let questions = await questionQuery.getRawMany();
-      return questions;
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
   async getDoctorListing(
     customPage: Page,
     { specializationOrService, countryOrCity, area, pageType },
@@ -199,8 +127,10 @@ class DoctorRepository {
 
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorListing.name);
         const QueryBuilder = getQueryManager().createQueryBuilder(
           Doctor,
           "doctor"
