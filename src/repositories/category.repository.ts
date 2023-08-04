@@ -1,10 +1,13 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
+  Answer,
   Blog,
+  Doctor,
   Facility,
   Media,
   Page,
   Question,
+  QuestionCategory,
   Specialization,
   SpecializationOwner,
 } from "../entity";
@@ -145,56 +148,64 @@ class CategoryRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
 
-          let questions = await getQueryManager()
+          let questionQuery = getQueryManager()
             .createQueryBuilder(Question, "question")
             .select([
               "question.id AS id",
               "question.title AS title",
-              "question.body AS question_body",
-              "question_slug.slug AS question_slug",
+              "question.body AS body",
               "question.patient_age AS patient_age",
               "question.patient_gender AS patient_gender",
-              "question.author_id",
-              "question.author_type",
-              "question.created_at",
-              "JSON_ARRAYAGG(JSON_OBJECT('body',answer.body,'updated_at',answer.updated_at, 'author_type',answer.author_type,'first_name',doctor.first_name,'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name, 'display_pcture', media.name))as top_answer",
-              "qcategory.category_id",
+              "slug.slug AS slug",
+              "doctor.first_name AS first_name",
+              "answer.updated_at AS updated_at",
+              "doctor.last_name AS last_name",
+              "docSlug.slug AS docSlug",
+              "doctor.title_name AS title_name",
+              "answer.body AS answer_body",
+              "answer.author_type AS answer_author_type",
+              "answer.author_id AS answer_author_id",
+              "docSlug.slug AS docSlug",
+              "media.name AS media_name",
             ])
-            .innerJoin(
-              "question.answers",
-              "answer",
-              "answer.author_type = 'Doctor'"
+            .addSelect(
+              "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
+              "answers_count"
             )
-            .orderBy("answer.created_at", "DESC")
-            .groupBy("answer.id")
-            .groupBy("question.id")
-            .innerJoin("answer.doctor", "doctor")
-            .leftJoin(
-              "doctor.slug",
+            .innerJoin(
+              Slug,
               "slug",
-              "slug.sluggable_id = doctor.id and slug.sluggable_type = 'Doctor'"
-            )
-            .leftJoin(
-              Media,
-              "media",
-              "doctor.id = media.entity_id AND media.entity_type = 'Doctor'"
-            )
-            .leftJoin(
-              "question.slug",
-              "question_slug",
-              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+              "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
             )
             .innerJoin(
-              "question.questionCategory",
-              "qcategory",
-              "qcategory.category_id =:categoryId",
-              { categoryId: category.id }
+              Answer,
+              "answer",
+              "question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1"
             )
-            .innerJoin("qcategory.category", "category")
+            .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
+            .leftJoin(
+              Slug,
+              "docSlug",
+              "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy("question.created_at", "DESC");
 
-            .orderBy("question.created_at", "DESC")
-            .where("question.status_id = 1 and answer.status_id = 1")
-            .execute();
+          if (category && category.id) {
+            questionQuery = questionQuery.innerJoin(
+              QuestionCategory,
+              "questionCategory",
+              "questionCategory.category_id = :categoryId AND questionCategory.question_id = question.id",
+              { categoryId: category.id }
+            );
+          }
+          let questions = await questionQuery.getRawMany();
 
           await redis.set(
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,

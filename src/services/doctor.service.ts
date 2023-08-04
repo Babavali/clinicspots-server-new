@@ -668,7 +668,7 @@ class DoctorService {
     specializationOrService: Slug
   ) {
     try {
-      let category: {
+      let categoryObj: {
         name: string;
         slug: string;
         id: number;
@@ -679,24 +679,25 @@ class DoctorService {
       };
 
       if (specializationOrService.sluggable_type === "Specialization") {
-        category = await this.specializationRepo.getSpecializationCategory(
+        categoryObj = await this.specializationRepo.getSpecializationCategory(
           specializationOrService.sluggable_id
         );
       } else if (specializationOrService.sluggable_type === "Service") {
-        category = await this.serviceRepo.getServiceCategory(
+        categoryObj = await this.serviceRepo.getServiceCategory(
           specializationOrService.sluggable_id
         );
       }
 
-      if (category) {
+      if (categoryObj) {
+        const categorySlug = categoryObj?.slug;
         let questions = await this.categoryRepo.getCategoryRelatedQuestions(
-          category
+          categoryObj
         );
-        const questionsLength: number | undefined = questions?.length;
-        questions = questions?.slice(0, 5);
+        const questionsLength = questions.length;
+        questions = questions.slice(0, 5);
 
         let questionsArray: any = [];
-        questions?.forEach((question) => {
+        questions.forEach((question) => {
           questionsArray.push({
             body: question.body,
             answers_count: question.answers_count,
@@ -722,15 +723,13 @@ class DoctorService {
             },
           });
         });
-        const childCategories: {
-          name: string;
-          slug: string;
-        }[] = await this.categoryRepo.getChildCategories(category?.id);
+        const childCategories = await this.categoryRepo.getChildCategories(
+          categoryObj?.id
+        );
 
-        const parentCategory: {
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getParentCategoryId(category);
+        const parentCategory = await this.categoryRepo.getParentCategoryId(
+          categoryObj
+        );
 
         let hub_page_links: any = {};
 
@@ -746,7 +745,7 @@ class DoctorService {
           ] = `/questions/${parentCategory.slug}`;
         }
 
-        hub_page_links[category?.name] = `/questions/${category?.slug}`;
+        hub_page_links[categoryObj?.name] = `/questions/${categorySlug}`;
 
         const result = {
           label: `Questions & Answers on ${
@@ -757,7 +756,7 @@ class DoctorService {
             '"'
           } (${questionsLength})`,
           questions_count: questionsLength,
-          hub_page_link: `/questions/${category?.slug || ""}`,
+          hub_page_link: `/questions/${categorySlug || ""}`,
           hub_page_links: hub_page_links,
           questions: questionsArray,
         };
