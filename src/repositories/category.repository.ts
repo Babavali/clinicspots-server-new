@@ -56,7 +56,7 @@ class CategoryRepository {
           return result;
         }
       }
-      return [];
+      return {};
     } catch (error: any) {
       handleDbException(error);
     }

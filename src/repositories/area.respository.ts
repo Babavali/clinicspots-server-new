@@ -3,8 +3,10 @@ import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class AreaRepository {
   async getAreaBySlug(areaSlug: string) {
@@ -13,8 +15,10 @@ class AreaRepository {
         `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.AREA, this.getAreaBySlug.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.AREA, this.getAreaBySlug.name);
         const area = await getQueryManager()
           .createQueryBuilder(Area, "area")
           .innerJoinAndSelect(Slug, "slug", "area.id = slug.sluggable_id")
@@ -40,8 +44,10 @@ class AreaRepository {
         `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.AREA, this.nearByAreaIds.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.AREA, this.nearByAreaIds.name);
         let metadata = await getQueryManager()
           .createQueryBuilder(Area, "area")
           .select(["area.metadata"])
@@ -80,8 +86,10 @@ class AreaRepository {
         `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.AREA, this.getAreaById.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.AREA, this.getAreaById.name);
         const areaName = await getQueryManager()
           .createQueryBuilder(Area, "area")
           .select([

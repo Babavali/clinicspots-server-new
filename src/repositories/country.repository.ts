@@ -2,7 +2,6 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-import logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -52,8 +51,10 @@ class CountryRepository {
         `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COUNTRY, this.getCountryByCityId.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COUNTRY, this.getCountryByCityId.name);
         const country = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select([
@@ -96,8 +97,10 @@ class CountryRepository {
         `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.COUNTRY, this.getCountryIdByPhoneCode.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.COUNTRY, this.getCountryIdByPhoneCode.name);
         const result = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select([
@@ -129,12 +132,10 @@ class CountryRepository {
         `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );
       if (cacheResults) {
-        logger.debug("[COUNTRY] Cache Hit <getCountryById>");
-
+        logCacheHit(ENTITY.COUNTRY, this.getCountryById.name);
         return JSON.parse(cacheResults);
       } else {
-        logger.debug("[COUNTRY] Cache Miss <getCountryById>");
-
+        logCacheMiss(ENTITY.COUNTRY, this.getCountryById.name);
         const country = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select([

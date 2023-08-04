@@ -32,6 +32,8 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -163,8 +165,10 @@ class FacilityRepository {
         `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
         let doctors = await getQueryManager()
           .createQueryBuilder(DoctorVisit, "dv")
           .select([
@@ -287,8 +291,10 @@ class FacilityRepository {
         `${REDIS_KEYS.DOCTOR_CATEGORIES}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getDoctorCategoryLinks.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.getDoctorCategoryLinks.name);
         const categories = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select(["slug.slug AS slug", "category.name AS name"])
@@ -441,8 +447,10 @@ class FacilityRepository {
         `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getSpecializationsOfProfile.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.getSpecializationsOfProfile.name);
         const specializations = await getQueryManager()
           .createQueryBuilder(SpecializationOwner, "so")
           .where(
@@ -475,8 +483,10 @@ class FacilityRepository {
         `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getFacilityAmenity.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.getFacilityAmenity.name);
         let amenities: any = await getQueryManager()
           .createQueryBuilder(FacilityAmenity, "facility_amenity")
           .select([
@@ -573,8 +583,10 @@ class FacilityRepository {
         `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.profile.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.FACILITY, this.profile.name);
         const facilityProfile = await getQueryManager()
           .createQueryBuilder(Slug, "slug")
           .select([

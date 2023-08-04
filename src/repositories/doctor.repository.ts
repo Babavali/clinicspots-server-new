@@ -763,7 +763,7 @@ class DoctorRepository {
 
   async getDoctorRatings(doctorId: number) {
     try {
-      let ratings = await getQueryManager()
+      return await getQueryManager()
         .createQueryBuilder(Review, "review")
         .select([
           "ROUND(AVG(review.rating),1) AS average_rating",
@@ -774,8 +774,6 @@ class DoctorRepository {
           type: REVIEW_ENTITY_TYPE.DOCTOR,
         })
         .getRawOne();
-
-      return ratings;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -796,7 +794,7 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getServicesOfCityByServiceIds.name);
           if (serviceIds.length > 0) {
-            let services = getQueryManager()
+            const services = getQueryManager()
               .createQueryBuilder(Service, "service")
               .select(["service.name AS name", "slug.slug AS slug"])
               .innerJoin(
