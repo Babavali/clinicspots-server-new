@@ -287,7 +287,7 @@ class CostRepository {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
+        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}#${category?.name}`
       );
       if (cacheResults) {
         logCacheHit(
@@ -360,7 +360,7 @@ class CostRepository {
         const questions = await questionQuery.getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`,
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}#${category?.name}`,
           JSON.stringify(questions),
           {
             EX: EXPIRY.FIVE_DAYS,
@@ -586,7 +586,7 @@ class CostRepository {
   async getTopCitiesCost(country: { id: number }, service: { id: number }) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country.id}`
+        `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getTopCitiesCost.name);
@@ -626,7 +626,7 @@ class CostRepository {
           .getRawMany();
 
         await redisClient.set(
-          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}:${service.id}:${ASSISTED_KEYS.COUNTRY_ID}:${country.id}`,
+          `${REDIS_KEYS.TOP_CITIES_COST}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`,
           JSON.stringify(topcost),
           {
             EX: EXPIRY.SEVEN_DAYS,
@@ -642,7 +642,7 @@ class CostRepository {
   async cityCostPage(serviceSlug: string, _country: string, city: string) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`
+        `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}#${city}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.cityCostPage.name);
@@ -684,7 +684,7 @@ class CostRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}:${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}:${city}`,
+          `${REDIS_KEYS.CITY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}:${ASSISTED_KEYS.CITY_SLUG}#${city}`,
           JSON.stringify(cost),
           {
             EX: EXPIRY.THREE_DAYS,
