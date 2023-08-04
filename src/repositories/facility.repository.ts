@@ -6,7 +6,6 @@ import {
   Area,
   Categorizable,
   Category,
-  City,
   Doctor,
   DoctorEducation,
   DoctorVisit,
@@ -39,35 +38,6 @@ class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
 
-  async getFacilityByTag(tag: string, id: number, categoryIds: number[]) {
-    try {
-      return getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select([
-          "city.name AS name",
-          "slug.slug AS city_slug",
-          "category_slug.slug AS category_slug",
-          "category.name AS category_name",
-        ])
-        .where("city.name=:name and city.id=:id", {
-          name: tag,
-          id: id,
-        })
-        .leftJoin("city.slug", "slug", "slug.sluggable_type = 'City'")
-        .leftJoin(
-          Slug,
-          "category_slug",
-          "category_slug.sluggable_id IN (:...categoryIds) and category_slug.sluggable_type = 'Category'",
-          { categoryIds }
-        )
-        .leftJoin("category_slug.category", "category")
-        .limit(8)
-        .getRawMany();
-    } catch (e: any) {
-      handleDbException(e);
-    }
-  }
-
   async addReview(facilityId: number, body: Review) {
     try {
       return await getQueryManager()
@@ -91,47 +61,63 @@ class FacilityRepository {
 
   async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
     try {
-      const facilityProfile = await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select([
-          "facility.id AS id",
-          "facility.type AS type",
-          "facility.name AS name",
-          "facility.established_in AS established_in",
-          "facility.status_id AS status_id",
-          "facility.beds AS beds",
-          "facility.ambulance AS ambulance",
-          "facility.city_id AS city_id",
-          "facility.area_id AS area_id",
-          "facility.emergency_number AS emergency_number",
-          "facility.meta_data AS meta_data",
-          "fphone.phone AS phone",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-          "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
-          "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-          "doctors_count"
-        )
-        .innerJoin("slug.facility", "facility")
-        .leftJoin(
-          "facility.media",
-          "media",
-          "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-        )
-        .leftJoin("facility.accreditations", "accreditations")
-        .leftJoin("accreditations.accreditator", "accreditator")
-        .leftJoin("facility.phones", "fphone")
-        .leftJoin("facility.area", "area", "area.id = facility.area_id")
-        .leftJoin("facility.city", "city", "city.id = facility.city_id")
-        .where("slug.slug = :facilitySlug", { facilitySlug })
-        .andWhere("facility.status_id = 1")
-        .andWhere("slug.sluggable_type = 'Facility'")
-        .getRawOne();
-      return facilityProfile;
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
+        const facilityProfile = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select([
+            "facility.id AS id",
+            "facility.type AS type",
+            "facility.name AS name",
+            "facility.established_in AS established_in",
+            "facility.status_id AS status_id",
+            "facility.beds AS beds",
+            "facility.ambulance AS ambulance",
+            "facility.city_id AS city_id",
+            "facility.area_id AS area_id",
+            "facility.emergency_number AS emergency_number",
+            "facility.meta_data AS meta_data",
+            "fphone.phone AS phone",
+            "slug.slug AS slug",
+            "city.name AS city_name",
+            "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+            "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+            "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
+          ])
+          .addSelect(
+            "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+            "doctors_count"
+          )
+          .innerJoin("slug.facility", "facility")
+          .leftJoin(
+            "facility.media",
+            "media",
+            "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+          )
+          .leftJoin("facility.accreditations", "accreditations")
+          .leftJoin("accreditations.accreditator", "accreditator")
+          .leftJoin("facility.phones", "fphone")
+          .leftJoin("facility.area", "area", "area.id = facility.area_id")
+          .leftJoin("facility.city", "city", "city.id = facility.city_id")
+          .where("slug.slug = :facilitySlug", { facilitySlug })
+          .andWhere("facility.status_id = 1")
+          .andWhere("slug.sluggable_type = 'Facility'")
+          .getRawOne();
+        await redisClient.set(
+          `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`,
+          JSON.stringify(facilityProfile),
+          {
+            EX: EXPIRY.SEVEN_DAYS, //7 days
+          }
+        );
+        return facilityProfile;
+      }
     } catch (error: any) {
       handleDbException(error);
     }

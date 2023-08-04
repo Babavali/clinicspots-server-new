@@ -11,7 +11,6 @@ class EmployeeRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.EMPLOYEE_OBJ}:${ASSISTED_KEYS.EMP_ID}#${empId}`
       );
-
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {

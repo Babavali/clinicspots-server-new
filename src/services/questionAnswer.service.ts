@@ -141,11 +141,6 @@ export default class QuestionAnswerService {
         related_cost_pages: await this.relatedCostPages(result.category[0]),
         related_questions:
           (await this.relatedQuestions(result.body, result.category)) || [],
-        related_facility_listing: await this.getRelatedFacilityListing(
-          category_ids,
-          result.tag,
-          result.category
-        ),
         related_doctor_listing: await this.getRelatedDoctorListing(
           category_ids,
           result.tag
@@ -588,55 +583,6 @@ export default class QuestionAnswerService {
       );
 
       return related_doctor_listing;
-    } catch (err: any) {
-      throw err;
-    }
-  }
-
-  async getRelatedFacilityListing(
-    category_ids: number[],
-    tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category: { name: string; slug: string; id: number }[]
-  ) {
-    try {
-      let related_facility_listing: any = {
-        label: "Relevant Hospitals",
-        links: {},
-      };
-      if (category[0].id) {
-        let facilities: any = [];
-        for (let i = 0; i < tags.length; i++) {
-          if (tags[i].tag === "Turkey") {
-            for (let i = 0; i < category.length; i++) {
-              related_facility_listing.links[
-                `${category[i].name} Hospitals in Turkey`
-              ] = `/hospitals/${category[i].slug}/turkey`;
-            }
-            return related_facility_listing;
-          }
-          if (tags[i].type === "City") {
-            facilities = await this.facilityRepo.getFacilityByTag(
-              tags[i].tag,
-              tags[i].id,
-              category_ids
-            );
-          }
-        }
-        if (facilities.length > 2) {
-          for (let i = 0; i < facilities.length; i++) {
-            related_facility_listing.links[
-              `${facilities[i].category_name} Hospitals in ${facilities[i].name}`
-            ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
-          }
-        } else {
-          for (let i = 0; i < category.length; i++) {
-            related_facility_listing.links[
-              `${category[i].name} Hospitals in India`
-            ] = `/hospitals/${category[i].slug}/india`;
-          }
-        }
-      }
-      return related_facility_listing;
     } catch (err: any) {
       throw err;
     }
