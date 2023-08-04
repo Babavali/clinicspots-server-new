@@ -686,254 +686,271 @@ class FacilityRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const queryBuilder = getQueryManager().createQueryBuilder(
-        Facility,
-        "facility"
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.category_id}:${category?.category_facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
       );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const queryBuilder = getQueryManager().createQueryBuilder(
+          Facility,
+          "facility"
+        );
 
-      let facilitiesQBuilder = queryBuilder
-        .select(["facility.id AS id"])
-        .where("facility.status_id = 1");
+        let facilitiesQBuilder = queryBuilder
+          .select(["facility.id AS id"])
+          .where("facility.status_id = 1");
 
-      let specializationOwnersIds: number[] = [];
-      let serviceProvidersIds: number[] = [];
-      /** Fetching all facilities (service/specialization) belonging specified category */
-      if (category) {
-        const serviceSpecializationIds =
-          await this.addServicesSpecializationsQuery(customPage, category);
-        if (serviceSpecializationIds) {
-          specializationOwnersIds =
-            serviceSpecializationIds.specializationOwnersIds;
-          serviceProvidersIds = serviceSpecializationIds.serviceProvidersIds;
+        let specializationOwnersIds: number[] = [];
+        let serviceProvidersIds: number[] = [];
+        /** Fetching all facilities (service/specialization) belonging specified category */
+        if (category) {
+          const serviceSpecializationIds =
+            await this.addServicesSpecializationsQuery(customPage, category);
+          if (serviceSpecializationIds) {
+            specializationOwnersIds =
+              serviceSpecializationIds.specializationOwnersIds;
+            serviceProvidersIds = serviceSpecializationIds.serviceProvidersIds;
+          }
         }
-      }
 
-      const facilityIds = [...specializationOwnersIds, ...serviceProvidersIds];
+        const facilityIds = [
+          ...specializationOwnersIds,
+          ...serviceProvidersIds,
+        ];
 
-      /** Including (country/state/city/area) filter to query builder */
-      switch (true) {
-        case [
-          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-        ].includes(pageType):
-          facilitiesQBuilder = await this.prepareCategoryListingQuery(
-            facilitiesQBuilder,
-            pageType,
-            city_state_country
-          );
-          break;
-        case [
-          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
-        ].includes(pageType):
-          facilitiesQBuilder =
-            await this.prepareHospitalStateOrClinicStateListingQuery(
+        /** Including (country/state/city/area) filter to query builder */
+        switch (true) {
+          case [
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+          ].includes(pageType):
+            facilitiesQBuilder = await this.prepareCategoryListingQuery(
               facilitiesQBuilder,
               pageType,
               city_state_country
             );
-          break;
-        case [
-          FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
-        ].includes(pageType):
-          facilitiesQBuilder = await this.prepareCityAreaListingQuery(
-            facilitiesQBuilder,
-            pageType,
-            city_state_country,
-            area
-          );
-          break;
-        case [
-          FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
-        ].includes(pageType):
-          facilitiesQBuilder =
-            await this.prepareHospitalIndiaOrClinicIndiaListingQuery(
-              facilitiesQBuilder,
-              pageType
-            );
-          break;
-        case [
-          FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
-        ].includes(pageType):
-          facilitiesQBuilder =
-            await this.prepareHospitalOrClinicCountryListingQuery(
+            break;
+          case [
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
+          ].includes(pageType):
+            facilitiesQBuilder =
+              await this.prepareHospitalStateOrClinicStateListingQuery(
+                facilitiesQBuilder,
+                pageType,
+                city_state_country
+              );
+            break;
+          case [
+            FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
+          ].includes(pageType):
+            facilitiesQBuilder = await this.prepareCityAreaListingQuery(
               facilitiesQBuilder,
               pageType,
-              city_state_country
+              city_state_country,
+              area
             );
-          break;
-        default:
-          throw new InternalException({
-            message: "Default case running in switch case!!!",
-          });
-      }
-
-      // const FacilitiesData = await facilities.getRawMany();
-
-      /** Ids of facilities belongs to all categories */
-      // const FacilityExcludingCategoryIds = _.map(FacilitiesData, "id");
-
-      // /** Including (service/specialization) of specified category filter to query builder */
-      // if (category) await this.addServicesSpecializationsQuery(category);
-
-      /** Fetching all facilities which belongs to either specified (country/state/city/area)
-       * or (service/specialization) of specified category
-       */
-      // let facilitiesIds: number[] = [];
-
-      if (category) {
-        // facilitiesIds = [
-        //   ...FacilityExcludingCategoryIds,
-        //   ...this.specializationOwnersIds,
-        //   ...this.serviceProvidersIds,
-        // ];
-        facilitiesQBuilder =
-          // getQueryManager()
-          //   .createQueryBuilder(Facility, "facility")
-          //   .select(["facility.id AS id"])
-          facilitiesQBuilder.andWhere("facility.id IN (:...facilityIds)", {
-            facilityIds,
-          });
-      }
-
-      // .andWhere("facility.type = 'Clinic'");
-
-      /** Fetching if there are custom facility listing provided in Custom Page */
-      let orderedFacilities: number[] = [];
-      let pageMeta = customPage?.meta_data?.ordered_facilities;
-
-      if (pageMeta?.length > 0) {
-        orderedFacilities = _.map(pageMeta, "id");
-      }
-
-      orderedFacilities = orderedFacilities.reverse();
-
-      if (orderedFacilities?.length > 0) {
-        facilitiesQBuilder = facilitiesQBuilder
-          .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
-          .orWhere("facility.id IN (:...orderedFacilities)", {
-            orderedFacilities,
-          });
-      }
-
-      let resultedFacilityIds = await facilitiesQBuilder
-        .offset(pageOptionsDto?.skip)
-        .limit(pageOptionsDto?.perPage)
-        .getRawMany();
-
-      resultedFacilityIds = resultedFacilityIds.map(
-        (facility: { id: number }) => {
-          return facility.id;
-        }
-      );
-
-      let facilitiesArr: any = [];
-      /** Fetching all the relations for very small number of facilities (default: 10) */
-      if (resultedFacilityIds.length > 0) {
-        facilitiesArr = getQueryManager()
-          .createQueryBuilder(Facility, "facility")
-          .select([
-            "facility.id AS id",
-            "facility.type AS type",
-            "facility.name AS name",
-            "facility.status_id AS status_id",
-            "facility.established_in AS established_in",
-            "facility.website AS website",
-            "facility.beds AS beds",
-            "facility.ambulance AS ambulance",
-            "facility.address_line AS address_line",
-            "facility.additional_address_line AS additional_address_line",
-            "facility.landmark AS landmark",
-            "facility.emergency_number AS emergency_number",
-            "facility.latitude AS latitude",
-            "facility.longitude AS longitude",
-            "facility.about AS about",
-            "fphone.phone AS phone",
-            "facility.meta_data AS meta_data",
-            "media.name AS media",
-            "slug.slug AS slug",
-            "city.name AS city_name",
-            "country.name AS country_name",
-            "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-          ])
-          .addSelect(
-            "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-            "doctors_count"
-          )
-          .leftJoin(
-            "facility.media",
-            "media",
-            "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
-          )
-          .innerJoin(
-            "facility.slug",
-            "slug",
-            "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
-          )
-          .leftJoin(
-            "facility.phones",
-            "fphone",
-            "fphone.facility_id = facility.id"
-          )
-          .leftJoin("facility.area", "area", "area.id = facility.area_id")
-          .leftJoin("facility.city", "city", "city.id = facility.city_id")
-          .leftJoin(
-            "facility.country",
-            "country",
-            "country.id = facility.country_id"
-          );
-        // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
-        //   .leftJoin(
-        //     FacilityAmenity,
-        //     "faminity",
-        //     "faminity.facility_id = facility.id"
-        //   );
-        // // .leftJoin("facility.amenities", "faminity");
-        if (orderedFacilities.length > 0) {
-          facilitiesArr = facilitiesArr.orderBy(
-            `field(facility.id, ${resultedFacilityIds})`
-          );
-        } else {
-          facilitiesArr = facilitiesArr.orderBy("doctors_count", "DESC");
+            break;
+          case [
+            FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
+          ].includes(pageType):
+            facilitiesQBuilder =
+              await this.prepareHospitalIndiaOrClinicIndiaListingQuery(
+                facilitiesQBuilder,
+                pageType
+              );
+            break;
+          case [
+            FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          ].includes(pageType):
+            facilitiesQBuilder =
+              await this.prepareHospitalOrClinicCountryListingQuery(
+                facilitiesQBuilder,
+                pageType,
+                city_state_country
+              );
+            break;
+          default:
+            throw new InternalException({
+              message: "Default case running in switch case!!!",
+            });
         }
 
-        facilitiesArr = await facilitiesArr
-          // .orderBy("doctors_count", "DESC")
-          .where("facility.id IN (:...resultedFacilityIds)", {
-            resultedFacilityIds,
-          })
-          .andWhere("facility.status_id = 1")
-          // .andWhere(
-          //   `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 1`
-          // )
-          .groupBy("facility.id")
-          .limit(10)
+        // const FacilitiesData = await facilities.getRawMany();
+
+        /** Ids of facilities belongs to all categories */
+        // const FacilityExcludingCategoryIds = _.map(FacilitiesData, "id");
+
+        // /** Including (service/specialization) of specified category filter to query builder */
+        // if (category) await this.addServicesSpecializationsQuery(category);
+
+        /** Fetching all facilities which belongs to either specified (country/state/city/area)
+         * or (service/specialization) of specified category
+         */
+        // let facilitiesIds: number[] = [];
+
+        if (category) {
+          // facilitiesIds = [
+          //   ...FacilityExcludingCategoryIds,
+          //   ...this.specializationOwnersIds,
+          //   ...this.serviceProvidersIds,
+          // ];
+          facilitiesQBuilder =
+            // getQueryManager()
+            //   .createQueryBuilder(Facility, "facility")
+            //   .select(["facility.id AS id"])
+            facilitiesQBuilder.andWhere("facility.id IN (:...facilityIds)", {
+              facilityIds,
+            });
+        }
+
+        // .andWhere("facility.type = 'Clinic'");
+
+        /** Fetching if there are custom facility listing provided in Custom Page */
+        let orderedFacilities: number[] = [];
+        let pageMeta = customPage?.meta_data?.ordered_facilities;
+
+        if (pageMeta?.length > 0) {
+          orderedFacilities = _.map(pageMeta, "id");
+        }
+
+        orderedFacilities = orderedFacilities.reverse();
+
+        if (orderedFacilities?.length > 0) {
+          facilitiesQBuilder = facilitiesQBuilder
+            .orderBy(`field(facility.id, ${orderedFacilities})`, "DESC")
+            .orWhere("facility.id IN (:...orderedFacilities)", {
+              orderedFacilities,
+            });
+        }
+
+        let resultedFacilityIds = await facilitiesQBuilder
+          .offset(pageOptionsDto?.skip)
+          .limit(pageOptionsDto?.perPage)
           .getRawMany();
 
-        facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
-          return {
-            ...facility,
-            page_meta: _.find(pageMeta, (meta) => {
-              if (facility.id === meta?.id) return true;
-            }),
-          };
-        });
-      }
-      const total = await queryBuilder.getCount();
-      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+        resultedFacilityIds = resultedFacilityIds.map(
+          (facility: { id: number }) => {
+            return facility.id;
+          }
+        );
 
-      return new PageDto(facilitiesArr, pageMetaDto);
+        let facilitiesArr: any = [];
+        /** Fetching all the relations for very small number of facilities (default: 10) */
+        if (resultedFacilityIds.length > 0) {
+          facilitiesArr = getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "facility.id AS id",
+              "facility.type AS type",
+              "facility.name AS name",
+              "facility.status_id AS status_id",
+              "facility.established_in AS established_in",
+              "facility.website AS website",
+              "facility.beds AS beds",
+              "facility.ambulance AS ambulance",
+              "facility.address_line AS address_line",
+              "facility.additional_address_line AS additional_address_line",
+              "facility.landmark AS landmark",
+              "facility.emergency_number AS emergency_number",
+              "facility.latitude AS latitude",
+              "facility.longitude AS longitude",
+              "facility.about AS about",
+              "fphone.phone AS phone",
+              "facility.meta_data AS meta_data",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "city.name AS city_name",
+              "country.name AS country_name",
+              "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+            ])
+            .addSelect(
+              "(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+              "doctors_count"
+            )
+            .leftJoin(
+              "facility.media",
+              "media",
+              "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+            )
+            .innerJoin(
+              "facility.slug",
+              "slug",
+              "slug.sluggable_id = facility.id  AND slug.sluggable_type = 'Facility'"
+            )
+            .leftJoin(
+              "facility.phones",
+              "fphone",
+              "fphone.facility_id = facility.id"
+            )
+            .leftJoin("facility.area", "area", "area.id = facility.area_id")
+            .leftJoin("facility.city", "city", "city.id = facility.city_id")
+            .leftJoin(
+              "facility.country",
+              "country",
+              "country.id = facility.country_id"
+            );
+          // .orderBy(`field(facility.id, ${resultedFacilityIds})`);
+          //   .leftJoin(
+          //     FacilityAmenity,
+          //     "faminity",
+          //     "faminity.facility_id = facility.id"
+          //   );
+          // // .leftJoin("facility.amenities", "faminity");
+          if (orderedFacilities.length > 0) {
+            facilitiesArr = facilitiesArr.orderBy(
+              `field(facility.id, ${resultedFacilityIds})`
+            );
+          } else {
+            facilitiesArr = facilitiesArr.orderBy("doctors_count", "DESC");
+          }
+
+          facilitiesArr = await facilitiesArr
+            // .orderBy("doctors_count", "DESC")
+            .where("facility.id IN (:...resultedFacilityIds)", {
+              resultedFacilityIds,
+            })
+            .andWhere("facility.status_id = 1")
+            // .andWhere(
+            //   `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 1`
+            // )
+            .groupBy("facility.id")
+            .limit(10)
+            .getRawMany();
+
+          facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
+            return {
+              ...facility,
+              page_meta: _.find(pageMeta, (meta) => {
+                if (facility.id === meta?.id) return true;
+              }),
+            };
+          });
+        }
+        const total = await queryBuilder.getCount();
+        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+
+        await redisClient.set(
+          `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.category_id}:${category?.category_facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
+          JSON.stringify(new PageDto(facilitiesArr, pageMetaDto)),
+          {
+            EX: EXPIRY.THREE_DAYS, // 3 days
+          }
+        );
+        return new PageDto(facilitiesArr, pageMetaDto);
+      }
     } catch (error: any) {
       handleDbException(error);
     }
