@@ -82,43 +82,46 @@ class AreaRepository {
 
   async getAreaById(areaId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.AREA, this.getAreaById.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.AREA, this.getAreaById.name);
-        const areaName = await getQueryManager()
-          .createQueryBuilder(Area, "area")
-          .select([
-            "area.name AS name",
-            "citySlug.slug AS city_slug",
-            "slug.slug AS area_slug",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
-          )
-          .innerJoin(
-            Slug,
-            "citySlug",
-            "citySlug.sluggable_id = area.city_id AND citySlug.sluggable_type = 'City'"
-          )
-          .where("area.id = :areaId", { areaId })
-          .getRawOne();
-
-        await redisClient.set(
-          `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
-          JSON.stringify(areaName),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
+      if (areaId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
         );
-        return areaName;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getAreaById.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getAreaById.name);
+          const areaName = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select([
+              "area.name AS name",
+              "citySlug.slug AS city_slug",
+              "slug.slug AS area_slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+            )
+            .innerJoin(
+              Slug,
+              "citySlug",
+              "citySlug.sluggable_id = area.city_id AND citySlug.sluggable_type = 'City'"
+            )
+            .where("area.id = :areaId", { areaId })
+            .getRawOne();
+
+          await redisClient.set(
+            `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
+            JSON.stringify(areaName),
+            {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            }
+          );
+          return areaName;
+        }
       }
+      return {};
     } catch (error: any) {
       handleDbException(error);
     }

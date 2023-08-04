@@ -62,7 +62,7 @@ class SpecializationRepository {
           id: number;
         } = await this.countryRepo.getCountryByCityId(cityId);
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
+          `${REDIS_KEYS.SPECIALIZATIONS_OF_CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
         );
         if (cacheResults) {
           return JSON.parse(cacheResults);
@@ -104,7 +104,7 @@ class SpecializationRepository {
           }
           specializations = await specializations.limit(10).getRawMany();
           await redisClient.set(
-            `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+            `${REDIS_KEYS.SPECIALIZATIONS_OF_CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
             JSON.stringify(specializations),
             {
               EX: EXPIRY.FOURTEEN_DAYS,

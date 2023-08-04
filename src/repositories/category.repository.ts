@@ -70,7 +70,7 @@ class CategoryRepository {
     try {
       if (cityId && specIds.length > 0 && categoryIds.length > 0) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
+          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryLinks.name);
@@ -114,7 +114,7 @@ class CategoryRepository {
             .limit(10)
             .getRawMany();
           await redisClient.set(
-            `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+            `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(categories),
             {
               EX: EXPIRY.FOURTEEN_DAYS,
@@ -501,11 +501,11 @@ class CategoryRepository {
     }
   }
 
-  async getParentCategoryId(categoryId: number, categoryName: string) {
+  async getParentCategoryId(category: { id: number; name: string }) {
     try {
-      if (categoryId && categoryName) {
+      if (category?.id && category?.name) {
         const cacheResults = await redis.get(
-          `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`
+          `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getParentCategoryId.name);
@@ -525,15 +525,16 @@ class CategoryRepository {
               "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
             .where("category.id = :childId", {
-              childId: categoryId,
+              childId: category?.id,
             })
             .andWhere("category.name != :name", {
-              name: categoryName,
+              name: category?.name,
             })
             .getRawOne();
+
           if (parentId)
             await redis.set(
-              `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CATEGORY_NAME}:${categoryName}`,
+              `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.CATEGORY_NAME}:${category?.name}`,
               JSON.stringify(parentId),
               {
                 EX: EXPIRY.THIRTY_DAYS, //30 days
@@ -559,6 +560,7 @@ class CategoryRepository {
         const hubCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
+            "category.id AS id",
             "category.name AS name",
             "slug.slug AS slug",
             "category.facility_listing_type AS facility_listing_type",
@@ -571,7 +573,7 @@ class CategoryRepository {
           .where("category.parent_id IS NULL")
           .getRawMany();
         await redis.set(
-          `${REDIS_KEYS.CATEGORY}`,
+          `${REDIS_KEYS.HUB_CATEGORIES}`,
           JSON.stringify(hubCategories),
           {
             EX: EXPIRY.THIRTY_DAYS, //30 days

@@ -728,10 +728,7 @@ class DoctorService {
         const parentCategory: {
           name: string;
           slug: string;
-        } = await this.categoryRepo.getParentCategoryId(
-          category?.id,
-          category?.name
-        );
+        } = await this.categoryRepo.getParentCategoryId(category);
 
         let hub_page_links: any = {};
 
@@ -2188,10 +2185,8 @@ class DoctorService {
       const cacheResults = await redis.get(
         `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization?.id}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
-
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.CATEGORY, this.getRelatedSpecializationLinks.name);
@@ -2226,6 +2221,7 @@ class DoctorService {
               ] = `/${specialization.slug}/${country?.slug}`;
             });
         }
+
         if (result.links.length > 0)
           await redis.set(
             `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization?.id}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,

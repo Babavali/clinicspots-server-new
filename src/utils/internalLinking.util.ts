@@ -30,7 +30,7 @@ class internalLinking {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`
+        `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
@@ -161,7 +161,7 @@ class internalLinking {
           }
         }
         await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`,
+          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`,
           JSON.stringify(result),
           {
             EX: EXPIRY.SEVEN_DAYS,
@@ -368,7 +368,7 @@ class internalLinking {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`
+        `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.id}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getChildCategoryLinks.name);
@@ -428,7 +428,7 @@ class internalLinking {
           });
         }
         await redisClient.set(
-          `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj.id}`,
+          `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.id}`,
           JSON.stringify(result),
           {
             EX: EXPIRY.SEVEN_DAYS,
