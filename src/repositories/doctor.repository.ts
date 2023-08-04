@@ -190,9 +190,14 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
-      );
+      let key: string = "";
+      if (area) {
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      } else {
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      }
+
+      const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
@@ -494,7 +499,7 @@ class DoctorRepository {
 
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
+          key,
           JSON.stringify(new PageDto(doctorsArr, pageMetaDto)),
           {
             EX: 3 * (60 * 60 * 24), // 3 days

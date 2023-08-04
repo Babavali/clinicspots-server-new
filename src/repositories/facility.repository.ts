@@ -686,9 +686,13 @@ class FacilityRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.category_id}:${category?.category_facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`
-      );
+      let key: string = "";
+      if (category?.category_id) {
+        key = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${category?.facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      } else {
+        key = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${category?.facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      }
+      const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         return JSON.parse(cacheResults);
       } else {
@@ -943,7 +947,7 @@ class FacilityRepository {
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
         await redisClient.set(
-          `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.category_id}:${category?.category_facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
+          key,
           JSON.stringify(new PageDto(facilitiesArr, pageMetaDto)),
           {
             EX: EXPIRY.THREE_DAYS, // 3 days
