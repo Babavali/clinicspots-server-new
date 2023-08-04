@@ -164,7 +164,7 @@ class LeadService {
         "https://www.clinicspots.com/hospitals/dental-treatement/turkey",
         "https://www.clinicspots.com/cost/dental-crowns/turkey",
         "https://www.clinicspots.com/cost/blepharoplasty/turkey",
-        "https://www.clinicspots.com/12-best-dental-clinics-in-turkey",
+        "https://www.clinicspots.com/blog/12-best-dental-clinics-in-turkey-updated-2022",
         "https://www.clinicspots.com/blog/dental-crown-in-turkey-complete-guide-on-cost-and-clinics",
         "https://www.clinicspots.com/blog/dental-implants-in-turkey-cost-comparison-and-clinics",
         "https://www.clinicspots.com/cost/teeth-whitening/turkey",
