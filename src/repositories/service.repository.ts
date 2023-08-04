@@ -289,6 +289,7 @@ class ServiceRepository {
           )
           .andWhere("category.parent_id IS NULL")
           .getRawOne();
+
         if (service)
           await redis.set(
             `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`,

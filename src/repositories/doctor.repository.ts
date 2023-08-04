@@ -92,21 +92,38 @@ class DoctorRepository {
 
   async getDoctorReviews(doctorId: number) {
     try {
-      let reviews = await getQueryManager()
-        .createQueryBuilder(Review, "review")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-        ])
-        .leftJoin(Service, "service", "service.id = review.service_id")
-        .where("review.entity_id = :doctorId AND review.entity_type =:type", {
-          doctorId,
-          type: REVIEW_ENTITY_TYPE.DOCTOR,
-        })
-        .groupBy("review.doctor_id") // Group by doctor_id
-        .orderBy("review.created_at", "DESC")
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorReviews.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorReviews.name);
+        let reviews = await getQueryManager()
+          .createQueryBuilder(Review, "review")
+          .select([
+            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+          ])
+          .leftJoin(Service, "service", "service.id = review.service_id")
+          .where("review.entity_id = :doctorId AND review.entity_type =:type", {
+            doctorId,
+            type: REVIEW_ENTITY_TYPE.DOCTOR,
+          })
+          .groupBy("review.doctor_id") // Group by doctor_id
+          .orderBy("review.created_at", "DESC")
+          .getRawOne();
 
-      return reviews;
+        if (reviews)
+          await redisClient.set(
+            `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+            JSON.stringify(reviews),
+            {
+              EX: EXPIRY.ONE_DAY,
+            }
+          );
+        return reviews;
+      }
     } catch (error: any) {
       handleDbException(error);
     }
@@ -722,17 +739,38 @@ class DoctorRepository {
 
   async getDoctorRatings(doctorId: number) {
     try {
-      return await getQueryManager()
-        .createQueryBuilder(Review, "review")
-        .select([
-          "ROUND(AVG(review.rating),1) AS average_rating",
-          "COUNT(review.id) AS rating_count",
-        ])
-        .where("review.entity_id = :doctorId AND review.entity_type = :type", {
-          doctorId,
-          type: REVIEW_ENTITY_TYPE.DOCTOR,
-        })
-        .getRawOne();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorRatings.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorRatings.name);
+        const ratings = await getQueryManager()
+          .createQueryBuilder(Review, "review")
+          .select([
+            "ROUND(AVG(review.rating),1) AS average_rating",
+            "COUNT(review.id) AS rating_count",
+          ])
+          .where(
+            "review.entity_id = :doctorId AND review.entity_type = :type",
+            {
+              doctorId,
+              type: REVIEW_ENTITY_TYPE.DOCTOR,
+            }
+          )
+          .getRawOne();
+        await redisClient.set(
+          `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+          JSON.stringify(ratings),
+          {
+            EX: 1 * (60 * 60 * 24), // 1 day
+          }
+        );
+        return ratings;
+      }
     } catch (error: any) {
       handleDbException(error);
     }
@@ -891,7 +929,7 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
-
+  //For Mobile App
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
     try {
       const areaIds = await this.areaRepo.nearByAreaIds(areaId);
@@ -936,6 +974,7 @@ class DoctorRepository {
     }
   }
 
+  //For Mobile App
   async getListingPages(doctorId: number) {
     try {
       let result = await getQueryManager()

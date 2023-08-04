@@ -529,8 +529,10 @@ class DoctorService {
           id: number;
         } = await this.countryRepo.getCountryById(countryOrCity);
 
-        const serviceIds: number[] =
+        let serviceIds: number[] =
           await this.categoryRepo.getCategoryServiceIds(category?.id);
+        serviceIds = serviceIds.filter((id: number) => id !== service?.id);
+
         const services: {
           name: string;
           slug: string;
@@ -538,6 +540,7 @@ class DoctorService {
           countryOrCity,
           serviceIds
         );
+
         services.forEach((service) => {
           result.links[
             `${service?.name} in ${country?.name}`
@@ -554,8 +557,9 @@ class DoctorService {
           slug: string;
         } = await this.locationRepo.getCityById(countryOrCity);
 
-        const serviceIds: number[] =
+        let serviceIds: number[] =
           await this.categoryRepo.getCategoryServiceIds(category?.id);
+        serviceIds = serviceIds.filter((id: number) => id !== service?.id);
         const services: {
           name: string;
           slug: string;
