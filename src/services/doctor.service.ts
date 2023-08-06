@@ -341,6 +341,14 @@ class DoctorService {
           countryOrCity,
           area
         ),
+        custom_links: await this.getCustomListingLinks(customPage),
+        faqs: await this.getListingFaqs(specializationOrService, metaData),
+        related_questions: await this.getRelatedQuestions(
+          specialization,
+          service,
+          specializationOrService
+        ),
+        //*Internal Linking
         nearby_links: await this.getNearbyListing(
           metaData,
           specializationOrService,
@@ -372,13 +380,6 @@ class DoctorService {
           specialization,
           pageType,
           countryOrCity
-        ),
-        custom_links: await this.getCustomListingLinks(customPage),
-        faqs: await this.getListingFaqs(specializationOrService, metaData),
-        related_questions: await this.getRelatedQuestions(
-          specialization,
-          service,
-          specializationOrService
         ),
       };
     } catch (error: any) {
@@ -2156,7 +2157,9 @@ class DoctorService {
         lead_form_source: this.getLeadFormSource(result),
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(result),
+        //! remove from frontend then from backend (null check not present on frontend)
         specialization_links: this.getSpecializationLinks(result),
+        //*Internal Linking
         relevant_links: this.getRelevantLinks(
           result.specializations,
           facilities
@@ -2537,6 +2540,7 @@ class DoctorService {
         lead_form_source: this.getLeadFormSource(result),
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(result),
+        //TODO remove from frontend then from backend (null check not present on frontend)
         specialization_links: this.getSpecializationLinks(result),
         relevant_links: this.getRelevantLinks(
           result.specializations,
