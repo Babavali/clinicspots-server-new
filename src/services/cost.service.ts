@@ -12,8 +12,6 @@ import {
   Slug,
   ServiceProvider,
   SpecializationOwner,
-  Cost,
-  State,
 } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
@@ -23,7 +21,6 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
-import redis from "../plugins/redis";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { getLastEditAttribute } from "../utils/index.util";
@@ -988,7 +985,7 @@ class CostService {
         label: "Service in other top cities",
         links: {},
       };
-      const cacheResults = await redis.get(
+      const cacheResults = await redisClient.get(
         `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`
       );
       if (cacheResults) {
@@ -1001,32 +998,22 @@ class CostService {
           id: number;
           name: string;
           slug: string;
-        }[] = await getQueryManager()
-          .createQueryBuilder(Cost, "cost")
-          .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
-          .innerJoin(City, "city", "city.id = cost.location_id")
-          .innerJoin(
-            State,
-            "state",
-            "state.country_id = :countryId AND city.state_id = state.id",
-            { countryId: country.id }
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_type = 'City' AND slug.sluggable_id = city.id"
-          )
-          .where(
-            "cost.costable_id = :serviceId AND cost.costable_type = 'Service' AND cost.location_type = 'City'",
-            { serviceId: service.id }
-          )
-          .getRawMany();
+        }[] = await this.costRepository.getServiceCities(service, country);
+        console.log(serviceCities);
 
         serviceCities.forEach((city) => {
           result.links[
             `${service.name} in ${city?.name}`
           ] = `/${service.slug}/${city?.slug}`;
         });
+        await redisClient.set(
+          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`,
+          JSON.stringify(result),
+          {
+            EX: EXPIRY.FIVE_DAYS,
+          }
+        );
+        return result;
       }
 
       return result;

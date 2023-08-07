@@ -227,6 +227,42 @@ class CostRepository {
     }
   }
 
+  async getServiceCities(
+    service: { id: number; name: string; slug: string },
+    country: { id: number; name: string; slug: string }
+  ) {
+    try {
+      const serviceCities: {
+        id: number;
+        name: string;
+        slug: string;
+      }[] = await getQueryManager()
+        .createQueryBuilder(Cost, "cost")
+        .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+        .innerJoin(City, "city", "city.id = cost.location_id")
+        .innerJoin(
+          State,
+          "state",
+          "state.country_id = :countryId AND city.state_id = state.id",
+          { countryId: country.id }
+        )
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_type = 'City' AND slug.sluggable_id = city.id"
+        )
+        .where(
+          "cost.costable_id = :serviceId AND cost.costable_type = 'Service' AND cost.location_type = 'City'",
+          { serviceId: service.id }
+        )
+        .getRawMany();
+
+      return serviceCities;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getCountryCategoryIds(countryId: number) {
     try {
       const cacheResults = await redisClient.get(

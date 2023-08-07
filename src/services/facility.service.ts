@@ -998,10 +998,12 @@ class FacilityService {
         facility?.type,
         facility?.city?.id
       );
+
       if (nearbyFacilities) {
         nearbyFacilities = nearbyFacilities.filter(
-          (facility) => facility.id !== facility?.id
+          (nearbyFacility) => nearbyFacility.id !== facility?.id
         );
+
         const alreadyPresentIds = new Set<number>();
         const facilities: {
           id: number;

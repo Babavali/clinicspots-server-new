@@ -2,7 +2,6 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { ENTITY } from "./enums/entity.enum";
 import { COUNTRY_NAME } from "./enums/location.enum";
-import { Page } from "../entity";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "./enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "./logging.util";
@@ -22,153 +21,169 @@ class internalLinking {
   async getCategoryBasedLinks(
     city_state_country: number,
     pageType: string,
-    categoryObj: {
+    category: {
       id: number;
       name: string;
       slug: string;
     }
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
-        let result: LooseObject = {
-          label: "Other Searched Category Hospitals",
-          links: {},
-        };
-        if (
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1 ||
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
-        ) {
-          const cityObj: {
-            country_id: number;
-            city_name: string;
-            slug: string;
-          } = await this.locationRepo.getCityById(city_state_country);
+      // const cacheResults = await redisClient.get(
+      //   `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
+      // );
+      // if (cacheResults) {
+      //   logCacheHit(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
+      //   return JSON.parse(cacheResults);
+      // } else {
+      //   logCacheMiss(ENTITY.CATEGORY, this.getCategoryBasedLinks.name);
+      let result: LooseObject = {
+        label: "Other Searched Category Hospitals",
+        links: {},
+      };
+      if (
+        _.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1 ||
+        _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
+      ) {
+        const cityObj: {
+          country_id: number;
+          city_name: string;
+          slug: string;
+        } = await this.locationRepo.getCityById(city_state_country);
 
-          const costPages = await this.costRepo.getCountryCategoryIds(
-            cityObj?.country_id
-          );
-          let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage?.meta_data?.category?.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
+        const countryCategoryIds: {
+          meta_data: {
+            category: {
+              id: number;
+            };
+          };
+        }[] = await this.costRepo.getCountryCategoryIds(cityObj?.country_id);
+        let categoryIds: number[] = [];
+        for (const categoryId of countryCategoryIds) {
+          if (categoryId?.meta_data?.category?.id)
+            categoryIds.push(categoryId?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        categoryIds = categoryIds.filter((item) => {
+          return item !== category.id;
+        });
 
-          let specIds: number[] = [];
-          if (categoryIds && categoryIds.length > 0)
-            for (let index = 0; index < categoryIds.length; index++) {
-              const element = categoryIds[index];
+        let specIds: number[] = [];
+        if (categoryIds && categoryIds.length > 0)
+          for (let index = 0; index < categoryIds.length; index++) {
+            const element = categoryIds[index];
+            if (element !== category?.id)
               specIds.push(
                 ...(await this.categoryRepo.getCategorySpecializationIds(
                   element
                 ))
               );
-            }
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
-          const categoriesArr: {
-            name: string;
-            slug: string;
-          }[] = await this.categoryRepo.getCategoryLinks(
-            city_state_country,
-            specIds,
+          }
+        // Remove duplicate specialization ids if present
+        specIds = [...new Set(specIds)];
+        const categoriesArr: {
+          name: string;
+          slug: string;
+        }[] = await this.categoryRepo.getCategoryLinks(
+          city_state_country,
+          specIds,
+          categoryIds
+        );
+
+        categoriesArr.forEach((category) => {
+          result.links[
+            `${category?.name} Hospitals in ${cityObj?.city_name}`
+          ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
+        });
+      } else if (
+        _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
+        _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
+      ) {
+        const country: {
+          name: string;
+          slug: string;
+          id: number;
+        } = await this.countryRepo.getCountryById(city_state_country);
+
+        const countryCategoryIds: {
+          meta_data: {
+            category: {
+              id: number;
+            };
+          };
+        }[] = await this.costRepo.getCountryCategoryIds(country?.id);
+        let categoryIds: number[] = [];
+
+        for (const categoryId of countryCategoryIds) {
+          if (categoryId?.meta_data?.category?.id)
+            categoryIds.push(categoryId?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
             categoryIds
           );
 
-          categoriesArr.forEach((category) => {
+          if (category?.name) {
+            categories = categories.filter((item) => {
+              return item.id !== category.id;
+            });
+          }
+
+          categories = categories?.slice(0, 10);
+
+          categories.forEach((category) => {
             result.links[
-              `${category?.name} Hospitals in ${cityObj?.city_name}`
-            ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
+              `${category?.name} Hospitals in ${country?.name}`
+            ] = `/hospitals/${category.slug}/${country?.slug}`;
           });
-        } else if (
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
-          _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
-        ) {
-          const country: {
-            name: string;
-            slug: string;
-            id: number;
-          } = await this.countryRepo.getCountryById(city_state_country);
-
-          const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
-            country?.id
-          );
-          let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage?.meta_data?.category?.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
-          if (categoryIds && categoryIds?.length > 0) {
-            let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-              categoryIds
-            );
-
-            if (categoryObj?.name) {
-              categories = categories.filter((item) => {
-                return item !== categoryObj.id;
-              });
-            }
-
-            categories = categories?.slice(0, 10);
-            categories.forEach((category) => {
-              result.links[
-                `${category?.name} Hospitals in ${country?.name}`
-              ] = `/hospitals/${category.slug}/${country?.slug}`;
-            });
-          }
-        } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
-          const country: { id: number; name: string; slug: string } =
-            await this.locationRepo.getCountryObjFromStateId(
-              city_state_country
-            );
-
-          const costPages = await this.costRepo.getCountryCategoryIds(
-            country?.id
-          );
-          let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage?.meta_data?.category?.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
-          if (categoryIds && categoryIds?.length > 0) {
-            let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-              categoryIds
-            );
-            if (categoryObj?.name) {
-              categories = categories.filter((item) => {
-                return item !== categoryObj.id;
-              });
-            }
-
-            categories = categories?.slice(0, 10);
-            categories.forEach((category) => {
-              result.links[
-                `${category?.name} Hospitals in ${country?.name}`
-              ] = `/hospitals/${category.slug}/${country?.slug}`;
-            });
-          }
         }
-        await redisClient.set(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`,
-          JSON.stringify(result),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
+      } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
+        const country: { id: number; name: string; slug: string } =
+          await this.locationRepo.getCountryObjFromStateId(city_state_country);
+
+        const countryCategoryIds: {
+          meta_data: {
+            category: {
+              id: number;
+            };
+          };
+        }[] = await this.costRepo.getCountryCategoryIds(country?.id);
+        let categoryIds: number[] = [];
+        for (const categoryId of countryCategoryIds) {
+          if (categoryId?.meta_data?.category?.id)
+            categoryIds.push(categoryId?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+            categoryIds
+          );
+          if (category?.name) {
+            categories = categories.filter((item) => {
+              return item.id !== category.id;
+            });
           }
-        );
-        return result;
+
+          categories = categories?.slice(0, 10);
+          categories.forEach((category) => {
+            result.links[
+              `${category?.name} Hospitals in ${country?.name}`
+            ] = `/hospitals/${category.slug}/${country?.slug}`;
+          });
+        }
       }
+      //   await redisClient.set(
+      //     `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`,
+      //     JSON.stringify(result),
+      //     {
+      //       EX: EXPIRY.SEVEN_DAYS,
+      //     }
+      //   );
+      return result;
+      // }
     } catch (error) {
       throw error;
     }
@@ -210,7 +225,7 @@ class internalLinking {
             slug: string;
           } = await this.locationRepo.getCityById(city_state_country);
 
-          const costPages: {
+          const countryCategoryIds: {
             meta_data: {
               category: {
                 id: number;
@@ -218,9 +233,9 @@ class internalLinking {
             };
           }[] = await this.costRepo.getCountryCategoryIds(cityObj?.country_id);
           let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage.meta_data.category.id);
+          for (const categoryId of countryCategoryIds) {
+            if (categoryId?.meta_data?.category?.id)
+              categoryIds.push(categoryId.meta_data.category.id);
           }
           //remove duplicates from array of category ids
           categoryIds = [...new Set(categoryIds)];
@@ -259,7 +274,7 @@ class internalLinking {
             slug: string;
           } = await this.countryRepo.getCountryById(city_state_country);
 
-          const costPages: {
+          const countryCategoryIds: {
             meta_data: {
               category: {
                 id: number;
@@ -267,9 +282,9 @@ class internalLinking {
             };
           }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
           let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage.meta_data.category.id);
+          for (const categoryId of countryCategoryIds) {
+            if (categoryId?.meta_data?.category?.id)
+              categoryIds.push(categoryId.meta_data.category.id);
           }
           //remove duplicates from array of category ids
           categoryIds = [...new Set(categoryIds)];
@@ -303,7 +318,7 @@ class internalLinking {
               city_state_country
             );
 
-          const costPages: {
+          const countryCategoryIds: {
             meta_data: {
               category: {
                 id: number;
@@ -311,9 +326,9 @@ class internalLinking {
             };
           }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
           let categoryIds: number[] = [];
-          for (const costPage of costPages) {
-            if (costPage?.meta_data?.category?.id)
-              categoryIds.push(costPage.meta_data.category.id);
+          for (const categoryId of countryCategoryIds) {
+            if (categoryId?.meta_data?.category?.id)
+              categoryIds.push(categoryId.meta_data.category.id);
           }
           //remove duplicates from array of category ids
           categoryIds = [...new Set(categoryIds)];
@@ -360,7 +375,7 @@ class internalLinking {
   async getChildCategoryLinks(
     city_state_country: number,
     pageType: string,
-    categoryObj: {
+    category: {
       id: number;
       name: string;
       slug: string;
@@ -368,7 +383,7 @@ class internalLinking {
   ) {
     try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.id}`
+        `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}`
       );
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getChildCategoryLinks.name);
@@ -392,12 +407,12 @@ class internalLinking {
             id: number;
           } = await this.countryRepo.getCountryById(city_state_country);
           let categories = await this.categoryRepo.getChildCategories(
-            categoryObj?.id
+            category?.id
           );
 
-          if (categoryObj?.name) {
+          if (category?.name) {
             categories = categories.filter((item) => {
-              return item.name !== categoryObj.name;
+              return item.name !== category.name;
             });
           }
 
@@ -411,12 +426,12 @@ class internalLinking {
           let cityObj = await this.locationRepo.getCityById(city_state_country);
 
           let categories = await this.categoryRepo.getChildCategories(
-            categoryObj?.id
+            category?.id
           );
 
-          if (categoryObj?.name) {
+          if (category?.name) {
             categories = categories.filter((item) => {
-              return item.name !== categoryObj.name;
+              return item.name !== category.name;
             });
           }
 
@@ -428,7 +443,7 @@ class internalLinking {
           });
         }
         await redisClient.set(
-          `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.id}`,
+          `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}`,
           JSON.stringify(result),
           {
             EX: EXPIRY.SEVEN_DAYS,

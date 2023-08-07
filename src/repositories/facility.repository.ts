@@ -141,7 +141,7 @@ class FacilityRepository {
 
       return reviews;
     } catch (error: any) {
-      handleDbException(error);
+      handleDbException(error.message);
     }
   }
 
@@ -211,6 +211,8 @@ class FacilityRepository {
 
   async getNearbyFacilitiesOfProfile(type: string, cityId: number) {
     try {
+      console.log(type, cityId);
+
       let nearbyFacilities = await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select([
@@ -235,6 +237,7 @@ class FacilityRepository {
         )
         .limit(10)
         .getRawMany();
+
       if (nearbyFacilities.length < 8) {
         nearbyFacilities = [
           ...nearbyFacilities,
