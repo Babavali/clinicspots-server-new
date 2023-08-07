@@ -49,7 +49,7 @@ class LeadService {
     }
   ) {
     try {
-      const country = await this.countryRepo.getCountryIdByPhoneCode(
+      const country = await this.countryRepo.getCountryByPhoneCode(
         body?.lead_country_code
       );
 

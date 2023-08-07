@@ -3,7 +3,6 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
   Category,
-  Facility,
   Question,
   QuestionCategory,
   Slug,
@@ -14,8 +13,10 @@ import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class QuestionAnswerRepository {
   async submitQuestionWithoutUser(
@@ -90,12 +91,18 @@ class QuestionAnswerRepository {
     categoryObj?: Slug | null
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
-      );
+      let key: string = "";
+      if (categoryObj && categoryObj?.sluggable_id) {
+        key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      } else {
+        key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      }
+      const cacheResults = await redisClient.get(key);
       if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.questionListing.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.QA, this.questionListing.name);
         const Questions = getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -149,7 +156,7 @@ class QuestionAnswerRepository {
           });
         }
 
-        let resultedQuestions = await Questions.offset(pageOptionsDto?.skip)
+        const resultedQuestions = await Questions.offset(pageOptionsDto?.skip)
           .orderBy("answer.updated_at", "DESC")
           .groupBy("question.id")
           .limit(pageOptionsDto?.perPage)
@@ -158,7 +165,7 @@ class QuestionAnswerRepository {
         const total = await Questions.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
         await redisClient.set(
-          `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
+          key,
           JSON.stringify(new PageDto(resultedQuestions, pageMetaDto)),
           {
             EX: EXPIRY.SEVEN_DAYS,
@@ -179,8 +186,10 @@ class QuestionAnswerRepository {
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
         if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getRelatedQuestions.name);
           return JSON.parse(cacheResults);
         } else {
+          logCacheMiss(ENTITY.QA, this.getRelatedQuestions.name);
           const Questions = await getQueryManager()
             .createQueryBuilder(Question, "question")
             .select([
@@ -246,43 +255,6 @@ class QuestionAnswerRepository {
     }
   }
 
-  async getTopFacilities() {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.TOP_FACILITIES}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const topFacilities = await getQueryManager()
-          .createQueryBuilder(Facility, "facility")
-          .select(["facility.name AS name", "slug.slug AS slug"])
-          .innerJoin(
-            "facility.slug",
-            "slug",
-            "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
-          )
-          .where(
-            `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 150`
-          )
-          .andWhere("facility.type = 'Hospital'")
-          .limit(10)
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.TOP_FACILITIES}`,
-          JSON.stringify(topFacilities),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-        return topFacilities;
-      }
-    } catch (error: any) {
-      Logger.log(error?.message);
-      throw error;
-    }
-  }
-
   async getQuestionsByCategoryIds(
     categoryIds: number[],
     questionCount: number
@@ -293,12 +265,10 @@ class QuestionAnswerRepository {
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
         if (cacheResults) {
-          Logger.debug("Cache Hit <getQuestionsByCategoryIds>");
-
+          logCacheHit(ENTITY.QA, this.getQuestionsByCategoryIds.name);
           return JSON.parse(cacheResults);
         } else {
-          Logger.debug("Cache Miss <getQuestionsByCategoryIds>");
-
+          logCacheMiss(ENTITY.QA, this.getQuestionsByCategoryIds.name);
           const Questions = await getQueryManager()
             .createQueryBuilder(Question, "question")
             .select([
@@ -369,12 +339,10 @@ class QuestionAnswerRepository {
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
         );
         if (cacheResults) {
-          Logger.debug("Cache Hit <getQuestionsByTagIds>");
-
+          logCacheHit(ENTITY.QA, this.getQuestionsByTagIds.name);
           return JSON.parse(cacheResults);
         } else {
-          Logger.debug("Cache Miss <getQuestionsByTagIds>");
-
+          logCacheMiss(ENTITY.QA, this.getQuestionsByTagIds.name);
           const Questions = await getQueryManager()
             .createQueryBuilder(Question, "question")
             .select([
@@ -449,8 +417,10 @@ class QuestionAnswerRepository {
         `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.QA, this.getAnswersOfQuestion.name);
         const answers = getQueryManager()
           .createQueryBuilder(Answer, "answer")
           .select([
@@ -493,8 +463,10 @@ class QuestionAnswerRepository {
         `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.questionPage.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.QA, this.questionPage.name);
         const question = await getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
@@ -569,9 +541,15 @@ class QuestionAnswerRepository {
         `${REDIS_KEYS.RELEVANT_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.getRelevantLinks.name);
         return JSON.parse(cacheResults);
       } else {
-        let categories;
+        logCacheMiss(ENTITY.QA, this.getRelevantLinks.name);
+        let categories: {
+          name: string;
+          slug: string;
+          questions_count: number;
+        }[];
         if (categoryId) {
           categories = await getQueryManager()
             .createQueryBuilder(Category, "category")
@@ -607,7 +585,7 @@ class QuestionAnswerRepository {
 
         categories.forEach((category) => {
           if (category.questions_count >= 3)
-            links[`${category.name}`] = `/questions/${category.slug}`;
+            links[category.name] = `/questions/${category.slug}`;
         });
         await redisClient.set(
           `${REDIS_KEYS.RELEVANT_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,

@@ -299,27 +299,6 @@ class BlogService {
     }
   }
 
-  // async getTopFacilities() {
-  //   try {
-  //     let arr = {
-  //       label: `Nearby Hospitals`,
-  //       links: {},
-  //     };
-  //     let nearbyFacilities: {
-  //       name: string;
-  //       slug: string;
-  //     }[] = await this.quesAnsRepo.getTopFacilities();
-
-  //     nearbyFacilities.map((obj) => {
-  //       return (arr.links[obj?.name] = `/hospital/${obj.slug}`);
-  //     });
-
-  //     return arr;
-  //   } catch (error: any) {
-  //     throw error;
-  //   }
-  // }
-
   async convertYearToNumber(year: string) {
     if (year) {
       const base64Year = year?.substring(14);
@@ -334,7 +313,7 @@ class BlogService {
       const specialization: {
         name: string;
         slug: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(categoryIds[0]);
+      } = await this.categoryRepo.getSpecializationByCategoryId(categoryIds[0]);
 
       return {
         label: "Other Searched Cities",
@@ -525,7 +504,11 @@ class BlogService {
   //   }
   // }
 
-  async getRelatedFaqs(faqs: any) {
+  async getRelatedFaqs(faqs: {
+    faqs: {
+      id: number;
+    }[];
+  }) {
     try {
       if (faqs?.faqs) {
         const faqIds = _.map(faqs.faqs, "id");
@@ -828,85 +811,105 @@ class BlogService {
     categories: { name: string; slug: string; id: number }[];
   }) {
     try {
-      const related_questions: {
-        label: string;
-        hub_page_links: { [key: string]: string };
-        hub_page_link: string;
-        questions: { body: string; slug: string; url: string } | never[];
-      } = {
-        label: "Question and Answers",
-        hub_page_links: {},
-        hub_page_link: "/questions/",
-        questions: [],
-      };
-
-      const categoryLength: number =
-        blog?.categories.length > 4 ? 4 : blog?.categories.length;
-
-      if (blog?.categories.length > 0) {
-        for (let i = 0; i < categoryLength; i++) {
-          related_questions.hub_page_links[
-            `${blog?.categories[i].name}`
-          ] = `/questions/${blog?.categories[i].slug}`;
-        }
-        related_questions.hub_page_link = `/questions/${
-          blog?.categories[categoryLength - 1]?.slug
-        }`;
-
-        let questions = await this.quesAnsRepo.getQuestionsByCategoryIds(
-          blog?.category_ids,
-          5
+      if (blog?.category_ids.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`
         );
-
-        /**
-         * If number of questions linked with specified category is not equals
-         * to required number then we will find questions based on tags next
-         */
-
-        if (questions.length < 5 && blog?.tags.length > 0) {
-          const TagIds: number[] = _.map(blog.tags, "id");
-          const TaggedQuestions = await this.quesAnsRepo.getQuestionsByTagIds(
-            TagIds,
-            5
-          );
-          questions.push(...TaggedQuestions);
-        }
-
-        related_questions.questions = questions.map((question) => {
-          return {
-            body: question?.question_body,
-            slug: question?.question_slug,
-            meta_text:
-              question?.patient_age && question.patient_gender
-                ? `${question?.patient_gender} | ${question?.patient_age}`
-                : null,
-            updated_at: this.getLastAnsweredAttribute(
-              new Date(question.updated_at)
-            ),
-
-            top_answer: {
-              body: question?.top_answer[0]?.body,
-              author: {
-                author_type: question?.top_answer[0]?.author_type,
-                full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
-                display_picture: question?.media_name
-                  ? {
-                      url: getImageUrl(question?.media_name, "display_picture"),
-                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: "Doctor's profile picture",
-                    },
-              },
-              url: `/doctor/${question?.top_answer[0]?.slug}`,
-              slug: question?.top_answer[0]?.slug,
-            },
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getRelatedQuestions.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getRelatedQuestions.name);
+          const related_questions: {
+            label: string;
+            hub_page_links: { [key: string]: string };
+            hub_page_link: string;
+            questions: { body: string; slug: string; url: string } | never[];
+          } = {
+            label: "Question and Answers",
+            hub_page_links: {},
+            hub_page_link: "/questions/",
+            questions: [],
           };
-        });
-      }
 
-      return related_questions;
+          const categoryLength: number =
+            blog?.categories.length > 4 ? 4 : blog?.categories.length;
+
+          if (blog?.categories.length > 0) {
+            for (let i = 0; i < categoryLength; i++) {
+              related_questions.hub_page_links[
+                `${blog?.categories[i].name}`
+              ] = `/questions/${blog?.categories[i].slug}`;
+            }
+            related_questions.hub_page_link = `/questions/${
+              blog?.categories[categoryLength - 1]?.slug
+            }`;
+
+            let questions = await this.quesAnsRepo.getQuestionsByCategoryIds(
+              blog?.category_ids,
+              5
+            );
+
+            /**
+             * If number of questions linked with specified category is not equals
+             * to required number then we will find questions based on tags next
+             */
+
+            if (questions.length < 5 && blog?.tags.length > 0) {
+              const TagIds: number[] = _.map(blog.tags, "id");
+              const TaggedQuestions =
+                await this.quesAnsRepo.getQuestionsByTagIds(TagIds, 5);
+              questions.push(...TaggedQuestions);
+            }
+
+            related_questions.questions = questions.map((question) => {
+              return {
+                body: question?.question_body,
+                slug: question?.question_slug,
+                meta_text:
+                  question?.patient_age && question.patient_gender
+                    ? `${question?.patient_gender} | ${question?.patient_age}`
+                    : null,
+                updated_at: this.getLastAnsweredAttribute(
+                  new Date(question.updated_at)
+                ),
+
+                top_answer: {
+                  body: question?.top_answer[0]?.body,
+                  author: {
+                    author_type: question?.top_answer[0]?.author_type,
+                    full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
+                    display_picture: question?.media_name
+                      ? {
+                          url: getImageUrl(
+                            question?.media_name,
+                            "display_picture"
+                          ),
+                          alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                        }
+                      : {
+                          url: null,
+                          alt_text: "Doctor's profile picture",
+                        },
+                  },
+                  url: `/doctor/${question?.top_answer[0]?.slug}`,
+                  slug: question?.top_answer[0]?.slug,
+                },
+              };
+            });
+          }
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`,
+            JSON.stringify(related_questions),
+            {
+              EX: EXPIRY.FIVE_DAYS,
+            }
+          );
+          return related_questions;
+        }
+      }
+      return [];
     } catch (err: any) {
       throw err;
     }

@@ -236,7 +236,7 @@ class PatientStoryService {
       const countryId: { id: number } =
         await this.locationRepo.getCountryIdFromCityId(cityObj?.id);
       const specialization =
-        await this.categoryRepo.getSpecializationOfCategory(categoryId);
+        await this.categoryRepo.getSpecializationByCategoryId(categoryId);
 
       let result: LooseObject = {
         label: "Related Specialization Doctors",

@@ -299,43 +299,46 @@ class CategoryRepository {
 
   async getCategoryById(categoryId: number) {
     try {
-      const cacheResults = await redis.get(
-        `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
+      if (categoryId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
 
-        const category = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select([
-            "category.id AS id",
-            "category.name AS name",
-            "category.facility_listing_type AS facility_listing_type",
-            "slug.slug AS slug",
-            "category.parent_id AS parent_id",
-            "category.deleted_at AS deleted_at",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-          )
-          .where("category.id = :categoryId", { categoryId })
-          .getRawOne();
+          const category = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "category.facility_listing_type AS facility_listing_type",
+              "slug.slug AS slug",
+              "category.parent_id AS parent_id",
+              "category.deleted_at AS deleted_at",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .where("category.id = :categoryId", { categoryId })
+            .getRawOne();
 
-        if (category)
-          await redis.set(
-            `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-            JSON.stringify(category),
-            {
-              EX: EXPIRY.SIXTY_DAYS,
-            }
-          );
-        return category;
+          if (category)
+            await redis.set(
+              `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+              JSON.stringify(category),
+              {
+                EX: EXPIRY.SIXTY_DAYS,
+              }
+            );
+          return category;
+        }
       }
+      return {};
     } catch (error: any) {
       handleDbException(error);
     }
@@ -461,17 +464,20 @@ class CategoryRepository {
     }
   }
 
-  async getSpecializationOfCategory(categoryId: number) {
+  async getSpecializationByCategoryId(categoryId: number) {
     try {
       if (categoryId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
         if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getSpecializationOfCategory.name);
+          logCacheHit(ENTITY.CATEGORY, this.getSpecializationByCategoryId.name);
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.CATEGORY, this.getSpecializationOfCategory.name);
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getSpecializationByCategoryId.name
+          );
           let Specializations:
             | {
                 id: number;

@@ -41,6 +41,7 @@ class DoctorRepository {
 
   async getDoctorById(docId: number) {
     try {
+      if (!docId) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
       );
@@ -92,6 +93,7 @@ class DoctorRepository {
 
   async getDoctorReviews(doctorId: number) {
     try {
+      if (!doctorId) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
@@ -558,6 +560,7 @@ class DoctorRepository {
 
   async getDoctorBySlug(doctorSlug: string) {
     try {
+      if (!doctorSlug) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`
       );
@@ -640,6 +643,7 @@ class DoctorRepository {
 
   async getDoctorSpecializations(doctorId: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
@@ -692,6 +696,7 @@ class DoctorRepository {
 
   async getDoctorServices(doctorId: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
@@ -732,6 +737,7 @@ class DoctorRepository {
 
   async getDoctorRatings(doctorId: number) {
     try {
+      if (!doctorId) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
@@ -834,6 +840,7 @@ class DoctorRepository {
 
   async getDoctorCitations(doctorId: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
@@ -872,6 +879,7 @@ class DoctorRepository {
 
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
           limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""

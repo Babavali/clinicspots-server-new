@@ -10,6 +10,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CountryRepository {
   async getCountryBySlug(slug: string) {
     try {
+      if (!slug) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`
       );
@@ -47,6 +48,7 @@ class CountryRepository {
 
   async getCountryByCityId(cityId: number) {
     try {
+      if (!cityId) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
       );
@@ -91,16 +93,17 @@ class CountryRepository {
     }
   }
 
-  async getCountryIdByPhoneCode(code: string) {
+  async getCountryByPhoneCode(code: string) {
     try {
+      if (!code) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`
       );
       if (cacheResults) {
-        logCacheHit(ENTITY.COUNTRY, this.getCountryIdByPhoneCode.name);
+        logCacheHit(ENTITY.COUNTRY, this.getCountryByPhoneCode.name);
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.COUNTRY, this.getCountryIdByPhoneCode.name);
+        logCacheMiss(ENTITY.COUNTRY, this.getCountryByPhoneCode.name);
         const result = await getQueryManager()
           .createQueryBuilder(Country, "country")
           .select([
@@ -128,6 +131,7 @@ class CountryRepository {
 
   async getCountryById(countryId: number) {
     try {
+      if (!countryId) return {};
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
       );

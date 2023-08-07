@@ -11,28 +11,31 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class AreaRepository {
   async getAreaBySlug(areaSlug: string) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.AREA, this.getAreaBySlug.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.AREA, this.getAreaBySlug.name);
-        const area = await getQueryManager()
-          .createQueryBuilder(Area, "area")
-          .innerJoinAndSelect(Slug, "slug", "area.id = slug.sluggable_id")
-          .where("slug = :areaSlug AND sluggable_type = 'Area'", { areaSlug })
-          .getOne();
-        await redisClient.set(
-          `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`,
-          JSON.stringify(area),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
+      if (areaSlug) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`
         );
-        return area;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getAreaBySlug.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getAreaBySlug.name);
+          const area = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .innerJoinAndSelect(Slug, "slug", "area.id = slug.sluggable_id")
+            .where("slug = :areaSlug AND sluggable_type = 'Area'", { areaSlug })
+            .getOne();
+          await redisClient.set(
+            `${REDIS_KEYS.AREA_OBJ}:${ASSISTED_KEYS.AREA_SLUG}#${areaSlug}`,
+            JSON.stringify(area),
+            {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            }
+          );
+          return area;
+        }
       }
+      return {};
     } catch (error: any) {
       handleDbException(error);
     }
@@ -40,41 +43,44 @@ class AreaRepository {
 
   async nearByAreaIds(areaId: number) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.AREA, this.nearByAreaIds.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.AREA, this.nearByAreaIds.name);
-        let metadata = await getQueryManager()
-          .createQueryBuilder(Area, "area")
-          .select(["area.metadata"])
-          .where("id = :areaId", { areaId })
-          .getRawOne();
+      if (areaId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.nearByAreaIds.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.nearByAreaIds.name);
+          let metadata = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select(["area.metadata"])
+            .where("id = :areaId", { areaId })
+            .getRawOne();
 
-        if (metadata?.area_metadata) {
-          let nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
-            (obj: { id: number }) => {
-              return obj.id;
-            }
-          );
+          if (metadata?.area_metadata) {
+            let nearByAreaIds = metadata?.area_metadata?.nearby_localities?.map(
+              (obj: { id: number }) => {
+                return obj.id;
+              }
+            );
 
-          nearByAreaIds = nearByAreaIds.filter((e) => e !== areaId);
+            nearByAreaIds = nearByAreaIds.filter((e) => e !== areaId);
 
-          nearByAreaIds.push(areaId);
-          await redisClient.set(
-            `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
-            JSON.stringify(nearByAreaIds),
-            {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
-            }
-          );
-          return nearByAreaIds;
+            nearByAreaIds.push(areaId);
+            await redisClient.set(
+              `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
+              JSON.stringify(nearByAreaIds),
+              {
+                EX: EXPIRY.THIRTY_DAYS, //30 days
+              }
+            );
+            return nearByAreaIds;
+          }
         }
+        return [];
       }
-      return [];
+      return {};
     } catch (error: any) {
       handleDbException(error);
     }

@@ -105,7 +105,7 @@ export default class QuestionAnswerService {
       const specialization: {
         id: number;
         name: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(
+      } = await this.categoryRepo.getSpecializationByCategoryId(
         result.category[0].id
       );
 
@@ -315,7 +315,7 @@ export default class QuestionAnswerService {
         label: `Nearby Hospitals`,
         links: {},
       };
-      let nearbyFacilities = await this.questionAnswerRepo.getTopFacilities();
+      let nearbyFacilities = await this.facilityRepo.getTopFacilities();
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
         return (arr.links[obj?.name] = `/hospital/${obj.slug}`);
@@ -980,7 +980,9 @@ export default class QuestionAnswerService {
       const categorySpecialization: {
         id: number;
         name: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(categoryObj?.id);
+      } = await this.categoryRepo.getSpecializationByCategoryId(
+        categoryObj?.id
+      );
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,

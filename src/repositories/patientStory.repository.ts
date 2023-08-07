@@ -3,8 +3,10 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { Categorizable, Employee, Media, PatientStory, Slug } from "../entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class PatientStoryRepository {
   async getPatientStoryListing(pageOptionsDto: PageOptionsDto) {
@@ -13,8 +15,10 @@ class PatientStoryRepository {
         `${REDIS_KEYS.PATIENT_STORY_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.PATIENT_STORY, this.getPatientStoryListing.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.PATIENT_STORY, this.getPatientStoryListing.name);
         const patientStoryList = getQueryManager()
           .createQueryBuilder(PatientStory, "patientStory")
           .select([
@@ -67,45 +71,53 @@ class PatientStoryRepository {
   }
   async getRelatedPatientStories(categoryIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_PATIENT_STORIES}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const patientStories = await getQueryManager()
-          .createQueryBuilder(PatientStory, "patientStory")
-          .select([
-            "patientStory.id AS id",
-            "patientStory.title AS title",
-            "slug.slug AS slug",
-          ])
-          .innerJoin(
-            Categorizable,
-            "categorizable",
-            "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = patientStory.id AND slug.sluggable_type = 'PatientStory'"
-          )
-          .where(
-            "categorizable.category_id IN (:...categoryIds) AND patientStory.status_id = 1",
-            { categoryIds }
-          )
-          .limit(10)
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.RELATED_PATIENT_STORIES}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-          JSON.stringify(patientStories),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_PATIENT_STORIES}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
-        return patientStories;
+        if (cacheResults) {
+          logCacheHit(ENTITY.PATIENT_STORY, this.getRelatedPatientStories.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.PATIENT_STORY,
+            this.getRelatedPatientStories.name
+          );
+          const patientStories = await getQueryManager()
+            .createQueryBuilder(PatientStory, "patientStory")
+            .select([
+              "patientStory.id AS id",
+              "patientStory.title AS title",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = patientStory.id AND slug.sluggable_type = 'PatientStory'"
+            )
+            .where(
+              "categorizable.category_id IN (:...categoryIds) AND patientStory.status_id = 1",
+              { categoryIds }
+            )
+            .limit(10)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_PATIENT_STORIES}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(patientStories),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+          return patientStories;
+        }
       }
+      return [];
     } catch (error) {
       throw error;
     }
@@ -117,8 +129,10 @@ class PatientStoryRepository {
         `${REDIS_KEYS.PATIENT_STORY_PAGE}:${ASSISTED_KEYS.PATIENT_STORY_SLUG}#${patientStorySlug}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.PATIENT_STORY, this.getPatientStoryBySlug.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.PATIENT_STORY, this.getPatientStoryBySlug.name);
         const patientStory = await getQueryManager()
           .createQueryBuilder(PatientStory, "patient_story")
           .select([
