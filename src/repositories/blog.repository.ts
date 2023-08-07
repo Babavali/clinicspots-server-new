@@ -7,6 +7,8 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
+import BadRequestException from "../exceptions/badRequest.exception";
+import { InternalException } from "../exceptions";
 class BlogRepository {
   async getBlogBySlug(blogSlug: string) {
     try {
@@ -16,9 +18,11 @@ class BlogRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getBlogBySlug.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getBlogBySlug.name);
+
           const blogPage = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
@@ -92,13 +96,15 @@ class BlogRepository {
             `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`,
             JSON.stringify(blogPage),
             {
-              EX: EXPIRY.FIVE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
+
           return blogPage;
         }
+      } else {
+        throw new BadRequestException({ message: "Blog Slug not provided" });
       }
-      return {};
     } catch (err: any) {
       handleDbException(err);
     }
@@ -201,17 +207,19 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getRelatedBlogsByCategoryIds.name);
+
           const relatedBlogs = await getQueryManager()
             .createQueryBuilder(Categorizable, "categorizable")
             .select([
               "blog.id AS id",
               "categorizable.category_id AS category_ids",
-              "categorizable.id AS cat_id",
               "blog.title AS title",
               "blog.description AS description",
               "slug.slug AS slug",
@@ -225,12 +233,13 @@ class BlogRepository {
               "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
             )
             .where(
-              "categorizable.category_id IN (:...id) and categorizable.categorizable_type='Blog'",
-              { id: categoryIds }
+              "categorizable.category_id IN (:...categoryIds) and categorizable.categorizable_type = 'Blog'",
+              { categoryIds }
             )
-            .andWhere("blog.parent_id IS null and blog.status_id = 1")
+            .andWhere("blog.parent_id IS NULL and blog.status_id = 1")
             .limit(8)
             .getRawMany();
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(relatedBlogs),
@@ -238,6 +247,7 @@ class BlogRepository {
               EX: EXPIRY.SEVEN_DAYS,
             }
           );
+
           return relatedBlogs;
         }
       }
@@ -253,16 +263,20 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
         );
+        
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getRelatedFaqs.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getRelatedFaqs.name);
+
           const faqs = await getQueryManager()
             .createQueryBuilder(Faq, "faq")
             .select(["faq.question AS question", "faq.answer AS answer"])
             .where("faq.id IN (:...faqIds)", { faqIds })
             .getRawMany();
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`,
             JSON.stringify(faqs),
@@ -270,6 +284,7 @@ class BlogRepository {
               EX: EXPIRY.SEVEN_DAYS,
             }
           );
+
           return faqs;
         }
       }
@@ -316,17 +331,19 @@ class BlogRepository {
     }
   }
 
-  async getChildBlogsByParentId(id: number) {
+  async getChildBlogsByParentId(blogId: number) {
     try {
-      if (id) {
+      if (blogId) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${id}`
+          `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${blogId}`
         );
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getChildBlogsByParentId.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getChildBlogsByParentId.name);
+
           const childBlogs = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
@@ -342,11 +359,11 @@ class BlogRepository {
               "media",
               "media.entity_type = 'Blog' and media.purpose = 'blog_banner'"
             )
-            .where("blog.parent_id=:id", { id })
+            .where("blog.parent_id = :blogId", { blogId })
             .limit(8)
             .getRawMany();
           await redisClient.set(
-            `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${id}`,
+            `${REDIS_KEYS.CHILD_BLOGS}:${ASSISTED_KEYS.PARENT_BLOG_ID}#${blogId}`,
             JSON.stringify(childBlogs),
             {
               EX: EXPIRY.SEVEN_DAYS,
@@ -355,7 +372,7 @@ class BlogRepository {
           return childBlogs;
         }
       }
-      return [];
+      throw new InternalException({ message: "Blog id not provided" });
     } catch (err: any) {
       handleDbException(err);
     }

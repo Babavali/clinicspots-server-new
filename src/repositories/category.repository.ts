@@ -303,8 +303,10 @@ class CategoryRepository {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
+        
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);

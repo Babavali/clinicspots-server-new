@@ -1,3 +1,11 @@
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Faq, Taggable } from "../entity";
+import { redisClient } from "../loaders/redis";
+import { ENTITY } from "./enums/entity.enum";
+import { EXPIRY } from "./enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "./enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "./logging.util";
+
 export function getLastEditAttribute(date: Date) {
   try {
     const monthNames = [
@@ -33,5 +41,65 @@ export function getLastEditAttribute(date: Date) {
       }`;
   } catch (error) {
     throw error;
+  }
+}
+
+export async function getFaqByTagIds(tagIds: number[]) {
+  try {
+    const cacheResults = await redisClient.get(
+      `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
+    );
+
+    if (cacheResults) {
+      logCacheHit(ENTITY.FAQ, "getFaqByTagIds");
+
+      return JSON.parse(cacheResults);
+    } else {
+      logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
+
+      const Label: string = "Frequently Asked Questions";
+
+      let faqs: {
+        question: string;
+        answer: string;
+      }[] = [];
+
+      if (tagIds.length > 0) {
+        faqs = await getQueryManager()
+          .createQueryBuilder(Taggable, "taggable")
+          .select(["faq.question AS question", "faq.answer AS answer"])
+          .where(
+            "taggable.tag_id IN (:...tagIds) and taggable.taggable_type = 'Faq'",
+            { tagIds }
+          )
+          .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
+          .limit(8)
+          .getRawMany();
+      }
+
+      faqs.map((faq: { question: string; answer: string }) => {
+        return {
+          question: faq.question,
+          answer: faq.answer,
+        };
+      });
+
+      const result: {
+        label: string;
+        data: { question: string; answer: string }[];
+      } = { label: Label, data: faqs };
+
+      await redisClient.set(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.FOURTEEN_DAYS,
+        }
+      );
+      
+      return result;
+    }
+  } catch (err: any) {
+    throw err;
   }
 }
