@@ -611,8 +611,7 @@ class CostService {
           [`${category.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
           [`${category.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
         };
-      }
-      if (country?.id === COUNTRY_ID.TURKEY) {
+      } else if (country?.id === COUNTRY_ID.TURKEY) {
         result.links = {
           [`${category.name} Hospitals in Istanbul`]: `/hospitals/${category?.slug}/istanbul`,
           [`${category.name} Hospitals in Ankara`]: `/hospitals/${category?.slug}/ankara`,
@@ -620,13 +619,11 @@ class CostService {
           [`${category.name} Hospitals in Bursa`]: `/hospitals/${category?.slug}/bursa`,
           [`${category.name} Hospitals in Izmir`]: `/hospitals/${category?.slug}/izmir`,
         };
-      }
-      if (country?.id === COUNTRY_ID.THAILAND) {
+      } else if (country?.id === COUNTRY_ID.THAILAND) {
         result.links = {
           [`${category.name} Hospitals in Bangkok`]: `/hospitals/${category?.slug}/bangkok`,
         };
-      }
-      if (country?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+      } else if (country?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
         result.links = {
           [`${category.name} Hospitals in Abu Dhabi`]: `/hospitals/${category?.slug}/abu-dhabi`,
           [`${category.name} Hospitals in Dubai`]: `/hospitals/${category?.slug}/dubai`,
@@ -978,7 +975,10 @@ class CostService {
 
   async getServiceRelatedLinks(
     service: { id: number; name: string; slug: string },
-    country: { id: number; name: string; slug: string }
+    country: { id: number; name: string; slug: string },
+    city?: {
+      id: number;
+    }
   ) {
     try {
       let result: LooseObject = {
@@ -994,12 +994,15 @@ class CostService {
       } else {
         logCacheMiss(ENTITY.COST, this.getServiceRelatedLinks.name);
 
-        const serviceCities: {
+        let serviceCities: {
           id: number;
           name: string;
           slug: string;
         }[] = await this.costRepository.getServiceCities(service, country);
-        console.log(serviceCities);
+        if (city?.id)
+          serviceCities = serviceCities.filter((item) => {
+            return item.id !== city.id;
+          });
 
         serviceCities.forEach((city) => {
           result.links[
@@ -1239,7 +1242,8 @@ class CostService {
         ),
         service_based_links: await this.getServiceRelatedLinks(
           serviceObj,
-          countryData
+          countryData,
+          cityData
         ),
         related_service_based_links: await this.getRelatedServiceLinks(
           categoryData,
