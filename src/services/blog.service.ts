@@ -2,12 +2,7 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
 import { getQueryManager } from "../core/dataLayes/manager";
-import {
-  Cost,
-  Page,
-  Service,
-  Blog,
-} from "../entity";
+import { Cost, Page, Service, Blog } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 
@@ -619,7 +614,11 @@ class BlogService {
         // When custom faqs are less than 8 then we find faqs based on tag ids
         if (result.data.length < 8 && TagIds.length > 0) {
           const faqsByTag = await getFaqByTagIds(TagIds);
-          result.data.push(...faqsByTag.slice(0, 8 - result.data.length));
+          console.log({ faqsByTag });
+
+          if (faqsByTag) {
+            result.data.push(...faqsByTag.slice(0, 8 - result.data.length));
+          }
         }
 
         await redisClient.set(
@@ -942,7 +941,8 @@ class BlogService {
       };
       if (blog.category_ids.length > 0) {
         let cacheResults;
-        if (blog.tags.length > 0) {
+
+        if (blog.tags?.length > 0) {
           cacheResults = await redisClient.get(
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`
           );
@@ -1026,7 +1026,7 @@ class BlogService {
             });
           }
 
-          if (blog.tags.length > 0) {
+          if (blog.tags?.length > 0) {
             await redisClient.set(
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`,
               JSON.stringify(relatedQuestions),

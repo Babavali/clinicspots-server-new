@@ -57,8 +57,6 @@ export async function getFaqByTagIds(tagIds: number[]) {
     } else {
       logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
 
-      const Label: string = "Frequently Asked Questions";
-
       let faqs: {
         question: string;
         answer: string;
@@ -84,20 +82,15 @@ export async function getFaqByTagIds(tagIds: number[]) {
         };
       });
 
-      const result: {
-        label: string;
-        data: { question: string; answer: string }[];
-      } = { label: Label, data: faqs };
-
       await redisClient.set(
         `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
-        JSON.stringify(result),
+        JSON.stringify(faqs),
         {
           EX: EXPIRY.FOURTEEN_DAYS,
         }
       );
-      
-      return result;
+
+      return faqs;
     }
   } catch (err: any) {
     throw err;
