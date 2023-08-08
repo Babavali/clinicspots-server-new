@@ -122,11 +122,6 @@ class CostService {
           //@ts-ignore
           [category?.name]: `/cost-list/${category}/${country.slug}`,
         },
-        lead_form_source: {
-          source: "",
-          service: null,
-          specialization: null,
-        },
         faqs: await this.getCostCategoryListingFaqs(category),
         related_questions: await this.getCostCategoryListingRelatedQuestions(
           category
@@ -346,11 +341,6 @@ class CostService {
           Home: "/",
           Cost: "/cost",
         },
-        lead_form_source: {
-          source: "",
-          service: null,
-          specialization: null,
-        },
         leadTemplates: {},
       };
     } catch (error) {
@@ -466,44 +456,44 @@ class CostService {
             /%##LEAD_FORM=([1-9][0-9]*)##%/g
           ) || [],
         cost_blocks: customPage.meta_data?.cost_blocks,
-        side_links: this.sideLinks(customPage),
-        doctors_section: await this.getDoctorsSection(
-          customPage,
-          service,
-          country
-        ),
-        facility_section: await this.getFacilitySection(
-          customPage,
-          categoryData,
-          country
-        ),
-        faqs: await this.serviceRepository.getServiceRelatedFaqs(
-          customPage.meta_data?.path_params?.service_id
-        ),
-        related_questions: await this.getCategoryRelatedQuestions(categoryData),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
-          categoryData
-        ),
-        service_based_links: await this.getServiceRelatedLinks(
-          service,
-          country
-        ),
-        related_service_based_links: await this.getRelatedServiceLinks(
-          categoryData,
-          country,
-          ENTITY.COUNTRY
-        ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(categoryData, country),
-        specialization_based_links:
-          await this.internalLinking.getSpecializationLinksByLocation(
-            country.id,
-            ENTITY.COUNTRY
-          ),
-        category_based_links: await this.getRelatedCategoryBasedLinksForCountry(
-          categoryData,
-          country.id
-        ),
+        // side_links: this.sideLinks(customPage),
+        // doctors_section: await this.getDoctorsSection(
+        //   customPage,
+        //   service,
+        //   country
+        // ),
+        // facility_section: await this.getFacilitySection(
+        //   customPage,
+        //   categoryData,
+        //   country
+        // ),
+        // faqs: await this.serviceRepository.getServiceRelatedFaqs(
+        //   customPage.meta_data?.path_params?.service_id
+        // ),
+        // related_questions: await this.getCategoryRelatedQuestions(categoryData),
+        // related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+        //   categoryData
+        // ),
+        // service_based_links: await this.getServiceRelatedLinks(
+        //   service,
+        //   country
+        // ),
+        // related_service_based_links: await this.getRelatedServiceLinks(
+        //   categoryData,
+        //   country,
+        //   ENTITY.COUNTRY
+        // ),
+        // related_specialization_based_links:
+        //   await this.getRelatedSpecializationLinks(categoryData, country),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     country.id,
+        //     ENTITY.COUNTRY
+        //   ),
+        // category_based_links: await this.getRelatedCategoryBasedLinksForCountry(
+        //   categoryData,
+        //   country.id
+        // ),
       };
       return result;
     } catch (error) {
@@ -596,7 +586,7 @@ class CostService {
         links: {},
       };
       const country: { id: number } =
-        await this.locationRepo.getCountryIdFromCityId(city_state_country);
+        await this.locationRepo.getCountryByCityId(city_state_country);
 
       if (country?.id === COUNTRY_ID.INDIA) {
         result.links = {
@@ -1220,45 +1210,45 @@ class CostService {
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
         cost_blocks: customPage?.meta_data?.cost_blocks,
-        doctors_section: await this.getDoctorsSection(
-          customPage,
-          serviceObj,
-          countryData,
-          cityData
-        ),
-        facility_section: await this.getFacilitySection(
-          customPage,
-          categoryData,
-          countryData,
-          cityData
-        ),
-        faqs: await this.serviceRepository.getServiceRelatedFaqs(
-          customPage.meta_data?.path_params?.service_id
-        ),
-        related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
-        related_questions: await this.getCategoryRelatedQuestions(categoryData),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
-          categoryData
-        ),
-        service_based_links: await this.getServiceRelatedLinks(
-          serviceObj,
-          countryData,
-          cityData
-        ),
-        related_service_based_links: await this.getRelatedServiceLinks(
-          categoryData,
-          cityData,
-          ENTITY.CITY
-        ),
-        specialization_based_links:
-          await this.getRelatedSpecializationLinksForCity(
-            categoryData,
-            cityData
-          ),
-        category_based_links: await this.getRelatedCategoryBasedLinksForCity(
-          categoryData,
-          cityData?.id
-        ),
+        // doctors_section: await this.getDoctorsSection(
+        //   customPage,
+        //   serviceObj,
+        //   countryData,
+        //   cityData
+        // ),
+        // facility_section: await this.getFacilitySection(
+        //   customPage,
+        //   categoryData,
+        //   countryData,
+        //   cityData
+        // ),
+        // faqs: await this.serviceRepository.getServiceRelatedFaqs(
+        //   customPage.meta_data?.path_params?.service_id
+        // ),
+        // related_faqs: await this.getRelatedFaqs(customPage?.meta_data),
+        // related_questions: await this.getCategoryRelatedQuestions(categoryData),
+        // related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+        //   categoryData
+        // ),
+        // service_based_links: await this.getServiceRelatedLinks(
+        //   serviceObj,
+        //   countryData,
+        //   cityData
+        // ),
+        // related_service_based_links: await this.getRelatedServiceLinks(
+        //   categoryData,
+        //   cityData,
+        //   ENTITY.CITY
+        // ),
+        // specialization_based_links:
+        //   await this.getRelatedSpecializationLinksForCity(
+        //     categoryData,
+        //     cityData
+        //   ),
+        // category_based_links: await this.getRelatedCategoryBasedLinksForCity(
+        //   categoryData,
+        //   cityData?.id
+        // ),
       };
 
       return result;

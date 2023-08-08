@@ -192,38 +192,34 @@ class PatientStoryService {
           "Patient-Stories": "/patient-stories",
           [patientStory?.title]: `/${xPublicUrl}`,
         },
-        lead_form_source: await this.getLeadFormSource(
-          patientStory?.category_ids,
-          patientStory?.slug
-        ),
-        related_questions: await this.getRelatedQuestions(
-          patientStory?.category_ids,
-          patientStory?.tag,
-          patientStory?.CATEGORY
-        ),
-        related_facility_listing: await this.getRelatedFacilityListing(
-          patientStory?.category_ids,
-          patientStory?.tag,
-          patientStory?.CATEGORY
-        ),
-        related_doctor_listing: await this.getRelatedDoctorListing(
-          patientStory?.category_ids,
-          patientStory?.tag
-        ),
-        category_based_links: await this.categoryBasedLinks(
-          patientStory?.category_ids[0]
-        ),
-        specialization_based_links: await this.getRelatedSpecializationLinks(
-          patientStory?.category_ids[0],
-          patientStory?.facility?.city
-        ),
-        location_based_hospital_links: await this.getLocationBasedHospitalLinks(
-          patientStory?.category_ids
-        ),
-        related_patient_stories: await this.getRelatedPatientStories(
-          patientStory?.id,
-          patientStory?.category_ids
-        ),
+        // related_questions: await this.getRelatedQuestions(
+        //   patientStory?.category_ids,
+        //   patientStory?.tag,
+        //   patientStory?.CATEGORY
+        // ),
+        // related_facility_listing: await this.getRelatedFacilityListing(
+        //   patientStory?.category_ids,
+        //   patientStory?.tag,
+        //   patientStory?.CATEGORY
+        // ),
+        // related_doctor_listing: await this.getRelatedDoctorListing(
+        //   patientStory?.category_ids,
+        //   patientStory?.tag
+        // ),
+        // category_based_links: await this.categoryBasedLinks(
+        //   patientStory?.category_ids[0]
+        // ),
+        // specialization_based_links: await this.getRelatedSpecializationLinks(
+        //   patientStory?.category_ids[0],
+        //   patientStory?.facility?.city
+        // ),
+        // location_based_hospital_links: await this.getLocationBasedHospitalLinks(
+        //   patientStory?.category_ids
+        // ),
+        // related_patient_stories: await this.getRelatedPatientStories(
+        //   patientStory?.id,
+        //   patientStory?.category_ids
+        // ),
       };
     } catch (error) {
       throw error;
@@ -234,7 +230,7 @@ class PatientStoryService {
     try {
       const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
       const countryId: { id: number } =
-        await this.locationRepo.getCountryIdFromCityId(cityObj?.id);
+        await this.locationRepo.getCountryByCityId(cityObj?.id);
       const specialization =
         await this.categoryRepo.getSpecializationByCategoryId(categoryId);
 

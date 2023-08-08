@@ -694,6 +694,46 @@ class DoctorRepository {
     }
   }
 
+  // async getDoctorRatings(doctorId: number) {
+  //   try {
+  //     let ratings:
+  //       | {
+  //           average_rating: string;
+  //           rating_count: string;
+  //         }
+  //       | undefined = await getQueryManager()
+  //       .createQueryBuilder(Review, "review")
+  //       .select([
+  //         "ROUND(AVG(review.rating),1) AS average_rating",
+  //         "COUNT(review.id) AS rating_count",
+  //       ])
+  //       .where("review.entity_id = :doctorId AND review.entity_type = :type", {
+  //         doctorId,
+  //         type: REVIEW_ENTITY_TYPE.DOCTOR,
+  //       })
+  //       .getRawOne();
+
+  //     let result: {
+  //       average_rating: number;
+  //       rating_count: number;
+  //     } = {
+  //       average_rating: 0,
+  //       rating_count: 0,
+  //     };
+  //     result.average_rating =
+  //       ratings?.average_rating && !isNaN(parseFloat(ratings.average_rating))
+  //         ? parseFloat(ratings.average_rating)
+  //         : 0;
+  //     result.rating_count =
+  //       ratings?.rating_count && !isNaN(parseInt(ratings.rating_count))
+  //         ? parseInt(ratings.rating_count)
+  //         : 0;
+  //     return ratings;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
+
   async getDoctorServices(doctorId: number) {
     try {
       if (!doctorId) return [];
@@ -738,15 +778,18 @@ class DoctorRepository {
   async getDoctorRatings(doctorId: number) {
     try {
       if (!doctorId) return {};
+
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
 
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorRatings.name);
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorRatings.name);
+
         const ratings = await getQueryManager()
           .createQueryBuilder(Review, "review")
           .select([
@@ -761,6 +804,7 @@ class DoctorRepository {
             }
           )
           .getRawOne();
+
         await redisClient.set(
           `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(ratings),
@@ -768,6 +812,7 @@ class DoctorRepository {
             EX: EXPIRY.ONE_DAY, // 1 day
           }
         );
+
         return ratings;
       }
     } catch (error: any) {

@@ -101,11 +101,6 @@ class BlogService {
           Blogs: "/blogs",
         },
         canonical_url: getCanonicalUrl(customPage, xPublicUrl),
-        lead_form_source: {
-          source: "blogs",
-          service: null,
-          specialization: null,
-        },
         meta_data: blogs.meta,
       };
     } catch (error) {

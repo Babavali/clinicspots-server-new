@@ -31,6 +31,7 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
@@ -56,9 +57,11 @@ class CategoryRepository {
               EX: EXPIRY.SIXTY_DAYS,
             }
           );
+
           return result;
         }
       }
+
       return {};
     } catch (error: any) {
       handleDbException(error);
@@ -77,9 +80,11 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryLinks.name);
+          
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryLinks.name);
+          
           if (categoryIds.length === 0 || specIds.length === 0) return [];
           const categories: {
             category_name: string;
@@ -116,16 +121,19 @@ class CategoryRepository {
             .andWhere("facility.city_id = :cityId", { cityId })
             .limit(10)
             .getRawMany();
-          await redisClient.set(
+         
+            await redisClient.set(
             `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(categories),
             {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
+          
           return categories;
         }
       }
+      
       return [];
     } catch (error: any) {
       handleDbException(error);
@@ -303,7 +311,7 @@ class CategoryRepository {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
-        
+
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
 
@@ -433,9 +441,11 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategorySpecializationIds.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategorySpecializationIds.name);
+
           let SpecializationIds: {
             specialization_id: number;
           }[] = await getQueryManager()
@@ -446,15 +456,17 @@ class CategoryRepository {
               { categoryId }
             )
             .getRawMany();
+
           let specIds: number[] = [];
           specIds = SpecializationIds.map((obj) => {
             return obj.specialization_id;
           });
+
           await redis.set(
             `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(specIds),
             {
-              EX: EXPIRY.SEVEN_DAYS, //7 days
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
           return specIds;
@@ -568,14 +580,17 @@ class CategoryRepository {
     }
   }
 
-  async getHubCategories() {
+  async getParentCategories() {
     try {
       const cacheResults = await redis.get(`${REDIS_KEYS.HUB_CATEGORIES}`);
+      
       if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getHubCategories.name);
+        logCacheHit(ENTITY.CATEGORY, this.getParentCategories.name);
+
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getHubCategories.name);
+        logCacheMiss(ENTITY.CATEGORY, this.getParentCategories.name);
+
         const hubCategories = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
@@ -591,6 +606,7 @@ class CategoryRepository {
           )
           .where("category.parent_id IS NULL")
           .getRawMany();
+
         await redis.set(
           `${REDIS_KEYS.HUB_CATEGORIES}`,
           JSON.stringify(hubCategories),

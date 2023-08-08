@@ -109,7 +109,7 @@ export default class QuestionAnswerService {
         result.category[0].id
       );
 
-      const category_ids = _.map(result?.category, "id");
+      // const category_ids = _.map(result?.category, "id");
 
       const answersArr = await this.getAnswersOfQuestion(
         result.id,
@@ -138,29 +138,28 @@ export default class QuestionAnswerService {
           Questions: "/questions",
           [`${result.body.substring(0, 65)}`]: `/question/${result.slug}`,
         },
-        related_cost_pages: await this.relatedCostPages(result.category[0]),
-        related_questions:
-          (await this.relatedQuestions(result.body, result.category)) || [],
-        related_doctor_listing: await this.getRelatedDoctorListing(
-          category_ids,
-          result.tag
-        ),
-        related_blogs: await this.getRelatedBlogs(category_ids),
-        top_facilities: await this.getTopFacilities(),
-        related_services_cost: await this.getRelatedServicesCost(
-          category_ids[0]
-        ),
-        category_based_links: await this.categoryBasedLinks(category_ids[0]),
-        specialization_based_links:
-          await this.internalLinking.getSpecializationLinksByLocation(
-            COUNTRY_ID.INDIA,
-            ENTITY.COUNTRY
-          ),
-        related_questions_list:
-          await this.questionAnswerRepo.getRelatedQuestions(category_ids),
+        // related_cost_pages: await this.relatedCostPages(result.category[0]),
+        // related_questions:
+        //   (await this.relatedQuestions(result.body, result.category)) || [],
+        // related_doctor_listing: await this.getRelatedDoctorListing(
+        //   category_ids,
+        //   result.tag
+        // ),
+        // related_blogs: await this.getRelatedBlogs(category_ids),
+        // top_facilities: await this.getTopFacilities(),
+        // related_services_cost: await this.getRelatedServicesCost(
+        //   category_ids[0]
+        // ),
+        // category_based_links: await this.categoryBasedLinks(category_ids[0]),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     COUNTRY_ID.INDIA,
+        //     ENTITY.COUNTRY
+        //   ),
+        // related_questions_list:
+        //   await this.questionAnswerRepo.getRelatedQuestions(category_ids),
       };
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -859,12 +858,7 @@ export default class QuestionAnswerService {
           Home: "/",
           Questions: "/questions",
         },
-        relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
-        lead_form_source: {
-          source: "questions_hub_page",
-          service: null,
-          specialization: null,
-        },
+        // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
       };
       return result;
     } catch (error: any) {

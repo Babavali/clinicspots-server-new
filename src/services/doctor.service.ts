@@ -113,6 +113,7 @@ class DoctorService {
   ) {
     try {
       let specialization: Specialization | null = null;
+      //@ts-ignore
       let spec: Specialization | null | undefined = null;
       let service: Service | null = null;
       let doctors: any = [];
@@ -349,38 +350,38 @@ class DoctorService {
           specializationOrService
         ),
         //*Internal Linking
-        nearby_links: await this.getNearbyListing(
-          metaData,
-          specializationOrService,
-          area
-        ),
-        related_cost_pages: await this.getRelatedCostPages(
-          service,
-          specialization,
-          pageType,
-          countryOrCity,
-          specializationOrService
-        ),
-        location_based_links: await this.getListingLocationBasedLinks(
-          service,
-          specialization,
-          pageType,
-          specializationOrService,
-          countryOrCity
-        ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(spec, countryOrCity),
-        specialization_based_links:
-          await this.internalLinking.getSpecializationLinksByLocation(
-            countryOrCity,
-            pageType
-          ),
-        service_based_links: await this.getServiceBasedLinks(
-          service,
-          specialization,
-          pageType,
-          countryOrCity
-        ),
+        // nearby_links: await this.getNearbyListing(
+        //   metaData,
+        //   specializationOrService,
+        //   area
+        // ),
+        // related_cost_pages: await this.getRelatedCostPages(
+        //   service,
+        //   specialization,
+        //   pageType,
+        //   countryOrCity,
+        //   specializationOrService
+        // ),
+        // location_based_links: await this.getListingLocationBasedLinks(
+        //   service,
+        //   specialization,
+        //   pageType,
+        //   specializationOrService,
+        //   countryOrCity
+        // ),
+        // related_specialization_based_links:
+        //   await this.getRelatedSpecializationLinks(spec, countryOrCity),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     countryOrCity,
+        //     pageType
+        //   ),
+        // service_based_links: await this.getServiceBasedLinks(
+        //   service,
+        //   specialization,
+        //   pageType,
+        //   countryOrCity
+        // ),
       };
     } catch (error: any) {
       throw error;
@@ -2160,25 +2161,25 @@ class DoctorService {
         //! remove from frontend then from backend (null check not present on frontend)
         specialization_links: this.getSpecializationLinks(result),
         //*Internal Linking
-        relevant_links: this.getRelevantLinks(
-          result.specializations,
-          facilities
-        ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(
-            result.specializations[0],
-            doctor?.city_id
-          ),
-        related_services_based_links: await this.getRelatedServiceLinks(
-          result?.services[0],
-          doctor?.city_id
-        ),
-        specialization_based_links:
-          await this.internalLinking.getSpecializationLinksByLocation(
-            doctor?.city_id,
-            ENTITY.CITY
-          ),
-        service_based_links: await this.getServiceLinksOfDoctorProfile(result),
+        // relevant_links: this.getRelevantLinks(
+        //   result.specializations,
+        //   facilities
+        // ),
+        // related_specialization_based_links:
+        //   await this.getRelatedSpecializationLinks(
+        //     result.specializations[0],
+        //     doctor?.city_id
+        //   ),
+        // related_services_based_links: await this.getRelatedServiceLinks(
+        //   result?.services[0],
+        //   doctor?.city_id
+        // ),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     doctor?.city_id,
+        //     ENTITY.CITY
+        //   ),
+        // service_based_links: await this.getServiceLinksOfDoctorProfile(result),
       };
     } catch (error: any) {
       throw error;

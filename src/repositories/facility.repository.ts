@@ -65,11 +65,14 @@ class FacilityRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`
         );
+
         if (cacheResults) {
-          logCacheHit(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
+          logCacheHit(ENTITY.FACILITY, this.getProfileForDoctorsListing.name);
+
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
+          logCacheMiss(ENTITY.FACILITY, this.getProfileForDoctorsListing.name);
+
           const facilityProfile = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select([
@@ -110,6 +113,7 @@ class FacilityRepository {
             .andWhere("facility.status_id = 1")
             .andWhere("slug.sluggable_type = 'Facility'")
             .getRawOne();
+
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`,
             JSON.stringify(facilityProfile),
@@ -117,9 +121,11 @@ class FacilityRepository {
               EX: EXPIRY.SEVEN_DAYS, //7 days
             }
           );
+
           return facilityProfile;
         }
       }
+
       return {};
     } catch (error: any) {
       handleDbException(error);
@@ -239,11 +245,14 @@ class FacilityRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.NEARBY_FACILITIES}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.FACILITY_TYPE}:${type}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getNearbyFacilitiesOfProfile.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getNearbyFacilitiesOfProfile.name);
+
           let nearbyFacilities = await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
@@ -264,10 +273,11 @@ class FacilityRepository {
               }
             )
             .andWhere(
-              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 50`
+              `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 3`
             )
             .limit(10)
             .getRawMany();
+
           if (nearbyFacilities.length < 8) {
             nearbyFacilities = [
               ...nearbyFacilities,
@@ -305,9 +315,11 @@ class FacilityRepository {
               EX: EXPIRY.THIRTY_DAYS, //30 days
             }
           );
+
           return nearbyFacilities;
         }
       }
+
       return [];
     } catch (error: any) {
       handleDbException(error);
@@ -415,22 +427,25 @@ class FacilityRepository {
 
   async getDoctorsOfFacilityProfile(
     facilityId: number,
-    category: { id: any; slug: string },
-    pageOptionsDto: any
+    category: { id: number; slug: string },
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let key: string = "";
+      let key: string;
       if (category.id) {
         key = `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto?.page}`;
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto?.page}`;
       }
       const cacheResults = await redisClient.get(key);
+
       if (cacheResults) {
         logCacheHit(ENTITY.FACILITY, this.getDoctorsOfFacilityProfile.name);
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacilityProfile.name);
+
         let doctors = getQueryManager()
           .createQueryBuilder(DoctorVisit, "dv")
           .select([
@@ -467,7 +482,7 @@ class FacilityRepository {
 
         if (category?.id) {
           const specializationIds =
-            await this.categoryRepo.getCategorySpecializationIds(category?.id);
+            await this.categoryRepo.getCategorySpecializationIds(category.id);
 
           doctors = doctors
             .leftJoin(
@@ -495,6 +510,7 @@ class FacilityRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
+
         const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
