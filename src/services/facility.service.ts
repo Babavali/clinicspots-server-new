@@ -509,9 +509,9 @@ class FacilityService {
         facility?.area_id
       );
       const areaName: string = facility?.area?.name;
-      const reviews: {
-        reviews: Review[];
-      } = await this.facilityRepo.getFacilityReviews(facility?.id);
+      // const reviews: {
+      //   reviews: Review[];
+      // } = await this.facilityRepo.getFacilityReviews(facility?.id);
 
       const result = {
         id: facility?.id,
@@ -585,8 +585,8 @@ class FacilityService {
         //     facility?.city_id
         //   ),
         categories: await this.getDoctorCategoryLinks(facility),
-        ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-        reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
+        // ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
+        // reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
       };
       const accreditations = [
         ..._.map(facility?.accreditations, "abbreviation"),
