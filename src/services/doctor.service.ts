@@ -253,17 +253,18 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility: { id: number }) => facility.id != null
           );
-          const rating: {
-            average_rating: number;
-            rating_count: number;
-          } = await this.getDoctorRatings(
-            doctor?.id,
-            Boolean(doctor?.promotion)
-          );
-          if (rating?.average_rating) {
-            ratingsTotal += rating?.average_rating * rating?.rating_count;
-            ratingsCount += rating?.rating_count;
-          }
+          // const rating: {
+          //   average_rating: number;
+          //   rating_count: number;
+          // } = await this.getDoctorRatings(
+          //   doctor?.id,
+          //   Boolean(doctor?.promotion)
+          // );
+
+          // if (rating?.average_rating) {
+          //   ratingsTotal += rating?.average_rating * rating?.rating_count;
+          //   ratingsCount += rating?.rating_count;
+          // }
 
           return {
             id: doctor.id,
@@ -294,7 +295,7 @@ class DoctorService {
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
             facilities: await this.getFacilitiesVisited(doctor?.facilities),
-            ratings: rating,
+            // ratings: rating,
           };
         })
       );
