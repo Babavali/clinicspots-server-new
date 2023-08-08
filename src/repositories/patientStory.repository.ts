@@ -14,11 +14,14 @@ class PatientStoryRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.PATIENT_STORY_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
+
       if (cacheResults) {
         logCacheHit(ENTITY.PATIENT_STORY, this.getPatientStoryListing.name);
+        
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.PATIENT_STORY, this.getPatientStoryListing.name);
+        
         const patientStoryList = getQueryManager()
           .createQueryBuilder(PatientStory, "patientStory")
           .select([
@@ -53,6 +56,7 @@ class PatientStoryRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
+
         const total = await patientStoryList.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
@@ -60,9 +64,10 @@ class PatientStoryRepository {
           `${REDIS_KEYS.PATIENT_STORY_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
           JSON.stringify(new PageDto(patientStories, pageMetaDto)),
           {
-            EX: EXPIRY.SEVEN_DAYS,
+            EX: EXPIRY.ONE_DAY,
           }
         );
+        
         return new PageDto(patientStories, pageMetaDto);
       }
     } catch (error: any) {

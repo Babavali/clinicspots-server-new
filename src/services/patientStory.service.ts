@@ -51,24 +51,26 @@ class PatientStoryService {
         await this.patientStoryRepository.getPatientStoryListing(
           pageOptionsDto
         );
+
       if (patientStoryList)
         patientStoryList.data.map((patientStory: any) => {
-          if (patientStory?.created_at?.getDate() === 1)
-            patientStory.created_at = `${patientStory?.created_at?.getDate()}st, ${
-              monthNames[patientStory?.created_at?.getMonth()]
-            }'${patientStory?.created_at?.getFullYear() % 100}`;
-          else if (patientStory?.created_at?.getDate() === 2)
-            patientStory.created_at = `${patientStory?.created_at?.getDate()}nd, ${
-              monthNames[patientStory?.created_at?.getMonth()]
-            }'${patientStory?.created_at?.getFullYear() % 100}`;
-          else if (patientStory?.created_at?.getDate() === 3)
-            patientStory.created_at = `${patientStory?.created_at?.getDate()}rd, ${
-              monthNames[patientStory?.created_at?.getMonth()]
-            }'${patientStory?.created_at?.getFullYear() % 100}`;
+          const createdAt = new Date(patientStory?.created_at);
+          if (createdAt.getDate() === 1)
+            patientStory.created_at = `${createdAt.getDate()}st, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
+          else if (createdAt.getDate() === 2)
+            patientStory.created_at = `${createdAt.getDate()}nd, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
+          else if (createdAt.getDate() === 3)
+            patientStory.created_at = `${createdAt.getDate()}rd, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           else
-            patientStory.created_at = `${patientStory?.created_at?.getDate()}th, ${
-              monthNames[patientStory?.created_at?.getMonth()]
-            }'${patientStory?.created_at?.getFullYear() % 100}`;
+            patientStory.created_at = `${createdAt.getDate()}th, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           patientStory.banner = patientStory?.banner
             ? {
                 url: getImageUrl(patientStory.banner),
@@ -572,7 +574,7 @@ class PatientStoryService {
 
   getLastEditAttribute(updated_at: Date, created_at: Date) {
     try {
-      updated_at = new Date(updated_at)
+      updated_at = new Date(updated_at);
       const monthNames: string[] = [
         "Jan",
         "Feb",
