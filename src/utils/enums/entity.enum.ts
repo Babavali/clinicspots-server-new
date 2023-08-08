@@ -13,6 +13,8 @@ export enum ENTITY {
   CITY = "CITY",
   AREA = "AREA",
   FACILITY = "FACILITY",
+  CLINIC = "CLINIC",
+  HOSPITAL = "HOSPITAL",
   SLUG = "SLUG",
   STATE = "STATE",
   QA = "QA",

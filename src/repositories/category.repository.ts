@@ -80,11 +80,11 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryLinks.name);
-          
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryLinks.name);
-          
+
           if (categoryIds.length === 0 || specIds.length === 0) return [];
           const categories: {
             category_name: string;
@@ -121,19 +121,19 @@ class CategoryRepository {
             .andWhere("facility.city_id = :cityId", { cityId })
             .limit(10)
             .getRawMany();
-         
-            await redisClient.set(
+
+          await redisClient.set(
             `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(categories),
             {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
-          
+
           return categories;
         }
       }
-      
+
       return [];
     } catch (error: any) {
       handleDbException(error);
@@ -583,7 +583,7 @@ class CategoryRepository {
   async getParentCategories() {
     try {
       const cacheResults = await redis.get(`${REDIS_KEYS.HUB_CATEGORIES}`);
-      
+
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getParentCategories.name);
 
@@ -704,6 +704,73 @@ class CategoryRepository {
           return categories;
         }
       }
+      return [];
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getCategoryHospitalCountByCityId(
+    categoryId: number,
+    cityId: number,
+    facilityType: string
+  ) {
+    try {
+      if (categoryId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getCategoryHospitalCountByCityId.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getCategoryHospitalCountByCityId.name
+          );
+
+          const hospitalCount = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.category_id = :categoryId AND categorizable.categorizable_type = 'Specialization'",
+              { categoryId }
+            )
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = categorizable.categorizable_id AND specOwner.specialization_owners_type = 'Facility'"
+            )
+            .innerJoin(
+              Facility,
+              "facility",
+              "facility.id = specOwner.specialization_owners_id AND facility.type = :facilityType",
+              { facilityType }
+            )
+            .where("facility.city_id IN (:...cityId) AND status_id = 1", {
+              cityId,
+            })
+            .getCount();
+
+          if (hospitalCount)
+            await redis.set(
+              `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+              JSON.stringify(hospitalCount),
+              {
+                EX: EXPIRY.SEVEN_DAYS,
+              }
+            );
+
+          return hospitalCount;
+        }
+      }
+
       return [];
     } catch (error: any) {
       handleDbException(error);

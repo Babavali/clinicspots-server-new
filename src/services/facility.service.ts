@@ -23,7 +23,7 @@ enum facilityTypes {
 import Logger from "../loaders/logger";
 import { PageOptionsDto } from "../dtos";
 import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
-import { Rating } from "../utils/rating.enum";
+import { Rating } from "../utils/enums/rating.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";

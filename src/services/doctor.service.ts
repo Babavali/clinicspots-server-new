@@ -21,7 +21,7 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 import { NotFound } from "../exceptions";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { Review } from "../entity/review.entity";
-import { Rating } from "../utils/rating.enum";
+import { Rating } from "../utils/enums/rating.enum";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -700,11 +700,12 @@ class DoctorService {
         let questions = await this.categoryRepo.getCategoryRelatedQuestions(
           categoryObj
         );
+
         const questionsLength = questions.length;
-        questions = questions.slice(0, 5);
+        questions = questions?.slice(0, 5);
 
         let questionsArray: any = [];
-        questions.forEach((question) => {
+        questions?.forEach((question) => {
           questionsArray.push({
             body: question.body,
             answers_count: question.answers_count,

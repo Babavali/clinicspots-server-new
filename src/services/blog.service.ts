@@ -406,6 +406,12 @@ class BlogService {
           slug: string;
         } = await this.categoryRepo.getCategoryById(categoryIds[0]);
 
+        // const re1 = await this.categoryRepo.getCategoryHospitalCountByCityId(
+        //   categoryIds[0],
+        //   101,
+        //   _.capitalize(ENTITY.HOSPITAL)
+        // );
+        // console.log({ re1 });
         // TODO (Count the number of hospitals in category and then add links)
         result.links = {
           [`${category?.name} Hospitals in Mumbai`]: `/hospitals/${category?.slug}/mumbai`,
@@ -675,7 +681,7 @@ class BlogService {
           }
         }
       }
-      
+
       return relatedQuestions;
     } catch (err: any) {
       throw err;

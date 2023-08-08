@@ -75,7 +75,7 @@ export async function getFaqByTagIds(tagIds: number[]) {
           .getRawMany();
       }
 
-      faqs.map((faq: { question: string; answer: string }) => {
+      faqs = faqs.map((faq: { question: string; answer: string }) => {
         return {
           question: faq.question,
           answer: faq.answer,

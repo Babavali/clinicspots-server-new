@@ -102,12 +102,6 @@ export default class QuestionAnswerService {
           };
         })
       );
-      const specialization: {
-        id: number;
-        name: string;
-      } = await this.categoryRepo.getSpecializationByCategoryId(
-        result.category[0].id
-      );
 
       // const category_ids = _.map(result?.category, "id");
 
@@ -125,14 +119,6 @@ export default class QuestionAnswerService {
           : `${result.body.substring(0, 65)} | ClinicSpots`,
         description: answersArr[0]?.body?.replace(/\n/g, " ").substring(0, 155),
         canonical_url: getCanonicalUrl(page, xPublicUrl),
-        lead_form_source: {
-          source: result.slug,
-          service: null,
-          specialization: {
-            id: specialization?.id,
-            name: specialization?.name,
-          },
-        },
         breadcrumbs: {
           Home: "/",
           Questions: "/questions",
