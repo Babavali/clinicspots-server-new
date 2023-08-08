@@ -2138,10 +2138,10 @@ class DoctorService {
         experiences: doctor?.experience[0]?.role ? doctor?.experience : [],
         specializations,
         services,
-        ratings: await this.getDoctorRatings(
-          doctor?.id,
-          Boolean(doctor?.promotion)
-        ),
+        // ratings: await this.getDoctorRatings(
+        //   doctor?.id,
+        //   Boolean(doctor?.promotion)
+        // ),
       };
 
       const facilities = await this.getFacility(
