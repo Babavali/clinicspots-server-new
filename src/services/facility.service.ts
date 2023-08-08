@@ -882,16 +882,16 @@ class FacilityService {
     }
   }
 
-  async getFacilityReviews(facilityId: number) {
-    try {
-      const reviews: {
-        reviews: Review[];
-      } = await this.facilityRepo.getFacilityReviews(facilityId);
-      return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
-    } catch (error) {
-      throw error;
-    }
-  }
+  // async getFacilityReviews(facilityId: number) {
+  //   try {
+  //     const reviews: {
+  //       reviews: Review[];
+  //     } = await this.facilityRepo.getFacilityReviews(facilityId);
+  //     return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   getRelatedFaqs(
     faqs: {
@@ -1274,14 +1274,14 @@ class FacilityService {
       if (facilities.data.length > 0) {
         result = await Promise.all(
           facilities.data.map(async (facility) => {
-            const rating = await this.facilityRepo.getFacilityRatings(
-              facility?.id
-            );
+            // const rating = await this.facilityRepo.getFacilityRatings(
+            //   facility?.id
+            // );
 
-            if (rating?.average_rating) {
-              ratingsTotal += rating?.average_rating * rating?.rating_count;
-              ratingsCount += rating?.rating_count;
-            }
+            // if (rating?.average_rating) {
+            //   ratingsTotal += rating?.average_rating * rating?.rating_count;
+            //   ratingsCount += rating?.rating_count;
+            // }
             return {
               type: facility?.type,
               name: facility?.name,
@@ -1337,7 +1337,7 @@ class FacilityService {
                 name: facility?.country_name,
               },
               amenities: await this.getFacilityAmenity(facility?.id),
-              ratings: rating,
+              // ratings: rating,
             };
           })
         );
