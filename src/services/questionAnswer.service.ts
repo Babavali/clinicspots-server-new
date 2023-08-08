@@ -1109,6 +1109,7 @@ export default class QuestionAnswerService {
 
   getLastAnsweredAttribute(updated_at: Date) {
     try {
+      updated_at = new Date(updated_at)
       const monthNames: string[] = [
         "January",
         "February",

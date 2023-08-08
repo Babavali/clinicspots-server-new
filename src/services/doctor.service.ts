@@ -790,6 +790,8 @@ class DoctorService {
 
   getLastEditAttribute(updated_at: Date) {
     try {
+      updated_at = new Date(updated_at)
+      
       const monthNames = [
         "Jan",
         "Feb",
@@ -805,22 +807,22 @@ class DoctorService {
         "Dec",
       ];
 
-      if (updated_at?.getDate() === 1)
+      if (updated_at?.getDate?.() === 1)
         return `${updated_at?.getDate()}st ${
-          monthNames[updated_at?.getMonth()]
+          monthNames[updated_at?.getMonth?.()]
         }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 3)
+      else if (updated_at?.getDate?.() === 2)
+        return `${updated_at?.getDate?.()}nd ${
+          monthNames[updated_at?.getMonth?.()]
+        }'${updated_at?.getFullYear?.() % 100}`;
+      else if (updated_at?.getDate?.() === 3)
         return `${updated_at?.getDate()}rd ${
-          monthNames[updated_at?.getMonth()]
+          monthNames[updated_at?.getMonth?.()]
         }'${updated_at?.getFullYear() % 100}`;
       else
-        return `${updated_at?.getDate()}th ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate?.()}th ${
+          monthNames[updated_at?.getMonth?.()]
+        }'${updated_at?.getFullYear?.() % 100}`;
     } catch (error) {
       throw error;
     }

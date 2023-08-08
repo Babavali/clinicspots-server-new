@@ -572,6 +572,7 @@ class PatientStoryService {
 
   getLastEditAttribute(updated_at: Date, created_at: Date) {
     try {
+      updated_at = new Date(updated_at)
       const monthNames: string[] = [
         "Jan",
         "Feb",
@@ -588,13 +589,13 @@ class PatientStoryService {
       ];
 
       if (updated_at?.valueOf() > created_at?.valueOf())
-        return `Updated on ${updated_at.getDate()}th, ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `Updated on ${updated_at.getDate?.()}th, ${
+          monthNames[updated_at?.getMonth?.()]
+        }'${updated_at?.getFullYear?.() % 100}`;
       else
-        return `Created on ${created_at?.getDate()}th, ${
-          monthNames[created_at?.getMonth()]
-        }'${created_at?.getFullYear() % 100}`;
+        return `Created on ${created_at?.getDate?.()}th, ${
+          monthNames[created_at?.getMonth?.()]
+        }'${created_at?.getFullYear?.() % 100}`;
     } catch (error) {
       throw error;
     }
