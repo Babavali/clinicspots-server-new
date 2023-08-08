@@ -96,7 +96,7 @@ class BlogRepository {
             `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`,
             JSON.stringify(blogPage),
             {
-              EX: EXPIRY.TWO_DAYS,
+              EX: EXPIRY.ONE_DAY,
             }
           );
 
@@ -116,11 +116,14 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`
         );
+        
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
+          
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
+          
           const blogPage = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
@@ -189,13 +192,14 @@ class BlogRepository {
             `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`,
             JSON.stringify(blogPage),
             {
-              EX: EXPIRY.SEVEN_DAYS,
+              EX: EXPIRY.ONE_DAY,
             }
           );
           return blogPage;
         }
       }
-      return {};
+      
+      return;
     } catch (err: any) {
       handleDbException(err);
     }
@@ -263,7 +267,7 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.RELATED_FAQS}:${ASSISTED_KEYS.FAQ_IDS}#${faqIds}`
         );
-        
+
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getRelatedFaqs.name);
 
@@ -294,38 +298,44 @@ class BlogRepository {
     }
   }
 
-  async getTranslatedBlogById(blog: { id: number }, lang_code: string) {
+  async getTranslatedBlogById(blogId: number, lang_code: string) {
     try {
-      if (blog.id && lang_code) {
+      if (blogId && lang_code) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blog.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
+          `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
         );
+        
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getTranslatedBlogById.name);
+          
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
+          
           const translatedBlog = await getQueryManager()
             .createQueryBuilder(Translation, "translation")
             .where(
               "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
-              { blogId: blog?.id }
+              { blogId }
             )
             .andWhere("translation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getOne();
+
           await redisClient.set(
-            `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blog.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
+            `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
             JSON.stringify(translatedBlog),
             {
-              EX: EXPIRY.SEVEN_DAYS,
+              EX: EXPIRY.ONE_DAY,
             }
           );
+          
           return translatedBlog;
         }
       }
-      return {};
+
+      return;
     } catch (err: any) {
       handleDbException(err);
     }
@@ -383,11 +393,14 @@ class BlogRepository {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
       );
+
       if (cacheResults) {
         logCacheHit(ENTITY.BLOG, this.getBlogListing.name);
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.BLOG, this.getBlogListing.name);
+
         let blogListing = getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
@@ -444,14 +457,17 @@ class BlogRepository {
 
         const total = await blogListing.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+        const result = new PageDto(blogs, pageMetaDto);
+
         await redisClient.set(
           `${REDIS_KEYS.BLOG_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
-          JSON.stringify(new PageDto(blogs, pageMetaDto)),
+          JSON.stringify(result),
           {
-            EX: EXPIRY.FIVE_DAYS,
+            EX: EXPIRY.ONE_DAY,
           }
         );
-        return new PageDto(blogs, pageMetaDto);
+
+        return result;
       }
     } catch (err: any) {
       handleDbException(err);
