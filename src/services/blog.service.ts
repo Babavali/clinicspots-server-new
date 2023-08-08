@@ -271,10 +271,10 @@ class BlogService {
           breadcrumbs: {
             Home: "/",
             Blogs: "/blogs",
-            [blog.title]: customPage.url,
+            [blog.title]: customPage?.url,
           },
           canonical_url: getCanonicalUrl(customPage, xPublicUrl),
-          keywords: customPage.meta_data["keywords"]?.join() || "",
+          keywords: customPage?.meta_data["keywords"]?.join() || "",
           isLeadFormDisabled: blog.meta_data?.isLeadFormDisabled,
           leadTemplates: await this.getLeadTemplates(blog),
           parent_child_blogs: await this.getParentChildBlogs(blog),
