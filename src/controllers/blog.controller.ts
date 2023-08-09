@@ -18,11 +18,11 @@ class BlogController {
   }
 
   async blogPage(
-    req: Request & { page: Page; xPublicUrl: string },
+    req: Request & { page: Page | undefined; xPublicUrl: string },
     res: Response
   ) {
     try {
-      const lang_code: any = req?.query?.lang_code || "en";
+      const lang_code: string = req.query?.lang_code as string;
 
       const result = await this.blogService.blogPage(
         lang_code,
@@ -52,7 +52,6 @@ class BlogController {
       });
 
       const result = await this.blogService.blogListing(
-        req.page,
         req.xPublicUrl,
         pageOptionsDto
       );

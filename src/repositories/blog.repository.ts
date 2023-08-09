@@ -16,6 +16,7 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getBlogBySlug.name);
 
@@ -116,14 +117,14 @@ class BlogRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`
         );
-        
+
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
-          
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getRedirectedBlogByCustomPage.name);
-          
+
           const blogPage = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
@@ -198,7 +199,7 @@ class BlogRepository {
           return blogPage;
         }
       }
-      
+
       return;
     } catch (err: any) {
       handleDbException(err);
@@ -298,20 +299,23 @@ class BlogRepository {
     }
   }
 
-  async getTranslatedBlogById(blogId: number, lang_code: string) {
+  async getTranslatedBlogById(
+    blogId: number,
+    lang_code: string
+  ): Promise<Translation | null | undefined> {
     try {
       if (blogId && lang_code) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
         );
-        
+
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getTranslatedBlogById.name);
-          
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
-          
+
           const translatedBlog = await getQueryManager()
             .createQueryBuilder(Translation, "translation")
             .where(
@@ -330,12 +334,12 @@ class BlogRepository {
               EX: EXPIRY.ONE_DAY,
             }
           );
-          
+
           return translatedBlog;
         }
       }
 
-      return;
+      return null;
     } catch (err: any) {
       handleDbException(err);
     }

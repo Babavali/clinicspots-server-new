@@ -195,7 +195,7 @@ class FacilityService {
               metaData.facility_text
             } - ${doctorsNameArray.join(", ")}`,
         robots: this.getRobotsOfFacilityDoctorListing(customPage),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
         breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
           facilityData,
@@ -636,7 +636,7 @@ class FacilityService {
         breadcrumbs,
         title,
         description,
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
       };
     } catch (error) {
       throw error;
@@ -1465,7 +1465,7 @@ class FacilityService {
         // relevant_links: relevantLinks,
         // related_questions: relatedQuestion,
         // related_cost_pages: relatedCostPages,
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         robots: this.robots(customPage, pageOptionsDto, facilities),
       };
     } catch (error) {

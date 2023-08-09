@@ -104,7 +104,7 @@ class CostService {
           ? customPage.description
           : "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?",
         page_heading: `${category?.name} treatments in ${country.name}`,
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         // breadcrumbs: () => {
         //   const breadcrumbs = {
         //     Home: "/",
@@ -336,7 +336,7 @@ class CostService {
         title: this.getCostListingTitle(customPage, countryData),
         description: this.getListingDescription(customPage),
         page_heading: "Cost Page",
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         breadcrumbs: {
           Home: "/",
           Cost: "/cost",
@@ -402,7 +402,7 @@ class CostService {
         keywords: !customPage.meta_data["keywords"]
           ? `${service.name}, Treatment, Cost`
           : customPage?.meta_data["keywords"].join(),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading: await this.getPageHeading(customPage, country, service),
         lead_form_source: {
           source: xPublicUrl,
@@ -1150,7 +1150,7 @@ class CostService {
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage?.meta_data["keywords"].join(),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading: await this.getPageHeading(
           customPage,
           countryData,

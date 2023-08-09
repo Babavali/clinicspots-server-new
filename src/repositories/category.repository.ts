@@ -630,9 +630,11 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getChildCategories.name);
+          
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getChildCategories.name);
+          
           const childCategories = await getQueryManager()
             .createQueryBuilder(Category, "category")
             .select([
@@ -648,7 +650,8 @@ class CategoryRepository {
             )
             .where("category.parent_id = :categoryId", { categoryId })
             .getRawMany();
-          if (childCategories.length > 0)
+          
+            if (childCategories.length > 0)
             await redis.set(
               `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
               JSON.stringify(childCategories),
@@ -656,9 +659,11 @@ class CategoryRepository {
                 EX: EXPIRY.THIRTY_DAYS,
               }
             );
-          return childCategories;
+          
+            return childCategories;
         }
       }
+      
       return [];
     } catch (error: any) {
       handleDbException(error);

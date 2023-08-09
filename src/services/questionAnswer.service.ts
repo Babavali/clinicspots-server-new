@@ -38,7 +38,6 @@ export default class QuestionAnswerService {
   }
 
   async questionPage(
-    page: Page,
     xPublicUrl: string,
     questionSlug: string,
     pageOptionsDto: PageOptionsDto
@@ -118,7 +117,7 @@ export default class QuestionAnswerService {
           ? `${result.title.substring(0, 65)} | ClinicSpots`
           : `${result.body.substring(0, 65)} | ClinicSpots`,
         description: answersArr[0]?.body?.replace(/\n/g, " ").substring(0, 155),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         breadcrumbs: {
           Home: "/",
           Questions: "/questions",
@@ -831,7 +830,7 @@ export default class QuestionAnswerService {
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
         bottom_content: page?.meta_data?.bottom_content || null,
@@ -974,7 +973,7 @@ export default class QuestionAnswerService {
           : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
         total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,

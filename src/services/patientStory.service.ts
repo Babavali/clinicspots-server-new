@@ -1,7 +1,6 @@
 import _ from "lodash";
 import {
   City,
-  Page,
   Question,
   Service,
   Slug,
@@ -28,7 +27,6 @@ class PatientStoryService {
   protected locationRepo = container.cradle.locationRepo;
 
   async patientStoryListing(
-    customPage: Page,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto
   ) {
@@ -87,7 +85,7 @@ class PatientStoryService {
           "Patient Stories: Success stories of patients that inspire others",
         description:
           "Read these powerful and inspirational success stories of patients who have walked through our doors worldwide and pursued medical treatment in India through Clinicspot's assistance.",
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         lead_form_source: {
           source: "patientstories",
           service: null,
@@ -108,7 +106,6 @@ class PatientStoryService {
   }
 
   async patientStoryPage(
-    customPage: Page,
     xPublicUrl: string,
     patientStorySlug: string
   ) {
@@ -188,7 +185,7 @@ class PatientStoryService {
         title: patientStory?.title,
         description: patientStory?.description,
         keywords: "",
-        canonical_url: await getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         breadcrumbs: {
           Home: "/",
           "Patient-Stories": "/patient-stories",

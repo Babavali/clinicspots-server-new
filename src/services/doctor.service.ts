@@ -318,7 +318,7 @@ class DoctorService {
           pageType
         ),
         robots: this.robots(pageOptionsDto, customPage, doctors),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         lead_form_source: await this.getListingLeadFormSource(
           specialization,
           service,
@@ -2163,7 +2163,7 @@ class DoctorService {
           result,
           facilities[0]?.name
         ),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         keyword: customPage?.meta_data.keywords
           ? customPage?.meta_data.keywords.join()
           : "",
@@ -2546,7 +2546,7 @@ class DoctorService {
           result,
           facilities[0]?.name
         ),
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),

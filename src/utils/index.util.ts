@@ -96,3 +96,12 @@ export async function getFaqByTagIds(tagIds: number[]) {
     throw err;
   }
 }
+
+export function convertYearToNumber(year: string): string | null {
+  if (year) {
+    const base64Year = year.substring(14);
+    return Buffer.from(base64Year, "base64").toString("ascii");
+  } else {
+    return null;
+  }
+}

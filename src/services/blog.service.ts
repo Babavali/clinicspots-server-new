@@ -2,7 +2,7 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Cost, Page, Service, Blog } from "../entity";
+import { Cost, Page, Service, Blog, Translation } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
@@ -11,7 +11,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
-import { getFaqByTagIds } from "../utils/index.util";
+import { convertYearToNumber, getFaqByTagIds } from "../utils/index.util";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -20,7 +20,6 @@ class BlogService {
   protected quesAnsRepo = container.cradle.quesAnsRepository;
 
   async blogListing(
-    customPage: Page,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto
   ) {
@@ -95,7 +94,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         meta_data: blogs.meta,
       };
     } catch (error) {
@@ -104,8 +103,8 @@ class BlogService {
   }
 
   async blogPage(
-    lang_code: string,
-    customPage: Page,
+    lang_code: string = "en",
+    customPage: Page | undefined,
     xPublicUrl: string,
     blogSlug: string
   ) {
@@ -113,8 +112,9 @@ class BlogService {
       let result;
 
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`
+        `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`
       );
+
       if (cacheResults) {
         logCacheHit(ENTITY.BLOG, this.blogPage.name);
 
@@ -128,7 +128,7 @@ class BlogService {
          * If Blog not found then maybe it's deleted and redirected
          * to another Page. So, we will find into custom pages table
          */
-        if (!blog?.id && customPage.id) {
+        if (!blog?.id && customPage?.id) {
           blog = await this.blogRepo.getRedirectedBlogByCustomPage(
             customPage.id
           );
@@ -151,29 +151,27 @@ class BlogService {
             slug: category.slug,
           };
         });
-
         blog.categories = blog.categories.filter(
-          (category) => category.id !== null
+          (category: { id: number }) => category.id !== null
         );
         blog.category_ids = _.map(blog.categories, "id");
 
-        blog.tag = blog?.tag?.filter((tag) => tag.tag_id != null);
+        blog.tag = blog?.tag.filter((tag) => tag.tag_id != null);
         blog.tag = _.uniqBy(
           blog?.tag,
           (obj: { tag_id: number; tag: string; type: string; id: number }) =>
             obj.tag
         ).map((tag) => {
           return {
-            tag_id: tag.tag_id,
+            id: tag.id,
             tag: tag.tag,
             type: tag.type,
-            id: tag.id,
           };
         });
 
         if (blog?.doctor) {
           blog.doctor.educations = _.uniqBy(
-            blog?.doctor?.educations,
+            blog.doctor?.educations,
             (obj: {
               field_of_study: string;
               course: string;
@@ -183,49 +181,35 @@ class BlogService {
           );
 
           for (const education of blog?.doctor?.educations) {
-            education.graduation_year = education?.graduation_year
-              ? await this.convertYearToNumber(education.graduation_year)
-              : null;
+            education.graduation_year = convertYearToNumber(
+              education?.graduation_year
+            );
           }
         }
+
         let blogTitle: string = blog?.title;
         let blogDescription: string = blog?.description;
         let blogBody: string = blog?.body;
-        if (lang_code !== "en") {
-          const translatedBlog: {
-            translation: {
-              title: string;
-              description: string;
-              body: string;
-            };
-          } | null = await this.blogRepo.getTranslatedBlogById(
-            blog.id,
-            lang_code
-          );
 
-          if (translatedBlog?.translation) {
-            blogTitle = translatedBlog.translation.title;
-            blogDescription = translatedBlog.translation.description;
-            blogBody = translatedBlog.translation.body;
-          }
+        const translatedBlog: Translation | null | undefined =
+          await this.blogRepo.getTranslatedBlogById(blog.id, lang_code);
+
+        if (translatedBlog?.translation) {
+          blogTitle = translatedBlog.translation.title;
+          blogDescription = translatedBlog.translation.description;
+          blogBody = translatedBlog.translation.body;
         }
 
         const blogPage = {
           name: blog.name,
-          slug: blog.slug,
           url: `/blog/${blog.slug}`,
           title: blogTitle,
-          category_id: blog.categories[0]?.id ? blog?.categories[0].id : null,
+          category_id: blog.categories?.[0]?.id || null,
           description: blogDescription,
-          banner: blog?.banner_name
-            ? {
-                url: getImageUrl(blog.banner_name) || null,
-                alt_text: `Blog Banner Image`,
-              }
-            : {
-                url: null,
-                alt_text: `Blog Banner Image`,
-              },
+          banner: {
+            url: getImageUrl(blog?.banner_name),
+            alt_text: `Blog Banner Image`,
+          },
           author: {
             full_name: `${blog?.author?.first_name} ${blog?.author?.last_name}`,
             title: blog?.author?.title,
@@ -273,7 +257,7 @@ class BlogService {
             Blogs: "/blogs",
             [blog.title]: customPage?.url,
           },
-          canonical_url: getCanonicalUrl(customPage, xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl),
           keywords: customPage?.meta_data["keywords"]?.join() || "",
           isLeadFormDisabled: blog.meta_data?.isLeadFormDisabled,
           leadTemplates: await this.getLeadTemplates(blog),
@@ -290,7 +274,7 @@ class BlogService {
         };
 
         await redisClient.set(
-          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`,
+          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
           JSON.stringify(result),
           {
             EX: EXPIRY.ONE_DAY,
@@ -300,15 +284,6 @@ class BlogService {
       }
     } catch (err) {
       throw err;
-    }
-  }
-
-  async convertYearToNumber(year: string) {
-    if (year) {
-      const base64Year = year?.substring(14);
-      return Buffer.from(base64Year, "base64").toString("ascii");
-    } else {
-      return "";
     }
   }
 
