@@ -104,7 +104,6 @@ class QuestionAnswerController {
       });
       const questionSlug = req?.params?.question_slug;
       const result = await this.quesAnsService.questionPage(
-        req.page,
         req.xPublicUrl,
         questionSlug,
         pageOptionsDto

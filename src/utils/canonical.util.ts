@@ -1,7 +1,6 @@
 import _ from "lodash";
-import { Page } from "../entity";
 
-export function getCanonicalUrl(_customPage: Page, xPublicUrl: string) {
+export function getCanonicalUrl(xPublicUrl: string) {
   try {
     xPublicUrl = _.toLower(xPublicUrl);
     // remove 0 from beginning of page number

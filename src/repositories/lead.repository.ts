@@ -3,13 +3,10 @@ import { ContactUsLeadRecord } from "../entity/contactUsLeadRecord.entity";
 import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
-import DbException from "../exceptions/Db.exception";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS,
-  REDIS_KEYS,
-} from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 class LeadRepository {
   async getLeadTemplates(templateIds: number[]) {
     try {
@@ -30,13 +27,13 @@ class LeadRepository {
           `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_ID}#${templateIds}`,
           JSON.stringify(Result),
           {
-            EX: 15 * (60 * 60 * 24), // 15 days
+            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
           }
         );
         return Result;
       }
     } catch (err: any) {
-      throw new DbException({ message: err?.message });
+      handleDbException(err);
     }
   }
 
@@ -132,7 +129,7 @@ class LeadRepository {
         .execute();
       return true;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -157,7 +154,7 @@ class LeadRepository {
         .updateEntity(false)
         .execute();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }

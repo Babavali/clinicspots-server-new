@@ -1,16 +1,18 @@
 export function getImageUrl(
-  imageName: string,
+  imageName: string | undefined,
   transformation?:
     | string
     | { width?: string; height?: string; aspect_ratio?: string }
-) {
-  let imageUrl: string;
-  if (typeof transformation === "object") {
-    imageUrl = applyTransformationOptions(imageName, transformation);
-  } else if (typeof transformation === "string") {
-    imageUrl = `https://images.clinicspots.com/tr:n-${transformation}/${imageName}`;
-  } else {
-    imageUrl = `https://images.clinicspots.com/${imageName}`;
+): string | null {
+  let imageUrl: string | null = null;
+  if (imageName) {
+    if (typeof transformation === "object") {
+      imageUrl = applyTransformationOptions(imageName, transformation);
+    } else if (typeof transformation === "string") {
+      imageUrl = `https://images.clinicspots.com/tr:n-${transformation}/${imageName}`;
+    } else {
+      imageUrl = `https://images.clinicspots.com/${imageName}`;
+    }
   }
   return imageUrl;
 }

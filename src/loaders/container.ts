@@ -6,7 +6,6 @@ import SlugRepository from "../repositories/slug.repository";
 import DoctorService from "../services/doctor.service";
 import HospitalController from "../controllers/hospital.controller";
 import CategoryRepository from "../repositories/category.repository";
-import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
 import AreaRepository from "../repositories/area.respository";
 import LeadRepository from "../repositories/lead.repository";
@@ -36,6 +35,8 @@ import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
+import FacilityRepository from "../repositories/facility.repository";
+import internalLinking from "../utils/internalLinking.util";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -71,6 +72,7 @@ const registrations = {
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
   searchService: asClass(SearchService).classic().singleton(),
+  internalLinking: asClass(internalLinking).classic().singleton(),
 
   /**
    * Controllers
