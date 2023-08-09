@@ -119,11 +119,14 @@ class CityRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${name}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.CITY, this.getCityByName.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CITY, this.getCityByName.name);
+
           const city = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select(["city.id AS id", "city.name AS name"])
@@ -131,6 +134,7 @@ class CityRepository {
               name,
             })
             .getRawOne();
+
           if (city)
             await redisClient.set(
               `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${name}`,
@@ -139,9 +143,11 @@ class CityRepository {
                 EX: EXPIRY.THIRTY_DAYS,
               }
             );
+
           return city;
         }
       }
+
       return {};
     } catch (error: any) {
       handleDbException(error);
