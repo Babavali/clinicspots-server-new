@@ -593,7 +593,7 @@ class BlogService {
              * to required number then we will find questions based on tags next
              */
 
-            if (questions.length < 5 && blog?.tags.length > 0) {
+            if (questions.length < 5 && blog?.tags?.length > 0) {
               const TagIds: number[] = _.map(blog.tags, "id");
               const TaggedQuestions =
                 await this.quesAnsRepo.getQuestionsByTagIds(TagIds, 5);
