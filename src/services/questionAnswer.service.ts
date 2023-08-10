@@ -956,10 +956,13 @@ export default class QuestionAnswerService {
         slug: categorySlugObj?.slug,
       };
 
-      const categorySpecialization: {
-        id: number;
-        name: string;
-      } = await this.categoryRepo.getSpecializationByCategoryId(
+      const categorySpecialization:
+        | {
+            id: number;
+            name: string;
+            slug: string;
+          }
+        | undefined = await this.categoryRepo.getSpecializationByCategoryId(
         categoryObj?.id
       );
       const result = {
@@ -1094,7 +1097,7 @@ export default class QuestionAnswerService {
 
   getLastAnsweredAttribute(updated_at: Date) {
     try {
-      updated_at = new Date(updated_at)
+      updated_at = new Date(updated_at);
       const monthNames: string[] = [
         "January",
         "February",

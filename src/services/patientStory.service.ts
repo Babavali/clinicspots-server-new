@@ -239,36 +239,36 @@ class PatientStoryService {
       };
       if (countryId?.id === COUNTRY_ID.INDIA) {
         result.links = {
-          [`${specialization.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
-          [`${specialization.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
-          [`${specialization.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
-          [`${specialization.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
-          [`${specialization.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
-          [`${specialization.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
-          [`${specialization.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
-          [`${specialization.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
-          [`${specialization.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
-          [`${specialization.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
+          [`${specialization?.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
+          [`${specialization?.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
+          [`${specialization?.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
+          [`${specialization?.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
+          [`${specialization?.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
+          [`${specialization?.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
+          [`${specialization?.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
+          [`${specialization?.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
+          [`${specialization?.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
+          [`${specialization?.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
         };
       }
       if (countryId?.id === COUNTRY_ID.TURKEY) {
         result.links = {
-          [`${specialization.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
-          [`${specialization.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
-          [`${specialization.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
-          [`${specialization.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
-          [`${specialization.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
+          [`${specialization?.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
+          [`${specialization?.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
+          [`${specialization?.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
+          [`${specialization?.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
+          [`${specialization?.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
         };
       }
       if (countryId?.id === COUNTRY_ID.THAILAND) {
         result.links = {
-          [`${specialization.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
+          [`${specialization?.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
         };
       }
       if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
         result.links = {
-          [`${specialization.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
-          [`${specialization.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
+          [`${specialization?.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
+          [`${specialization?.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
         };
       }
 

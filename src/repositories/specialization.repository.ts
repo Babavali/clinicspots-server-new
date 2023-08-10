@@ -12,6 +12,7 @@ import {
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
+import redis from "../plugins/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -401,6 +402,66 @@ class SpecializationRepository {
         }
       }
       return [];
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getSpecializationDoctorCountByCityId(
+    specializationId: number,
+    cityId: number
+  ): Promise<number | undefined> {
+    try {
+      if (specializationId & cityId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.SPECIALIZATION_DOCTOR_COUNT}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getSpecializationDoctorCountByCityId.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getSpecializationDoctorCountByCityId.name
+          );
+
+          const doctorCount = await getQueryManager()
+            .createQueryBuilder(SpecializationOwner, "specOwner")
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id"
+            )
+            .where(
+              "specOwner.specialization_id = :specializationId AND specOwner.specialization_owners_type = 'Doctor'",
+              {
+                specializationId,
+              }
+            )
+            .andWhere("doctor.city_id = :cityId AND doctor.status_id = 1", {
+              cityId,
+            })
+            .getCount();
+
+          if (doctorCount)
+            await redis.set(
+              `${REDIS_KEYS.SPECIALIZATION_DOCTOR_COUNT}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+              JSON.stringify(doctorCount),
+              {
+                EX: EXPIRY.SEVEN_DAYS,
+              }
+            );
+
+          return doctorCount;
+        }
+      }
+
+      return;
     } catch (error: any) {
       handleDbException(error);
     }

@@ -478,26 +478,26 @@ class CategoryRepository {
     }
   }
 
-  async getSpecializationByCategoryId(categoryId: number) {
+  async getSpecializationByCategoryId(
+    categoryId: number
+  ): Promise<{ id: number; name: string; slug: string } | undefined> {
     try {
       if (categoryId) {
         const cacheResults = await redis.get(
-          `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+          `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getSpecializationByCategoryId.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.CATEGORY,
             this.getSpecializationByCategoryId.name
           );
-          let Specializations:
-            | {
-                id: number;
-                name: string;
-              }
-            | undefined = await getQueryManager()
+
+          let specializations = await getQueryManager()
             .createQueryBuilder(Categorizable, "cbl")
             .select([
               "cbl.categorizable_id AS id",
@@ -515,18 +515,20 @@ class CategoryRepository {
               { categoryId }
             )
             .getRawOne();
-          if (Specializations)
+
+          if (specializations)
             await redis.set(
-              `${REDIS_KEYS.SPECIALIZATION_OF_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-              JSON.stringify(Specializations),
+              `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+              JSON.stringify(specializations),
               {
-                EX: EXPIRY.THIRTY_DAYS, //30 days
+                EX: EXPIRY.SEVEN_DAYS,
               }
             );
-          return Specializations;
+
+          return specializations;
         }
       }
-      return {};
+      return;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -630,11 +632,11 @@ class CategoryRepository {
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getChildCategories.name);
-          
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getChildCategories.name);
-          
+
           const childCategories = await getQueryManager()
             .createQueryBuilder(Category, "category")
             .select([
@@ -650,8 +652,8 @@ class CategoryRepository {
             )
             .where("category.parent_id = :categoryId", { categoryId })
             .getRawMany();
-          
-            if (childCategories.length > 0)
+
+          if (childCategories.length > 0)
             await redis.set(
               `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
               JSON.stringify(childCategories),
@@ -659,11 +661,11 @@ class CategoryRepository {
                 EX: EXPIRY.THIRTY_DAYS,
               }
             );
-          
-            return childCategories;
+
+          return childCategories;
         }
       }
-      
+
       return [];
     } catch (error: any) {
       handleDbException(error);
@@ -721,9 +723,9 @@ class CategoryRepository {
     facilityType: string
   ) {
     try {
-      if (categoryId) {
+      if (categoryId && cityId) {
         const cacheResults = await redis.get(
-          `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+          `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
         );
 
         if (cacheResults) {
@@ -758,14 +760,14 @@ class CategoryRepository {
               "facility.id = specOwner.specialization_owners_id AND facility.type = :facilityType",
               { facilityType }
             )
-            .where("facility.city_id IN (:...cityId) AND status_id = 1", {
+            .where("facility.city_id = :cityId AND status_id = 1", {
               cityId,
             })
             .getCount();
 
           if (hospitalCount)
             await redis.set(
-              `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+              `${REDIS_KEYS.CATEGORY_HOSPITAL_COUNT}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
               JSON.stringify(hospitalCount),
               {
                 EX: EXPIRY.SEVEN_DAYS,
@@ -776,7 +778,7 @@ class CategoryRepository {
         }
       }
 
-      return [];
+      return;
     } catch (error: any) {
       handleDbException(error);
     }

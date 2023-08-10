@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Area, City } from "../entity";
+import { Area, City, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
@@ -149,6 +149,57 @@ class CityRepository {
       }
 
       return {};
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getTopCitiesByCountryId(
+    countryId: number
+  ): Promise<{ id: number; name: string; slug: string }[] | undefined> {
+    try {
+      if (countryId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getTopCitiesByCountryId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getTopCitiesByCountryId.name);
+
+          const topCities = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.id, city.name, slug.slug AS slug"])
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              State,
+              "state",
+              "state.id = city.state_id AND state.country_id = :countryId",
+              { countryId }
+            )
+            .where("city.is_top_city = 1")
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
+            JSON.stringify(topCities),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return topCities;
+        }
+      }
+
+      return;
     } catch (error: any) {
       handleDbException(error);
     }

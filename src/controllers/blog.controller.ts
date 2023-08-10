@@ -36,7 +36,7 @@ class BlogController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
+      if (!(err instanceof NotFound)) Logger.error(`ERROR: ${err}`);
       return sendExceptionResponse(res, err);
     }
   }
