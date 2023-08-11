@@ -105,10 +105,7 @@ class PatientStoryService {
     }
   }
 
-  async patientStoryPage(
-    xPublicUrl: string,
-    patientStorySlug: string
-  ) {
+  async patientStoryPage(xPublicUrl: string, patientStorySlug: string) {
     try {
       const patientStory =
         await this.patientStoryRepository.getPatientStoryBySlug(
@@ -342,49 +339,53 @@ class PatientStoryService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
-
-      const costPages: {
-        meta_data: {
-          category: {
+      const countryObj:
+        | {
             id: number;
+            name: string;
+            slug: string;
+          }
+        | undefined = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+
+      if (countryObj) {
+        const costPages: {
+          meta_data: {
+            category: {
+              id: number;
+            };
           };
-        };
-      }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-      let categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryId);
+        }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
+        let categoryObj: {
+          id: number;
+          name: string;
+          slug: string;
+        } = await this.categoryRepo.getCategoryById(categoryId);
 
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-      if (categoryIds && categoryIds?.length > 0) {
-        let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-          categoryIds
-        );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+            categoryIds
+          );
 
-        if (categoryObj?.name) {
-          categories = categories.filter((item) => {
-            return item !== categoryObj.id;
+          if (categoryObj?.name) {
+            categories = categories.filter((item) => {
+              return item !== categoryObj.id;
+            });
+          }
+
+          categories = categories?.slice(0, 10);
+          categories.forEach((category) => {
+            result.links[
+              `${category?.name} Hospitals in ${countryObj?.name}`
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
-
-        categories = categories?.slice(0, 10);
-        categories.forEach((category) => {
-          result.links[
-            `${category?.name} Hospitals in ${countryObj?.name}`
-          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
-        });
       }
       return result;
     } catch (error: any) {
@@ -415,12 +416,10 @@ class PatientStoryService {
       service_ids = [...new Set(service_ids)];
       let specialization_ids: any = [];
       for (let i = 0; i < category_ids.length; i++) {
-        specialization_ids = [
-          ...specialization_ids,
-          ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_ids[i]
-          )),
-        ];
+        const result = await this.categoryRepo.getCategorySpecializationIds(
+          category_ids[i]
+        );
+        if (result) specialization_ids = [...specialization_ids, ...result];
       }
 
       //Remove Duplicate specialization ids
@@ -865,7 +864,8 @@ class PatientStoryService {
       lead_form_source.source = title;
       const specializationsIds =
         await this.categoryRepo.getCategorySpecializationIds(category_ids[0]);
-      if (specializationsIds.length > 0) {
+
+      if (specializationsIds && specializationsIds?.length > 0) {
         lead_form_source.specialization.id = specializationsIds[0];
         const spec_name = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")

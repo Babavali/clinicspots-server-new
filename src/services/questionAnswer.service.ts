@@ -155,45 +155,52 @@ export default class QuestionAnswerService {
         label: "Other Searched Doctor Specializations",
         links: {},
       };
-      const countryObj: {
-        name: string;
-        slug: string;
-        id: number;
-      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+      const countryObj:
+        | {
+            name: string;
+            slug: string;
+            id: number;
+          }
+        | undefined = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
-      const costPages = await this.costRepo.getCountryCategoryIds(
-        countryObj?.id
-      );
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-
-      let specIds: number[] = [];
-      for (let index = 0; index < categoryIds.length; index++) {
-        const element = categoryIds[index];
-        specIds.push(
-          ...(await this.categoryRepo.getCategorySpecializationIds(element))
+      if (countryObj) {
+        const costPages = await this.costRepo.getCountryCategoryIds(
+          countryObj?.id
         );
-      }
-      // Remove duplicate specialization ids if present
-      specIds = [...new Set(specIds)];
-      const specializations: {
-        name: string;
-        slug: string;
-      }[] = await this.specRepo.getSpecializationLinksByLocationByCountry(
-        countryObj?.id,
-        specIds
-      );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
 
-      specializations.forEach((specialization) => {
-        result.links[
-          `${specialization?.name}s in ${countryObj?.name}`
-        ] = `/${specialization.slug}/${countryObj?.slug}`;
-      });
+        let specIds: number[] = [];
+        for (let index = 0; index < categoryIds.length; index++) {
+          const element = categoryIds[index];
+          const result = await this.categoryRepo.getCategorySpecializationIds(
+            element
+          );
+          if (result) {
+            specIds.push(...result);
+          }
+        }
+        // Remove duplicate specialization ids if present
+        specIds = [...new Set(specIds)];
+        const specializations: {
+          name: string;
+          slug: string;
+        }[] = await this.specRepo.getSpecializationLinksByLocationByCountry(
+          countryObj?.id,
+          specIds
+        );
+
+        specializations.forEach((specialization) => {
+          result.links[
+            `${specialization?.name}s in ${countryObj?.name}`
+          ] = `/${specialization.slug}/${countryObj?.slug}`;
+        });
+      }
       return result;
     } catch (error: any) {
       Logger.log(error?.message);
@@ -207,45 +214,49 @@ export default class QuestionAnswerService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj: {
-        name: string;
-        slug: string;
-        id: number;
-      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+      const countryObj:
+        | {
+            name: string;
+            slug: string;
+            id: number;
+          }
+        | undefined = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
-      const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
-        countryObj?.id
-      );
-      let categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryId);
-
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-      if (categoryIds && categoryIds?.length > 0) {
-        let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-          categoryIds
+      if (countryObj) {
+        const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
+          countryObj?.id
         );
+        let categoryObj: {
+          id: number;
+          name: string;
+          slug: string;
+        } = await this.categoryRepo.getCategoryById(categoryId);
 
-        if (categoryObj?.name) {
-          categories = categories.filter((item) => {
-            return item !== categoryObj.id;
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+            categoryIds
+          );
+
+          if (categoryObj?.name) {
+            categories = categories.filter((item) => {
+              return item !== categoryObj.id;
+            });
+          }
+
+          categories = categories?.slice(0, 10);
+          categories.forEach((category) => {
+            result.links[
+              `${category?.name} Hospitals in ${countryObj?.name}`
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
-
-        categories = categories?.slice(0, 10);
-        categories.forEach((category) => {
-          result.links[
-            `${category?.name} Hospitals in ${countryObj?.name}`
-          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
-        });
       }
       return result;
     } catch (error: any) {
@@ -266,11 +277,13 @@ export default class QuestionAnswerService {
         name: string;
         slug: string;
       } = await this.categoryRepo.getCategoryById(categoryId);
-      const countryObj: {
-        name: string;
-        slug: string;
-        id: number;
-      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+      const countryObj:
+        | {
+            name: string;
+            slug: string;
+            id: number;
+          }
+        | undefined = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const serviceIds: number[] =
         await this.categoryRepo.getCategoryServiceIds(categoryObj?.id);
@@ -399,12 +412,10 @@ export default class QuestionAnswerService {
       service_ids = [...new Set(service_ids)];
       let specialization_ids: number[] = [];
       for (let i = 0; i < category_ids.length; i++) {
-        specialization_ids = [
-          ...specialization_ids,
-          ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_ids[i]
-          )),
-        ];
+        const result = await this.categoryRepo.getCategorySpecializationIds(
+          category_ids[i]
+        );
+        if (result) specialization_ids = [...specialization_ids, ...result];
       }
 
       //Remove Duplicate specialization ids

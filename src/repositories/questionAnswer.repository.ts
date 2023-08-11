@@ -11,14 +11,17 @@ import {
 } from "../entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
-
 class QuestionAnswerRepository {
+  protected specRepo = container.cradle.specializationRepo;
+  protected categoryRepo = container.cradle.categoryRepo;
+
   async submitQuestionWithoutUser(
     body: Question & User & { question_id: number }
   ) {
@@ -598,6 +601,37 @@ class QuestionAnswerRepository {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async getQuestionsBySpecializationId(specId: number) {
+    try {
+      let result: { question: string; answer: string }[] = [];
+
+      if (specId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getQuestionsBySpecializationId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getQuestionsBySpecializationId.name);
+
+          // const categories =
+          //   this.specRepo.getSpecializationOnlyParentCategories(specId);
+
+          // let questions = await this.categoryRepo.getCategoryRelatedQuestions(
+          //   categories?.[0]?.id
+          // );
+        }
+      }
+
+      return result;
+    } catch (error) {
+      handleDbException(error);
     }
   }
 }

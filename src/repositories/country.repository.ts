@@ -48,46 +48,48 @@ class CountryRepository {
 
   async getCountryByCityId(cityId: number) {
     try {
-      if (!cityId) return {};
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.COUNTRY, this.getCountryByCityId.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.COUNTRY, this.getCountryByCityId.name);
-        const country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select([
-            "country.id AS id",
-            "slug.slug AS slug",
-            "citySlug.slug AS citySlug",
-            "country.name AS name",
-          ])
-          .innerJoin(State, "state", "state.country_id = country.id")
-          .innerJoin(City, "city", "city.state_id = state.id")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-          .innerJoin(
-            Slug,
-            "citySlug",
-            "citySlug.sluggable_id = city.id AND citySlug.sluggable_type = 'City'"
-          )
-          .where("city.id = :id", { id: cityId })
-          .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-          JSON.stringify(country),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
+      if (cityId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
         );
-        return country;
+        if (cacheResults) {
+          logCacheHit(ENTITY.COUNTRY, this.getCountryByCityId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COUNTRY, this.getCountryByCityId.name);
+
+          const country = await getQueryManager()
+            .createQueryBuilder(Country, "country")
+            .select([
+              "country.id AS id",
+              "country.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(State, "state", "state.country_id = country.id")
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+            )
+            .where("city.id = :id", { id: cityId })
+            .getRawOne();
+
+          if (country)
+            await redisClient.set(
+              `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+              JSON.stringify(country),
+              {
+                EX: EXPIRY.THIRTY_DAYS,
+              }
+            );
+
+          return country;
+        }
       }
+
+      return;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -129,43 +131,60 @@ class CountryRepository {
     }
   }
 
-  async getCountryById(countryId: number) {
-    try {
-      if (!countryId) return {};
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.COUNTRY, this.getCountryById.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.COUNTRY, this.getCountryById.name);
-        const country = await getQueryManager()
-          .createQueryBuilder(Country, "country")
-          .select([
-            "country.id AS id",
-            "country.name AS name",
-            "country.code AS code",
-            "country.phonecode AS phonecode",
-            "slug.slug AS slug",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-          .where("country.id = :id", { id: countryId })
-          .getRawOne();
-        if (country)
-          await redisClient.set(
-            `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
-            JSON.stringify(country),
-            {
-              EX: EXPIRY.SIXTY_DAYS,
-            }
-          );
-        return country;
+  async getCountryById(countryId: number): Promise<
+    | {
+        id: number;
+        name: string;
+        code: string;
+        phoneCode: string;
+        slug: string;
       }
+    | undefined
+  > {
+    try {
+      if (countryId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.COUNTRY, this.getCountryById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COUNTRY, this.getCountryById.name);
+
+          const country = await getQueryManager()
+            .createQueryBuilder(Country, "country")
+            .select([
+              "country.id AS id",
+              "country.name AS name",
+              "country.code AS code",
+              "country.phonecode AS phonecode",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+            )
+            .where("country.id = :id", { id: countryId })
+            .getRawOne();
+
+          if (country)
+            await redisClient.set(
+              `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
+              JSON.stringify(country),
+              {
+                EX: EXPIRY.SIXTY_DAYS,
+              }
+            );
+
+          return country;
+        }
+      }
+
+      return;
     } catch (error: any) {
       handleDbException(error);
     }

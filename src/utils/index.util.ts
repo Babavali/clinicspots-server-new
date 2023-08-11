@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Faq, Taggable } from "../entity";
+import { Faq, Tag, Taggable } from "../entity";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "./enums/entity.enum";
 import { EXPIRY } from "./enums/redisExpiry.enum";
@@ -44,56 +44,173 @@ export function getLastEditAttribute(date: Date) {
   }
 }
 
-export async function getFaqByTagIds(tagIds: number[]) {
+export async function getFaqByTagIds(
+  tagIds: number[]
+): Promise<{ id: number; question: string; answer: string }[] | undefined> {
   try {
-    const cacheResults = await redisClient.get(
-      `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
-    );
+    let faqs: {
+      id: number;
+      question: string;
+      answer: string;
+    }[] = [];
 
-    if (cacheResults) {
-      logCacheHit(ENTITY.FAQ, "getFaqByTagIds");
-
-      return JSON.parse(cacheResults);
-    } else {
-      logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
-
-      let faqs: {
-        question: string;
-        answer: string;
-      }[] = [];
-
-      if (tagIds.length > 0) {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Taggable, "taggable")
-          .select(["faq.question AS question", "faq.answer AS answer"])
-          .where(
-            "taggable.tag_id IN (:...tagIds) and taggable.taggable_type = 'Faq'",
-            { tagIds }
-          )
-          .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
-          .limit(8)
-          .getRawMany();
-      }
-
-      faqs = faqs.map((faq: { question: string; answer: string }) => {
-        return {
-          question: faq.question,
-          answer: faq.answer,
-        };
-      });
-
-      await redisClient.set(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
-        JSON.stringify(faqs),
-        {
-          EX: EXPIRY.FOURTEEN_DAYS,
-        }
+    if (tagIds) {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
       );
 
-      return faqs;
+      if (cacheResults) {
+        logCacheHit(ENTITY.FAQ, "getFaqByTagIds");
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
+
+        if (tagIds.length > 0) {
+          faqs = await getQueryManager()
+            .createQueryBuilder(Taggable, "taggable")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .where(
+              "taggable.tag_id IN (:...tagIds) and taggable.taggable_type = 'Faq'",
+              { tagIds }
+            )
+            .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
+            .limit(8)
+            .getRawMany();
+        }
+
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+      }
     }
+
+    return faqs;
   } catch (err: any) {
     throw err;
+  }
+}
+
+export async function getFaqsBySpecilizationId(specializationId: number) {
+  try {
+    let faqs: {
+      id: number;
+      question: string;
+      answer: string;
+    }[] = [];
+
+    if (specializationId) {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.FAQ, "getFaqsBySpecilizationId");
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FAQ, "getFaqsBySpecilizationId");
+
+        faqs = await getQueryManager()
+          .createQueryBuilder(Tag, "tag")
+          .select([
+            "faq.id AS id",
+            "faq.question AS question",
+            "faq.answer AS answer",
+          ])
+          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+          .innerJoin(
+            Faq,
+            "faq",
+            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+          )
+          .where(
+            "tag.owner_id = :specializationId AND tag.owner_type = 'Specialization'",
+            {
+              specializationId,
+            }
+          )
+          .andWhere("faq.status_id = 1")
+          .orderBy("faq.updated_at", "DESC")
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+      }
+    }
+
+    return faqs;
+  } catch (error: any) {
+    throw error;
+  }
+}
+
+export async function getFaqsByServiceId(serviceId: number) {
+  try {
+    let faqs: {
+      id: number;
+      question: string;
+      answer: string;
+    }[] = [];
+
+    if (serviceId) {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.FAQ, "getFaqsByServiceId");
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FAQ, "getFaqsByServiceId");
+
+        faqs = await getQueryManager()
+          .createQueryBuilder(Tag, "tag")
+          .select([
+            "faq.id AS id",
+            "faq.question AS question",
+            "faq.answer AS answer",
+          ])
+          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+          .innerJoin(
+            Faq,
+            "faq",
+            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+          )
+          .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+            serviceId,
+          })
+          .andWhere("faq.status_id = 1")
+          .orderBy("faq.updated_at", "DESC")
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+      }
+    }
+
+    return faqs;
+  } catch (error: any) {
+    throw error;
   }
 }
 

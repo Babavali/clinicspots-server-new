@@ -72,12 +72,11 @@ class internalLinking {
         if (categoryIds && categoryIds.length > 0)
           for (let index = 0; index < categoryIds.length; index++) {
             const element = categoryIds[index];
-            if (element !== category?.id)
-              specIds.push(
-                ...(await this.categoryRepo.getCategorySpecializationIds(
-                  element
-                ))
-              );
+            if (element !== category?.id) {
+              const result =
+                await this.categoryRepo.getCategorySpecializationIds(element);
+              if (result) specIds.push(...result);
+            }
           }
         // Remove duplicate specialization ids if present
         specIds = [...new Set(specIds)];
@@ -99,45 +98,51 @@ class internalLinking {
         _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
         _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
       ) {
-        const country: {
-          name: string;
-          slug: string;
-          id: number;
-        } = await this.countryRepo.getCountryById(city_state_country);
-
-        const countryCategoryIds: {
-          meta_data: {
-            category: {
+        const country:
+          | {
+              name: string;
+              slug: string;
               id: number;
+            }
+          | undefined = await this.countryRepo.getCountryById(
+          city_state_country
+        );
+
+        if (country) {
+          const countryCategoryIds: {
+            meta_data: {
+              category: {
+                id: number;
+              };
             };
-          };
-        }[] = await this.costRepo.getCountryCategoryIds(country?.id);
-        let categoryIds: number[] = [];
+          }[] = await this.costRepo.getCountryCategoryIds(country?.id);
+          let categoryIds: number[] = [];
 
-        for (const categoryId of countryCategoryIds) {
-          if (categoryId?.meta_data?.category?.id)
-            categoryIds.push(categoryId?.meta_data?.category?.id);
-        }
-        //remove duplicates from array of category ids
-        categoryIds = [...new Set(categoryIds)];
-        if (categoryIds && categoryIds?.length > 0) {
-          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-            categoryIds
-          );
+          for (const categoryId of countryCategoryIds) {
+            if (categoryId?.meta_data?.category?.id)
+              categoryIds.push(categoryId?.meta_data?.category?.id);
+          }
+          //remove duplicates from array of category ids
+          categoryIds = [...new Set(categoryIds)];
+          if (categoryIds && categoryIds?.length > 0) {
+            let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+              categoryIds
+            );
 
-          if (category?.name) {
-            categories = categories.filter((item) => {
-              return item.id !== category.id;
+            if (category?.name) {
+              categories = categories.filter((item) => {
+                return item.id !== category.id;
+              });
+            }
+
+            categories = categories?.slice(0, 10);
+
+            categories.forEach((category) => {
+              result.links[
+                `${category?.name} Hospitals in ${country?.name}`
+              ] = `/hospitals/${category.slug}/${country?.slug}`;
             });
           }
-
-          categories = categories?.slice(0, 10);
-
-          categories.forEach((category) => {
-            result.links[
-              `${category?.name} Hospitals in ${country?.name}`
-            ] = `/hospitals/${category.slug}/${country?.slug}`;
-          });
         }
       } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
         const country: { id: number; name: string; slug: string } =
@@ -243,9 +248,12 @@ class internalLinking {
           let specIds: number[] = [];
           for (let index = 0; index < categoryIds.length; index++) {
             const element = categoryIds[index];
-            specIds.push(
-              ...(await this.categoryRepo.getCategorySpecializationIds(element))
+            const result = await this.categoryRepo.getCategorySpecializationIds(
+              element
             );
+            if (result) {
+              specIds.push(...result);
+            }
           }
           // Remove duplicate specialization ids if present
           specIds = [...new Set(specIds)];
@@ -268,50 +276,58 @@ class internalLinking {
           _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
           _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
         ) {
-          const countryObj: {
-            id: number;
-            name: string;
-            slug: string;
-          } = await this.countryRepo.getCountryById(city_state_country);
-
-          const countryCategoryIds: {
-            meta_data: {
-              category: {
+          const countryObj:
+            | {
                 id: number;
+                name: string;
+                slug: string;
+              }
+            | undefined = await this.countryRepo.getCountryById(
+            city_state_country
+          );
+
+          if (countryObj) {
+            const countryCategoryIds: {
+              meta_data: {
+                category: {
+                  id: number;
+                };
               };
-            };
-          }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-          let categoryIds: number[] = [];
-          for (const categoryId of countryCategoryIds) {
-            if (categoryId?.meta_data?.category?.id)
-              categoryIds.push(categoryId.meta_data.category.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
+            }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
+            let categoryIds: number[] = [];
+            for (const categoryId of countryCategoryIds) {
+              if (categoryId?.meta_data?.category?.id)
+                categoryIds.push(categoryId.meta_data.category.id);
+            }
+            //remove duplicates from array of category ids
+            categoryIds = [...new Set(categoryIds)];
 
-          let specIds: number[] = [];
-          for (let index = 0; index < categoryIds.length; index++) {
-            const element = categoryIds[index];
-            specIds.push(
-              ...(await this.categoryRepo.getCategorySpecializationIds(element))
-            );
-          }
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
-          const specializations: {
-            name: string;
-            slug: string;
-          }[] =
-            await this.specializationRepo.getSpecializationLinksByLocationByCountry(
-              countryObj?.id,
-              specIds
-            );
+            let specIds: number[] = [];
+            for (let index = 0; index < categoryIds.length; index++) {
+              const element = categoryIds[index];
+              const result =
+                await this.categoryRepo.getCategorySpecializationIds(element);
+              if (result) {
+                specIds.push(...result);
+              }
+            }
+            // Remove duplicate specialization ids if present
+            specIds = [...new Set(specIds)];
+            const specializations: {
+              name: string;
+              slug: string;
+            }[] =
+              await this.specializationRepo.getSpecializationLinksByLocationByCountry(
+                countryObj?.id,
+                specIds
+              );
 
-          specializations.forEach((specialization) => {
-            result.links[
-              `${specialization?.name}s in ${countryObj?.name}`
-            ] = `/${specialization.slug}/${countryObj?.slug}`;
-          });
+            specializations.forEach((specialization) => {
+              result.links[
+                `${specialization?.name}s in ${countryObj?.name}`
+              ] = `/${specialization.slug}/${countryObj?.slug}`;
+            });
+          }
         } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
           const countryObj: { id: number; name: string; slug: string } =
             await this.locationRepo.getCountryObjFromStateId(
@@ -336,9 +352,12 @@ class internalLinking {
           let specIds: number[] = [];
           for (let index = 0; index < categoryIds.length; index++) {
             const element = categoryIds[index];
-            specIds.push(
-              ...(await this.categoryRepo.getCategorySpecializationIds(element))
+            const result = await this.categoryRepo.getCategorySpecializationIds(
+              element
             );
+            if (result) {
+              specIds.push(...result);
+            }
           }
 
           // Remove duplicate specialization ids if present
@@ -401,11 +420,15 @@ class internalLinking {
           _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
           _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
         ) {
-          const country: {
-            name: string;
-            slug: string;
-            id: number;
-          } = await this.countryRepo.getCountryById(city_state_country);
+          const country:
+            | {
+                id: number;
+                name: string;
+                slug: string;
+              }
+            | undefined = await this.countryRepo.getCountryById(
+            city_state_country
+          );
           let categories = await this.categoryRepo.getChildCategories(
             category?.id
           );

@@ -349,12 +349,8 @@ class FacilityService {
               alt_text: `${facility.name}'s logo`,
             }
           : {};
-      const citySlug: Slug = await this.slugRepo.getSlugOfCity(
-        facility?.city_id
-      );
-      const areaSlug: Slug = await this.slugRepo.getSlugOfArea(
-        facility?.area_id
-      );
+      const citySlug = await this.cityRepo.getCityById(facility?.city_id);
+      const areaSlug = await this.areaRepo.getAreaById(facility?.area_id);
       return {
         id: facility?.id,
         name: facility?.name,
@@ -502,12 +498,8 @@ class FacilityService {
         });
 
       const cityName: string = facility?.city_name;
-      const citySlug: Slug = await this.slugRepo.getSlugOfCity(
-        facility?.city_id
-      );
-      const areaSlug: Slug = await this.slugRepo.getSlugOfArea(
-        facility?.area_id
-      );
+      const citySlug = await this.cityRepo.getCityById(facility?.city_id);
+      const areaSlug = await this.areaRepo.getAreaById(facility?.area_id);
       const areaName: string = facility?.area?.name;
       // const reviews: {
       //   reviews: Review[];
@@ -688,9 +680,10 @@ class FacilityService {
 
           for (let index = 0; index < categoryIds.length; index++) {
             const element = categoryIds[index];
-            specIds.push(
-              ...(await this.categoryRepo.getCategorySpecializationIds(element))
+            const result = await this.categoryRepo.getCategorySpecializationIds(
+              element
             );
+            if (result) specIds.push(...result);
           }
           // Remove duplicate specialization ids if present
           specIds = [...new Set(specIds)];
@@ -764,11 +757,10 @@ class FacilityService {
 
           for (let index = 0; index < categoryIds.length; index++) {
             const categoryId = categoryIds[index];
-            specIds.push(
-              ...(await this.categoryRepo.getCategorySpecializationIds(
-                categoryId
-              ))
+            const result = await this.categoryRepo.getCategorySpecializationIds(
+              categoryId
             );
+            if (result) specIds.push(...result);
           }
 
           // Remove duplicate specialization ids if present
@@ -1526,7 +1518,7 @@ class FacilityService {
         };
         if (category?.id) {
           let serviceIds: number[];
-          let specializationIds: number[];
+          let specializationIds;
           let facilityType: string = facilityTypes.HOSPITAL;
           const listingType: string = pageType;
 
@@ -2114,7 +2106,7 @@ class FacilityService {
         );
 
         const parentCategory = await this.categoryRepo.getParentCategoryId(
-          categoryObj
+          categoryObj?.id
         );
 
         const hub_page_links: {
@@ -2269,7 +2261,7 @@ class FacilityService {
           await this.categoryRepo.getChildCategories(categoryObj?.id);
 
         const parentCategory: { name: string; slug: number } =
-          await this.categoryRepo.getParentCategoryId(categoryObj);
+          await this.categoryRepo.getParentCategoryId(categoryObj?.id);
         if (childCategories) {
           childCategories.forEach((child) => {
             arr.links[child.name] = slugs?.slug
@@ -2297,7 +2289,7 @@ class FacilityService {
           name: string;
           slug: number;
           facility_listing_type: string;
-        } = await this.categoryRepo.getParentCategoryId(categoryObj);
+        } = await this.categoryRepo.getParentCategoryId(categoryObj?.id);
         if (childCategories) {
           childCategories.forEach((child) => {
             if (
@@ -2438,7 +2430,7 @@ class FacilityService {
           name: string;
           slug: number;
           facility_listing_type: string;
-        } = await this.categoryRepo.getParentCategoryId(categoryObj);
+        } = await this.categoryRepo.getParentCategoryId(categoryObj?.id);
         if (childCategories) {
           childCategories.forEach((child) => {
             if (
@@ -3538,40 +3530,39 @@ class FacilityService {
       }
       if (_.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1) {
         {
-          const cityObj: {
-            id: number;
-            city_name: string;
-          } = await this.cityRepo.getCityById(city_state_country);
+          const cityObj = await this.cityRepo.getCityById(city_state_country);
 
-          const countryId: number = (
-            await this.locationRepo.getCountryByCityId(cityObj?.id)
-          )?.id;
+          if (cityObj) {
+            const countryId: number = (
+              await this.locationRepo.getCountryByCityId(cityObj?.id)
+            )?.id;
 
-          if (!countryId || countryId === COUNTRY_ID.INDIA) {
-            result.links[`Hospitals in Mumbai`] = `/hospitals/mumbai`;
-            result.links[`Hospitals in Delhi`] = `/hospitals/delhi`;
-            result.links[`Hospitals in Bangalore`] = `/hospitals/bangalore`;
-            result.links[`Hospitals in Chennai`] = `/hospitals/chennai`;
-            result.links[`Hospitals in Hyderabad`] = `/hospitals/hyderabad`;
-            result.links[`Hospitals in Pune`] = `/hospitals/pune`;
-            result.links[`Hospitals in Ahmedabad`] = `/hospitals/ahmedabad`;
-            result.links[`Hospitals in Kolkata`] = `/hospitals/kolkata`;
-            result.links[`Hospitals in Noida`] = `/hospitals/noida`;
-            result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
-          } else if (countryId && countryId === COUNTRY_ID.TURKEY) {
-            result.links[`Hospitals in Istanbul`] = `/hospitals/istanbul`;
-            result.links[`Hospitals in Ankara`] = `/hospitals/ankara`;
-            result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
-            result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
-            result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
-          } else if (countryId && countryId === COUNTRY_ID.THAILAND) {
-            result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
-          } else if (
-            countryId &&
-            countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES
-          ) {
-            result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
-            result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
+            if (!countryId || countryId === COUNTRY_ID.INDIA) {
+              result.links[`Hospitals in Mumbai`] = `/hospitals/mumbai`;
+              result.links[`Hospitals in Delhi`] = `/hospitals/delhi`;
+              result.links[`Hospitals in Bangalore`] = `/hospitals/bangalore`;
+              result.links[`Hospitals in Chennai`] = `/hospitals/chennai`;
+              result.links[`Hospitals in Hyderabad`] = `/hospitals/hyderabad`;
+              result.links[`Hospitals in Pune`] = `/hospitals/pune`;
+              result.links[`Hospitals in Ahmedabad`] = `/hospitals/ahmedabad`;
+              result.links[`Hospitals in Kolkata`] = `/hospitals/kolkata`;
+              result.links[`Hospitals in Noida`] = `/hospitals/noida`;
+              result.links[`Hospitals in Gurgaon`] = `/hospitals/gurgaon`;
+            } else if (countryId && countryId === COUNTRY_ID.TURKEY) {
+              result.links[`Hospitals in Istanbul`] = `/hospitals/istanbul`;
+              result.links[`Hospitals in Ankara`] = `/hospitals/ankara`;
+              result.links[`Hospitals in Antalya`] = `/hospitals/antalya`;
+              result.links[`Hospitals in Bursa`] = `/hospitals/bursa`;
+              result.links[`Hospitals in Izmir`] = `/hospitals/izmir`;
+            } else if (countryId && countryId === COUNTRY_ID.THAILAND) {
+              result.links[`Hospitals in Bangkok`] = `/hospitals/bangkok`;
+            } else if (
+              countryId &&
+              countryId === COUNTRY_ID.UNITED_ARAB_EMIRATES
+            ) {
+              result.links[`Hospitals in Dubai`] = `/hospitals/dubai`;
+              result.links[`Hospitals in Abu Dhabi`] = `/hospitals/abu-dhabi`;
+            }
           }
         }
       }
@@ -3622,7 +3613,7 @@ class FacilityService {
           FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
         ].includes(pageType)
       )
-        return this.slugRepo.getSlugOfCity(cityStateCountry);
+        return this.cityRepo.getCityById(cityStateCountry);
 
       if (
         [
@@ -3630,7 +3621,7 @@ class FacilityService {
           FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
         ].includes(pageType)
       )
-        return this.slugRepo.getSlugOfArea(area.id);
+        return this.areaRepo.getAreaById(area.id);
     } catch (error) {
       throw error;
     }
@@ -3906,7 +3897,7 @@ class FacilityService {
         const OwnerIds = await getQueryManager()
           .createQueryBuilder(Specialization, "sp")
           .select(["sp.id AS id,sp.adjective AS adjective"])
-          .where("id=:spec_id", { spec_id: specializationIds[0] })
+          .where("id=:spec_id", { spec_id: specializationIds?.[0] })
           .getRawMany();
         const specializationOwnersIds = OwnerIds.map((obj) => {
           return { id: obj.id, name: obj.adjective };
@@ -3922,7 +3913,7 @@ class FacilityService {
             FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(listingType)
         ) {
-          if (specializationIds.length >= 1) {
+          if (specializationIds && specializationIds.length >= 1) {
             leadFormSource.specialization = {
               id: specializationOwnersIds[0].id,
               name: specializationOwnersIds[0].name,

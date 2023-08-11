@@ -9,7 +9,6 @@ export enum ENTITY {
   LEAD = "LEAD",
   COST = "COST",
   PATIENT_STORY = "PATIENT_STORY",
-  Q_A = "Q_A",
   CITY = "CITY",
   AREA = "AREA",
   FACILITY = "FACILITY",

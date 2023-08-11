@@ -21,33 +21,55 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class SpecializationRepository {
   protected countryRepo = container.cradle.countryRepository;
-  async getSpecializationById(specId: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const specialization = await getQueryManager()
-          .createQueryBuilder(Specialization, "specialization")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-          )
-          .where("specialization.id = :specId", { specId })
-          .getOne();
 
-        await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
-          JSON.stringify(specialization),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
+  async getSpecializationById(
+    specId: number
+  ): Promise<
+    { id: number; name: string; slug: string; adjective: string } | undefined
+  > {
+    try {
+      if (specId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
         );
-        return specialization;
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SPECIALIZATION, this.getSpecializationById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SPECIALIZATION, this.getSpecializationById.name);
+
+          const specialization = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.name AS name",
+              "specialization.adjective AS adjective",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .where("specialization.id = :specId", { specId })
+            .getRawOne();
+
+          if (specialization)
+            await redisClient.set(
+              `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
+              JSON.stringify(specialization),
+              {
+                EX: EXPIRY.THIRTY_DAYS,
+              }
+            );
+
+          return specialization;
+        }
       }
+
+      return;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -227,21 +249,36 @@ class SpecializationRepository {
     }
   }
 
-  async getSpecializationCategory(specId: number | undefined) {
+  async getSpecializationOnlyParentCategories(
+    specId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string }[] | undefined> {
     try {
+      let categories: { id: number; name: string; slug: string }[] = [];
+
       if (specId) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SPECIALIZATION_CATEGORY}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
+          `${REDIS_KEYS.SPECIALIZATION_CATEGORIES}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
         );
+
         if (cacheResults) {
+          logCacheHit(
+            ENTITY.SPECIALIZATION,
+            this.getSpecializationOnlyParentCategories.name
+          );
+
           return JSON.parse(cacheResults);
         } else {
-          const specialization = await getQueryManager()
+          logCacheMiss(
+            ENTITY.SPECIALIZATION,
+            this.getSpecializationOnlyParentCategories.name
+          );
+
+          const result = await getQueryManager()
             .createQueryBuilder(Categorizable, "categorizable")
             .select([
-              "slug.slug AS slug",
               "categorizable.category_id AS id",
               "category.name AS name",
+              "slug.slug AS slug",
             ])
             .innerJoin(
               Slug,
@@ -258,19 +295,21 @@ class SpecializationRepository {
               { specId }
             )
             .andWhere("category.parent_id IS NULL")
-            .getRawOne();
-          if (specialization)
-            await redisClient.set(
-              `${REDIS_KEYS.SPECIALIZATION_CATEGORY}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
-              JSON.stringify(specialization),
-              {
-                EX: EXPIRY.THIRTY_DAYS, //30 days
-              }
-            );
-          return specialization;
+            .getRawMany();
+
+          if (result?.length > 0) categories = result;
+
+          await redisClient.set(
+            `${REDIS_KEYS.SPECIALIZATION_CATEGORIES}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
+            JSON.stringify(categories),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         }
       }
-      return [];
+
+      return categories;
     } catch (error: any) {
       handleDbException(error);
     }

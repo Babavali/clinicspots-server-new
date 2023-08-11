@@ -43,33 +43,52 @@ class CityRepository {
     }
   }
 
-  async getCityById(cityId: number) {
+  async getCityById(
+    cityId: number
+  ): Promise<
+    | { id: number; name: string; slug: string }
+    | Record<PropertyKey, never>
+    | undefined
+  > {
     try {
+      let result = {};
+
       if (cityId) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.CITY, this.getCityById.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CITY, this.getCityById.name);
+
           const city = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["id", "name"])
-            .where("city.id = :id", { id: cityId })
+            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .where("city.id = :cityId", { cityId })
             .getRawOne();
+
+          if (city) result = city;
+
           await redisClient.set(
             `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`,
-            JSON.stringify(city),
+            JSON.stringify(result),
             {
               EX: EXPIRY.THIRTY_DAYS,
             }
           );
-          return city;
         }
       }
-      return {};
+
+      return result;
     } catch (err: any) {
       handleDbException(err);
     }
