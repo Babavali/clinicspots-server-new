@@ -162,43 +162,48 @@ class LocationRepository {
     }
   }
 
-  async getCityById(cityId: number) {
+  async getCityById(cityId: number): Promise<{ id: number; name: string; slug: string } | null> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.CITY, this.getCityById.name);
-
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.CITY, this.getCityById.name);
-
-        const city = await getQueryManager()
-          .createQueryBuilder(City, "city")
-          .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-          )
-          .where("city.id = :cityId", {
-            cityId,
-          })
-          .getRawOne();
-
-        await redisClient.set(
-          `${REDIS_KEYS.CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-          JSON.stringify(city),
-          {
-            EX: EXPIRY.SIXTY_DAYS,
-          }
+      if (cityId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
         );
 
-        return city;
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getCityById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getCityById.name);
+
+          const city = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .where("city.id = :cityId", {
+              cityId,
+            })
+            .getRawOne();
+
+          await redisClient.set(
+            `${REDIS_KEYS.CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+            JSON.stringify(city),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+
+          return city;
+        }
       }
+
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 }

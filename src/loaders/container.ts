@@ -3,7 +3,6 @@ import ValidatePageTypeAndSlugs from "../middlewares/validatePageTypeAndSlugs.mi
 import DoctorController from "../controllers/doctor.controller";
 import DoctorRepository from "../repositories/doctor.repository";
 import SlugRepository from "../repositories/slug.repository";
-import DoctorService from "../services/doctor.service";
 import HospitalController from "../controllers/hospital.controller";
 import CategoryRepository from "../repositories/category.repository";
 import FacilityService from "../services/facility.service";
@@ -37,6 +36,7 @@ import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
 import FacilityRepository from "../repositories/facility.repository";
 import internalLinking from "../utils/internalLinking.util";
+import DoctorService from "../services/doctor.service";
 
 // import { getImageUrl } from "../services/image.service";
 
@@ -60,6 +60,7 @@ const registrations = {
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
+
   /**
    * Services
    */

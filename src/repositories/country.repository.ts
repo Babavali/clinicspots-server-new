@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { City, Country, State } from "../entity";
+import { Country } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
@@ -46,55 +46,6 @@ class CountryRepository {
     }
   }
 
-  async getCountryByCityId(cityId: number) {
-    try {
-      if (cityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-        );
-        if (cacheResults) {
-          logCacheHit(ENTITY.COUNTRY, this.getCountryByCityId.name);
-
-          return JSON.parse(cacheResults);
-        } else {
-          logCacheMiss(ENTITY.COUNTRY, this.getCountryByCityId.name);
-
-          const country = await getQueryManager()
-            .createQueryBuilder(Country, "country")
-            .select([
-              "country.id AS id",
-              "country.name AS name",
-              "slug.slug AS slug",
-            ])
-            .innerJoin(State, "state", "state.country_id = country.id")
-            .innerJoin(City, "city", "city.state_id = state.id")
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-            )
-            .where("city.id = :id", { id: cityId })
-            .getRawOne();
-
-          if (country)
-            await redisClient.set(
-              `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-              JSON.stringify(country),
-              {
-                EX: EXPIRY.THIRTY_DAYS,
-              }
-            );
-
-          return country;
-        }
-      }
-
-      return;
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
   async getCountryByPhoneCode(code: string) {
     try {
       if (!code) return {};
@@ -133,13 +84,13 @@ class CountryRepository {
 
   async getCountryById(countryId: number): Promise<
     | {
-        id: number;
-        name: string;
-        code: string;
-        phoneCode: string;
-        slug: string;
-      }
-    | undefined
+      id: number;
+      name: string;
+      code: string;
+      phoneCode: string;
+      slug: string;
+    }
+    | null
   > {
     try {
       if (countryId) {
@@ -184,9 +135,9 @@ class CountryRepository {
         }
       }
 
-      return;
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 }

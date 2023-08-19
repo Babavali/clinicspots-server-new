@@ -5,8 +5,8 @@ import { isCustomException } from "../utils/responses.util";
 export function handleDbException(error: any) {
   if (isCustomException(error)) {
     throw error;
-  } else {
-    logger.error(error);
-    throw new DbException({ message: error?.message, error });
   }
+  logger.error(error);
+
+  throw new DbException({ message: error?.message, error });
 }

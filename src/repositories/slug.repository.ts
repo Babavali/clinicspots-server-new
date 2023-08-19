@@ -9,32 +9,36 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class SlugRepository {
   async getSlugBySlug(slug: string) {
     try {
-      const cacheResults = await redisClient.get(`${REDIS_KEYS.SLUG}:${slug}`);
+      if (slug) {
+        const cacheResults = await redisClient.get(`${REDIS_KEYS.SLUG}:${slug}`);
 
-      if (cacheResults) {
-        logCacheHit(ENTITY.SLUG, this.getSlugBySlug.name);
+        if (cacheResults) {
+          logCacheHit(ENTITY.SLUG, this.getSlugBySlug.name);
 
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.SLUG, this.getSlugBySlug.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SLUG, this.getSlugBySlug.name);
 
-        const SLUG = await getQueryManager()
-          .createQueryBuilder(Slug, "slugs")
-          .select("slugs")
-          .where("slug = :slug", { slug })
-          .orderBy("slugs.sluggable_type", "DESC")
-          .getOne();
+          const SLUG = await getQueryManager()
+            .createQueryBuilder(Slug, "slugs")
+            .select("slugs")
+            .where("slug = :slug", { slug })
+            .orderBy("slugs.sluggable_type", "DESC")
+            .getOne();
 
-        await redisClient.set(
-          `${REDIS_KEYS.SLUG}:${slug}`,
-          JSON.stringify(SLUG),
-          {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          }
-        );
+          await redisClient.set(
+            `${REDIS_KEYS.SLUG}:${slug}`,
+            JSON.stringify(SLUG),
+            {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            }
+          );
 
-        return SLUG;
+          return SLUG;
+        }
       }
+
+      return;
     } catch (err: any) {
       handleDbException(err);
     }

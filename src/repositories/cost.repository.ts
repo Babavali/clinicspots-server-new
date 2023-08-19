@@ -289,7 +289,7 @@ class CostRepository {
     }
   }
 
-  async getCountryCategoryIds(countryId: number) {
+  async getCountryCategoryIds(countryId: number | undefined) {
     try {
       if (countryId) {
         const cacheResults = await redisClient.get(
@@ -344,10 +344,10 @@ class CostRepository {
   async getCostCategoryListingRelatedQuestions(
     category:
       | {
-          id: number;
-          name: string;
-          slug: string;
-        }
+        id: number;
+        name: string;
+        slug: string;
+      }
       | undefined
   ) {
     try {
@@ -397,8 +397,8 @@ class CostRepository {
             .innerJoin(
               Answer,
               "answer",
-              `question.id = answer.question_id 
-        AND answer.author_type = 'Doctor' 
+              `question.id = answer.question_id
+        AND answer.author_type = 'Doctor'
         AND answer.status_id = 1`
             )
             .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
@@ -544,9 +544,9 @@ class CostRepository {
               if (slugs.sluggable_id !== COUNTRY_ID.UNITED_ARAB_EMIRATES) {
                 if (
                   costPages[j].meta_data.category.id ===
-                    categories[i].category_id &&
+                  categories[i].category_id &&
                   costPages[j].meta_data.path_params.country_id ===
-                    slugs.sluggable_id &&
+                  slugs.sluggable_id &&
                   !costPages[j].meta_data.path_params.city_id
                 ) {
                   const service = await getQueryManager()
@@ -565,9 +565,9 @@ class CostRepository {
               } else {
                 if (
                   costPages[j].meta_data.category.id ===
-                    categories[i].category_id &&
+                  categories[i].category_id &&
                   costPages[j].meta_data.path_params.country_id ===
-                    slugs.sluggable_id
+                  slugs.sluggable_id
                 ) {
                   const service = await getQueryManager()
                     .createQueryBuilder(Service, "service")

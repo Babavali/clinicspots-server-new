@@ -146,24 +146,26 @@ class ServiceRepository {
     }
   }
 
-  async getServicesBasedLinksOfCountry(
-    countryOrCity: number,
+  async getServicesOfCountryByServiceIds(
+    countryId: number,
     serviceIds: number[]
-  ) {
+  ): Promise<{ id: number; name: string; slug: string }[]> {
     try {
-      if (countryOrCity && serviceIds.length > 0) {
+      if (countryId && serviceIds.length > 0) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+          `${REDIS_KEYS.SERVICES_OF_COUNTRY}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
         );
+
         if (cacheResults) {
-          logCacheHit(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
+          logCacheHit(ENTITY.SERVICE, this.getServicesOfCountryByServiceIds.name);
+
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.DOCTOR, this.getServicesBasedLinksOfCountry.name);
-          if (serviceIds.length === 0) return [];
+          logCacheMiss(ENTITY.SERVICE, this.getServicesOfCountryByServiceIds.name);
+
           let services = getQueryManager()
             .createQueryBuilder(Service, "service")
-            .select(["service.name AS name", "slug.slug AS slug"])
+            .select(["service.id AS id", "service.name AS name", "slug.slug AS slug"])
             .innerJoin(
               ServiceProvider,
               "serviceProvider",
@@ -181,22 +183,25 @@ class ServiceRepository {
             )
             .innerJoin(City, "city", "city.id = doctor.city_id")
             .innerJoin(State, "state", "state.id = city.state_id")
-            .where("state.country_id = :countryOrCity", { countryOrCity })
+            .where("state.country_id = :countryId", { countryId })
             .andWhere("service.status_id = 1")
             .andWhere("service.has_country_page = 1")
             .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
               serviceIds,
             })
             .groupBy("service.name");
-          if (countryOrCity !== COUNTRY_ID.INDIA)
+
+          if (countryId !== COUNTRY_ID.INDIA)
             services.having("COUNT(DISTINCT doctor.id) > 5");
           else {
-            services.having("COUNT(DISTINCT doctor.id) > 100");
+            services.having("COUNT(DISTINCT doctor.id) > 10");
           }
+
           const servicesList = await services.limit(10).getRawMany();
+
           await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
-            JSON.stringify(servicesList),
+            `${REDIS_KEYS.SERVICES_OF_COUNTRY}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+            , JSON.stringify(servicesList),
             {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
@@ -205,9 +210,61 @@ class ServiceRepository {
           return servicesList;
         }
       }
+
       return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
+    }
+  }
+
+  async getCategoryByServiceId(
+    serviceId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string } | null> {
+    try {
+      if (serviceId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getCategoryByServiceId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getCategoryByServiceId.name);
+
+          let category = await getQueryManager()
+            .createQueryBuilder(Categorizable, "cbl")
+            .select([
+              "cbl.category_id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+            ])
+            .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
+            .innerJoin(Category, "category", "category.id = slug.sluggable_id")
+            .where("slug.sluggable_type = 'Category'")
+            .andWhere(
+              "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
+              { serviceId }
+            )
+            .getRawOne();
+
+          if (category)
+            await redis.set(
+              `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+              JSON.stringify(category),
+              {
+                EX: EXPIRY.THIRTY_DAYS,
+              }
+            );
+
+          return category;
+        }
+      }
+
+      return null;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 
@@ -277,7 +334,7 @@ class ServiceRepository {
 
   async getServiceOnlyParentCategories(
     serId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string }[] | undefined> {
+  ): Promise<{ id: number; name: string; slug: string }[]> {
     try {
       let categories: { id: number; name: string; slug: string }[] = [];
 
@@ -334,9 +391,70 @@ class ServiceRepository {
 
       return categories;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
+
+  async getFaqsByServiceId(serviceId: number): Promise<{
+    id: number;
+    question: string;
+    answer: string;
+  }[]> {
+    try {
+      let faqs: {
+        id: number;
+        question: string;
+        answer: string;
+      }[] = [];
+
+      if (serviceId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+
+          faqs = await getQueryManager()
+            .createQueryBuilder(Tag, "tag")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+            .innerJoin(
+              Faq,
+              "faq",
+              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+            )
+            .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+              serviceId,
+            })
+            .andWhere("faq.status_id = 1")
+            .orderBy("faq.updated_at", "DESC")
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+            JSON.stringify(faqs),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return faqs;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
 }
 
 export default ServiceRepository;
