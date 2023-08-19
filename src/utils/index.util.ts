@@ -1,5 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Faq, Tag, Taggable } from "../entity";
+import { Faq, Taggable } from "../entity";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "./enums/entity.enum";
 import { EXPIRY } from "./enums/redisExpiry.enum";
@@ -24,21 +24,17 @@ export function getLastEditAttribute(date: Date) {
     ];
 
     if (date?.getDate() === 1)
-      return `${date?.getDate()}st ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
+      return `${date?.getDate()}st ${monthNames[date?.getMonth()]}'${date?.getFullYear() % 100
+        }`;
     else if (date?.getDate() === 2)
-      return `${date?.getDate()}nd ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
+      return `${date?.getDate()}nd ${monthNames[date?.getMonth()]}'${date?.getFullYear() % 100
+        }`;
     else if (date?.getDate() === 3)
-      return `${date?.getDate()}rd ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
+      return `${date?.getDate()}rd ${monthNames[date?.getMonth()]}'${date?.getFullYear() % 100
+        }`;
     else
-      return `${date?.getDate()}th ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
+      return `${date?.getDate()}th ${monthNames[date?.getMonth()]}'${date?.getFullYear() % 100
+        }`;
   } catch (error) {
     throw error;
   }
@@ -96,121 +92,6 @@ export async function getFaqByTagIds(
     return faqs;
   } catch (err: any) {
     throw err;
-  }
-}
-
-export async function getFaqsBySpecilizationId(specializationId: number) {
-  try {
-    let faqs: {
-      id: number;
-      question: string;
-      answer: string;
-    }[] = [];
-
-    if (specializationId) {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`
-      );
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.FAQ, "getFaqsBySpecilizationId");
-
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FAQ, "getFaqsBySpecilizationId");
-
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select([
-            "faq.id AS id",
-            "faq.question AS question",
-            "faq.answer AS answer",
-          ])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where(
-            "tag.owner_id = :specializationId AND tag.owner_type = 'Specialization'",
-            {
-              specializationId,
-            }
-          )
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`,
-          JSON.stringify(faqs),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-      }
-    }
-
-    return faqs;
-  } catch (error: any) {
-    throw error;
-  }
-}
-
-export async function getFaqsByServiceId(serviceId: number) {
-  try {
-    let faqs: {
-      id: number;
-      question: string;
-      answer: string;
-    }[] = [];
-
-    if (serviceId) {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
-      );
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.FAQ, "getFaqsByServiceId");
-
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FAQ, "getFaqsByServiceId");
-
-        faqs = await getQueryManager()
-          .createQueryBuilder(Tag, "tag")
-          .select([
-            "faq.id AS id",
-            "faq.question AS question",
-            "faq.answer AS answer",
-          ])
-          .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-          .innerJoin(
-            Faq,
-            "faq",
-            "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-          )
-          .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
-            serviceId,
-          })
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .getRawMany();
-
-        await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
-          JSON.stringify(faqs),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-      }
-    }
-
-    return faqs;
-  } catch (error: any) {
-    throw error;
   }
 }
 

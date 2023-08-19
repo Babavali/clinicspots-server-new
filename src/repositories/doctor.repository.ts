@@ -203,7 +203,7 @@ class DoctorRepository {
           case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
             pageType
           ):
-            firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
+            firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
               area.sluggable_id
             );
 
@@ -225,7 +225,7 @@ class DoctorRepository {
             if (firstLevelAreaIds.length > 0) {
               let areaIds: number[] = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
-                let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
+                let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                   firstLevelAreaIds[i]
                 );
                 areaIds = [...areaIds, ...secondLevelAreaIds];
@@ -283,7 +283,7 @@ class DoctorRepository {
             break;
           case [DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf()].includes(pageType):
             {
-              firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
+              firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                 area.sluggable_id
               );
               doctors
@@ -303,7 +303,7 @@ class DoctorRepository {
               if (firstLevelAreaIds.length > 0) {
                 let areaIds: number[] = [...firstLevelAreaIds];
                 for (let i = 0; i < firstLevelAreaIds.length; i++) {
-                  let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
+                  let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                     firstLevelAreaIds[i]
                   );
                   areaIds = [...areaIds, ...secondLevelAreaIds];
@@ -573,13 +573,13 @@ class DoctorRepository {
 
   async getDoctorSpecializations(doctorId: number | undefined): Promise<
     | {
-        id: number;
-        name: string;
-        common_name: string;
-        adjective: string;
-        description: string;
-        slug: string;
-      }[]
+      id: number;
+      name: string;
+      common_name: string;
+      adjective: string;
+      description: string;
+      slug: string;
+    }[]
     | undefined
   > {
     try {
@@ -690,10 +690,10 @@ class DoctorRepository {
 
   async getDoctorServices(doctorId: number): Promise<
     | {
-        id: number;
-        name: string;
-        description: string;
-      }[]
+      id: number;
+      name: string;
+      description: string;
+    }[]
     | undefined
   > {
     try {
@@ -711,23 +711,23 @@ class DoctorRepository {
 
           const services:
             | {
-                id: number;
-                name: string;
-                description: string;
-              }[]
+              id: number;
+              name: string;
+              description: string;
+            }[]
             | undefined = await getQueryManager()
-            .createQueryBuilder(ServiceProvider, "serProvider")
-            .select([
-              "service.id AS id",
-              "service.name AS name",
-              "service.description AS description",
-            ])
-            .leftJoin(Service, "service", "service.id = serProvider.service_id")
-            .where(
-              "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
-              { doctorId }
-            )
-            .getRawMany();
+              .createQueryBuilder(ServiceProvider, "serProvider")
+              .select([
+                "service.id AS id",
+                "service.name AS name",
+                "service.description AS description",
+              ])
+              .leftJoin(Service, "service", "service.id = serProvider.service_id")
+              .where(
+                "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
+                { doctorId }
+              )
+              .getRawMany();
 
           if (services) {
             await redisClient.set(
@@ -900,8 +900,7 @@ class DoctorRepository {
     try {
       if (!doctorId) return [];
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
-          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
         }`
       );
       if (cacheResults) {
@@ -935,8 +934,7 @@ class DoctorRepository {
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
       await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
-          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
         }`,
         JSON.stringify(answers),
         {
@@ -953,7 +951,7 @@ class DoctorRepository {
   //! Do not edit
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
     try {
-      const areaIds = await this.areaRepo.nearByAreaIds(areaId);
+      const areaIds = await this.areaRepo.getNearByAreaIds(areaId);
 
       let doctorIdsObj: {
         doctorId: number;

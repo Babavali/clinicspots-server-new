@@ -481,7 +481,7 @@ class FacilityRepository {
 
         if (category?.id) {
           const specializationIds =
-            await this.categoryRepo.getCategorySpecializationIds(category.id);
+            await this.categoryRepo.getSpecializationIdsByCategoryId(category.id);
 
           doctors = doctors
             .leftJoin(
@@ -637,8 +637,8 @@ class FacilityRepository {
             .innerJoin(
               Answer,
               "answer",
-              `question.id = answer.question_id 
-        AND answer.author_type = 'Doctor' 
+              `question.id = answer.question_id
+        AND answer.author_type = 'Doctor'
         AND answer.status_id = 1`
             )
             .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
@@ -1308,16 +1308,16 @@ class FacilityRepository {
       let specializationOwnersIds: number[] = [];
       let serviceProvidersIds: number[] = [];
       if (category) {
-        let serviceIds = await this.categoryRepo.getCategoryServiceIds(
+        let serviceIds = await this.categoryRepo.getServiceIdsByCategoryId(
           category?.id
         );
         let specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(category?.id);
+          await this.categoryRepo.getSpecializationIdsByCategoryId(category?.id);
 
         serviceIds =
           serviceIds?.concat(
             parseInt(customPage?.meta_data?.query_parameters?.services, 10) ||
-              []
+            []
           ) || [];
         specializationIds =
           specializationIds?.concat(

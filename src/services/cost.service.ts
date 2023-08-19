@@ -191,10 +191,10 @@ class CostService {
   async getCostCategoryListingRelatedQuestions(
     category:
       | {
-          id: number;
-          name: string;
-          slug: string;
-        }
+        id: number;
+        name: string;
+        slug: string;
+      }
       | undefined
   ) {
     try {
@@ -233,13 +233,13 @@ class CostService {
               full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
               display_picture: question?.media_name
                 ? {
-                    url: getImageUrl(question?.media_name, "display_picture"),
-                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                  }
+                  url: getImageUrl(question?.media_name, "display_picture"),
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                }
                 : {
-                    url: null,
-                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                  },
+                  url: null,
+                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                },
               slug: question.docSlug,
               url: `/doctor/${question.docSlug}`,
             },
@@ -247,9 +247,8 @@ class CostService {
           questionsArr.push(obj);
         });
         const result = {
-          label: `Questions & Answers ${
-            category ? 'on "' + category.name + '"' : ""
-          } (${length})`,
+          label: `Questions & Answers ${category ? 'on "' + category.name + '"' : ""
+            } (${length})`,
           questions_count: length,
           hub_page_link: `/questions/${category?.slug || ""}`,
           questions: questionsArr,
@@ -383,8 +382,8 @@ class CostService {
         name: string;
         slug: string;
       } = category?.id
-        ? await this.categoryRepository.getCategoryById(category.id)
-        : null;
+          ? await this.categoryRepository.getCategoryById(category.id)
+          : null;
 
       const cost: {
         min: number;
@@ -694,10 +693,10 @@ class CostService {
       };
       if (pageType === ENTITY.CITY || pageType === ENTITY.AREA) {
         const cityObj: {
-          country_id: number;
-          city_name: string;
+          id: number;
+          name: string;
           slug: string;
-        } = await this.locationRepo.getCityById(city_state_country);
+        } | null = await this.locationRepo.getCityById(city_state_country);
 
         const costPages: {
           meta_data: {
@@ -706,7 +705,7 @@ class CostService {
             };
           };
         }[] = await this.costRepository.getCountryCategoryIds(
-          cityObj?.country_id
+          cityObj?.id
         );
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
@@ -721,7 +720,7 @@ class CostService {
           for (let index = 0; index < categoryIds.length; index++) {
             const element = categoryIds[index];
             const result =
-              await this.categoryRepository.getCategorySpecializationIds(
+              await this.categoryRepository.getSpecializationIdsByCategoryId(
                 element
               );
             if (result) specIds.push(...result);
@@ -739,7 +738,7 @@ class CostService {
 
         categoriesArr.forEach((category) => {
           result.links[
-            `${category?.name} Hospitals in ${cityObj?.city_name}`
+            `${category?.name} Hospitals in ${cityObj?.name}`
           ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
         });
       } else if (pageType === ENTITY.COUNTRY) {
@@ -754,8 +753,8 @@ class CostService {
             };
           };
         }[] = countryData
-          ? await this.costRepository.getCountryCategoryIds(countryData?.id)
-          : null;
+            ? await this.costRepository.getCountryCategoryIds(countryData?.id)
+            : null;
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
           if (costPage?.meta_data?.category?.id)
@@ -839,25 +838,26 @@ class CostService {
       };
 
       const cityObj: {
-        country_id: number;
-        city_name: string;
+        id: number;
+        name: string;
         slug: string;
-      } = await this.locationRepo.getCityById(cityOrCountry?.id);
+      } | null = await this.locationRepo.getCityById(cityOrCountry?.id);
 
       const specializationIds =
-        await this.categoryRepository.getCategorySpecializationIds(category.id);
+        await this.categoryRepository.getSpecializationIdsByCategoryId(category.id);
       const specializations: {
+        id: number
         name: string;
         slug: string;
       }[] = specializationIds
-        ? await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
-            cityOrCountry.id,
+          ? await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
+            11,
             specializationIds
           )
-        : null;
+          : [];
       specializations.forEach((specialization) => {
         result.links[
-          `${specialization?.name}s in ${cityObj?.city_name}`
+          `${specialization?.name}s in ${cityObj?.name}`
         ] = `/${specialization.slug}/${cityObj?.slug}`;
       });
 
@@ -881,16 +881,16 @@ class CostService {
       );
 
       const specializationIds =
-        await this.categoryRepository.getCategorySpecializationIds(category.id);
+        await this.categoryRepository.getSpecializationIdsByCategoryId(category.id);
       const specializations: {
         name: string;
         slug: string;
       }[] = specializationIds
-        ? await this.specializationRepo.getSpecializationLinksByLocationOfCountry(
+          ? await this.specializationRepo.getSpecializationLinksByLocationOfCountry(
             cityOrCountry.id,
             specializationIds
           )
-        : null;
+          : null;
 
       specializations.forEach((specialization) => {
         result.links[
@@ -920,11 +920,11 @@ class CostService {
         );
 
         const serviceIds: number[] =
-          await this.categoryRepository.getCategoryServiceIds(category.id);
+          await this.categoryRepository.getServiceIdsByCategoryId(category.id);
         const services: {
           name: string;
           slug: string;
-        }[] = await this.serviceRepository.getServicesBasedLinksOfCountry(
+        }[] = await this.serviceRepository.getServicesOfCountryByServiceIds(
           cityOrCountry.id,
           serviceIds
         );
@@ -935,13 +935,13 @@ class CostService {
         });
       } else {
         const cityObj: {
-          country_id: number;
-          city_name: string;
+          id: number;
+          name: string;
           slug: string;
-        } = await this.locationRepo.getCityById(cityOrCountry.id);
+        } | null = await this.locationRepo.getCityById(cityOrCountry.id);
 
         const serviceIds: number[] =
-          await this.categoryRepository.getCategoryServiceIds(category.id);
+          await this.categoryRepository.getServiceIdsByCategoryId(category.id);
         const services: {
           name: string;
           slug: string;
@@ -952,7 +952,7 @@ class CostService {
 
         services.forEach((service) => {
           result.links[
-            `${service?.name} in ${cityObj?.city_name}`
+            `${service?.name} in ${cityObj?.name}`
           ] = `/${service.slug}/${cityObj?.slug}`;
         });
       }
@@ -1307,7 +1307,7 @@ class CostService {
           viewMoreLink = `/hospitals/${category.slug}/${country.slug}`;
         }
         const specializationIds =
-          await this.categoryRepository.getCategorySpecializationIds(
+          await this.categoryRepository.getSpecializationIdsByCategoryId(
             category.id
           );
 
@@ -1395,13 +1395,13 @@ class CostService {
             location: `${facility.area_name}, ${facility.city_name}`,
             logo: facility?.media
               ? {
-                  url: getImageUrl(facility?.media, "facility_profile_desktop"),
-                  alt_text: `${facility?.name}'s logo`,
-                }
+                url: getImageUrl(facility?.media, "facility_profile_desktop"),
+                alt_text: `${facility?.name}'s logo`,
+              }
               : {
-                  url: null,
-                  alt_text: `${facility?.name}'s logo`,
-                },
+                url: null,
+                alt_text: `${facility?.name}'s logo`,
+              },
           });
         });
         const section = {
@@ -1666,25 +1666,23 @@ class CostService {
 
         doctors.forEach((doctor: any) => {
           result.push({
-            full_name: `${
-              doctor.titleName + " " + doctor.firstName + " " + doctor.lastName
-            }`,
+            full_name: `${doctor.titleName + " " + doctor.firstName + " " + doctor.lastName
+              }`,
             slug: `${doctor.doc_slug}`,
             url: `/doctor/${doctor.doc_slug}`,
             bio: `${doctor.doctor_bio}`,
             gender: `${doctor.doctor_gender || null}`,
-            experience: `${
-              currentYear - doctor.doctor_start_year
-            } years of experience`,
+            experience: `${currentYear - doctor.doctor_start_year
+              } years of experience`,
             display_picture: doctor?.media
               ? {
-                  url: getImageUrl(doctor.media, "doctor_listing_desktop"),
-                  alt_text: `${doctor.firstName}'s logo`,
-                }
+                url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                alt_text: `${doctor.firstName}'s logo`,
+              }
               : {
-                  url: null,
-                  alt_text: `${doctor.firstName}'s logo`,
-                },
+                url: null,
+                alt_text: `${doctor.firstName}'s logo`,
+              },
           });
         });
         result = _.uniqBy(result, "slug");

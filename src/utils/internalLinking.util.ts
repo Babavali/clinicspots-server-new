@@ -45,10 +45,10 @@ class internalLinking {
         _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
       ) {
         const cityObj: {
-          country_id: number;
-          city_name: string;
+          id: number;
+          name: string;
           slug: string;
-        } = await this.locationRepo.getCityById(city_state_country);
+        } | null = await this.locationRepo.getCityById(city_state_country);
 
         const countryCategoryIds: {
           meta_data: {
@@ -56,7 +56,7 @@ class internalLinking {
               id: number;
             };
           };
-        }[] = await this.costRepo.getCountryCategoryIds(cityObj?.country_id);
+        }[] = await this.costRepo.getCountryCategoryIds(cityObj?.id);
         let categoryIds: number[] = [];
         for (const categoryId of countryCategoryIds) {
           if (categoryId?.meta_data?.category?.id)
@@ -74,7 +74,7 @@ class internalLinking {
             const element = categoryIds[index];
             if (element !== category?.id) {
               const result =
-                await this.categoryRepo.getCategorySpecializationIds(element);
+                await this.categoryRepo.getSpecializationIdsByCategoryId(element);
               if (result) specIds.push(...result);
             }
           }
@@ -91,7 +91,7 @@ class internalLinking {
 
         categoriesArr.forEach((category) => {
           result.links[
-            `${category?.name} Hospitals in ${cityObj?.city_name}`
+            `${category?.name} Hospitals in ${cityObj?.name}`
           ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
         });
       } else if (
@@ -100,13 +100,13 @@ class internalLinking {
       ) {
         const country:
           | {
-              name: string;
-              slug: string;
-              id: number;
-            }
-          | undefined = await this.countryRepo.getCountryById(
-          city_state_country
-        );
+            name: string;
+            slug: string;
+            id: number;
+          }
+          | null = await this.countryRepo.getCountryById(
+            city_state_country
+          );
 
         if (country) {
           const countryCategoryIds: {
@@ -194,202 +194,202 @@ class internalLinking {
     }
   }
 
-  async getSpecializationLinksByLocation(
-    city_state_country: number,
-    pageType: string
-  ) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
-      );
-      if (cacheResults) {
-        logCacheHit(
-          ENTITY.SPECIALIZATION,
-          this.getSpecializationLinksByLocation.name
-        );
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(
-          ENTITY.SPECIALIZATION,
-          this.getSpecializationLinksByLocation.name
-        );
-        let result: {
-          label: string;
-          links: LooseObject;
-        } = {
-          label: "Other Searched Doctor Specializations",
-          links: {},
-        };
-        if (
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1 ||
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
-        ) {
-          const cityObj: {
-            country_id: number;
-            city_name: string;
-            slug: string;
-          } = await this.locationRepo.getCityById(city_state_country);
+  // async getSpecializationLinksByLocation(
+  //   city_state_country: number,
+  //   pageType: string
+  // ) {
+  //   try {
+  //     const cacheResults = await redisClient.get(
+  //       `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`
+  //     );
+  //     if (cacheResults) {
+  //       logCacheHit(
+  //         ENTITY.SPECIALIZATION,
+  //         this.getSpecializationLinksByLocation.name
+  //       );
+  //       return JSON.parse(cacheResults);
+  //     } else {
+  //       logCacheMiss(
+  //         ENTITY.SPECIALIZATION,
+  //         this.getSpecializationLinksByLocation.name
+  //       );
+  //       let result: {
+  //         label: string;
+  //         links: LooseObject;
+  //       } = {
+  //         label: "Other Searched Doctor Specializations",
+  //         links: {},
+  //       };
+  //       if (
+  //         _.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1 ||
+  //         _.toLower(pageType).indexOf(_.toLower(ENTITY.AREA)) > -1
+  //       ) {
+  //         const cityObj: {
+  //           id: number;
+  //           name: string;
+  //           slug: string;
+  //         } | null = await this.locationRepo.getCityById(city_state_country);
 
-          const countryCategoryIds: {
-            meta_data: {
-              category: {
-                id: number;
-              };
-            };
-          }[] = await this.costRepo.getCountryCategoryIds(cityObj?.country_id);
-          let categoryIds: number[] = [];
-          for (const categoryId of countryCategoryIds) {
-            if (categoryId?.meta_data?.category?.id)
-              categoryIds.push(categoryId.meta_data.category.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
+  //         const countryCategoryIds: {
+  //           meta_data: {
+  //             category: {
+  //               id: number;
+  //             };
+  //           };
+  //         }[] = await this.costRepo.getCountryCategoryIds(cityObj?.country_id);
+  //         let categoryIds: number[] = [];
+  //         for (const categoryId of countryCategoryIds) {
+  //           if (categoryId?.meta_data?.category?.id)
+  //             categoryIds.push(categoryId.meta_data.category.id);
+  //         }
+  //         //remove duplicates from array of category ids
+  //         categoryIds = [...new Set(categoryIds)];
 
-          let specIds: number[] = [];
-          for (let index = 0; index < categoryIds.length; index++) {
-            const element = categoryIds[index];
-            const result = await this.categoryRepo.getCategorySpecializationIds(
-              element
-            );
-            if (result) {
-              specIds.push(...result);
-            }
-          }
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
+  //         let specIds: number[] = [];
+  //         for (let index = 0; index < categoryIds.length; index++) {
+  //           const element = categoryIds[index];
+  //           const result = await this.categoryRepo.getCategorySpecializationIds(
+  //             element
+  //           );
+  //           if (result) {
+  //             specIds.push(...result);
+  //           }
+  //         }
+  //         // Remove duplicate specialization ids if present
+  //         specIds = [...new Set(specIds)];
 
-          const specializations: {
-            name: string;
-            slug: string;
-          }[] =
-            await this.specializationRepo.getSpecializationLinksByLocationOfProfile(
-              city_state_country,
-              specIds
-            );
+  //         const specializations: {
+  //           name: string;
+  //           slug: string;
+  //         }[] =
+  //           await this.specializationRepo.getSpecializationLinksByLocationOfProfile(
+  //             city_state_country,
+  //             specIds
+  //           );
 
-          specializations.forEach((specialization) => {
-            result.links[
-              `${specialization?.name}s in ${cityObj?.city_name}`
-            ] = `/${specialization.slug}/${cityObj?.slug}`;
-          });
-        } else if (
-          _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
-          _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
-        ) {
-          const countryObj:
-            | {
-                id: number;
-                name: string;
-                slug: string;
-              }
-            | undefined = await this.countryRepo.getCountryById(
-            city_state_country
-          );
+  //         specializations.forEach((specialization) => {
+  //           result.links[
+  //             `${specialization?.name}s in ${cityObj?.city_name}`
+  //           ] = `/${specialization.slug}/${cityObj?.slug}`;
+  //         });
+  //       } else if (
+  //         _.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1 ||
+  //         _.toLower(pageType).indexOf(_.toLower(COUNTRY_NAME.INDIA)) > -1
+  //       ) {
+  //         const countryObj:
+  //           | {
+  //             id: number;
+  //             name: string;
+  //             slug: string;
+  //           }
+  //           | undefined = await this.countryRepo.getCountryById(
+  //             city_state_country
+  //           );
 
-          if (countryObj) {
-            const countryCategoryIds: {
-              meta_data: {
-                category: {
-                  id: number;
-                };
-              };
-            }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-            let categoryIds: number[] = [];
-            for (const categoryId of countryCategoryIds) {
-              if (categoryId?.meta_data?.category?.id)
-                categoryIds.push(categoryId.meta_data.category.id);
-            }
-            //remove duplicates from array of category ids
-            categoryIds = [...new Set(categoryIds)];
+  //         if (countryObj) {
+  //           const countryCategoryIds: {
+  //             meta_data: {
+  //               category: {
+  //                 id: number;
+  //               };
+  //             };
+  //           }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
+  //           let categoryIds: number[] = [];
+  //           for (const categoryId of countryCategoryIds) {
+  //             if (categoryId?.meta_data?.category?.id)
+  //               categoryIds.push(categoryId.meta_data.category.id);
+  //           }
+  //           //remove duplicates from array of category ids
+  //           categoryIds = [...new Set(categoryIds)];
 
-            let specIds: number[] = [];
-            for (let index = 0; index < categoryIds.length; index++) {
-              const element = categoryIds[index];
-              const result =
-                await this.categoryRepo.getCategorySpecializationIds(element);
-              if (result) {
-                specIds.push(...result);
-              }
-            }
-            // Remove duplicate specialization ids if present
-            specIds = [...new Set(specIds)];
-            const specializations: {
-              name: string;
-              slug: string;
-            }[] =
-              await this.specializationRepo.getSpecializationLinksByLocationByCountry(
-                countryObj?.id,
-                specIds
-              );
+  //           let specIds: number[] = [];
+  //           for (let index = 0; index < categoryIds.length; index++) {
+  //             const element = categoryIds[index];
+  //             const result =
+  //               await this.categoryRepo.getCategorySpecializationIds(element);
+  //             if (result) {
+  //               specIds.push(...result);
+  //             }
+  //           }
+  //           // Remove duplicate specialization ids if present
+  //           specIds = [...new Set(specIds)];
+  //           const specializations: {
+  //             name: string;
+  //             slug: string;
+  //           }[] =
+  //             await this.specializationRepo.getSpecializationLinksByLocationByCountry(
+  //               countryObj?.id,
+  //               specIds
+  //             );
 
-            specializations.forEach((specialization) => {
-              result.links[
-                `${specialization?.name}s in ${countryObj?.name}`
-              ] = `/${specialization.slug}/${countryObj?.slug}`;
-            });
-          }
-        } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
-          const countryObj: { id: number; name: string; slug: string } =
-            await this.locationRepo.getCountryObjFromStateId(
-              city_state_country
-            );
+  //           specializations.forEach((specialization) => {
+  //             result.links[
+  //               `${specialization?.name}s in ${countryObj?.name}`
+  //             ] = `/${specialization.slug}/${countryObj?.slug}`;
+  //           });
+  //         }
+  //       } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.STATE)) > -1) {
+  //         const countryObj: { id: number; name: string; slug: string } =
+  //           await this.locationRepo.getCountryObjFromStateId(
+  //             city_state_country
+  //           );
 
-          const countryCategoryIds: {
-            meta_data: {
-              category: {
-                id: number;
-              };
-            };
-          }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-          let categoryIds: number[] = [];
-          for (const categoryId of countryCategoryIds) {
-            if (categoryId?.meta_data?.category?.id)
-              categoryIds.push(categoryId.meta_data.category.id);
-          }
-          //remove duplicates from array of category ids
-          categoryIds = [...new Set(categoryIds)];
+  //         const countryCategoryIds: {
+  //           meta_data: {
+  //             category: {
+  //               id: number;
+  //             };
+  //           };
+  //         }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
+  //         let categoryIds: number[] = [];
+  //         for (const categoryId of countryCategoryIds) {
+  //           if (categoryId?.meta_data?.category?.id)
+  //             categoryIds.push(categoryId.meta_data.category.id);
+  //         }
+  //         //remove duplicates from array of category ids
+  //         categoryIds = [...new Set(categoryIds)];
 
-          let specIds: number[] = [];
-          for (let index = 0; index < categoryIds.length; index++) {
-            const element = categoryIds[index];
-            const result = await this.categoryRepo.getCategorySpecializationIds(
-              element
-            );
-            if (result) {
-              specIds.push(...result);
-            }
-          }
+  //         let specIds: number[] = [];
+  //         for (let index = 0; index < categoryIds.length; index++) {
+  //           const element = categoryIds[index];
+  //           const result = await this.categoryRepo.getCategorySpecializationIds(
+  //             element
+  //           );
+  //           if (result) {
+  //             specIds.push(...result);
+  //           }
+  //         }
 
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
-          const specializations: {
-            name: string;
-            slug: string;
-          }[] =
-            await this.specializationRepo.getSpecializationLinksByLocationByCountry(
-              countryObj?.id,
-              specIds
-            );
+  //         // Remove duplicate specialization ids if present
+  //         specIds = [...new Set(specIds)];
+  //         const specializations: {
+  //           name: string;
+  //           slug: string;
+  //         }[] =
+  //           await this.specializationRepo.getSpecializationLinksByLocationByCountry(
+  //             countryObj?.id,
+  //             specIds
+  //           );
 
-          specializations.forEach((specialization) => {
-            result.links[
-              `${specialization?.name}s in ${countryObj?.name}`
-            ] = `/${specialization.slug}/${countryObj?.slug}`;
-          });
-        }
-        await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`,
-          JSON.stringify(result),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-        return result;
-      }
-    } catch (error) {
-      throw error;
-    }
-  }
+  //         specializations.forEach((specialization) => {
+  //           result.links[
+  //             `${specialization?.name}s in ${countryObj?.name}`
+  //           ] = `/${specialization.slug}/${countryObj?.slug}`;
+  //         });
+  //       }
+  //       await redisClient.set(
+  //         `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${city_state_country}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`,
+  //         JSON.stringify(result),
+  //         {
+  //           EX: EXPIRY.SEVEN_DAYS,
+  //         }
+  //       );
+  //       return result;
+  //     }
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   async getChildCategoryLinks(
     city_state_country: number,
@@ -422,13 +422,13 @@ class internalLinking {
         ) {
           const country:
             | {
-                id: number;
-                name: string;
-                slug: string;
-              }
-            | undefined = await this.countryRepo.getCountryById(
-            city_state_country
-          );
+              id: number;
+              name: string;
+              slug: string;
+            }
+            | null = await this.countryRepo.getCountryById(
+              city_state_country
+            );
           let categories = await this.categoryRepo.getChildCategories(
             category?.id
           );
@@ -461,7 +461,7 @@ class internalLinking {
           categories = categories?.slice(0, 10);
           categories.forEach((category) => {
             result.links[
-              `${category?.name} Hospitals in ${cityObj?.city_name}`
+              `${category?.name} Hospitals in ${cityObj?.name}`
             ] = `/hospitals/${category.slug}/${cityObj?.slug}`;
           });
         }
