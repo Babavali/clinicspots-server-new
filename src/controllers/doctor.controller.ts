@@ -218,7 +218,7 @@ class DoctorController {
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
       });
-      const { pageType, city_state_country, specialization, service, area } =
+      const { pageType, cityStateCountryId, specialization, service, area } =
         await this.validatePageSlugs.execute(
           req.originalUrl,
           req.params,
@@ -230,7 +230,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorListing(
         {
           specializationOrService,
-          countryOrCity: city_state_country,
+          countryOrCity: cityStateCountryId,
           area,
           pageType,
         },

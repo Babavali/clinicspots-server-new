@@ -54,26 +54,30 @@ class PatientStoryService {
         patientStoryList.data.map((patientStory: any) => {
           const createdAt = new Date(patientStory?.created_at);
           if (createdAt.getDate() === 1)
-            patientStory.created_at = `${createdAt.getDate()}st, ${monthNames[createdAt.getMonth()]
-              }'${createdAt.getFullYear() % 100}`;
+            patientStory.created_at = `${createdAt.getDate()}st, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           else if (createdAt.getDate() === 2)
-            patientStory.created_at = `${createdAt.getDate()}nd, ${monthNames[createdAt.getMonth()]
-              }'${createdAt.getFullYear() % 100}`;
+            patientStory.created_at = `${createdAt.getDate()}nd, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           else if (createdAt.getDate() === 3)
-            patientStory.created_at = `${createdAt.getDate()}rd, ${monthNames[createdAt.getMonth()]
-              }'${createdAt.getFullYear() % 100}`;
+            patientStory.created_at = `${createdAt.getDate()}rd, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           else
-            patientStory.created_at = `${createdAt.getDate()}th, ${monthNames[createdAt.getMonth()]
-              }'${createdAt.getFullYear() % 100}`;
+            patientStory.created_at = `${createdAt.getDate()}th, ${
+              monthNames[createdAt.getMonth()]
+            }'${createdAt.getFullYear() % 100}`;
           patientStory.banner = patientStory?.banner
             ? {
-              url: getImageUrl(patientStory.banner),
-              alt_text: `Patient Story Banner Image`,
-            }
+                url: getImageUrl(patientStory.banner),
+                alt_text: `Patient Story Banner Image`,
+              }
             : {
-              url: null,
-              alt_text: `Patient Story Banner Image`,
-            };
+                url: null,
+                alt_text: `Patient Story Banner Image`,
+              };
         });
       return {
         patientStories: patientStoryList,
@@ -122,13 +126,13 @@ class PatientStoryService {
         ),
         banner: patientStory?.banner_name
           ? {
-            url: getImageUrl(patientStory.banner_name) || null,
-            alt_text: `Patient Story Banner Image`,
-          }
+              url: getImageUrl(patientStory.banner_name) || null,
+              alt_text: `Patient Story Banner Image`,
+            }
           : {
-            url: null,
-            alt_text: `Patient Story Banner Image`,
-          },
+              url: null,
+              alt_text: `Patient Story Banner Image`,
+            },
         author: {
           full_name: `${patientStory?.author.first_name} ${patientStory?.author.last_name}`,
           title: patientStory?.author.title,
@@ -158,16 +162,17 @@ class PatientStoryService {
           slug: patientStory?.doctor?.slug,
           url: `/doctor/${patientStory?.doctor?.slug}`,
           gender: patientStory?.doctor?.gender,
-          experience: `${new Date().getFullYear() - patientStory?.doctor?.start_year
-            } years of experience`,
+          experience: `${
+            new Date().getFullYear() - patientStory?.doctor?.start_year
+          } years of experience`,
           display_picture: patientStory?.doctor?.doctor_image?.name
             ? {
-              url: getImageUrl(
-                patientStory.doctor.doctor_image.name,
-                "display_picture"
-              ),
-              alt_text: `${patientStory?.doctor?.first_name}'s image`,
-            }
+                url: getImageUrl(
+                  patientStory.doctor.doctor_image.name,
+                  "display_picture"
+                ),
+                alt_text: `${patientStory?.doctor?.first_name}'s image`,
+              }
             : null,
         },
       };
@@ -217,58 +222,58 @@ class PatientStoryService {
     }
   }
 
-  async getRelatedSpecializationLinks(categoryId: number, city: string) {
-    try {
-      const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
-      const countryId: { id: number } =
-        await this.locationRepo.getCountryByCityId(cityObj?.id);
-      const specialization =
-        await this.categoryRepo.getSpecializationByCategoryId(categoryId);
+  // async getRelatedSpecializationLinks(categoryId: number, city: string) {
+  //   try {
+  //     const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
+  //     const countryId: { id: number } =
+  //       await this.locationRepo.getCountryByCityId(cityObj?.id);
+  //     const specializations =
+  //       await this.categoryRepo.getSpecializationsByCategoryId(categoryId);
 
-      let result: LooseObject = {
-        label: "Related Specialization Doctors",
-        links: {},
-      };
-      if (countryId?.id === COUNTRY_ID.INDIA) {
-        result.links = {
-          [`${specialization?.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
-          [`${specialization?.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
-          [`${specialization?.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
-          [`${specialization?.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
-          [`${specialization?.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
-          [`${specialization?.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
-          [`${specialization?.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
-          [`${specialization?.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
-          [`${specialization?.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
-          [`${specialization?.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.TURKEY) {
-        result.links = {
-          [`${specialization?.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
-          [`${specialization?.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
-          [`${specialization?.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
-          [`${specialization?.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
-          [`${specialization?.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.THAILAND) {
-        result.links = {
-          [`${specialization?.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-        result.links = {
-          [`${specialization?.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
-          [`${specialization?.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
-        };
-      }
+  //     let result: LooseObject = {
+  //       label: "Related Specialization Doctors",
+  //       links: {},
+  //     };
+  //     if (countryId?.id === COUNTRY_ID.INDIA) {
+  //       result.links = {
+  //         [`${specialization?.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
+  //         [`${specialization?.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
+  //         [`${specialization?.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
+  //         [`${specialization?.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
+  //         [`${specialization?.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
+  //         [`${specialization?.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
+  //         [`${specialization?.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
+  //         [`${specialization?.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
+  //         [`${specialization?.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
+  //         [`${specialization?.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.TURKEY) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
+  //         [`${specialization?.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
+  //         [`${specialization?.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
+  //         [`${specialization?.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
+  //         [`${specialization?.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.THAILAND) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
+  //         [`${specialization?.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
+  //       };
+  //     }
 
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
+  //     return result;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   async getRelatedPatientStories(id: number, categoryIds: number[]) {
     try {
@@ -334,13 +339,11 @@ class PatientStoryService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj:
-        | {
-          id: number;
-          name: string;
-          slug: string;
-        }
-        | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       if (countryObj) {
         const costPages: {
@@ -403,7 +406,9 @@ class PatientStoryService {
       for (let i = 0; i < category_ids.length; i++) {
         service_ids = [
           ...service_ids,
-          ...(await this.categoryRepo.getServiceIdsByCategoryId(category_ids[i])),
+          ...(await this.categoryRepo.getServiceIdsByCategoryId(
+            category_ids[i]
+          )),
         ];
       }
 
@@ -547,7 +552,8 @@ class PatientStoryService {
           ] = `/${doctor.specialization_slug}/${doctor.name}`;
         } else {
           related_doctor_listing.links[
-            `${doctor.service_name || doctor.specialization_name
+            `${
+              doctor.service_name || doctor.specialization_name
             } Doctors in India`
           ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
         }
@@ -581,11 +587,13 @@ class PatientStoryService {
       ];
 
       if (updated_at?.valueOf() > created_at?.valueOf())
-        return `Updated on ${updated_at.getDate?.()}th, ${monthNames[updated_at?.getMonth?.()]
-          }'${updated_at?.getFullYear?.() % 100}`;
+        return `Updated on ${updated_at.getDate?.()}th, ${
+          monthNames[updated_at?.getMonth?.()]
+        }'${updated_at?.getFullYear?.() % 100}`;
       else
-        return `Created on ${created_at?.getDate?.()}th, ${monthNames[created_at?.getMonth?.()]
-          }'${created_at?.getFullYear?.() % 100}`;
+        return `Created on ${created_at?.getDate?.()}th, ${
+          monthNames[created_at?.getMonth?.()]
+        }'${created_at?.getFullYear?.() % 100}`;
     } catch (error) {
       throw error;
     }
@@ -620,8 +628,9 @@ class PatientStoryService {
           ] = `/questions/${categoryObj[i].slug}`;
         }
 
-        related_questions.hub_page_link = `/questions/${categoryObj[length - 1].slug
-          }`;
+        related_questions.hub_page_link = `/questions/${
+          categoryObj[length - 1].slug
+        }`;
 
         let tag_ids: number[] = [];
         if (tags) {
@@ -699,10 +708,11 @@ class PatientStoryService {
           related_questions.questions.push({
             body: questions[i]?.question_body,
             slug: questions[i]?.question_slug,
-            meta_text: `${questions[i]?.patient_gender || ""}${questions[i]?.patient_gender && questions[i]?.patient_age
-              ? " | "
-              : ""
-              }${questions[i]?.patient_age || ""}`,
+            meta_text: `${questions[i]?.patient_gender || ""}${
+              questions[i]?.patient_gender && questions[i]?.patient_age
+                ? " | "
+                : ""
+            }${questions[i]?.patient_age || ""}`,
             updated_at: await this.getLastAnsweredAttribute(
               questions[i].updated_at
             ),
@@ -713,16 +723,16 @@ class PatientStoryService {
                 full_name: `${questions[i]?.top_answer[0]?.title_name} ${questions[i]?.top_answer[0]?.first_name} ${questions[i]?.top_answer[0]?.last_name}`,
                 display_picture: questions[i].top_answer[0].display_pcture
                   ? {
-                    url: getImageUrl(
-                      questions[i].top_answer[0].display_pcture,
-                      "doctor_listing_desktop"
-                    ),
-                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                  }
+                      url: getImageUrl(
+                        questions[i].top_answer[0].display_pcture,
+                        "doctor_listing_desktop"
+                      ),
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
-                  },
+                      url: null,
+                      alt_text: `${questions[i].top_answer[0].first_name}'s logo`,
+                    },
                 slug: questions[i]?.top_answer[0]?.slug,
                 url: `/doctor/${questions[i]?.top_answer[0]?.slug}`,
               },
@@ -813,17 +823,21 @@ class PatientStoryService {
       ];
 
       if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}st ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
       else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}nd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
       else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}rd ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
       else
-        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}th ${
+          monthNames[updated_at?.getMonth()]
+        }'${updated_at?.getFullYear() % 100}`;
     } catch (error) {
       throw error;
     }
@@ -849,7 +863,9 @@ class PatientStoryService {
 
       lead_form_source.source = title;
       const specializationsIds =
-        await this.categoryRepo.getSpecializationIdsByCategoryId(category_ids[0]);
+        await this.categoryRepo.getSpecializationIdsByCategoryId(
+          category_ids[0]
+        );
 
       if (specializationsIds && specializationsIds?.length > 0) {
         lead_form_source.specialization.id = specializationsIds[0];

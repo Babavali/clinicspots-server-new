@@ -123,46 +123,9 @@ class LocationRepository {
     }
   }
 
-  async getCountryObjFromStateId(stateId: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const country = await getQueryManager()
-          .createQueryBuilder(State, "state")
-          .select([
-            "country.id AS id",
-            "slug.slug AS slug",
-            "country.name AS name",
-          ])
-          .innerJoin(Country, "country", "country.id = state.country_id")
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
-          )
-          .where("state.id = :stateId", {
-            stateId,
-          })
-          .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.COUNTRY_OBJ_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
-          JSON.stringify(country),
-          {
-            EX: EXPIRY.THIRTY_DAYS,
-          }
-        );
-        return country;
-      }
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
-  async getCityById(cityId: number): Promise<{ id: number; name: string; slug: string } | null> {
+  async getCityById(
+    cityId: number
+  ): Promise<{ id: number; name: string; slug: string } | null> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(

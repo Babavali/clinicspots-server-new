@@ -2,8 +2,10 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Answer,
   Blog,
+  CategoryFaq,
   Doctor,
   Facility,
+  Faq,
   Media,
   Page,
   Question,
@@ -18,17 +20,19 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import redis from "../plugins/redis";
 import { getImageUrl } from "../services/image.service";
+import { GetCategoryEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class CategoryRepository {
-  async getCategoryBySlug(categorySlug: string) {
+  async getCategoryBySlug(categorySlug: string): Promise<GetCategoryEntity> {
     try {
       if (categorySlug) {
         const cacheResults = await redis.get(
-          `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`
+          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
 
@@ -51,7 +55,7 @@ class CategoryRepository {
             .getRawOne();
 
           await redis.set(
-            `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`,
+            `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`,
             JSON.stringify(result),
             {
               EX: EXPIRY.SIXTY_DAYS,
@@ -62,9 +66,9 @@ class CategoryRepository {
         }
       }
 
-      return {};
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -140,29 +144,44 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryRelatedQuestions(catId: number): Promise<
+  async getCategoryRelatedQuestions(catId: number | undefined): Promise<
     | {
-      id: number;
-      title: string;
-      body: string;
-      patient_age: number;
-      patient_gender: string;
-      slug: string;
-      first_name: string;
-      updated_at: string;
-      last_name: string;
-      docSlug: string;
-      title_name: string;
-      answer_body: string;
-      answer_author_type: string;
-      answer_author_id: number;
-      media_name: string;
-    }[]
+        id: number;
+        title: string;
+        body: string;
+        patient_age: number;
+        patient_gender: string;
+        slug: string;
+        first_name: string;
+        updated_at: string;
+        last_name: string;
+        docSlug: string;
+        title_name: string;
+        answer_body: string;
+        answer_author_type: string;
+        answer_author_id: number;
+        media_name: string;
+      }[]
     | []
-    | undefined
   > {
     try {
-      let result: any = [];
+      let result: {
+        id: number;
+        title: string;
+        body: string;
+        patient_age: number;
+        patient_gender: string;
+        slug: string;
+        first_name: string;
+        updated_at: string;
+        last_name: string;
+        docSlug: string;
+        title_name: string;
+        answer_body: string;
+        answer_author_type: string;
+        answer_author_id: number;
+        media_name: string;
+      }[] = [];
 
       if (catId) {
         const cacheResults = await redis.get(
@@ -241,7 +260,7 @@ class CategoryRepository {
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${catId}`,
             JSON.stringify(result),
             {
-              EX: EXPIRY.SEVEN_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
         }
@@ -249,7 +268,7 @@ class CategoryRepository {
 
       return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -326,7 +345,7 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryById(categoryId: number) {
+  async getCategoryById(categoryId: number | undefined) {
     try {
       if (categoryId) {
         const cacheResults = await redis.get(
@@ -375,7 +394,9 @@ class CategoryRepository {
     }
   }
 
-  async getServiceIdsByCategoryId(categoryId: number | undefined): Promise<number[]> {
+  async getServiceIdsByCategoryId(
+    categoryId: number | undefined
+  ): Promise<number[]> {
     try {
       let result: number[] = [];
 
@@ -412,7 +433,7 @@ class CategoryRepository {
             }
           );
 
-          result = serviceIds
+          result = serviceIds;
         }
       }
 
@@ -422,6 +443,61 @@ class CategoryRepository {
     }
   }
 
+  async getFaqsByCategoryId(categoryId: number | undefined): Promise<
+    {
+      id: number;
+      question: string;
+      answer: string;
+    }[]
+  > {
+    try {
+      let result: {
+        id: number;
+        question: string;
+        answer: string;
+      }[] = [];
+
+      if (categoryId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getFaqsByCategoryId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getFaqsByCategoryId.name);
+
+          const faqs = await getQueryManager()
+            .createQueryBuilder(CategoryFaq, "catFaq")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .where("catFaq.category_id = :categoryId", { categoryId })
+            .innerJoin(Faq, "faq", "faq.id = catFaq.faq_id")
+            .limit(8)
+            .getRawMany();
+
+          if (faqs.length > 0) result = faqs;
+
+          await redisClient.set(
+            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return result;
+    } catch (error) {
+      throw handleDbException(error);
+    }
+  }
   async getSpecializationIdsByCategoryId(
     categoryId: number | undefined
   ): Promise<number[]> {
@@ -434,11 +510,17 @@ class CategoryRepository {
         );
 
         if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getSpecializationIdsByCategoryId.name);
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getSpecializationIdsByCategoryId.name
+          );
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.CATEGORY, this.getSpecializationIdsByCategoryId.name);
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getSpecializationIdsByCategoryId.name
+          );
 
           const specializationIds = await getQueryManager()
             .createQueryBuilder(Categorizable, "cbl")
@@ -469,23 +551,28 @@ class CategoryRepository {
     }
   }
 
-  async getSpecializationByCategoryId(
-    categoryId: number
-  ): Promise<{ id: number; name: string; slug: string } | undefined> {
+  async getSpecializationsByCategoryId(
+    categoryId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string }[] | null> {
     try {
+      let result: { id: number; name: string; slug: string }[] = [];
+
       if (categoryId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
 
         if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getSpecializationByCategoryId.name);
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getSpecializationsByCategoryId.name
+          );
 
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.CATEGORY,
-            this.getSpecializationByCategoryId.name
+            this.getSpecializationsByCategoryId.name
           );
 
           let specializations = await getQueryManager()
@@ -505,40 +592,56 @@ class CategoryRepository {
               "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
               { categoryId }
             )
-            .getRawOne();
+            .getRawMany();
 
-          if (specializations)
-            await redis.set(
-              `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-              JSON.stringify(specializations),
-              {
-                EX: EXPIRY.SEVEN_DAYS,
-              }
-            );
+          if (specializations.length > 0) result = specializations;
 
-          return specializations;
+          await redis.set(
+            `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
         }
       }
-      return;
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getParentCategoryId(categoryId: number) {
+  async getParentCategory(categoryId: number | undefined): Promise<{
+    id: number;
+    name: string;
+    slug: string;
+    facility_listing_type: string;
+  } | null> {
     try {
+      let result: {
+        id: number;
+        name: string;
+        slug: string;
+        facility_listing_type: string;
+      } | null = null;
+
       if (categoryId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
+
         if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getParentCategoryId.name);
+          logCacheHit(ENTITY.CATEGORY, this.getParentCategory.name);
+
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.CATEGORY, this.getParentCategoryId.name);
-          const parentId = await getQueryManager()
+          logCacheMiss(ENTITY.CATEGORY, this.getParentCategory.name);
+
+          const parentCat = await getQueryManager()
             .createQueryBuilder(Category, "category")
             .select([
+              "category.id AS id",
               "category.name AS name",
               "slug.slug AS slug",
               "category.facility_listing_type AS facility_listing_type",
@@ -556,26 +659,41 @@ class CategoryRepository {
             })
             .getRawOne();
 
-          if (parentId)
-            await redis.set(
-              `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-              JSON.stringify(parentId),
-              {
-                EX: EXPIRY.THIRTY_DAYS,
-              }
-            );
-          return parentId;
+          if (parentCat) result = parentCat;
+
+          await redis.set(
+            `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.THIRTY_DAYS,
+            }
+          );
         }
       }
-      return {};
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getParentCategories() {
+  async getParentCategories(): Promise<
+    {
+      id: number;
+      name: string;
+      slug: string;
+      facility_listing_type: string;
+    }[]
+  > {
     try {
-      const cacheResults = await redis.get(`${REDIS_KEYS.HUB_CATEGORIES}`);
+      let result: {
+        id: number;
+        name: string;
+        slug: string;
+        facility_listing_type: string;
+      }[] = [];
+
+      const cacheResults = await redis.get(`${REDIS_KEYS.PARENT_CATEGORIES}`);
 
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getParentCategories.name);
@@ -584,7 +702,7 @@ class CategoryRepository {
       } else {
         logCacheMiss(ENTITY.CATEGORY, this.getParentCategories.name);
 
-        const hubCategories = await getQueryManager()
+        result = await getQueryManager()
           .createQueryBuilder(Category, "category")
           .select([
             "category.id AS id",
@@ -601,26 +719,31 @@ class CategoryRepository {
           .getRawMany();
 
         await redis.set(
-          `${REDIS_KEYS.HUB_CATEGORIES}`,
-          JSON.stringify(hubCategories),
+          `${REDIS_KEYS.PARENT_CATEGORIES}`,
+          JSON.stringify(result),
           {
             EX: EXPIRY.THIRTY_DAYS, //30 days
           }
         );
-
-        return hubCategories;
       }
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getChildCategories(categoryId: number) {
+  async getChildCategories(
+    categoryId: number | undefined
+  ): Promise<
+    { id: number; name: string; slug: string; facility_listing_type: string }[]
+  > {
     try {
       if (categoryId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getChildCategories.name);
 
@@ -644,14 +767,13 @@ class CategoryRepository {
             .where("category.parent_id = :categoryId", { categoryId })
             .getRawMany();
 
-          if (childCategories.length > 0)
-            await redis.set(
-              `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-              JSON.stringify(childCategories),
-              {
-                EX: EXPIRY.THIRTY_DAYS,
-              }
-            );
+          await redis.set(
+            `${REDIS_KEYS.CHILD_CATEGORIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(childCategories),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
 
           return childCategories;
         }
@@ -659,7 +781,7 @@ class CategoryRepository {
 
       return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
