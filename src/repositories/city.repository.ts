@@ -226,7 +226,7 @@ class CityRepository {
 
   async getTopCitiesByCountryId(
     countryId: number
-  ): Promise<{ id: number; name: string; slug: string }[] | undefined> {
+  ): Promise<{ id: number; name: string; slug: string }[]> {
     try {
       if (countryId) {
         const cacheResults = await redisClient.get(
@@ -269,9 +269,9 @@ class CityRepository {
         }
       }
 
-      return;
+      return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 

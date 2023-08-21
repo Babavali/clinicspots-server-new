@@ -35,10 +35,8 @@ import QuestionAnswerRepository from "../repositories/questionAnswer.repository"
 import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
 import FacilityRepository from "../repositories/facility.repository";
-import internalLinking from "../utils/internalLinking.util";
 import DoctorService from "../services/doctor.service";
-
-// import { getImageUrl } from "../services/image.service";
+import StateRepository from "../repositories/state.repository";
 
 const registrations = {
   /**
@@ -60,6 +58,7 @@ const registrations = {
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
+  stateRepository: asClass(StateRepository).classic().singleton(),
 
   /**
    * Services
@@ -73,7 +72,6 @@ const registrations = {
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
   searchService: asClass(SearchService).classic().singleton(),
-  internalLinking: asClass(internalLinking).classic().singleton(),
 
   /**
    * Controllers

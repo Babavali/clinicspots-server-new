@@ -1,0 +1,115 @@
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Country, Slug, State } from "../entity";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+
+class StateRepository {
+  async getStateById(stateId: number): Promise<{
+    id: number;
+    name: string;
+    slug: string;
+  } | null> {
+    try {
+      if (stateId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.STATE_BY_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.STATE, this.getStateById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.STATE, this.getStateById.name);
+
+          const state = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select([
+              "state.id AS id",
+              "state.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("state.id = :stateId", { stateId })
+            .getRawOne();
+
+          await redisClient.set(
+            `${REDIS_KEYS.STATE_BY_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
+            JSON.stringify(state),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+
+          return state;
+        }
+      }
+
+      return null;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getCountryByStateId(
+    stateId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string } | null> {
+    try {
+      let result: { id: number; name: string; slug: string } | null = null;
+
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.STATE, this.getCountryByStateId.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.STATE, this.getCountryByStateId.name);
+
+        const country = await getQueryManager()
+          .createQueryBuilder(State, "state")
+          .select([
+            "country.id AS id",
+            "slug.slug AS slug",
+            "country.name AS name",
+          ])
+          .innerJoin(Country, "country", "country.id = state.country_id")
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+          )
+          .where("state.id = :stateId", {
+            stateId,
+          })
+          .getRawOne();
+
+        if (country) result = country;
+
+        await redisClient.set(
+          `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
+          JSON.stringify(result),
+          {
+            EX: EXPIRY.THIRTY_DAYS,
+          }
+        );
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+}
+
+export default StateRepository;

@@ -4,6 +4,7 @@ import {
   Category,
   City,
   Doctor,
+  Facility,
   Faq,
   Slug,
   Specialization,
@@ -381,10 +382,70 @@ class SpecializationRepository {
       }
       return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
+  async getStatesBySpecilizationIds(specializationIds: number[], facilityType: string): Promise<{ id: number; name: string; slug: string }[]> {
+    try {
+      let result: { id: number; name: string; slug: string }[] = [];
+
+      if (specializationIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.STATE_BY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specializationIds}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.SPECIALIZATION,
+            this.getStatesBySpecilizationIds.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.SPECIALIZATION,
+            this.getStatesBySpecilizationIds.name
+          );
+
+          const states = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select(["state.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility' AND specOwner.specialization_id IN (:...specializationIds)",
+              { specializationIds }
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .andWhere("facility.country_id = 101")
+            .getRawMany();
+
+          if (states?.length > 0) result = states;
+
+          await redis.set(
+            `${REDIS_KEYS.STATE_BY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specializationIds}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`
+            , JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
   async getSpecializationsOfCityBySpecializationIds(
     cityId: number | undefined,
     specIds: number[]

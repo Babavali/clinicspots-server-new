@@ -10,7 +10,9 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class LeadRepository {
-  async getLeadTemplates(templateIds: number[]): Promise<{ id: number; template_data: LooseObject }[] | []> {
+  async getLeadTemplates(
+    templateIds: number[]
+  ): Promise<{ id: number; template_data: LooseObject }[]> {
     try {
       if (templateIds.length > 0) {
         const cacheResults = await redisClient.get(
@@ -26,7 +28,10 @@ class LeadRepository {
 
           const result = await getQueryManager()
             .createQueryBuilder(LeadTemplate, "lead_template")
-            .select(["lead_template.id AS id", "lead_template.template_data AS template_data"])
+            .select([
+              "lead_template.id AS id",
+              "lead_template.template_data AS template_data",
+            ])
             .where("lead_template.id IN (:...templateIds)", {
               templateIds,
             })

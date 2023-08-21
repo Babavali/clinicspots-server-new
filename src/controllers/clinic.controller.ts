@@ -9,7 +9,7 @@ import { PageOptionsDto } from "../dtos";
 import Logger from "../loaders/logger";
 import { Page } from "../entity";
 import { NotFound } from "../exceptions";
-import { FACILITYTYPE } from "../utils/enums/facilityType.enum";
+import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 class HospitalController {
   protected facilityService = container.cradle.facilityService;
 
@@ -33,7 +33,7 @@ class HospitalController {
       const categorySlug = req.params.category;
 
       const result = await this.facilityService.facilityDoctorsListing(
-        FACILITYTYPE.CLINIC,
+        FACILITY_TYPE.CLINIC,
         req.page,
         req.xPublicUrl,
         facilitySlug,
@@ -76,7 +76,7 @@ class HospitalController {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
-        FACILITYTYPE.CLINIC,
+        FACILITY_TYPE.CLINIC,
         req.page,
         req.xPublicUrl,
         facilitySlug

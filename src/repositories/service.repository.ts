@@ -10,6 +10,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import {
   City,
   Doctor,
+  Facility,
   Faq,
   ServiceProvider,
   State,
@@ -221,6 +222,8 @@ class ServiceRepository {
     serviceId: number | undefined
   ): Promise<{ id: number; name: string; slug: string } | null> {
     try {
+      let result: { id: number; name: string; slug: string } | null = null
+
       if (serviceId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
@@ -249,22 +252,74 @@ class ServiceRepository {
             )
             .getRawOne();
 
-          if (category)
-            await redis.set(
-              `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
-              JSON.stringify(category),
-              {
-                EX: EXPIRY.THIRTY_DAYS,
-              }
-            );
+          if (category) result = category;
 
-          return category;
+          await redis.set(
+            `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
         }
       }
 
-      return null;
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+  async getStatesByServiceIds(serviceIds: number[], facilityType: string): Promise<{ id: number; name: string; slug: string }[]> {
+    try {
+      let result: { id: number; name: string; slug: string }[] = [];
+
+      if (serviceIds?.length > 0) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getStatesByServiceIds.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getStatesByServiceIds.name);
+
+          const states = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select(["state.id AS id", "state.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
+              { serviceIds }
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .getRawMany();
+
+          if (states?.length > 0) result = states;
+
+          await redis.set(
+            `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
+            , JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error)
     }
   }
 

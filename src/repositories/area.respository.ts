@@ -3,13 +3,16 @@ import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetAreaEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class AreaRepository {
-  async getAreaBySlug(areaSlug: string | undefined): Promise<{ id: number; name: string; slug: string } | null> {
+  async getAreaBySlug(
+    areaSlug: string | undefined
+  ): Promise<GetAreaEntity | null> {
     try {
       if (areaSlug) {
         const cacheResults = await redisClient.get(
@@ -25,8 +28,18 @@ class AreaRepository {
 
           const area = await getQueryManager()
             .createQueryBuilder(Area, "area")
-            .select(["area.id AS id", "area.name AS name", "slug.slug AS slug"])
-            .innerJoin(Slug, "slug", "area.id = slug.sluggable_id AND sluggable_type = 'Area'")
+            .select([
+              "area.id AS id",
+              "area.name AS name",
+              "area.city_id AS city_id",
+              "area.metadata AS meta_data",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "area.id = slug.sluggable_id AND sluggable_type = 'Area'"
+            )
             .where("slug = :areaSlug", { areaSlug })
             .getRawOne();
 
@@ -64,7 +77,6 @@ class AreaRepository {
         } else {
           logCacheMiss(ENTITY.AREA, this.getNearByAreaIds.name);
 
-
           const area = await getQueryManager()
             .createQueryBuilder(Area, "area")
             .select(["area.metadata AS metadata"])
@@ -98,8 +110,8 @@ class AreaRepository {
   }
 
   async getAreaById(
-    areaId: number
-  ): Promise<{ id: number; name: string; slug: string } | undefined> {
+    areaId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string } | null> {
     try {
       if (areaId) {
         const cacheResults = await redisClient.get(
@@ -137,9 +149,9 @@ class AreaRepository {
         }
       }
 
-      return;
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 }

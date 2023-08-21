@@ -20,6 +20,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { GetCategoryEntity } from "../types/GetEntity.type";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -66,7 +67,7 @@ class CostRepository {
   }
 
   async costCategoryListingPage(
-    category: { id: number; name: string; slug: string } | undefined,
+    category: GetCategoryEntity,
     country: { id: number; name: string; slug: string }
   ) {
     try {
@@ -341,15 +342,7 @@ class CostRepository {
     }
   }
 
-  async getCostCategoryListingRelatedQuestions(
-    category:
-      | {
-        id: number;
-        name: string;
-        slug: string;
-      }
-      | undefined
-  ) {
+  async getCostCategoryListingRelatedQuestions(category: GetCategoryEntity) {
     try {
       if (category?.id) {
         const cacheResults = await redisClient.get(
@@ -544,9 +537,9 @@ class CostRepository {
               if (slugs.sluggable_id !== COUNTRY_ID.UNITED_ARAB_EMIRATES) {
                 if (
                   costPages[j].meta_data.category.id ===
-                  categories[i].category_id &&
+                    categories[i].category_id &&
                   costPages[j].meta_data.path_params.country_id ===
-                  slugs.sluggable_id &&
+                    slugs.sluggable_id &&
                   !costPages[j].meta_data.path_params.city_id
                 ) {
                   const service = await getQueryManager()
@@ -565,9 +558,9 @@ class CostRepository {
               } else {
                 if (
                   costPages[j].meta_data.category.id ===
-                  categories[i].category_id &&
+                    categories[i].category_id &&
                   costPages[j].meta_data.path_params.country_id ===
-                  slugs.sluggable_id
+                    slugs.sluggable_id
                 ) {
                   const service = await getQueryManager()
                     .createQueryBuilder(Service, "service")
@@ -603,6 +596,57 @@ class CostRepository {
     }
   }
 
+  async getCostPageByLocationIdAndCategoryId(
+    categoryId: number,
+    {
+      countryId,
+      cityId,
+    }: {
+      countryId?: number;
+      cityId?: number;
+    }
+  ): Promise<{ url: string; avg: number }[]> {
+    let result: { url: string; avg: number }[] = [];
+
+    let locationId: number | null = null;
+
+    if (categoryId) {
+      let costQB = getQueryManager()
+        .createQueryBuilder(Cost, "cost")
+        .select("cost_page_id", "avg")
+        .where("cost.costable_id = :id", {
+          id: categoryId,
+        })
+        .andWhere('costable_type = "Service"');
+      if (countryId) {
+        costQB.andWhere('location_type = "Country"');
+        locationId = countryId;
+      } else if (cityId) {
+        costQB.andWhere('location_type = "City"');
+        locationId = cityId;
+      }
+
+      if (locationId) {
+        const costPages = await costQB
+          .andWhere("location_id = :locationId", {
+            locationId,
+          })
+          .getRawMany();
+
+        for (let index = 0; index < costPages.length; index++) {
+          const costPage = costPages[index];
+          const customPage = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .where("page.id = :pageId", { pageId: costPage.cost_page_id })
+            .getRawOne();
+
+          result.push({ url: customPage.url, avg: costPage.avg });
+        }
+      }
+    }
+
+    return result;
+  }
   async getCountryCostPage(serviceId: number, countryId: number) {
     try {
       if (serviceId && countryId) {
