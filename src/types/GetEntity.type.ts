@@ -29,3 +29,4 @@ export type GetCountryEntity =
   | null;
 
 export type GetSpecEntity = _BaseEntity | null;
+export type GetServiceEntity = _BaseEntity | null;

@@ -195,7 +195,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorAnswers(
         req.page,
         req.xPublicUrl,
-        req?.params?.doctor_slug
+        req.params?.doctor_slug
       );
 
       return sendResponse(
@@ -248,9 +248,6 @@ class DoctorController {
     }
   }
 
-  /**
-   *
-   */
   async getDoctorBySlug(
     req: Request & { page: Page; xPublicUrl: string },
     res: Response
