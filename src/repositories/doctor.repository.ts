@@ -29,7 +29,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
-
+import { GetServiceEntity, GetSpecEntity } from "../types/GetEntity.type";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -490,15 +490,19 @@ class DoctorRepository {
 
   async getDoctorBySlug(doctorSlug: string) {
     try {
-      if (!doctorSlug) return {};
+      if (!doctorSlug) throw new Error("Doctor Slug not provided");
+
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`
       );
+
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorBySlug.name);
+
         let doctor: any = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -561,9 +565,10 @@ class DoctorRepository {
           `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`,
           JSON.stringify(doctor),
           {
-            EX: EXPIRY.TWO_DAYS, // 2 days
+            EX: EXPIRY.TWO_DAYS,
           }
         );
+
         return doctor;
       }
     } catch (error: any) {
@@ -571,18 +576,12 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorSpecializations(doctorId: number | undefined): Promise<
-    | {
-      id: number;
-      name: string;
-      common_name: string;
-      adjective: string;
-      description: string;
-      slug: string;
-    }[]
-    | undefined
-  > {
+  async getDoctorSpecializations(
+    doctorId: number | undefined
+  ): Promise<GetSpecEntity[]> {
     try {
+      let result: GetSpecEntity[] = [];
+
       if (doctorId) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
@@ -595,21 +594,11 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
 
-          let specializations: {
-            id: number;
-            name: string;
-            common_name: string;
-            adjective: string;
-            description: string;
-            slug: string;
-          }[] = await getQueryManager()
+          let specializations: GetSpecEntity[] = await getQueryManager()
             .createQueryBuilder(SpecializationOwner, "specOwner")
             .select([
               "spec.id AS id",
-              "spec.name AS name",
-              "spec.common_name AS common_name",
-              "spec.adjective AS adjective",
-              "spec.description AS description",
+              "spec.adjective AS name",
               "slug.slug AS slug",
             ])
             .leftJoin(
@@ -628,23 +617,21 @@ class DoctorRepository {
             )
             .getRawMany();
 
-          if (specializations) {
-            await redisClient.set(
-              `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
-              JSON.stringify(specializations),
-              {
-                EX: EXPIRY.SEVEN_DAYS,
-              }
-            );
-          }
+          if (specializations.length > 0) result = specializations;
 
-          return specializations;
+          await redisClient.set(
+            `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         }
       }
 
-      return;
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -688,15 +675,9 @@ class DoctorRepository {
   //   }
   // }
 
-  async getDoctorServices(doctorId: number): Promise<
-    | {
-      id: number;
-      name: string;
-      description: string;
-    }[]
-    | undefined
-  > {
+  async getDoctorServices(doctorId: number): Promise<GetServiceEntity[]> {
     try {
+      let result: GetServiceEntity[] = [];
       if (doctorId) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
@@ -709,43 +690,44 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getDoctorServices.name);
 
-          const services:
-            | {
-              id: number;
-              name: string;
-              description: string;
-            }[]
-            | undefined = await getQueryManager()
-              .createQueryBuilder(ServiceProvider, "serProvider")
-              .select([
-                "service.id AS id",
-                "service.name AS name",
-                "service.description AS description",
-              ])
-              .leftJoin(Service, "service", "service.id = serProvider.service_id")
-              .where(
-                "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
-                { doctorId }
-              )
-              .getRawMany();
+          const services: GetServiceEntity[] = await getQueryManager()
+            .createQueryBuilder(ServiceProvider, "serProvider")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = serProvider.service_id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where(
+              "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
+              { doctorId }
+            )
+            .getRawMany();
 
-          if (services) {
-            await redisClient.set(
-              `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
-              JSON.stringify(services),
-              {
-                EX: EXPIRY.THREE_DAYS,
-              }
-            );
-          }
+          if (services.length > 0) result = services;
 
-          return services;
+          await redisClient.set(
+            `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         }
       }
 
-      return;
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -900,7 +882,8 @@ class DoctorRepository {
     try {
       if (!doctorId) return [];
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
         }`
       );
       if (cacheResults) {
@@ -934,7 +917,8 @@ class DoctorRepository {
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
       await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
         }`,
         JSON.stringify(answers),
         {

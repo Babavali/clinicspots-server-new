@@ -382,10 +382,7 @@ class FacilityService {
     facilitySlug: string
   ) {
     try {
-      const facility = await this.facilityRepo.profile(
-        customPage,
-        facilitySlug
-      );
+      const facility = await this.facilityRepo.profile(facilitySlug);
 
       if (!facility?.id) {
         throw new NotFound("Facility not found");
@@ -556,7 +553,7 @@ class FacilityService {
         //   await this.getSpecializationLinksByLocationOfProfile(
         //     facility?.city_id
         //   ),
-        categories: await this.getDoctorCategoryLinks(facility),
+        // categories: await this.getDoctorCategoryLinks(facility),
         // ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
         // reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
       };

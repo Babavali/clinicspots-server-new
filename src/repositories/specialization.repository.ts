@@ -17,6 +17,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
 import redis from "../plugins/redis";
+import { GetSpecEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -27,11 +28,7 @@ class SpecializationRepository {
   protected countryRepo = container.cradle.countryRepository;
   protected cityRepo = container.cradle.cityRepository;
 
-  async getSpecializationById(
-    specId: number
-  ): Promise<
-    { id: number; name: string; slug: string; adjective: string } | undefined
-  > {
+  async getSpecializationById(specId: number): Promise<GetSpecEntity> {
     try {
       if (specId) {
         const cacheResults = await redisClient.get(
@@ -50,7 +47,6 @@ class SpecializationRepository {
             .select([
               "specialization.id AS id",
               "specialization.adjective AS name",
-              "specialization.adjective AS adjective",
               "slug.slug AS slug",
             ])
             .innerJoin(
@@ -74,9 +70,9 @@ class SpecializationRepository {
         }
       }
 
-      return;
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -386,7 +382,10 @@ class SpecializationRepository {
     }
   }
 
-  async getStatesBySpecilizationIds(specializationIds: number[], facilityType: string): Promise<{ id: number; name: string; slug: string }[]> {
+  async getStatesBySpecilizationIds(
+    specializationIds: number[],
+    facilityType: string
+  ): Promise<{ id: number; name: string; slug: string }[]> {
     try {
       let result: { id: number; name: string; slug: string }[] = [];
 
@@ -432,8 +431,8 @@ class SpecializationRepository {
           if (states?.length > 0) result = states;
 
           await redis.set(
-            `${REDIS_KEYS.STATE_BY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specializationIds}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`
-            , JSON.stringify(result),
+            `${REDIS_KEYS.STATE_BY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specializationIds}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`,
+            JSON.stringify(result),
             {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
@@ -471,7 +470,11 @@ class SpecializationRepository {
 
           const specializations = await getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
-            .select(["specialization.id AS id", "specialization.adjective AS name", "slug.slug AS slug"])
+            .select([
+              "specialization.id AS id",
+              "specialization.adjective AS name",
+              "slug.slug AS slug",
+            ])
             .innerJoin(
               SpecializationOwner,
               "specOwner",
@@ -598,7 +601,11 @@ class SpecializationRepository {
 
           const category = await getQueryManager()
             .createQueryBuilder(Categorizable, "categorizable")
-            .select(["category.id AS id", "category.name AS name", "slug.slug AS slug"])
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+            ])
             .innerJoin(
               Category,
               "category",
@@ -618,8 +625,8 @@ class SpecializationRepository {
             .getRawMany();
 
           await redis.set(
-            `${REDIS_KEYS.CATEGORIES_BY_SPECIALIZATION_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`
-            , JSON.stringify(category),
+            `${REDIS_KEYS.CATEGORIES_BY_SPECIALIZATION_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`,
+            JSON.stringify(category),
             {
               EX: EXPIRY.THIRTY_DAYS,
             }
@@ -627,7 +634,6 @@ class SpecializationRepository {
 
           return category;
         }
-
       }
       return null;
     } catch (error: any) {
@@ -635,11 +641,13 @@ class SpecializationRepository {
     }
   }
 
-  async getFaqsBySpecilizationId(specializationId: number): Promise<{
-    id: number;
-    question: string;
-    answer: string;
-  }[]> {
+  async getFaqsBySpecilizationId(specializationId: number): Promise<
+    {
+      id: number;
+      question: string;
+      answer: string;
+    }[]
+  > {
     try {
       let faqs: {
         id: number;
@@ -653,11 +661,17 @@ class SpecializationRepository {
         );
 
         if (cacheResults) {
-          logCacheHit(ENTITY.SPECIALIZATION, this.getFaqsBySpecilizationId.name);
+          logCacheHit(
+            ENTITY.SPECIALIZATION,
+            this.getFaqsBySpecilizationId.name
+          );
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.SPECIALIZATION, this.getFaqsBySpecilizationId.name);
+          logCacheMiss(
+            ENTITY.SPECIALIZATION,
+            this.getFaqsBySpecilizationId.name
+          );
 
           faqs = await getQueryManager()
             .createQueryBuilder(Tag, "tag")
@@ -697,7 +711,6 @@ class SpecializationRepository {
       throw handleDbException(error);
     }
   }
-
 }
 
 export default SpecializationRepository;

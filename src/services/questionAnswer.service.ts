@@ -767,7 +767,7 @@ export default class QuestionAnswerService {
                 : null;
             const specializations = doctorSpecializations?.map(
               (specialization) => {
-                return specialization.adjective;
+                return specialization?.name;
               }
             );
             return {
@@ -899,7 +899,7 @@ export default class QuestionAnswerService {
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
-              return specialization.adjective;
+              return specialization?.name;
             }
           );
           question.category = _.uniqBy(
@@ -1032,7 +1032,7 @@ export default class QuestionAnswerService {
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
-              return specialization.adjective;
+              return specialization?.name;
             }
           );
           return {
