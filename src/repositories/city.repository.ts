@@ -45,8 +45,7 @@ class CityRepository {
 
   async getCityById(
     cityId: number
-  ): Promise<{ id: number; name: string; slug: string } | null
-  > {
+  ): Promise<{ id: number; name: string; slug: string } | null> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(
@@ -90,7 +89,9 @@ class CityRepository {
   }
 
   async getCityByAreaId(areaId: number | undefined): Promise<{
-    id: number; name: string; slug: string
+    id: number;
+    name: string;
+    slug: string;
   } | null> {
     try {
       if (areaId) {
@@ -117,8 +118,8 @@ class CityRepository {
             .getRawOne();
 
           await redisClient.set(
-            `${REDIS_KEYS.CITY_BY_AREA_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
-            , JSON.stringify(city),
+            `${REDIS_KEYS.CITY_BY_AREA_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
+            JSON.stringify(city),
             {
               EX: EXPIRY.THIRTY_DAYS,
             }
@@ -134,7 +135,9 @@ class CityRepository {
     }
   }
 
-  async getCountryByCityId(cityId: number | undefined): Promise<{ id: number; name: string; slug: string } | null> {
+  async getCountryByCityId(
+    cityId: number | undefined
+  ): Promise<{ id: number; name: string; slug: string } | null> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(
@@ -221,57 +224,6 @@ class CityRepository {
       return {};
     } catch (error: any) {
       handleDbException(error);
-    }
-  }
-
-  async getTopCitiesByCountryId(
-    countryId: number
-  ): Promise<{ id: number; name: string; slug: string }[]> {
-    try {
-      if (countryId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
-        );
-
-        if (cacheResults) {
-          logCacheHit(ENTITY.CITY, this.getTopCitiesByCountryId.name);
-
-          return JSON.parse(cacheResults);
-        } else {
-          logCacheMiss(ENTITY.CITY, this.getTopCitiesByCountryId.name);
-
-          const topCities = await getQueryManager()
-            .createQueryBuilder(City, "city")
-            .select(["city.id, city.name, slug.slug AS slug"])
-            .leftJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-            )
-            .innerJoin(
-              State,
-              "state",
-              "state.id = city.state_id AND state.country_id = :countryId",
-              { countryId }
-            )
-            .where("city.is_top_city = 1")
-            .getRawMany();
-
-          await redisClient.set(
-            `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
-            JSON.stringify(topCities),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
-
-          return topCities;
-        }
-      }
-
-      return [];
-    } catch (error: any) {
-      throw handleDbException(error);
     }
   }
 

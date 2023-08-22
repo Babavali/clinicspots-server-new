@@ -24,7 +24,6 @@ export default class QuestionAnswerService {
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
-  protected facilityService = container.cradle.facilityService;
 
   async submitQuestionWithoutUser(body) {
     try {
@@ -143,6 +142,144 @@ export default class QuestionAnswerService {
         //   await this.questionAnswerRepo.getRelatedQuestions(category_ids),
       };
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async relatedQuestionsByCategoryId(category: GetCategoryEntity) {
+    try {
+      let result: {
+        label: string;
+        questions_count: number;
+        hub_page_link: string;
+        hub_page_links: {};
+        questions: {}[];
+      } = {
+        label: `Questions & Answers ${
+          category?.name ? 'on "' + category.name + '"' : ""
+        }`,
+        questions_count: 0,
+        hub_page_link: `/questions/${category?.slug || ""}`,
+        hub_page_links: {},
+        questions: [],
+      };
+
+      let questions = await this.categoryRepo.getCategoryRelatedQuestions(
+        category?.id
+      );
+
+      if (questions?.length > 0) {
+        questions = questions.slice(0, 5);
+
+        const questionsArray: {}[] = [];
+        questions.forEach((question) => {
+          questionsArray.push({
+            body: question.body,
+            slug: question.slug,
+            meta_text:
+              question?.patient_age && question.patient_gender
+                ? `${question?.patient_gender} | ${question?.patient_age}`
+                : null,
+            updated_at: this.getLastEditAttribute(
+              new Date(question.updated_at)
+            ),
+            top_answer: {
+              body: question.answer_body,
+              author: {
+                author_type: question.answer_author_type,
+                full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+                display_picture: question?.media_name
+                  ? {
+                      url: getImageUrl(question?.media_name, "display_picture"),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
+                slug: question.docSlug,
+                url: `/doctor/${question.docSlug}`,
+              },
+            },
+          });
+        });
+
+        const childCategories = await this.categoryRepo.getChildCategories(
+          category?.id
+        );
+
+        const parentCategory = await this.categoryRepo.getParentCategory(
+          category?.id
+        );
+
+        const hub_page_links: {
+          [key: string]: string;
+        } = {};
+
+        if (childCategories.length > 0) {
+          childCategories.forEach((child) => {
+            hub_page_links[child.name] = `/questions/${child.slug}`;
+          });
+        }
+
+        if (parentCategory?.name) {
+          hub_page_links[
+            parentCategory.name
+          ] = `/questions/${parentCategory.slug}`;
+        }
+
+        if (category?.name)
+          hub_page_links[category.name] = `/questions/${category.slug}`;
+
+        result.label = `Questions & Answers ${
+          category?.id ? 'on "' + category.name + '"' : ""
+        } (${questionsArray.length})`;
+        result.questions_count = questionsArray.length;
+        result.hub_page_link = `/questions/${category?.slug || ""}`;
+        result.hub_page_links = hub_page_links;
+        result.questions = questionsArray;
+      }
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at.getDate() === 1)
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 2)
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 3)
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+    } catch (error) {
       throw error;
     }
   }

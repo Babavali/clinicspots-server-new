@@ -113,7 +113,7 @@ class FacilityController {
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           return {
             isValid: IsUrlContainHospital,
-            cityStateCountryId: slugs[0],
+            city_state_country: slugs[0],
           };
         },
       },

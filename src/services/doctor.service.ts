@@ -2355,19 +2355,9 @@ class DoctorService {
               pageType
             )
           ) {
-            const city: {
-              id: number;
-              name: string;
-              slug: string;
-            } | null = await this.locationRepo.getCityById(countryOrCityId);
+            const city = await this.locationRepo.getCityById(countryOrCityId);
 
-            const categories:
-              | {
-                  id: number;
-                  name: string;
-                  slug: string;
-                }[]
-              | null =
+            const categories =
               await this.specializationRepo.getCategoriesBySpecializationId(
                 specialization?.id
               );
@@ -2377,11 +2367,7 @@ class DoctorService {
                 categories?.[0]?.id
               );
 
-            const specializations: {
-              id: number;
-              name: string;
-              slug: string;
-            }[] =
+            const specializations =
               await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
                 city?.id,
                 specializationIds
