@@ -1,8 +1,9 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Country } from "../entity";
+import { City, Country, Doctor, State } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetCityEntity, GetCountryEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -82,16 +83,67 @@ class CountryRepository {
     }
   }
 
-  async getCountryById(countryId: number): Promise<
-    | {
-      id: number;
-      name: string;
-      code: string;
-      phoneCode: string;
-      slug: string;
+  async getTopCitiesHavingDoctorsByCountryId(
+    countryId: number | undefined
+  ): Promise<GetCityEntity[]> {
+    try {
+      if (countryId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getTopCitiesHavingDoctorsByCountryId.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getTopCitiesHavingDoctorsByCountryId.name
+          );
+
+          const topCities = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              State,
+              "state",
+              "state.id = city.state_id AND state.country_id = :countryId",
+              { countryId }
+            )
+            .innerJoin(Doctor, "doc", "doc.city_id = city.id")
+            .where("city.is_top_city = 1")
+            .groupBy("city.id")
+            .having("COUNT(DISTINCT doc.id) > 3")
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.TOP_CITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
+            JSON.stringify(topCities),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return topCities;
+        }
+      }
+
+      return [];
+    } catch (error: any) {
+      throw handleDbException(error);
     }
-    | null
-  > {
+  }
+
+  async getCountryById(countryId: number): Promise<GetCountryEntity> {
     try {
       if (countryId) {
         const cacheResults = await redisClient.get(

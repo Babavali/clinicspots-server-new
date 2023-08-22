@@ -19,3 +19,13 @@ export type GetCategoryEntity =
       parent_id?: number;
     } & _BaseEntity)
   | null;
+
+export type GetCityEntity =
+  | ({ is_top_city: number; state_id: number } & _BaseEntity)
+  | null;
+
+export type GetCountryEntity =
+  | ({ code: string; phonecode: number } & _BaseEntity)
+  | null;
+
+export type GetSpecEntity = _BaseEntity | null;

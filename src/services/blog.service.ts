@@ -20,6 +20,7 @@ class BlogService {
   protected docService = container.cradle.doctorService;
   protected quesAnsRepo = container.cradle.quesAnsRepository;
   protected cityRepo = container.cradle.cityRepository;
+  protected countryRepo = container.cradle.countryRepository;
   protected specRepo = container.cradle.specializationRepo;
 
   async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
@@ -318,28 +319,17 @@ class BlogService {
             categoryIds[0]
           )?.[0];
 
-        const topIndianCities = await this.cityRepo.getTopCitiesByCountryId(
-          COUNTRY_ID.INDIA
-        );
+        const topIndianCities =
+          await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
+            COUNTRY_ID.INDIA
+          );
 
-        if (topIndianCities.length > 0) {
-          if (specialization?.id) {
-            for (let i = 0; i < topIndianCities.length; i++) {
-              const city = topIndianCities[i];
-              const doctorCount =
-                await this.specRepo.getSpecializationDoctorCountByCityId(
-                  specialization?.id,
-                  city.id
-                );
-
-              if (doctorCount && doctorCount > 3) {
-                result.links[
-                  `${specialization?.name} in ${_.capitalize(city.name)}`
-                ] = `/${specialization?.slug}/${city.slug}`;
-              }
-            }
-          }
-        }
+        topIndianCities.forEach((topCity) => {
+          if (topCity)
+            result.links[
+              `${specialization?.name} in ${_.capitalize(topCity.name)}`
+            ] = `/${specialization?.slug}/${topCity.slug}`;
+        });
 
         await redisClient.set(
           `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.CITY_DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
@@ -388,9 +378,10 @@ class BlogService {
           slug: string;
         } = await this.categoryRepo.getCategoryById(categoryIds[0]);
 
-        const topIndianCities = await this.cityRepo.getTopCitiesByCountryId(
-          COUNTRY_ID.INDIA
-        );
+        const topIndianCities =
+          await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
+            COUNTRY_ID.INDIA
+          );
 
         if (topIndianCities) {
           for (let i = 0; i < topIndianCities.length; i++) {
@@ -398,14 +389,14 @@ class BlogService {
             const hospitalCount =
               await this.categoryRepo.getCategoryHospitalCountByCityId(
                 categoryIds[0],
-                city.id,
+                city?.id,
                 _.capitalize(ENTITY.HOSPITAL)
               );
 
             if (hospitalCount > 3) {
               result.links[
-                `${category?.name} Hospitals in ${_.capitalize(city.name)}`
-              ] = `/hospitals/${category?.slug}/${city.slug}`;
+                `${category?.name} Hospitals in ${_.capitalize(city?.name)}`
+              ] = `/hospitals/${category?.slug}/${city?.slug}`;
             }
           }
         }

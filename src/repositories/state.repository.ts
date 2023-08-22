@@ -2,6 +2,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Country, Slug, State } from "../entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetCountryEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -61,9 +62,9 @@ class StateRepository {
 
   async getCountryByStateId(
     stateId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  ): Promise<GetCountryEntity> {
     try {
-      let result: { id: number; name: string; slug: string } | null = null;
+      let result: GetCountryEntity = null;
 
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
@@ -80,8 +81,10 @@ class StateRepository {
           .createQueryBuilder(State, "state")
           .select([
             "country.id AS id",
-            "slug.slug AS slug",
             "country.name AS name",
+            "country.code AS code",
+            "country.phonecode AS phonecode",
+            "slug.slug AS slug",
           ])
           .innerJoin(Country, "country", "country.id = state.country_id")
           .innerJoin(

@@ -2,6 +2,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { City, Country, Slug, State } from "../entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetCityEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -123,9 +124,7 @@ class LocationRepository {
     }
   }
 
-  async getCityById(
-    cityId: number
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  async getCityById(cityId: number): Promise<GetCityEntity> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(
@@ -141,7 +140,13 @@ class LocationRepository {
 
           const city = await getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "city.is_top_city AS is_top_city",
+              "city.state_id AS state_id",
+              "slug.slug AS slug",
+            ])
             .innerJoin(
               Slug,
               "slug",
