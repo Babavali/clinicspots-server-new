@@ -1560,6 +1560,8 @@ class FacilityService {
                 pageType
               )
             ) {
+              locationType = location.COUNTRY;
+
               const country = await this.stateRepo.getCountryByStateId(
                 cityStateCountryId
               );
@@ -1623,6 +1625,8 @@ class FacilityService {
                 pageType
               )
             ) {
+              locationType = location.COUNTRY;
+
               const country = await this.stateRepo.getCountryByStateId(
                 cityStateCountryId
               );
@@ -1637,6 +1641,10 @@ class FacilityService {
             }
           }
 
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Child Category in ${_.capitalize(locationType)}`;
+
           await redisClient.set(
             `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${cityStateCountryId}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
             JSON.stringify(result),
@@ -1646,10 +1654,6 @@ class FacilityService {
           );
         }
       }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Child Category in ${_.capitalize(locationType)}`;
 
       return result;
     } catch (error) {
@@ -2456,7 +2460,7 @@ class FacilityService {
 
       const result = {
         label: `Cost of Treatment`,
-        links: [],
+        links: {},
       };
 
       let key: string = `${REDIS_KEYS.RELATED_COST_PAGES}`;
