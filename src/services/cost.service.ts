@@ -372,17 +372,14 @@ class CostService {
         countrySlug
       );
 
-      const category = customPage?.meta_data?.category;
+      const category: { id: number; name: string } =
+        customPage?.meta_data?.category;
 
-      const categoryData = category?.id
-        ? await this.categoryRepository.getCategoryById(category.id)
-        : null;
+      const categoryData = await this.categoryRepository.getCategoryById(
+        category.id
+      );
 
-      const cost: {
-        min: number;
-        max: number;
-        avg: number;
-      } = await this.costRepository.getCountryCostPage(
+      const cost = await this.costRepository.getCountryCostPage(
         service?.id,
         country?.id
       );
@@ -392,9 +389,10 @@ class CostService {
         description: await this.getDescription(customPage, country, service),
         category_id: categoryData?.id || null,
         url: customPage.url,
-        keywords: !customPage.meta_data["keywords"]
-          ? `${service?.name}, Treatment, Cost`
-          : customPage?.meta_data["keywords"].join(),
+        keywords:
+          !customPage.meta_data["keywords"] && service
+            ? `${service.name}, Treatment, Cost`
+            : customPage?.meta_data["keywords"].join(),
         canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading: await this.getPageHeading(customPage, country, service),
         related_services_cost: [],
@@ -413,7 +411,7 @@ class CostService {
           service
         ),
         hospital_listing_page_link: this.getHospitalListingPageLink(
-          category,
+          categoryData,
           country
         ),
         question_listing_page_link: await this.getQuestionListingPageLink(
@@ -441,44 +439,45 @@ class CostService {
             /%##LEAD_FORM=([1-9][0-9]*)##%/g
           ) || [],
         cost_blocks: customPage.meta_data?.cost_blocks,
-        // side_links: this.sideLinks(customPage),
-        // doctors_section: await this.getDoctorsSection(
-        //   customPage,
-        //   service,
-        //   country
-        // ),
-        // facility_section: await this.getFacilitySection(
-        //   customPage,
-        //   categoryData,
-        //   country
-        // ),
-        // faqs: await this.serviceRepository.getServiceRelatedFaqs(
-        //   customPage.meta_data?.path_params?.service_id
-        // ),
-        // related_questions: await this.getCategoryRelatedQuestions(categoryData),
-        // related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
-        //   categoryData
-        // ),
-        // service_based_links: await this.getServiceRelatedLinks(
-        //   service,
-        //   country
-        // ),
-        // related_service_based_links: await this.getRelatedServiceLinks(
-        //   categoryData,
-        //   country,
-        //   ENTITY.COUNTRY
-        // ),
-        // related_specialization_based_links:
-        //   await this.getRelatedSpecializationLinks(categoryData, country),
-        // specialization_based_links:
-        //   await this.internalLinking.getSpecializationLinksByLocation(
-        //     country.id,
-        //     ENTITY.COUNTRY
-        //   ),
-        // category_based_links: await this.getRelatedCategoryBasedLinksForCountry(
-        //   categoryData,
-        //   country.id
-        // ),
+        side_links: this.sideLinks(customPage),
+        doctors_section: await this.getDoctorsSection(
+          customPage,
+          service,
+          country
+        ),
+        facility_section: await this.getFacilitySection(
+          customPage,
+          categoryData,
+          country
+        ),
+        faqs: await this.serviceRepository.getServiceRelatedFaqs(
+          customPage.meta_data?.path_params?.service_id
+        ),
+        related_questions:
+          await this.categoryRepository.getCategoryRelatedQuestions(
+            categoryData?.id
+          ),
+        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+          categoryData?.id
+        ),
+
+        //* Internal Linkings
+        related_service_based_links: await this.getRelatedServiceLinks(
+          service,
+          country
+        ),
+        related_other_service_based_links:
+          await this.getRelatedOtherServiceLinks(categoryData, country),
+        related_specialization_based_links:
+          await this.getRelatedSpecializationLinksForCountry(
+            categoryData,
+            country
+          ),
+        category_based_links: await this.getRelatedCategoryBasedLinksForCity(
+          categoryData,
+          null,
+          country
+        ),
       };
       return result;
     } catch (error) {
@@ -704,7 +703,7 @@ class CostService {
     }
   }
 
-  async getRelatedServiceLinks(
+  async getRelatedOtherServiceLinks(
     category: GetCategoryEntity,
     country: GetCountryEntity
   ) {
@@ -719,11 +718,11 @@ class CostService {
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.COST, this.getRelatedServiceLinks.name);
+          logCacheHit(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.COST, this.getRelatedServiceLinks.name);
+          logCacheMiss(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
 
           const serviceIds =
             await this.categoryRepository.getServiceIdsByCategoryId(
@@ -759,7 +758,7 @@ class CostService {
     }
   }
 
-  async getServiceRelatedLinks(
+  async getRelatedServiceLinks(
     service: GetServiceEntity,
     country: GetCountryEntity
   ) {
@@ -774,11 +773,11 @@ class CostService {
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.COST, this.getServiceRelatedLinks.name);
+          logCacheHit(ENTITY.COST, this.getRelatedServiceLinks.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.COST, this.getServiceRelatedLinks.name);
+          logCacheMiss(ENTITY.COST, this.getRelatedServiceLinks.name);
 
           let topCities =
             await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
@@ -997,14 +996,12 @@ class CostService {
         ),
 
         //* Internal Linkings
-        related_service_based_links: await this.getServiceRelatedLinks(
+        related_service_based_links: await this.getRelatedServiceLinks(
           service,
           country
         ),
-        related_other_service_based_links: await this.getRelatedServiceLinks(
-          categoryData,
-          country
-        ),
+        related_other_service_based_links:
+          await this.getRelatedOtherServiceLinks(categoryData, country),
         related_specialization_based_links:
           await this.getRelatedSpecializationLinksForCountry(
             categoryData,
@@ -1024,7 +1021,7 @@ class CostService {
     customPage: Page,
     category: GetCategoryEntity,
     country: GetCountryEntity,
-    city: GetCityEntity
+    city?: GetCityEntity
   ) {
     try {
       let cacheResults;
@@ -1206,7 +1203,7 @@ class CostService {
     customPage: Page,
     service: GetServiceEntity,
     country: GetCountryEntity,
-    city: GetCityEntity
+    city?: GetCityEntity
   ) {
     try {
       if (service && country) {
