@@ -1934,9 +1934,10 @@ class DoctorService {
     return customPage?.title
       ? customPage.title
       : serializedDoctor?.specializations?.length > 0
-      ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].adjective} in ${serializedDoctor.city.name} | ClinicSpots`
+      ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].name} in ${serializedDoctor.city.name} | ClinicSpots`
       : `${serializedDoctor.full_name} - ${serializedDoctor.city.name} | ClinicSpots`;
   }
+
   async getRelatedSpecializationLinks(
     specialization: GetSpecEntity,
     pageType: string,
@@ -2556,10 +2557,10 @@ class DoctorService {
         doctor?.specializations.length > 0
       ) {
         if (facilityName) {
-          return `${doctor?.full_name} - ${doctor?.specializations[0].adjective} in ${doctor?.city?.name}. View education, awards, and specialities for ${doctor?.full_name}. Associated with ${facilityName}.`;
+          return `${doctor?.full_name} - ${doctor?.specializations[0].name} in ${doctor?.city?.name}. View education, awards, and specialities for ${doctor?.full_name}. Associated with ${facilityName}.`;
         }
 
-        return `${doctor?.full_name} - ${doctor?.specializations[0].adjective} in ${doctor?.city?.name}. View education, awards, and specialities for ${doctor?.full_name}.`;
+        return `${doctor?.full_name} - ${doctor?.specializations[0].name} in ${doctor?.city?.name}. View education, awards, and specialities for ${doctor?.full_name}.`;
       } else {
         if (facilityName) {
           return `${doctor?.full_name} - ${doctor?.city?.name}. View education, awards, and specialities for ${doctor?.full_name}. Associated with ${facilityName}.`;
