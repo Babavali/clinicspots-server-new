@@ -58,7 +58,7 @@ class DoctorService {
 
   async addReview(doctorSlug: string, body: Review) {
     try {
-      const doctor: Slug = await this.slugRepo.getSlugBySlug(doctorSlug);
+      const doctor = await this.slugRepo.getEntityBySlug(doctorSlug);
       if (
         body.rating === Rating.ONE ||
         body.rating === Rating.TWO ||
@@ -66,7 +66,7 @@ class DoctorService {
         body.rating === Rating.FOUR ||
         body.rating === Rating.FIVE
       )
-        await this.doctorRepo.addReview(doctor.sluggable_id, body);
+        await this.doctorRepo.addReview(doctor?.sluggable_id, body);
       else {
         throw new BadRequestException({ message: "Invalid Rating" });
       }
@@ -1005,10 +1005,9 @@ class DoctorService {
           logCacheMiss(ENTITY.DOCTOR, this.getCustomListingLinks.name);
 
           if (customPage?.meta_data["side_links"]) {
-            for (let [link, label] of customPage.meta_data["side_links"][
-              "links"
-            ]) {
-              result.links[label] = link;
+            for (let value in customPage.meta_data?.["side_links"]?.["links"]) {
+              result.links[value] =
+                customPage.meta_data?.["side_links"]?.["links"][value];
             }
           }
 

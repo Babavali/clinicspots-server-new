@@ -467,7 +467,7 @@ class DoctorRepository {
     }
   }
 
-  async addReview(doctorId: number, body: Review) {
+  async addReview(doctorId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()

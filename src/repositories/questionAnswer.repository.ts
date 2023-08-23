@@ -14,6 +14,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
+import { GetSlugEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -91,7 +92,7 @@ class QuestionAnswerRepository {
   }
   async questionListing(
     pageOptionsDto: PageOptionsDto,
-    categoryObj?: Slug | null
+    categoryObj?: GetSlugEntity
   ) {
     try {
       let key: string = "";
@@ -460,7 +461,7 @@ class QuestionAnswerRepository {
     }
   }
 
-  async questionPage(slugObj: Slug | null) {
+  async questionPage(slugObj: GetSlugEntity) {
     try {
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`

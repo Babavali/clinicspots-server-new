@@ -29,4 +29,11 @@ export type GetCountryEntity =
   | null;
 
 export type GetSpecEntity = _BaseEntity | null;
-export type GetServiceEntity = _BaseEntity | null;
+export type GetServiceEntity =
+  | (_BaseEntity & { meta_data: LooseObject })
+  | null;
+export type GetSlugEntity = {
+  slug: string;
+  sluggable_id: number;
+  sluggable_type: string;
+} | null;

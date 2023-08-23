@@ -372,11 +372,9 @@ class BlogService {
           );
         }
 
-        const category: {
-          id: number;
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getCategoryById(categoryIds[0]);
+        const category = await this.categoryRepo.getCategoryById(
+          categoryIds[0]
+        );
 
         const topIndianCities =
           await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(

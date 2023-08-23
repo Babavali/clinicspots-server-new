@@ -23,42 +23,47 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { redisClient } from "../loaders/redis";
 import { GetServiceEntity } from "../types/GetEntity.type";
 class ServiceRepository {
-  async getServiceBySlug(serviceSlug: string) {
+  async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
-      const cacheResults = await redis.get(
-        `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`
-      );
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.SERVICE, this.getServiceBySlug.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.SERVICE, this.getServiceBySlug.name);
-
-        const slug = await getQueryManager()
-          .createQueryBuilder(Slug, "slug")
-          .select([
-            "service.id AS id",
-            "service.name AS name",
-            "service.meta_data AS meta_data",
-            "slug.slug AS slug",
-          ])
-          .innerJoin(Service, "service", "service.id = slug.sluggable_id")
-          .where("slug = :serviceSlug", { serviceSlug })
-          .andWhere("sluggable_type = 'Service'")
-          .getRawOne();
-
-        await redis.set(
-          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`,
-          JSON.stringify(slug),
-          {
-            EX: EXPIRY.SIXTY_DAYS,
-          }
+      if (serviceSlug) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`
         );
-        return slug;
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getServiceBySlug.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getServiceBySlug.name);
+
+          const slug = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "service.meta_data AS meta_data",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(Service, "service", "service.id = slug.sluggable_id")
+            .where("slug = :serviceSlug", { serviceSlug })
+            .andWhere("sluggable_type = 'Service'")
+            .getRawOne();
+
+          await redis.set(
+            `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`,
+            JSON.stringify(slug),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+          return slug;
+        }
       }
+
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
