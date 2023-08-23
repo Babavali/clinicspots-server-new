@@ -1027,369 +1027,6 @@ class DoctorService {
     }
   }
 
-  // async getListingLocationBasedLinks(
-  //   service: { id: number; name: string; slug: string } | undefined,
-  //   specialization: { id: number; name: string; slug: string } | undefined,
-  //   pageType: string,
-  //   specializationOrService: Slug,
-  //   countryOrCity: number
-  // ) {
-  //   try {
-  //     if (_.toLower(pageType).indexOf(_.toLower(ENTITY.CITY)) > -1) {
-  //       const country = await this.countryRepo.getCountryByCityId(
-  //         countryOrCity
-  //       );
-  //       const city: {
-  //         city_name: string;
-  //       } = await this.locationRepo.getCityById(countryOrCity);
-
-  //       if (country.name === "India") {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Mumbai`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.MUMBAI.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/mumbai`,
-  //               [`${specialization?.name}s in Delhi`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.DELHI.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/delhi`,
-  //               [`${specialization?.name}s in Bangalore`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.BANGALORE.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/bangalore`,
-  //               [`${specialization?.name}s in Chennai`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.CHENNAI.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/chennai`,
-  //               [`${specialization?.name}s in Hyderabad`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.HYDERABAD.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/hyderabad`,
-  //               [`${specialization?.name}s in Pune`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.PUNE.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/pune`,
-  //               [`${specialization?.name}s in Ahmedabad`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.AHMEDABAD.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/ahmedabad`,
-  //               [`${specialization?.name}s in Kolkata`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.KOLKATA.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/kolkata`,
-  //               [`${specialization?.name}s in Noida`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.NOIDA.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/noida`,
-  //               [`${specialization?.name}s in Gurgaon`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.GURGAON.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService?.slug}/gurgaon`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Mumbai`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.MUMBAI.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/mumbai`,
-  //             [`${service?.name} doctors in Delhi`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.DELHI.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/delhi`,
-  //             [`${service?.name} doctors in Bangalore`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.BANGALORE.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/bangalore`,
-  //             [`${service?.name} doctors in Chennai`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.CHENNAI.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/chennai`,
-  //             [`${service?.name} doctors in Hyderabad`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.HYDERABAD.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/hyderabad`,
-  //             [`${service?.name} doctors in Pune`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.PUNE.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/pune`,
-  //             [`${service?.name} doctors in Ahmedabad`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.AHMEDABAD.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/ahmedabad`,
-  //             [`${service?.name} doctors in Kolkata`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.KOLKATA.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/kolkata`,
-  //             [`${service?.name} doctors in Noida`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.NOIDA.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/noida`,
-  //             [`${service?.name} doctors in Gurgaon`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.GURGAON.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/gurgaon`,
-  //           },
-  //         };
-  //       } else if (country.name === "Turkey") {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Istanbul`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService.slug}/istanbul`,
-  //               [`${specialization?.name}s in Ankara`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.ANKARA.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService.slug}/ankara`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Istanbul`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.ISTANBUL.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/istanbul`,
-  //             [`${service?.name} doctors in Ankara`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.ANKARA.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/ankara`,
-  //           },
-  //         };
-  //       } else if (country.name === "Thailand") {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Bangkok`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.BANGKOK.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService.slug}/bangkok`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Bangkok`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(CITY_NAME.BANGKOK.toLowerCase())
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/bangkok`,
-  //           },
-  //         };
-  //       } else if (country.name === "United Arab Emirates") {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Dubai`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(CITY_NAME.DUBAI.toLowerCase())
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService.slug}/dubai`,
-  //               [`${specialization?.name}s in Abu Dhabi`]:
-  //                 city?.city_name?.includes(
-  //                   _.startCase(
-  //                     CITY_NAME.ABU_DHABI.replace(/_/g, " ").toLowerCase()
-  //                   )
-  //                 )
-  //                   ? undefined
-  //                   : `/${specializationOrService.slug}/abu-dhabi`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Dubai`]: city?.city_name?.includes(
-  //               _.startCase(CITY_NAME.DUBAI.toLowerCase())
-  //             )
-  //               ? undefined
-  //               : `/${specializationOrService.slug}/dubai`,
-  //             [`${service?.name} doctors in Abu Dhabi`]:
-  //               city?.city_name?.includes(
-  //                 _.startCase(
-  //                   CITY_NAME.ABU_DHABI.replace(/_/g, " ").toLowerCase()
-  //                 )
-  //               )
-  //                 ? undefined
-  //                 : `/${specializationOrService.slug}/abu-dhabi`,
-  //           },
-  //         };
-  //       } else {
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: [],
-  //         };
-  //       }
-  //     } else if (_.toLower(pageType).indexOf(_.toLower(ENTITY.COUNTRY)) > -1) {
-  //       if (countryOrCity === COUNTRY_ID.INDIA) {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-  //               [`${specialization?.name}s in Delhi`]: `/${specializationOrService.slug}/delhi`,
-  //               [`${specialization?.name}s in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-  //               [`${specialization?.name}s in Chennai`]: `/${specializationOrService.slug}/chennai`,
-  //               [`${specialization?.name}s in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-  //               [`${specialization?.name}s in Pune`]: `/${specializationOrService.slug}/pune`,
-  //               [`${specialization?.name}s in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-  //               [`${specialization?.name}s in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
-  //               [`${specialization?.name}s in Noida`]: `/${specializationOrService.slug}/noida`,
-  //               [`${specialization?.name}s in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Mumbai`]: `/${specializationOrService.slug}/mumbai`,
-  //             [`${service?.name} doctors in Delhi`]: `/${specializationOrService.slug}/delhi`,
-  //             [`${service?.name} doctors in Bangalore`]: `/${specializationOrService.slug}/bangalore`,
-  //             [`${service?.name} doctors in Chennai`]: `/${specializationOrService.slug}/chennai`,
-  //             [`${service?.name} doctors in Hyderabad`]: `/${specializationOrService.slug}/hyderabad`,
-  //             [`${service?.name} doctors in Pune`]: `/${specializationOrService.slug}/pune`,
-  //             [`${service?.name} doctors in Ahmedabad`]: `/${specializationOrService.slug}/ahmedabad`,
-  //             [`${service?.name} doctors in Kolkata`]: `/${specializationOrService.slug}/kolkata`,
-  //             [`${service?.name} doctors in Noida`]: `/${specializationOrService.slug}/noida`,
-  //             [`${service?.name} doctors in Gurgaon`]: `/${specializationOrService.slug}/gurgaon`,
-  //           },
-  //         };
-  //       } else if (countryOrCity === COUNTRY_ID.TURKEY) {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-  //               [`${specialization?.name}s in Ankara`]: `/${specializationOrService.slug}/ankara`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Istanbul`]: `/${specializationOrService.slug}/istanbul`,
-  //             [`${service?.name} doctors in Ankara`]: `/${specializationOrService.slug}/ankara`,
-  //           },
-  //         };
-  //       } else if (countryOrCity === COUNTRY_ID.THAILAND) {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Bangkok`]: `/${specializationOrService.slug}/bangkok`,
-  //           },
-  //         };
-  //       } else if (countryOrCity === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-  //         if (
-  //           _.toLower(pageType).indexOf(_.toLower(ENTITY.SPECIALIZATION)) > -1
-  //         ) {
-  //           return {
-  //             label: "Other searched Cities",
-  //             links: {
-  //               [`${specialization?.name}s in Dubai`]: `/${specializationOrService.slug}/dubai`,
-  //               [`${specialization?.name}s in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
-  //             },
-  //           };
-  //         }
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: {
-  //             [`${service?.name} doctors in Dubai`]: `/${specializationOrService.slug}/dubai`,
-  //             [`${service?.name} doctors in Abu Dhabi`]: `/${specializationOrService.slug}/abu-dhabi`,
-  //           },
-  //         };
-  //       } else {
-  //         return {
-  //           label: "Other searched Cities",
-  //           links: [],
-  //         };
-  //       }
-  //     }
-  //   } catch (error: any) {
-  //     throw error;
-  //   }
-  // }
-
   async getBreadcrumbsOfListing(
     metaData: MetaData,
     pageType: string,
@@ -2363,6 +2000,10 @@ class DoctorService {
               });
           }
 
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Specilizations in ${_.capitalize(locationType)}`;
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization?.id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCityId}`,
             JSON.stringify(result),
@@ -2372,10 +2013,6 @@ class DoctorService {
           );
         }
       }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Related Specilizations in ${_.capitalize(locationType)}`;
 
       return result;
     } catch (error: any) {
@@ -2429,6 +2066,10 @@ class DoctorService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Services in City`;
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_SERVICE_LINKS}:${ASSISTED_KEYS.SERVICE_ID}#${service?.id}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
             JSON.stringify(result),
@@ -2438,10 +2079,6 @@ class DoctorService {
           );
         }
       }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Related Services in City`;
 
       return result;
     } catch (error: any) {
@@ -2680,7 +2317,6 @@ class DoctorService {
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
-        lead_form_source: this.getLeadFormSource(result),
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(result),
         //TODO remove from frontend then from backend (null check not present on frontend)
@@ -2902,43 +2538,6 @@ class DoctorService {
       }
 
       return breadcrumbs;
-    } catch (error: any) {
-      throw error;
-    }
-  }
-
-  getLeadFormSource(doctor: {
-    specializations: Specialization[];
-    city: {
-      name: string;
-      slug: string;
-    };
-    slug: string;
-  }) {
-    try {
-      let lead_form_source: {
-        source: string;
-        service: null;
-        specialization: {
-          id: number;
-          name: string;
-        };
-      } = {
-        source: "",
-        service: null,
-        specialization: {
-          id: 0,
-          name: "",
-        },
-      };
-      lead_form_source.source = `${doctor?.city?.slug}-${doctor?.slug}`;
-      if (doctor?.specializations.length >= 1) {
-        lead_form_source.specialization.name =
-          doctor?.specializations[0].adjective;
-        lead_form_source.specialization.id = doctor?.specializations[0].id;
-      }
-
-      return lead_form_source;
     } catch (error: any) {
       throw error;
     }
