@@ -109,9 +109,7 @@ class AreaRepository {
     }
   }
 
-  async getAreaById(
-    areaId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  async getAreaById(areaId: number | undefined): Promise<GetAreaEntity> {
     try {
       if (areaId) {
         const cacheResults = await redisClient.get(

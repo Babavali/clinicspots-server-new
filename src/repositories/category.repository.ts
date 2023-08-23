@@ -72,97 +72,24 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryLinks(
-    cityId: number,
-    specIds: number[],
-    categoryIds: number[]
-  ) {
-    try {
-      if (cityId && specIds.length > 0 && categoryIds.length > 0) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-        );
-        if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getCategoryLinks.name);
-
-          return JSON.parse(cacheResults);
-        } else {
-          logCacheMiss(ENTITY.CATEGORY, this.getCategoryLinks.name);
-
-          if (categoryIds.length === 0 || specIds.length === 0) return [];
-          const categories: {
-            category_name: string;
-            slug: string;
-          }[] = await getQueryManager()
-            .createQueryBuilder(Category, "category")
-            .select(["category.name AS name", "slug.slug AS slug"])
-            .innerJoin(
-              Categorizable,
-              "categorizable",
-              "categorizable.category_id = category.id"
-            )
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-            )
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_id = categorizable.categorizable_id"
-            )
-            .innerJoin(
-              Facility,
-              "facility",
-              "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility'"
-            )
-            .where("specOwner.specialization_id IN (:...specIds)", { specIds })
-            .andWhere("category.id IN (:...categoryIds)", { categoryIds })
-            .groupBy("category.name")
-            .having("COUNT(DISTINCT facility.id) > 5")
-            .andWhere("facility.type = 'Hospital'")
-            .andWhere("category.parent_id IS NULL")
-            .andWhere("facility.city_id = :cityId", { cityId })
-            .limit(10)
-            .getRawMany();
-
-          await redisClient.set(
-            `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-            JSON.stringify(categories),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
-
-          return categories;
-        }
-      }
-
-      return [];
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
   async getCategoryRelatedQuestions(catId: number | undefined): Promise<
-    | {
-        id: number;
-        title: string;
-        body: string;
-        patient_age: number;
-        patient_gender: string;
-        slug: string;
-        first_name: string;
-        updated_at: string;
-        last_name: string;
-        docSlug: string;
-        title_name: string;
-        answer_body: string;
-        answer_author_type: string;
-        answer_author_id: number;
-        media_name: string;
-      }[]
-    | []
+    {
+      id: number;
+      title: string;
+      body: string;
+      patient_age: number;
+      patient_gender: string;
+      slug: string;
+      first_name: string;
+      updated_at: string;
+      last_name: string;
+      docSlug: string;
+      title_name: string;
+      answer_body: string;
+      answer_author_type: string;
+      answer_author_id: number;
+      media_name: string;
+    }[]
   > {
     try {
       let result: {
@@ -241,7 +168,8 @@ class CategoryRepository {
             )
             .where("question.status_id = 1 AND answer.status_id = 1")
             .groupBy("question.id")
-            .orderBy("question.created_at", "DESC");
+            .orderBy("question.created_at", "DESC")
+            .limit(10);
 
           if (catId) {
             questionQuery = questionQuery.innerJoin(
@@ -272,14 +200,39 @@ class CategoryRepository {
     }
   }
 
-  async getCategoryRelatedBlogs(category: { id: number }) {
+  async getCategoryRelatedBlogs(categoryId: number | undefined): Promise<
+    {
+      id: number;
+      label: string;
+      description: string;
+      url: string;
+      banner: {
+        url: string | null;
+        alt_text: string;
+      };
+      slug: string;
+    }[]
+  > {
     try {
-      if (category?.id) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
-        );
+      let result: {
+        id: number;
+        label: string;
+        description: string;
+        url: string;
+        banner: {
+          url: string | null;
+          alt_text: string;
+        };
+        slug: string;
+      }[] = [];
+
+      if (categoryId) {
+        const redisKey = `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const cacheResults = await redis.get(redisKey);
+
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryRelatedBlogs.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedBlogs.name);
@@ -295,7 +248,7 @@ class CategoryRepository {
               Categorizable,
               "categorizable",
               "categorizable.category_id = :categoryId AND categorizable.categorizable_type = 'Blog'",
-              { categoryId: category.id }
+              { categoryId }
             )
             .innerJoin(Page, "page", "page.id = blog.page_id")
             .leftJoin(
@@ -304,7 +257,6 @@ class CategoryRepository {
               "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
             )
             .andWhere("page.is_active = true")
-
             .andWhere(
               "blog.id= categorizable.categorizable_id AND blog.status_id = 1"
             )
@@ -312,9 +264,7 @@ class CategoryRepository {
             .limit(5)
             .getRawMany();
 
-          let result: any = [];
-
-          blogPages.forEach((blog: any) => {
+          blogPages.forEach((blog) => {
             result.push({
               id: blog.id,
               label: blog.title,
@@ -328,28 +278,25 @@ class CategoryRepository {
             });
           });
 
-          await redis.set(
-            `${REDIS_KEYS.RELATED_BLOGS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
-
-          return result;
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
-      return [];
+
+      return result;
     } catch (error) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getCategoryById(categoryId: number | undefined) {
+  async getCategoryById(
+    categoryId: number | undefined
+  ): Promise<GetCategoryEntity> {
     try {
       if (categoryId) {
         const cacheResults = await redis.get(
-          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+          `${REDIS_KEYS.CATEGORY_BY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
         );
 
         if (cacheResults) {
@@ -365,9 +312,8 @@ class CategoryRepository {
               "category.id AS id",
               "category.name AS name",
               "category.facility_listing_type AS facility_listing_type",
-              "slug.slug AS slug",
               "category.parent_id AS parent_id",
-              "category.deleted_at AS deleted_at",
+              "slug.slug AS slug",
             ])
             .innerJoin(
               Slug,
@@ -377,20 +323,21 @@ class CategoryRepository {
             .where("category.id = :categoryId", { categoryId })
             .getRawOne();
 
-          if (category)
-            await redis.set(
-              `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-              JSON.stringify(category),
-              {
-                EX: EXPIRY.SIXTY_DAYS,
-              }
-            );
+          await redis.set(
+            `${REDIS_KEYS.CATEGORY_BY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+            JSON.stringify(category),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+
           return category;
         }
       }
-      return {};
+
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -747,14 +694,7 @@ class CategoryRepository {
     }
   }
 
-  async getParentCategories(): Promise<
-    {
-      id: number;
-      name: string;
-      slug: string;
-      facility_listing_type: string;
-    }[]
-  > {
+  async getParentCategories(): Promise<GetCategoryEntity[]> {
     try {
       let result: {
         id: number;

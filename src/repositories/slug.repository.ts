@@ -2,45 +2,46 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetSlugEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class SlugRepository {
-  async getSlugBySlug(slug: string) {
+  async getEntityBySlug(entitySlug: string): Promise<GetSlugEntity> {
     try {
-      if (slug) {
-        const cacheResults = await redisClient.get(`${REDIS_KEYS.SLUG}:${slug}`);
+      if (entitySlug) {
+        const redisKey = `${REDIS_KEYS.ENTITY_BY_SLUG}:${ASSISTED_KEYS.SLUG}#${entitySlug}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.SLUG, this.getSlugBySlug.name);
+          logCacheHit(ENTITY.SLUG, this.getEntityBySlug.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.SLUG, this.getSlugBySlug.name);
+          logCacheMiss(ENTITY.SLUG, this.getEntityBySlug.name);
 
-          const SLUG = await getQueryManager()
-            .createQueryBuilder(Slug, "slugs")
-            .select("slugs")
-            .where("slug = :slug", { slug })
-            .orderBy("slugs.sluggable_type", "DESC")
-            .getOne();
+          const entity = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "slug.sluggable_id AS sluggable_id",
+              "slug.sluggable_type AS sluggable_type",
+              "slug.slug AS slug",
+            ])
+            .where("slug = :entitySlug", { entitySlug })
+            .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.SLUG}:${slug}`,
-            JSON.stringify(SLUG),
-            {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(entity), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
 
-          return SLUG;
+          return entity;
         }
       }
 
-      return;
+      return null;
     } catch (err: any) {
-      handleDbException(err);
+      throw handleDbException(err);
     }
   }
 

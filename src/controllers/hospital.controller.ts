@@ -75,7 +75,6 @@ class HospitalController {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
-        FACILITY_TYPE.HOSPITAL,
         req.page,
         req.xPublicUrl,
         facilitySlug

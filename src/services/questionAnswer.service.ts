@@ -40,7 +40,7 @@ export default class QuestionAnswerService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
+      const slugObj = await this.slugRepo.getEntityBySlug(questionSlug);
       let QuestionObj: any = await this.questionAnswerRepo.questionPage(
         slugObj
       );
@@ -356,11 +356,7 @@ export default class QuestionAnswerService {
         const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
           countryObj?.id
         );
-        let categoryObj: {
-          id: number;
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getCategoryById(categoryId);
+        let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
 
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
@@ -376,7 +372,7 @@ export default class QuestionAnswerService {
 
           if (categoryObj?.name) {
             categories = categories.filter((item) => {
-              return item !== categoryObj.id;
+              return item !== categoryObj?.id;
             });
           }
 
@@ -402,11 +398,7 @@ export default class QuestionAnswerService {
         links: {},
       };
 
-      let categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryId);
+      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
       const countryObj: {
         id: number;
         name: string;
@@ -831,14 +823,7 @@ export default class QuestionAnswerService {
     try {
       let result: any = [];
       category?.forEach(async (obj) => {
-        const categoryObj: {
-          id: number;
-          name: string;
-          slug: string;
-          parent_id: number;
-          facility_listing_type: string;
-          deleted_at: Date;
-        } = await this.categoryRepo.getCategoryById(obj.id);
+        const categoryObj = await this.categoryRepo.getCategoryById(obj.id);
         if (categoryObj?.id) {
           result.push({
             id: categoryObj.id,
@@ -849,8 +834,6 @@ export default class QuestionAnswerService {
             },
             parent_id: categoryObj.parent_id,
             facility_listing_type: categoryObj.facility_listing_type,
-            deleted_at: categoryObj.deleted_at,
-            trashed: categoryObj.deleted_at ? true : false,
             services: [],
             specializations: [],
           });
@@ -1001,9 +984,7 @@ export default class QuestionAnswerService {
     categorySlug: string
   ) {
     try {
-      const categorySlugObj: Slug = await this.slugRepo.getSlugBySlug(
-        categorySlug
-      );
+      const categorySlugObj = await this.slugRepo.getEntityBySlug(categorySlug);
       const categoryObj: GetCategoryEntity =
         await this.categoryRepo.getCategoryBySlug(categorySlug);
 
@@ -1186,15 +1167,13 @@ export default class QuestionAnswerService {
   async getBreadcrumbs(category: GetCategoryEntity) {
     try {
       if (category?.parent_id) {
-        const categoryParent: {
-          id: number;
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getCategoryById(category?.parent_id);
+        // const categoryParent = await this.categoryRepo.getCategoryById(
+        //   category?.parent_id
+        // );
         return {
           Home: "/",
           Questions: "/questions",
-          [categoryParent?.name]: `/questions/${categoryParent?.slug}`,
+          // [categoryParent?.name]: `/questions/${categoryParent?.slug}`,
         };
       }
 

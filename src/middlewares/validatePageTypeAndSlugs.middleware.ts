@@ -25,7 +25,7 @@ class ValidatePageTypeAndSlugs {
         if (Object.prototype.hasOwnProperty.call(slugValues, key)) {
           const slug = slugValues[key];
 
-          const SlugResponse = await this.slugRepo.getSlugBySlug(slug);
+          const SlugResponse = await this.slugRepo.getEntityBySlug(slug);
           if (SlugResponse) {
             slugs.push(SlugResponse);
           } else {

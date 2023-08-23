@@ -306,11 +306,9 @@ class PatientStoryService {
 
   async getLocationBasedHospitalLinks(categoryIds: number[]) {
     try {
-      const categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryIds[0]);
+      const categoryObj = await this.categoryRepo.getCategoryById(
+        categoryIds[0]
+      );
 
       return {
         label: "Other Searched Cities",
@@ -353,11 +351,7 @@ class PatientStoryService {
             };
           };
         }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-        let categoryObj: {
-          id: number;
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getCategoryById(categoryId);
+        let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
 
         let categoryIds: number[] = [];
         for (const costPage of costPages) {
@@ -373,7 +367,7 @@ class PatientStoryService {
 
           if (categoryObj?.name) {
             categories = categories.filter((item) => {
-              return item !== categoryObj.id;
+              return item !== categoryObj?.id;
             });
           }
 

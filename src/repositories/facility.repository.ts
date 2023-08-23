@@ -37,7 +37,7 @@ class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
 
-  async addReview(facilityId: number, body: Review) {
+  async addReview(facilityId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -213,6 +213,11 @@ class FacilityRepository {
               "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
             )
             .leftJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .leftJoin(
               Specialization,
               "spec",
               "spec.id = specOwner.specialization_id"
@@ -223,11 +228,6 @@ class FacilityRepository {
               "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
             )
             .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
-            .leftJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
-            )
             .where("docVisit.facility_id = :facilityId", { facilityId })
             .groupBy("doctor.id")
             .limit(10)
@@ -438,7 +438,7 @@ class FacilityRepository {
   // }
 
   async getDoctorsOfFacilityProfile(
-    facilityId: number,
+    facilityId: number | undefined,
     category: { id: number; slug: string } | null,
     pageOptionsDto: PageOptionsDto
   ) {
@@ -729,7 +729,7 @@ class FacilityRepository {
     try {
       if (facilitySlug) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+          `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
         );
 
         if (cacheResults) {
@@ -817,10 +817,11 @@ class FacilityRepository {
             )
             .where("slug.slug = :facilitySlug", { facilitySlug })
             .andWhere("slug.sluggable_type = 'Facility'")
+            .andWhere("facility.status_id = 1")
             .getRawOne();
 
           await redisClient.set(
-            `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+            `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
             JSON.stringify(facilityProfile),
             {
               EX: EXPIRY.TWO_DAYS,

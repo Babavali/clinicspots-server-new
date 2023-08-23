@@ -1,51 +1,64 @@
+import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Area, City, Country, State } from "../entity";
+import {
+  Area,
+  Categorizable,
+  Category,
+  City,
+  Country,
+  Facility,
+  SpecializationOwner,
+  State,
+} from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { GetCityEntity, GetCountryEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
-
 class CityRepository {
-  async getCityBySlug(slug: string) {
+  async getCityBySlug(slug: string): Promise<GetCityEntity> {
     try {
       if (slug) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`
+          `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`
         );
         if (cacheResults) {
           logCacheHit(ENTITY.CITY, this.getCityBySlug.name);
+
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CITY, this.getCityBySlug.name);
-          const SLUG = await getQueryManager()
+
+          const city = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
             .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
             .innerJoin("slug.city", "city")
             .where("slug = :slug", { slug })
             .andWhere("slug.sluggable_type = 'City'")
             .getRawOne();
+
           await redisClient.set(
-            `${REDIS_KEYS.SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`,
-            JSON.stringify(SLUG),
+            `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`,
+            JSON.stringify(city),
             {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.SIXTY_DAYS,
             }
           );
-          return SLUG;
+
+          return city;
         }
       }
-      return {};
+      return null;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getCityById(
-    cityId: number
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  async getCityById(cityId: number): Promise<GetCityEntity> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(
@@ -137,7 +150,7 @@ class CityRepository {
 
   async getCountryByCityId(
     cityId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  ): Promise<GetCountryEntity> {
     try {
       if (cityId) {
         const cacheResults = await redisClient.get(
@@ -183,6 +196,88 @@ class CityRepository {
       return null;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  async getCategoriesHavingFacilitiesByCityId(
+    faciltyType: FACILITY_TYPE,
+    cityId: number,
+    specIds: number[],
+    categoryIds: number[]
+  ) {
+    try {
+      if (cityId && specIds.length > 0 && categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getCategoriesHavingFacilitiesByCityId.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getCategoriesHavingFacilitiesByCityId.name
+          );
+
+          if (categoryIds.length === 0 || specIds.length === 0) return [];
+          const categories: {
+            category_name: string;
+            slug: string;
+          }[] = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select(["category.name AS name", "slug.slug AS slug"])
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.category_id = category.id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = categorizable.categorizable_id"
+            )
+            .innerJoin(
+              Facility,
+              "facility",
+              "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility'"
+            )
+            .where("specOwner.specialization_id IN (:...specIds)", { specIds })
+            .andWhere("category.id IN (:...categoryIds)", { categoryIds })
+            .groupBy("category.name")
+            .having("COUNT(DISTINCT facility.id) > 5")
+            .andWhere("facility.type = :faciltyType", {
+              faciltyType: _.capitalize(faciltyType),
+            })
+            .andWhere("category.parent_id IS NULL")
+            .andWhere("facility.city_id = :cityId", { cityId })
+            .limit(10)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(categories),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+
+          return categories;
+        }
+      }
+
+      return [];
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 
