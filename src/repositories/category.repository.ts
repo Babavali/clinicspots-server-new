@@ -405,9 +405,8 @@ class CategoryRepository {
       }[] = [];
 
       if (categoryId) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
-        );
+        const redisKey = `${REDIS_KEYS.CATEGORY_FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getFaqsByCategoryId.name);
@@ -430,13 +429,9 @@ class CategoryRepository {
 
           if (faqs.length > 0) result = faqs;
 
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
