@@ -985,9 +985,9 @@ class DoctorService {
 
   async getCustomListingLinks(
     customPage: Page
-  ): Promise<{ label: string; links: { [key: string]: string } }> {
+  ): Promise<{ label: string; links: LooseObject }> {
     try {
-      let result: { label: string; links: { [key: string]: string } } = {
+      let result: { label: string; links: LooseObject } = {
         label: customPage?.meta_data["side_links"]["label"] || "Relevant Links",
         links: {},
       };
@@ -1006,8 +1006,9 @@ class DoctorService {
 
           if (customPage?.meta_data["side_links"]) {
             for (let value in customPage.meta_data?.["side_links"]?.["links"]) {
-              result.links[value] =
-                customPage.meta_data?.["side_links"]?.["links"][value];
+              result.links[
+                customPage.meta_data?.["side_links"]?.["links"][value]
+              ] = value;
             }
           }
 

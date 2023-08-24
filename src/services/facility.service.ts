@@ -3106,11 +3106,11 @@ class FacilityService {
   async getRelatedFaq(
     pageType: string,
     category: GetCategoryEntity
-  ): Promise<{ label: string; data: LooseObject }> {
+  ): Promise<{ label: string; data: LooseObject[] }> {
     try {
-      let result: { label: string; data: LooseObject } = {
+      let result: { label: string; data: LooseObject[] } = {
         label: "Frequently Asked Questions",
-        data: {},
+        data: [],
       };
 
       let faqs;
@@ -3127,19 +3127,9 @@ class FacilityService {
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getRelatedFaq.name);
 
-          if (
-            [
-              FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-              FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-              FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
-              FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-              FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-              FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-            ].includes(pageType)
-          ) {
-            faqs = await this.categoryRepo.getFaqsByCategoryId(category.id);
-          }
-          if (faqs.length > 0) result.data = faqs;
+          faqs = await this.categoryRepo.getFaqsByCategoryId(category.id);
+
+          if (faqs?.length > 0) result.data = faqs;
 
           await redisClient.set(
             `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
