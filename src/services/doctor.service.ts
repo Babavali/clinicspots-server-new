@@ -127,11 +127,7 @@ class DoctorService {
           specializationOrService?.sluggable_id
         );
 
-        const category: {
-          id: number;
-          name: string;
-          slug: string;
-        } | null = await this.categoryRepo.getCategoryById(
+        const category = await this.categoryRepo.getCategoryById(
           specializationOrService?.sluggable_id
         );
 

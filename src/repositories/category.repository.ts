@@ -294,6 +294,8 @@ class CategoryRepository {
     categoryId: number | undefined
   ): Promise<GetCategoryEntity> {
     try {
+      let result: GetCategoryEntity = null;
+
       if (categoryId) {
         const cacheResults = await redis.get(
           `${REDIS_KEYS.CATEGORY_BY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
@@ -302,7 +304,9 @@ class CategoryRepository {
         if (cacheResults) {
           logCacheHit(ENTITY.CATEGORY, this.getCategoryById.name);
 
-          return JSON.parse(cacheResults);
+          return JSON.parse(cacheResults) === "null"
+            ? null
+            : JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getCategoryById.name);
 
@@ -318,24 +322,26 @@ class CategoryRepository {
             .innerJoin(
               Slug,
               "slug",
-              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+              "slug.sluggable_id = :categoryId AND slug.sluggable_type = 'Category'",
+              {
+                categoryId,
+              }
             )
-            .where("category.id = :categoryId", { categoryId })
             .getRawOne();
+
+          if (category) result = category;
 
           await redis.set(
             `${REDIS_KEYS.CATEGORY_BY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-            JSON.stringify(category),
+            JSON.stringify(result),
             {
               EX: EXPIRY.SIXTY_DAYS,
             }
           );
-
-          return category;
         }
       }
 
-      return null;
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
