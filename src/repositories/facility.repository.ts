@@ -32,6 +32,7 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -178,14 +179,13 @@ class FacilityRepository {
       let result: LooseObject[] = [];
 
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const redisKey = `${REDIS_KEYS.FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
@@ -235,13 +235,9 @@ class FacilityRepository {
 
           if (doctors.length > 0) result = doctors;
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
@@ -600,14 +596,13 @@ class FacilityRepository {
       let result: { service: string; category: string }[] = [];
 
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const redisKey = `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getFacilityAmenity.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getFacilityAmenity.name);
 
@@ -622,13 +617,9 @@ class FacilityRepository {
 
           if (amenities?.length > 0) result = amenities;
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
@@ -727,15 +718,16 @@ class FacilityRepository {
 
   async profile(facilitySlug: string | null): Promise<LooseObject | null> {
     try {
+      let result: LooseObject | null = null;
+
       if (facilitySlug) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-        );
+        const redisKey = `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.profile.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.profile.name);
 
@@ -820,19 +812,15 @@ class FacilityRepository {
             .andWhere("facility.status_id = 1")
             .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-            JSON.stringify(facilityProfile),
-            {
-              EX: EXPIRY.TWO_DAYS,
-            }
-          );
+          if (facilityProfile) result = facilityProfile;
 
-          return facilityProfile;
+          await redisClient.set(redisKey, JSON.stringify(facilityProfile), {
+            EX: EXPIRY.TWO_DAYS,
+          });
         }
       }
 
-      return null;
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }

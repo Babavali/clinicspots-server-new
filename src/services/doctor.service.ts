@@ -27,10 +27,10 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import {
   GetAreaEntity,
   GetCategoryEntity,
-  GetCityEntity,
   GetServiceEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 
 type MetaData = {
   service?: string;
@@ -343,9 +343,8 @@ class DoctorService {
         //   countryOrCity
         // ),
         related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(
+          await this.getRelatedSpecializationCityLinks(
             specialization,
-            pageType,
             countryOrCity
           ),
         // specialization_based_links:
@@ -566,19 +565,16 @@ class DoctorService {
           );
         serviceIds = serviceIds.filter((id: number) => id !== service?.id);
 
-        const services: {
-          id: number;
-          name: string;
-          slug: string;
-        }[] = await this.doctorRepo.getServicesOfCityByServiceIds(
+        const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
           countryOrCityId,
           serviceIds
         );
 
         services.forEach((service) => {
-          result.links[
-            `${service?.name} in ${city?.name}`
-          ] = `/${service.slug}/${city?.slug}`;
+          if (service)
+            result.links[
+              `${service?.name} in ${city?.name}`
+            ] = `/${service.slug}/${city?.slug}`;
         });
       }
 
@@ -868,14 +864,13 @@ class DoctorService {
       };
 
       if (specializationOrService?.sluggable_type) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.DOCTOR_LISTING_FAQ}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`
-        );
+        const redisKey = `${REDIS_KEYS.DOCTOR_LISTING_FAQ}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getListingFaqs.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getListingFaqs.name);
           if (
@@ -895,13 +890,9 @@ class DoctorService {
             );
           }
 
-          await redisClient.set(
-            `${REDIS_KEYS.DOCTOR_LISTING_FAQ}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
@@ -989,14 +980,13 @@ class DoctorService {
       };
 
       if (customPage?.id) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CUSTOM_LISTING_LINKS}:${ASSISTED_KEYS.PAGE_ID}#${customPage.id}`
-        );
+        const redisKey = `${REDIS_KEYS.CUSTOM_LISTING_LINKS}:${ASSISTED_KEYS.PAGE_ID}#${customPage.id}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getCustomListingLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getCustomListingLinks.name);
 
@@ -1008,13 +998,9 @@ class DoctorService {
             }
           }
 
-          await redisClient.set(
-            `${REDIS_KEYS.CUSTOM_LISTING_LINKS}:${ASSISTED_KEYS.PAGE_ID}#${customPage.id}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
@@ -1904,21 +1890,24 @@ class DoctorService {
           : "",
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(serializedDoctor),
-        specialization_links: this.getSpecializationLinks(serializedDoctor),
 
         //*Internal Linking
-        relevant_links: this.getRelevantLinks(
-          serializedDoctor.specializations,
-          docFacilities
-        ),
+        related_specialization_based_area_links:
+          await this.getRelatedSpecializationAreaLinks(
+            serializedDoctor.specializations?.[0]?.id,
+            docFacilities?.[0]?.area
+          ),
         related_specialization_based_links:
-          await this.getRelatedSpecializationLinks(
+          await this.getRelatedSpecializationCityLinks(
             serializedDoctor.specializations[0],
-            "PROFILE_PAGE",
             doctor?.city_id
           ),
-        related_services_based_links: await this.getRelatedServiceLinks(
+        related_services_based_links: await this.getRelatedServiceCityLinks(
           serializedDoctor?.services[0],
+          serializedDoctor.specializations[0],
+          doctor?.city_id
+        ),
+        other_specialization_links: await this.getOtherSpecializationLinks(
           doctor?.city_id
         ),
       };
@@ -1935,9 +1924,8 @@ class DoctorService {
       : `${serializedDoctor.full_name} - ${serializedDoctor.city.name} | ClinicSpots`;
   }
 
-  async getRelatedSpecializationLinks(
+  async getRelatedSpecializationCityLinks(
     specialization: GetSpecEntity,
-    pageType: string,
     countryOrCityId: number
   ): Promise<{ label: string; links: {} }> {
     try {
@@ -1945,6 +1933,7 @@ class DoctorService {
         label: "",
         links: {},
       };
+
       enum location {
         COUNTRY = "COUNTRY",
         CITY = "CITY",
@@ -1952,64 +1941,58 @@ class DoctorService {
       let locationType: location = location.CITY;
 
       if (specialization?.id) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization.id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCityId}`
-        );
+        const redisKey = `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization.id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.DOCTOR, this.getRelatedSpecializationLinks.name);
+          logCacheHit(
+            ENTITY.DOCTOR,
+            this.getRelatedSpecializationCityLinks.name
+          );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.DOCTOR, this.getRelatedSpecializationLinks.name);
+          logCacheMiss(
+            ENTITY.DOCTOR,
+            this.getRelatedSpecializationCityLinks.name
+          );
 
-          if (
-            (specialization?.id &&
-              [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
-                pageType
-              )) ||
-            (specialization?.id && pageType === "PROFILE_PAGE")
-          ) {
-            locationType = location.CITY;
+          locationType = location.CITY;
 
-            const city = await this.locationRepo.getCityById(countryOrCityId);
+          const city = await this.locationRepo.getCityById(countryOrCityId);
 
-            const categories =
-              await this.specializationRepo.getCategoriesBySpecializationId(
-                specialization?.id
-              );
+          const categories =
+            await this.specializationRepo.getCategoriesBySpecializationId(
+              specialization?.id
+            );
 
-            const specializationIds: number[] =
-              await this.categoryRepo.getSpecializationIdsByCategoryId(
-                categories?.[0]?.id
-              );
+          const specializationIds: number[] =
+            await this.categoryRepo.getSpecializationIdsByCategoryId(
+              categories?.[0]?.id
+            );
 
-            const specializations =
-              await this.specializationRepo.getSpecializationsOfCityBySpecializationIds(
-                city?.id,
-                specializationIds
-              );
+          const specializations =
+            await this.cityRepo.getSpecializationsHavingDoctorsByCityId(
+              city?.id,
+              specializationIds
+            );
 
-            if (specializations.length > 0)
-              specializations.forEach((specialization) => {
+          if (specializations.length > 0)
+            specializations.forEach((specialization) => {
+              if (specialization)
                 result.links[
                   `${specialization?.name}s in ${city?.name}`
                 ] = `/${specialization.slug}/${city?.slug}`;
-              });
-          }
-
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Specilizations in ${_.capitalize(locationType)}`;
-
-          await redisClient.set(
-            `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specialization?.id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+            });
         }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Specilizations in ${_.capitalize(locationType)}`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
       }
 
       return result;
@@ -2018,45 +2001,64 @@ class DoctorService {
     }
   }
 
-  async getRelatedServiceLinks(service: Service | undefined, cityId: number) {
+  async getRelatedServiceCityLinks(
+    service: GetServiceEntity | undefined,
+    specilization: GetSpecEntity | undefined,
+    cityId: number
+  ) {
     try {
       let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
 
-      if (service?.id && cityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.RELATED_SERVICE_LINKS}:${ASSISTED_KEYS.SERVICE_ID}#${service?.id}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-        );
+      if ((service?.id || specilization?.id) && cityId) {
+        let redisKey = `${REDIS_KEYS.RELATED_SERVICE_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        if (service?.id)
+          redisKey += `:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`;
+
+        if (specilization?.id)
+          redisKey += `:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specilization.id}`;
+
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.CATEGORY, this.getRelatedServiceLinks.name);
+          logCacheHit(ENTITY.DOCTOR, this.getRelatedServiceCityLinks.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.CATEGORY, this.getRelatedServiceLinks.name);
+          logCacheMiss(ENTITY.DOCTOR, this.getRelatedServiceCityLinks.name);
 
-          const city: GetCityEntity = await this.locationRepo.getCityById(
-            cityId
-          );
+          const city = await this.locationRepo.getCityById(cityId);
 
-          const category: GetCategoryEntity =
-            await this.serviceRepo.getCategoryByServiceId(service?.id);
+          let categories: GetCategoryEntity[] = [];
+
+          if (service?.id)
+            categories = await this.serviceRepo.getCategoryByServiceId(
+              service?.id
+            );
+
+          if (specilization?.id)
+            categories =
+              await this.specializationRepo.getCategoriesBySpecializationId(
+                specilization?.id
+              );
 
           const serviceIds: number[] =
-            await this.categoryRepo.getServiceIdsByCategoryId(category?.id);
-
-          const services: { name: string; slug: string }[] =
-            await this.doctorRepo.getServicesOfCityByServiceIds(
-              cityId,
-              serviceIds
+            await this.categoryRepo.getServiceIdsByCategoryId(
+              categories?.[0]?.id
             );
+
+          const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
+            cityId,
+            serviceIds
+          );
 
           for (let index = 0; index < services.length; index++) {
             const service = services[index];
 
-            if (city)
+            if (city && service)
               result.links[
                 `${service.name}s in ${city.name}`
               ] = `/${service.slug}/${city.slug}`;
@@ -2068,13 +2070,9 @@ class DoctorService {
             Object.keys(result.links).length
           } Related Services in City`;
 
-          await redisClient.set(
-            `${REDIS_KEYS.RELATED_SERVICE_LINKS}:${ASSISTED_KEYS.SERVICE_ID}#${service?.id}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
@@ -2106,11 +2104,7 @@ class DoctorService {
           label: "Other Searched Services",
           links: {},
         };
-        let category: {
-          id: number;
-          name: string;
-          slug: string;
-        } | null = null;
+        let category;
 
         if (
           doctor?.specializations &&
@@ -2141,19 +2135,16 @@ class DoctorService {
           const serviceIds: number[] =
             await this.categoryRepo.getServiceIdsByCategoryId(category?.id);
 
-          const services: {
-            id: number;
-            name: string;
-            slug: string;
-          }[] = await this.doctorRepo.getServicesOfCityByServiceIds(
+          const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
             doctor?.city?.id,
             serviceIds
           );
 
           services.forEach((service) => {
-            result.links[
-              `${service?.name} in ${city?.name}`
-            ] = `/${service.slug}/${city?.slug}`;
+            if (service)
+              result.links[
+                `${service?.name} in ${city?.name}`
+              ] = `/${service.slug}/${city?.slug}`;
           });
           if (result.links.length > 0)
             await redisClient.set(
@@ -2318,11 +2309,11 @@ class DoctorService {
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(result),
         //TODO remove from frontend then from backend (null check not present on frontend)
-        specialization_links: this.getSpecializationLinks(result),
-        relevant_links: this.getRelevantLinks(
-          result.specializations,
-          facilities
-        ),
+        // specialization_links: this.getSpecializationLinks(result),
+        // relevant_links: this.getRelevantLinks(
+        //   result.specializations,
+        //   facilities
+        // ),
       };
     } catch (error: any) {
       throw error;
@@ -2423,12 +2414,9 @@ class DoctorService {
     }
   }
 
-  getRelevantLinks(
-    specializations: {
-      name: string;
-      slug: string;
-    }[],
-    facilities: Facility[]
+  async getRelatedSpecializationAreaLinks(
+    specializationId: number | undefined,
+    area: GetAreaEntity
   ) {
     try {
       let result: {
@@ -2439,60 +2427,58 @@ class DoctorService {
         links: {},
       };
 
-      for (let index = 0; index < specializations.length; index++) {
-        const specialization = specializations[index];
+      console.log(specializationId, area?.id);
 
-        for (let index = 0; index < facilities.length; index++) {
-          const facility = facilities[index];
+      if (specializationId && area?.id) {
+        const redisKey = `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:${ASSISTED_KEYS.AREA_ID}#${area.id}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-          if (Object.keys(result.links).length >= 10) break;
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.DOCTOR,
+            this.getRelatedSpecializationAreaLinks.name
+          );
 
-          if (
-            specialization?.slug &&
-            facility?.city?.slug &&
-            facility?.area?.slug
-          ) {
-            result.links[
-              `${specialization.name} in ${facility.area.name}`
-            ] = `/${specialization.slug}/${facility.city.slug}/${facility.area.slug}`;
-          }
-          //  else if (specialization?.slug && facility?.city?.slug) {
-          //   result.links[
-          //     `${specialization.name} in ${facility.city.name}`
-          //   ] = `/${specialization.slug}/${facility.city.slug}`;
-          // }
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.DOCTOR,
+            this.getRelatedSpecializationAreaLinks.name
+          );
+
+          const categories =
+            await this.specializationRepo.getCategoriesBySpecializationId(
+              specializationId
+            );
+
+          const specializationIds: number[] =
+            await this.categoryRepo.getSpecializationIdsByCategoryId(
+              categories?.[0]?.id
+            );
+
+          const specializations =
+            await this.areaRepo.getSpecializationsHavingDoctorsByAreaId(
+              area.id,
+              specializationIds
+            );
+
+          if (specializations.length > 0)
+            specializations.forEach((specialization) => {
+              if (specialization)
+                result.links[
+                  `${specialization.name}s in ${area.name}`
+                ] = `/${specialization.slug}/${area.slug}`;
+            });
+
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Specilizations in Areas`;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
-
-      for (let index = 0; index < facilities.length; index++) {
-        const facility = facilities[index];
-
-        if (facility?.area?.metadata?.nearby_localities) {
-          for (
-            let index = 0;
-            index < facility.area.metadata.nearby_localities.length;
-            index++
-          ) {
-            const nearbyArea = facility.area.metadata.nearby_localities[index];
-
-            if (
-              nearbyArea?.slug &&
-              facility?.city?.slug &&
-              specializations[0]?.slug
-            ) {
-              if (Object.keys(result.links).length >= 10) break;
-
-              result.links[
-                `${specializations[0].name} in ${nearbyArea.name}`
-              ] = `/${specializations[0].slug}/${facility.city.slug}/${nearbyArea.slug}`;
-            }
-          }
-        }
-      }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Related Specializations in Area`;
 
       return result;
     } catch (error: any) {
@@ -2500,21 +2486,58 @@ class DoctorService {
     }
   }
 
-  getSpecializationLinks(doctor: LooseObject) {
+  async getOtherSpecializationLinks(cityId: number) {
     try {
       let result: {
         label: string;
         links: LooseObject;
       } = {
-        label: "Specialization Links",
+        label: "",
         links: {},
       };
 
-      doctor?.specializations.forEach((specialization) => {
-        result.links[
-          `${specialization.name}`
-        ] = `/${specialization.slug}/${doctor.city.slug}`;
-      });
+      if (cityId) {
+        const redisKey = `${REDIS_KEYS.OTHER_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.CITY_ID}:${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getOtherSpecializationLinks.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getOtherSpecializationLinks.name);
+
+          const city = await this.cityRepo.getCityById(cityId);
+          const parentCategories =
+            await this.categoryRepo.getParentCategories();
+
+          for (let index = 0; index < parentCategories.length; index++) {
+            const category = parentCategories[index];
+            const specilizations =
+              await this.categoryRepo.getSpecializationsHavingDoctorsByCategoryId(
+                category?.id,
+                cityId
+              );
+
+            specilizations.forEach((specialization) => {
+              if (specialization?.id && city?.id)
+                result.links[
+                  `${specialization.name} in ${city.name}`
+                ] = `/${specialization.slug}/${city.slug}`;
+            });
+
+            if (Object.keys(result.links).length >= 10) break;
+          }
+
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Other Specializations in City`;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.THIRTY_DAYS,
+          });
+        }
+      }
 
       return result;
     } catch (error: any) {
@@ -2573,14 +2596,13 @@ class DoctorService {
   async getDoctorFacilities(facilitySlugs: string[], docId: number) {
     try {
       if (facilitySlugs.length > 0 && docId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`
-        );
+        const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getDoctorFacilities.name);
 
@@ -2652,6 +2674,9 @@ class DoctorService {
             visitingFacility.area.slug = (
               await this.areaRepo.getAreaById(facility?.area_id)
             )?.slug;
+            visitingFacility.area.id = (
+              await this.areaRepo.getAreaById(facility?.area_id)
+            )?.id;
             visitingFacility.area.city = {};
             visitingFacility.area.city["name"] = facility?.city_name;
             visitingFacility.area.meta_data = facility?.area?.meta_data;
@@ -2691,13 +2716,9 @@ class DoctorService {
             result.push(visitingFacility);
           }
 
-          await redisClient.set(
-            `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
 
           return result;
         }

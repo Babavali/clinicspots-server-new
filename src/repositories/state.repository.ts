@@ -2,28 +2,26 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { Country, Slug, State } from "../entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
-import { GetCountryEntity } from "../types/GetEntity.type";
+import { GetCountryEntity, GetStateEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class StateRepository {
-  async getStateById(stateId: number): Promise<{
-    id: number;
-    name: string;
-    slug: string;
-  } | null> {
+  async getStateById(stateId: number): Promise<GetStateEntity> {
     try {
+      let result: GetStateEntity = null;
+
       if (stateId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.STATE_BY_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`
-        );
+        const redisKey = `${REDIS_KEYS.STATE_BY_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.STATE, this.getStateById.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.STATE, this.getStateById.name);
 
@@ -32,6 +30,7 @@ class StateRepository {
             .select([
               "state.id AS id",
               "state.name AS name",
+              "state.country_id AS country_id",
               "slug.slug AS slug",
             ])
             .innerJoin(
@@ -42,19 +41,15 @@ class StateRepository {
             .where("state.id = :stateId", { stateId })
             .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.STATE_BY_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
-            JSON.stringify(state),
-            {
-              EX: EXPIRY.SIXTY_DAYS,
-            }
-          );
+          if (state) result = state;
 
-          return state;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
         }
       }
 
-      return null;
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }

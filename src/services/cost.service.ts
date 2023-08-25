@@ -31,6 +31,7 @@ import {
 } from "../types/GetEntity.type";
 import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { sendRedisResponse } from "../utils/index.util";
 class CostService {
   protected costRepository = container.cradle.costRepository;
   protected serviceRepository = container.cradle.serviceRepository;
@@ -513,7 +514,7 @@ class CostService {
             this.getRelatedCategoryBasedLinksForCity.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COST,
@@ -623,7 +624,7 @@ class CostService {
             this.getRelatedSpecializationLinksForCountry.name
           );
 
-          result.links = JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COST,
@@ -720,7 +721,7 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
 
@@ -763,7 +764,7 @@ class CostService {
     country: GetCountryEntity
   ) {
     try {
-      let result: LooseObject = {
+      let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
@@ -775,7 +776,7 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getRelatedServiceLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedServiceLinks.name);
 
@@ -810,7 +811,10 @@ class CostService {
 
   async getRelatedFaqs(cityCostSlug: string, faqs: LooseObject) {
     try {
-      let result: LooseObject = {
+      let result: {
+        label: string;
+        data: { question: string; answer: string }[];
+      } = {
         label: "Related Frequently Asked Questions",
         data: [],
       };
@@ -822,7 +826,7 @@ class CostService {
       if (cacheResults) {
         logCacheHit(ENTITY.COST, this.getRelatedFaqs.name);
 
-        return JSON.parse(cacheResults);
+        return sendRedisResponse(cacheResults);
       } else {
         logCacheMiss(ENTITY.COST, this.getRelatedFaqs.name);
 
@@ -1217,7 +1221,7 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getDoctorsSection.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getDoctorsSection.name);
 
@@ -1423,6 +1427,7 @@ class CostService {
             city_links: cityLinks,
             doctors: result,
           };
+
           await redisClient.set(redisKey, JSON.stringify(section), {
             EX: EXPIRY.SEVEN_DAYS,
           });

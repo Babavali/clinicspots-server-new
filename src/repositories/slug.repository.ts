@@ -6,10 +6,13 @@ import { GetSlugEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class SlugRepository {
   async getEntityBySlug(entitySlug: string): Promise<GetSlugEntity> {
     try {
+      let result: GetSlugEntity = null;
+
       if (entitySlug) {
         const redisKey = `${REDIS_KEYS.ENTITY_BY_SLUG}:${ASSISTED_KEYS.SLUG}#${entitySlug}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -17,7 +20,7 @@ class SlugRepository {
         if (cacheResults) {
           logCacheHit(ENTITY.SLUG, this.getEntityBySlug.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.SLUG, this.getEntityBySlug.name);
 
@@ -31,15 +34,15 @@ class SlugRepository {
             .where("slug = :entitySlug", { entitySlug })
             .getRawOne();
 
-          await redisClient.set(redisKey, JSON.stringify(entity), {
+          if (entity) result = entity;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SIXTY_DAYS,
           });
-
-          return entity;
         }
       }
 
-      return null;
+      return result;
     } catch (err: any) {
       throw handleDbException(err);
     }

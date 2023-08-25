@@ -22,7 +22,9 @@ import {
   GetAreaEntity,
   GetCategoryEntity,
   GetSpecEntity,
+  GetStateEntity,
 } from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -633,9 +635,8 @@ class FacilityService {
       };
 
       if (cityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-        );
+        const redisKey = `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -643,21 +644,16 @@ class FacilityService {
             this.getSpecializationLinksByLocationOfProfile.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.FACILITY,
             this.getSpecializationLinksByLocationOfProfile.name
           );
 
-          const city: {
-            id: number;
-            name: string;
-            slug: string;
-          } | null = await this.locationRepo.getCityById(cityId);
+          const city = await this.locationRepo.getCityById(cityId);
 
-          const categories: GetCategoryEntity[] =
-            await this.categoryRepo.getParentCategories();
+          const categories = await this.categoryRepo.getParentCategories();
 
           const categoryIds = categories?.map((category) => {
             if (category?.id) return category.id;
@@ -692,13 +688,9 @@ class FacilityService {
             Object.keys(result.links).length
           } Specializations in City`;
 
-          await redisClient.set(
-            `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
@@ -719,14 +711,13 @@ class FacilityService {
       };
 
       if (cityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
-        );
+        const redisKey = `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getCategoryBasedLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getCategoryBasedLinks.name);
 
@@ -780,13 +771,9 @@ class FacilityService {
             Object.keys(result.links).length
           } Categories in City`;
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
@@ -805,14 +792,14 @@ class FacilityService {
         label: "",
         links: {},
       };
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_TOP_CITIES_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`
-      );
+
+      const redisKey = `${REDIS_KEYS.FACILITY_TOP_CITIES_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+      const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
         logCacheHit(ENTITY.CATEGORY, this.getTopCitiesBasedLinks.name);
 
-        return JSON.parse(cacheResults);
+        return sendRedisResponse(cacheResults);
       } else {
         logCacheMiss(ENTITY.CATEGORY, this.getTopCitiesBasedLinks.name);
 
@@ -837,13 +824,9 @@ class FacilityService {
           Object.keys(result.links).length
         } Hospitals in Other Cities`;
 
-        await redisClient.set(
-          `${REDIS_KEYS.FACILITY_TOP_CITIES_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`,
-          JSON.stringify(result),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
       }
 
       return result;
@@ -978,15 +961,16 @@ class FacilityService {
 
   async getDoctorsOfFacility(facilityId: number): Promise<LooseObject[]> {
     try {
+      let result: LooseObject[] = [];
+
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const redisKey = `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
@@ -994,7 +978,7 @@ class FacilityService {
             facilityId
           );
 
-          const result = doctors.map((doctor) => {
+          const serializedDoctors = doctors.map((doctor) => {
             return {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
@@ -1024,19 +1008,15 @@ class FacilityService {
             };
           });
 
-          await redisClient.set(
-            `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          if (serializedDoctors.length > 0) result = serializedDoctors;
 
-          return result;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
-      return [];
+      return result;
     } catch (error) {
       throw error;
     }
@@ -1664,21 +1644,19 @@ class FacilityService {
   async getFacilityAmenity(facilityId: number) {
     try {
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.GET_FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const redisKey = `${REDIS_KEYS.GET_FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getFacilityAmenity.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getFacilityAmenity.name);
 
-          let amenities: {
-            service: string;
-            category: string;
-          }[] = await this.facilityRepo.getFacilityAmenity(facilityId);
+          let amenities = await this.facilityRepo.getFacilityAmenity(
+            facilityId
+          );
 
           const result = _.mapValues(
             _.groupBy(amenities, "category"),
@@ -1693,13 +1671,9 @@ class FacilityService {
             }
           );
 
-          await redisClient.set(
-            `${REDIS_KEYS.GET_FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
 
           return result;
         }
@@ -1908,11 +1882,7 @@ class FacilityService {
               FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
             ].includes(pageType)
           ) {
-            let states: {
-              id: number;
-              name: string;
-              slug: string;
-            }[] = [];
+            let states: GetStateEntity[] = [];
 
             result.label = "Hospitals by State";
 
@@ -1959,11 +1929,12 @@ class FacilityService {
             }
 
             states.forEach((state) => {
-              result.links[state.name] = category?.slug
-                ? `/${facilityType.toLowerCase()}s/${category.slug}/${
-                    state.slug
-                  }`
-                : `/${facilityType.toLowerCase()}s/${state.slug}`;
+              if (state)
+                result.links[state.name] = category?.slug
+                  ? `/${facilityType.toLowerCase()}s/${category.slug}/${
+                      state.slug
+                    }`
+                  : `/${facilityType.toLowerCase()}s/${state.slug}`;
             });
 
             if (
