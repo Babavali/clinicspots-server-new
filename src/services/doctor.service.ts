@@ -1875,6 +1875,22 @@ class DoctorService {
         serializedDoctor.id
       );
 
+      const internalLinkings = await Promise.all([
+        this.getRelatedSpecializationAreaLinks(
+          serializedDoctor.specializations?.[0]?.id,
+          docFacilities?.[0]?.area
+        ),
+        this.getRelatedSpecializationCityLinks(
+          serializedDoctor.specializations[0],
+          doctor?.city_id
+        ),
+        this.getRelatedSpecializationCityLinks(
+          serializedDoctor.specializations[0],
+          doctor?.city_id
+        ),
+        this.getOtherSpecializationLinks(doctor?.city_id),
+      ]);
+
       return {
         doctor: serializedDoctor,
         facilities: docFacilities,
@@ -1890,26 +1906,7 @@ class DoctorService {
           : "",
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(serializedDoctor),
-
-        //*Internal Linking
-        related_specialization_based_area_links:
-          await this.getRelatedSpecializationAreaLinks(
-            serializedDoctor.specializations?.[0]?.id,
-            docFacilities?.[0]?.area
-          ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationCityLinks(
-            serializedDoctor.specializations[0],
-            doctor?.city_id
-          ),
-        related_services_based_links: await this.getRelatedServiceCityLinks(
-          serializedDoctor?.services[0],
-          serializedDoctor.specializations[0],
-          doctor?.city_id
-        ),
-        other_specialization_links: await this.getOtherSpecializationLinks(
-          doctor?.city_id
-        ),
+        internal_linkings: internalLinkings,
       };
     } catch (error: any) {
       throw error;
