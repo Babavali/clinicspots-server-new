@@ -21,7 +21,12 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { redisClient } from "../loaders/redis";
-import { GetServiceEntity } from "../types/GetEntity.type";
+import {
+  GetCategoryEntity,
+  GetServiceEntity,
+  GetStateEntity,
+} from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 class ServiceRepository {
   async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
@@ -236,14 +241,13 @@ class ServiceRepository {
 
   async getCategoryByServiceId(
     serviceId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string } | null> {
+  ): Promise<GetCategoryEntity[]> {
     try {
-      let result: { id: number; name: string; slug: string } | null = null;
+      let result: GetCategoryEntity[] = [];
 
       if (serviceId) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
-        );
+        const redisKey = `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`;
+        const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.SERVICE, this.getCategoryByServiceId.name);
@@ -266,17 +270,13 @@ class ServiceRepository {
               "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
               { serviceId }
             )
-            .getRawOne();
+            .getRawMany();
 
-          if (category) result = category;
+          if (category.length > 0) result = category;
 
-          await redis.set(
-            `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
         }
       }
 
@@ -288,19 +288,18 @@ class ServiceRepository {
   async getStatesByServiceIds(
     serviceIds: number[],
     facilityType: string
-  ): Promise<{ id: number; name: string; slug: string }[]> {
+  ): Promise<GetStateEntity[]> {
     try {
-      let result: { id: number; name: string; slug: string }[] = [];
+      let result: GetStateEntity[] = [];
 
       if (serviceIds?.length > 0) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
-        );
+        const redisKey = `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.SERVICE, this.getStatesByServiceIds.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.SERVICE, this.getStatesByServiceIds.name);
 
@@ -309,6 +308,7 @@ class ServiceRepository {
             .select([
               "state.id AS id",
               "state.name AS name",
+              "state.country_id AS country_id",
               "slug.slug AS slug",
             ])
             .innerJoin(City, "city", "city.state_id = state.id")
@@ -330,13 +330,9 @@ class ServiceRepository {
 
           if (states?.length > 0) result = states;
 
-          await redis.set(
-            `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 

@@ -24,6 +24,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { sendRedisResponse } from "../utils/index.util";
 class CountryRepository {
   async getCountryBySlug(slug: string): Promise<GetCountryEntity> {
     try {
@@ -111,6 +112,8 @@ class CountryRepository {
     specializationId?: number | undefined
   ): Promise<GetCityEntity[]> {
     try {
+      let result: GetCityEntity[] = [];
+
       if (countryId) {
         let redisKey = `${REDIS_KEYS.TOP_CITIES_HAVING_DOCTORS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
 
@@ -129,7 +132,7 @@ class CountryRepository {
             this.getTopCitiesHavingDoctorsByCountryId.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COUNTRY,
@@ -179,15 +182,15 @@ class CountryRepository {
 
           const topCities = await topCitiesQB.getRawMany();
 
-          await redisClient.set(redisKey, JSON.stringify(topCities), {
+          if (topCities.length > 0) result = topCities;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
           });
-
-          return topCities;
         }
       }
 
-      return [];
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
@@ -198,6 +201,8 @@ class CountryRepository {
     serviceIds?: number[] | undefined
   ): Promise<GetServiceEntity[]> {
     try {
+      let result: GetServiceEntity[] = [];
+
       if (countryId) {
         let redisKey = `${REDIS_KEYS.SERVICES_HAVING_DOCTORS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
 
@@ -213,7 +218,7 @@ class CountryRepository {
             this.getServicesHavingDoctorsByCountryId.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COUNTRY,
@@ -258,15 +263,15 @@ class CountryRepository {
 
           const servcies = await servicesQB.getRawMany();
 
-          await redisClient.set(redisKey, JSON.stringify(servcies), {
+          if (servcies?.length > 0) result = servcies;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
           });
-
-          return servcies;
         }
       }
 
-      return [];
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
@@ -277,8 +282,10 @@ class CountryRepository {
     specIds?: number[] | undefined
   ): Promise<GetSpecEntity[]> {
     try {
+      let result: GetSpecEntity[] = [];
+
       if (countryId) {
-        let redisKey = `${REDIS_KEYS.SERVICES_HAVING_DOCTORS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+        let redisKey = `${REDIS_KEYS.SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
 
         if (specIds && specIds?.length > 0) {
           redisKey += `:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`;
@@ -292,7 +299,7 @@ class CountryRepository {
             this.getSpecializationsHavingDoctorsByCountryId.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COUNTRY,
@@ -340,15 +347,15 @@ class CountryRepository {
 
           const specializations = await specQB.getRawMany();
 
+          if (specializations?.length > 0) result = specializations;
+
           await redisClient.set(redisKey, JSON.stringify(specializations), {
             EX: EXPIRY.SEVEN_DAYS,
           });
-
-          return specializations;
         }
       }
 
-      return [];
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
@@ -359,10 +366,11 @@ class CountryRepository {
     countryId: number | undefined
   ): Promise<GetCityEntity[]> {
     try {
+      let result: GetCityEntity[] = [];
+
       if (countryId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId};${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`
-        );
+        const redisKey = `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId};${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -370,7 +378,7 @@ class CountryRepository {
             this.getTopCitiesHavingFacilitiesByCountryId.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.COUNTRY,
@@ -400,19 +408,15 @@ class CountryRepository {
             .having("COUNT(DISTINCT facility.id) > 3")
             .getRawMany();
 
-          await redisClient.set(
-            `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId};${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`,
-            JSON.stringify(topCities),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          if (topCities.length > 0) result = topCities;
 
-          return topCities;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
-      return [];
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }

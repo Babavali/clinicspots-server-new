@@ -24,6 +24,7 @@ export type GetCityEntity =
   | ({ is_top_city: number; state_id: number } & _BaseEntity)
   | null;
 
+export type GetStateEntity = ({ country_id: number } & _BaseEntity) | null;
 export type GetCountryEntity =
   | ({ code: string; phonecode: number } & _BaseEntity)
   | null;

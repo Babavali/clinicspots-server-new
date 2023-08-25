@@ -30,6 +30,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { GetServiceEntity, GetSpecEntity } from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -583,14 +584,13 @@ class DoctorRepository {
       let result: GetSpecEntity[] = [];
 
       if (doctorId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
-        );
+        const redisKey = `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
 
@@ -619,13 +619,9 @@ class DoctorRepository {
 
           if (specializations.length > 0) result = specializations;
 
-          await redisClient.set(
-            `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
@@ -771,69 +767,6 @@ class DoctorRepository {
 
         return ratings;
       }
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
-
-  async getServicesOfCityByServiceIds(
-    countryOrCity: number,
-    serviceIds: number[]
-  ) {
-    try {
-      if (countryOrCity && serviceIds.length > 0) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
-        );
-        if (cacheResults) {
-          logCacheHit(ENTITY.DOCTOR, this.getServicesOfCityByServiceIds.name);
-          return JSON.parse(cacheResults);
-        } else {
-          logCacheMiss(ENTITY.DOCTOR, this.getServicesOfCityByServiceIds.name);
-          if (serviceIds.length > 0) {
-            const services = getQueryManager()
-              .createQueryBuilder(Service, "service")
-              .select(["service.name AS name", "slug.slug AS slug"])
-              .innerJoin(
-                ServiceProvider,
-                "serviceProvider",
-                "serviceProvider.service_id = service.id"
-              )
-              .innerJoin(
-                Doctor,
-                "doctor",
-                "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
-              )
-              .innerJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
-              )
-              .innerJoin(City, "city", "city.id = doctor.city_id")
-              .where("city.id = :countryOrCity", { countryOrCity })
-              .andWhere("service.status_id = 1")
-              .andWhere("service.has_city_page = 1")
-              .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
-                serviceIds,
-              })
-              .groupBy("service.name");
-            services.having("COUNT(DISTINCT doctor.id) > 5");
-
-            const servicesList = await services.limit(10).getRawMany();
-
-            await redisClient.set(
-              `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
-              JSON.stringify(servicesList),
-              {
-                EX: EXPIRY.FOURTEEN_DAYS,
-              }
-            );
-            return servicesList;
-          }
-          return [];
-        }
-      }
-      return [];
     } catch (error: any) {
       handleDbException(error);
     }

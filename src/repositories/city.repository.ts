@@ -6,30 +6,42 @@ import {
   Category,
   City,
   Country,
+  Doctor,
   Facility,
+  ServiceProvider,
+  Service,
+  Specialization,
   SpecializationOwner,
   State,
 } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
-import { GetCityEntity, GetCountryEntity } from "../types/GetEntity.type";
+import {
+  GetCityEntity,
+  GetCountryEntity,
+  GetServiceEntity,
+  GetSpecEntity,
+} from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { sendRedisResponse } from "../utils/index.util";
 class CityRepository {
   async getCityBySlug(slug: string): Promise<GetCityEntity> {
     try {
+      let result: GetCityEntity = null;
+
       if (slug) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`
-        );
+        const redisKey = `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`;
+        const cacheResults = await redisClient.get(redisKey);
+
         if (cacheResults) {
           logCacheHit(ENTITY.CITY, this.getCityBySlug.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.CITY, this.getCityBySlug.name);
 
@@ -41,18 +53,15 @@ class CityRepository {
             .andWhere("slug.sluggable_type = 'City'")
             .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slug}`,
-            JSON.stringify(city),
-            {
-              EX: EXPIRY.SIXTY_DAYS,
-            }
-          );
+          if (city) result = city;
 
-          return city;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
         }
       }
-      return null;
+
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
@@ -206,10 +215,11 @@ class CityRepository {
     categoryIds: number[]
   ) {
     try {
+      let result: LooseObject[] = [];
+
       if (cityId && specIds.length > 0 && categoryIds.length > 0) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
-        );
+        const redisKey = `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -217,7 +227,7 @@ class CityRepository {
             this.getCategoriesHavingFacilitiesByCityId.name
           );
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.CATEGORY,
@@ -263,21 +273,167 @@ class CityRepository {
             .limit(10)
             .getRawMany();
 
-          await redisClient.set(
-            `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
-            JSON.stringify(categories),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          if (categories.length > 0) result = categories;
 
-          return categories;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
-      return [];
+      return result;
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getSpecializationsHavingDoctorsByCityId(
+    cityId: number | undefined,
+    specIds?: number[]
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (cityId) {
+        let redisKey = `${REDIS_KEYS.SPECIALIZATIONS_OF_CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        if (specIds && specIds?.length > 0) {
+          redisKey += `:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`;
+        }
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getSpecializationsHavingDoctorsByCityId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getSpecializationsHavingDoctorsByCityId.name
+          );
+
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.adjective AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = specialization.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .where("doctor.city_id = :cityId", { cityId })
+            .andWhere("specOwner.specialization_id IN (:...specIds)", {
+              specIds,
+            })
+            .groupBy("specialization.id")
+            .having("COUNT(DISTINCT doctor.id) > 3")
+            .limit(10)
+            .getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getServicesHavingDoctorsByCityId(
+    cityId: number,
+    serviceIds?: number[]
+  ): Promise<GetServiceEntity[]> {
+    try {
+      let result: GetServiceEntity[] = [];
+
+      if (cityId) {
+        let redisKey = `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        if (serviceIds && serviceIds.length > 0) {
+          redisKey += `:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        }
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getServicesHavingDoctorsByCityId.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getServicesHavingDoctorsByCityId.name);
+
+          let servicesQB = getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              ServiceProvider,
+              "serviceProvider",
+              "serviceProvider.service_id = service.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
+            )
+            .innerJoin(City, "city", "city.id = doctor.city_id")
+            .where("city.id = :cityId", { cityId })
+            .andWhere("service.status_id = 1")
+            .andWhere("service.has_city_page = 1")
+            .groupBy("service.id")
+            .having("COUNT(DISTINCT doctor.id) > 3");
+
+          if (serviceIds && serviceIds?.length > 0)
+            servicesQB = servicesQB.andWhere(
+              "serviceProvider.service_id IN (:...serviceIds)",
+              {
+                serviceIds,
+              }
+            );
+
+          const servicesResult = await servicesQB.limit(10).getRawMany();
+
+          if (servicesResult.length > 0) result = servicesResult;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 
