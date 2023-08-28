@@ -316,7 +316,8 @@ class CountryRepository {
           const parentCategoryIds = parentCategories.map((cat) => {
             return cat?.id;
           });
-          const serviceFacilities = await getQueryManager()
+
+          const facilities = await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
               "category.id AS id",
@@ -340,40 +341,11 @@ class CountryRepository {
             })
             .andWhere("facility.country_id = :countryId", { countryId })
             .groupBy("category.id")
+            .having("COUNT(DISTINCT facility.id) > 3")
             .getRawMany();
 
-          const specFacilties = await getQueryManager()
-            .createQueryBuilder(Facility, "facility")
-            .select([
-              "category.id AS id",
-              "category.name AS name",
-              "slug.slug AS slug",
-              "category.facility_listing_type AS facility_listing_type",
-            ])
-            .innerJoin(
-              Category,
-              "category",
-              "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
-              { parentCategoryIds, facilityType: _.capitalize(facilityType) }
-            )
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-            )
-            .where("facility.type = :facilityType AND facility.status_id = 1", {
-              facilityType: _.capitalize(facilityType),
-            })
-            .andWhere("facility.country_id = :countryId", { countryId })
-            .groupBy("category.id")
-            .getRawMany();
+          if (facilities.length > 0) result = facilities;
 
-          result = _.uniqBy(
-            [...specFacilties, ...serviceFacilities],
-            function (obj) {
-              return obj.id;
-            }
-          );
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.THIRTY_DAYS,
           });
