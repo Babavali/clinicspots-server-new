@@ -337,6 +337,16 @@ class CountryRepository {
               "category.facility_listing_type AS facility_listing_type",
             ])
             .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+            )
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.categorizable_type = 'Specialization' AND categorizable.categorizable_id = specOwner.specialization_id"
+            )
+            .innerJoin(
               Category,
               "category",
               "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
@@ -351,9 +361,14 @@ class CountryRepository {
               facilityType: _.capitalize(facilityType),
             })
             .andWhere("facility.country_id = :countryId", { countryId })
+            .groupBy("specOwner.specialization_id")
+            // .addGroupBy("categorizable.categorizable_id")
             .groupBy("category.id")
             .having("COUNT(DISTINCT facility.id) > 3")
+            .limit(10)
             .getRawMany();
+
+          console.log({ facilities });
 
           if (facilities.length > 0) result = facilities;
 
@@ -536,13 +551,19 @@ class CountryRepository {
 
   async getTopCitiesHavingFacilitiesByCountryId(
     facilityType: string,
-    countryId: number | undefined
+    countryId: number | undefined,
+    categoryId?: number | undefined
   ): Promise<GetCityEntity[]> {
     try {
       let result: GetCityEntity[] = [];
 
       if (countryId) {
-        const redisKey = `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId};${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+        let redisKey = `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId};${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+
+        if (categoryId) {
+          redisKey += `:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        }
+
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
