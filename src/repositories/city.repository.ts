@@ -118,16 +118,14 @@ class CityRepository {
               "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
               { categoryId }
             )
-            .andWhere("spec.has_city_page = 1")
             .groupBy("spec.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10);
 
           if (cityId) {
-            specializationQB = specializationQB.andWhere(
-              "doctor.city_id = :cityId",
-              { cityId }
-            );
+            specializationQB = specializationQB
+              .andWhere("doctor.city_id = :cityId", { cityId })
+              .andWhere("spec.has_city_page = 1");
           }
 
           const specializations = await specializationQB.getRawMany();
