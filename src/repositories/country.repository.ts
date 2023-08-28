@@ -29,7 +29,10 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { container } from "../loaders/container";
 class CountryRepository {
+  protected categoryRepo = container.cradle.categoryRepo;
+
   async getCountryBySlug(slug: string): Promise<GetCountryEntity> {
     try {
       if (slug) {
@@ -307,6 +310,12 @@ class CountryRepository {
             this.getParentCategoriesHavingFacilitiesByCountryId.name
           );
 
+          const parentCategories =
+            await this.categoryRepo.getParentCategories();
+
+          const parentCategoryIds = parentCategories.map((cat) => {
+            return cat?.id;
+          });
           const serviceFacilities = await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
@@ -316,38 +325,19 @@ class CountryRepository {
               "category.facility_listing_type AS facility_listing_type",
             ])
             .innerJoin(
-              ServiceProvider,
-              "serProvider",
-              "serProvider.service_providers_type = 'Facility'"
-            )
-            .innerJoin(
-              Service,
-              "service",
-              "service.id = serProvider.service_id AND service.has_country_page = 1 AND service.status_id = 1"
-            )
-            .innerJoin(
-              Categorizable,
-              "categorizable",
-              "categorizable.categorizable_type = 'Service' AND categorizable.categorizable_id = service.id"
-            )
-            .innerJoin(
               Category,
               "category",
-              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
-              { facilityType: _.capitalize(facilityType) }
+              "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
+              { parentCategoryIds, facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
               Slug,
               "slug",
               "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
-            .where("category.parent_id IS NULL")
-            .andWhere(
-              "facility.type = :facilityType AND facility.status_id = 1",
-              {
-                facilityType: _.capitalize(facilityType),
-              }
-            )
+            .where("facility.type = :facilityType AND facility.status_id = 1", {
+              facilityType: _.capitalize(facilityType),
+            })
             .andWhere("facility.country_id = :countryId", { countryId })
             .groupBy("category.id")
             .getRawMany();
@@ -361,38 +351,19 @@ class CountryRepository {
               "category.facility_listing_type AS facility_listing_type",
             ])
             .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_owners_type = 'Facility'"
-            )
-            .innerJoin(
-              Specialization,
-              "spec",
-              "spec.id = specOwner.specialization_id AND spec.has_country_page = 1 AND spec.status_id = 1"
-            )
-            .innerJoin(
-              Categorizable,
-              "specCategorizable",
-              "specCategorizable.categorizable_type = 'Specialization' AND specCategorizable.categorizable_id = spec.id"
-            )
-            .innerJoin(
               Category,
               "category",
-              "category.id = specCategorizable.category_id AND category.facility_listing_type = :facilityType",
-              { facilityType: _.capitalize(facilityType) }
+              "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
+              { parentCategoryIds, facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
               Slug,
               "slug",
               "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
-            .where("category.parent_id IS NULL")
-            .andWhere(
-              "facility.type = :facilityType AND facility.status_id = 1",
-              {
-                facilityType: _.capitalize(facilityType),
-              }
-            )
+            .where("facility.type = :facilityType AND facility.status_id = 1", {
+              facilityType: _.capitalize(facilityType),
+            })
             .andWhere("facility.country_id = :countryId", { countryId })
             .groupBy("category.id")
             .getRawMany();
