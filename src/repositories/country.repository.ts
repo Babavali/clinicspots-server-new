@@ -247,7 +247,7 @@ class CountryRepository {
             .innerJoin(
               Doctor,
               "doctor",
-              "doctor.id = specOwner.specialization_owners_id"
+              "doctor.id = specOwner.specialization_owners_id AND doctor.status_id = 1"
             )
             .where(
               "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
