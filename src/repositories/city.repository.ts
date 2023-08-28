@@ -100,17 +100,26 @@ class CityRepository {
 
           let specializationQB = getQueryManager()
             .createQueryBuilder(Categorizable, "cbl")
-            .select(["spec.id AS id", "spec.name AS name", "slug.slug AS slug"])
-            .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
-            )
+            .select([
+              "spec.id AS id",
+              "spec.name AS name",
+              "slug.slug AS slug",
+              "COUNT(DISTINCT doctor.id) AS count",
+            ])
             .innerJoin(
               SpecializationOwner,
               "specOwner",
               "specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
             )
             .innerJoin(
               Doctor,
@@ -121,8 +130,10 @@ class CityRepository {
               "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
               { categoryId }
             )
+            .andWhere("spec.id = cbl.categorizable_id")
             .andWhere("spec.has_city_page = 1")
             .groupBy("specOwner.specialization_id")
+            .addGroupBy("spec.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10);
 
@@ -134,8 +145,6 @@ class CityRepository {
           }
 
           const specializations = await specializationQB.getRawMany();
-
-          console.log(specializations);
 
           if (specializations.length > 0) result = specializations;
 
