@@ -2511,7 +2511,7 @@ class DoctorService {
           for (let index = 0; index < parentCategories.length; index++) {
             const category = parentCategories[index];
             const specilizations =
-              await this.categoryRepo.getSpecializationsHavingDoctorsByCategoryId(
+              await this.cityRepo.getSpecializationsHavingDoctorsByCategoryIdCityId(
                 category?.id,
                 cityId
               );

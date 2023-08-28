@@ -18,6 +18,7 @@ import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import {
+  GetCategoryEntity,
   GetCityEntity,
   GetCountryEntity,
   GetServiceEntity,
@@ -57,6 +58,84 @@ class CityRepository {
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SIXTY_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getSpecializationsHavingDoctorsByCategoryIdCityId(
+    categoryId: number | undefined,
+    cityId?: number | undefined
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (categoryId) {
+        let redisKey = `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+
+        if (cityId) redisKey += `:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getSpecializationsHavingDoctorsByCategoryIdCityId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getSpecializationsHavingDoctorsByCategoryIdCityId.name
+          );
+
+          let specializationQB = getQueryManager()
+            .createQueryBuilder(Categorizable, "cbl")
+            .select(["spec.id AS id", "spec.name AS name", "slug.slug AS slug"])
+            .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
+            )
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id"
+            )
+            .where(
+              "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
+              { categoryId }
+            )
+            .andWhere("spec.has_city_page = 1")
+            .groupBy("spec.id")
+            .having("COUNT(DISTINCT doctor.id) > 3")
+            .limit(10);
+
+          if (cityId) {
+            specializationQB = specializationQB.andWhere(
+              "doctor.city_id = :cityId",
+              { cityId }
+            );
+          }
+
+          const specializations = await specializationQB.getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -154,6 +233,143 @@ class CityRepository {
       return null;
     } catch (err: any) {
       throw handleDbException(err);
+    }
+  }
+
+  async getParentCategoriesHavingFacilitiesByCityId(
+    cityId: number | undefined,
+    facilityType: FACILITY_TYPE
+  ): Promise<GetCategoryEntity[]> {
+    try {
+      let result: {
+        id: number;
+        name: string;
+        slug: string;
+        facility_listing_type: string;
+      }[] = [];
+
+      if (cityId && facilityType) {
+        const redisKey = `${REDIS_KEYS.PARENT_CATEGORIES_HAVING_FACILITIES}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getParentCategoriesHavingFacilitiesByCityId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getParentCategoriesHavingFacilitiesByCityId.name
+          );
+
+          const serviceFacilities = await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+              "category.facility_listing_type AS facility_listing_type",
+            ])
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_type = 'Facility'"
+            )
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = serProvider.service_id AND service.has_country_page = 1 AND service.status_id = 1"
+            )
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.categorizable_type = 'Service' AND categorizable.categorizable_id = service.id"
+            )
+            .innerJoin(
+              Category,
+              "category",
+              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+              { facilityType: _.capitalize(facilityType) }
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .where("category.parent_id IS NULL")
+            .andWhere(
+              "facility.type = :facilityType AND facility.status_id = 1",
+              {
+                facilityType: _.capitalize(facilityType),
+              }
+            )
+            .andWhere("facility.city_id = :cityId", { cityId })
+            .groupBy("category.id")
+            .getRawMany();
+
+          const specFacilties = await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+              "category.facility_listing_type AS facility_listing_type",
+            ])
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_type = 'Facility'"
+            )
+            .innerJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id AND spec.has_country_page = 1 AND spec.status_id = 1"
+            )
+            .innerJoin(
+              Categorizable,
+              "specCategorizable",
+              "specCategorizable.categorizable_type = 'Specialization' AND specCategorizable.categorizable_id = spec.id"
+            )
+            .innerJoin(
+              Category,
+              "category",
+              "category.id = specCategorizable.category_id AND category.facility_listing_type = :facilityType",
+              { facilityType: _.capitalize(facilityType) }
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .where("category.parent_id IS NULL")
+            .andWhere(
+              "facility.type = :facilityType AND facility.status_id = 1",
+              {
+                facilityType: _.capitalize(facilityType),
+              }
+            )
+            .andWhere("facility.city_id = :cityId", { cityId })
+            .groupBy("category.id")
+            .getRawMany();
+
+          result = _.uniqBy(
+            [...specFacilties, ...serviceFacilities],
+            function (obj) {
+              return obj.id;
+            }
+          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.THIRTY_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 

@@ -20,7 +20,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import redis from "../plugins/redis";
 import { getImageUrl } from "../services/image.service";
-import { GetCategoryEntity, GetSpecEntity } from "../types/GetEntity.type";
+import { GetCategoryEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -545,83 +545,6 @@ class CategoryRepository {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
-        }
-      }
-
-      return result;
-    } catch (error: any) {
-      throw handleDbException(error);
-    }
-  }
-
-  async getSpecializationsHavingDoctorsByCategoryId(
-    categoryId: number | undefined,
-    cityId?: number | undefined
-  ): Promise<GetSpecEntity[]> {
-    try {
-      let result: GetSpecEntity[] = [];
-
-      if (categoryId) {
-        let redisKey = `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
-
-        if (cityId) redisKey += `:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
-
-        const cacheResults = await redis.get(redisKey);
-
-        if (cacheResults) {
-          logCacheHit(
-            ENTITY.CATEGORY,
-            this.getSpecializationsByCategoryId.name
-          );
-
-          return sendRedisResponse(cacheResults);
-        } else {
-          logCacheMiss(
-            ENTITY.CATEGORY,
-            this.getSpecializationsByCategoryId.name
-          );
-
-          let specializationQB = getQueryManager()
-            .createQueryBuilder(Categorizable, "cbl")
-            .select(["spec.id AS id", "spec.name AS name", "slug.slug AS slug"])
-            .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
-            )
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_owners_type = 'Doctor'"
-            )
-            .innerJoin(
-              Doctor,
-              "doctor",
-              "doctor.id = specOwner.specialization_owners_id"
-            )
-            .where(
-              "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
-              { categoryId }
-            )
-            .groupBy("spec.id")
-            .having("COUNT(DISTINCT doctor.id) > 3")
-            .limit(10);
-
-          if (cityId) {
-            specializationQB = specializationQB.andWhere(
-              "doctor.city_id = :cityId",
-              { cityId }
-            );
-          }
-
-          const specializations = await specializationQB.getRawMany();
-
-          if (specializations.length > 0) result = specializations;
-
-          await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.FOURTEEN_DAYS,
-          });
         }
       }
 
