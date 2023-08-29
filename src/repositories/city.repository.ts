@@ -31,6 +31,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { container } from "../loaders/container";
+import LooseObject from "../types/LooseObject";
 class CityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
@@ -469,6 +470,8 @@ class CityRepository {
 
         if (specIds && specIds?.length > 0) {
           redisKey += `:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}`;
+        } else {
+          return [];
         }
 
         const cacheResults = await redisClient.get(redisKey);
