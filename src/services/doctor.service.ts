@@ -281,6 +281,27 @@ class DoctorService {
         })
       );
 
+      const internalLinkings = await Promise.all([
+        this.getNearbyAreaLinks(metaData, specializationOrService, area),
+        this.getListingLocationBasedLinks(
+          service,
+          specialization,
+          countryOrCity,
+          pageType
+        ),
+        this.getRelatedSpecializationLocationLinks(
+          specialization,
+          service,
+          countryOrCity,
+          pageType
+        ),
+        this.getServiceBasedLinks(
+          service,
+          specialization,
+          pageType,
+          countryOrCity
+        ),
+      ]);
       return {
         doctors: {
           data: result,
@@ -328,37 +349,7 @@ class DoctorService {
           countryOrCity,
           specializationOrService
         ),
-
-        //*Internal Linking
-        nearby_links: await this.getNearbyAreaLinks(
-          metaData,
-          specializationOrService,
-          area
-        ),
-        location_based_links: await this.getListingLocationBasedLinks(
-          service,
-          specialization,
-          countryOrCity,
-          pageType
-        ),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLocationLinks(
-            specialization,
-            service,
-            countryOrCity,
-            pageType
-          ),
-        // specialization_based_links:
-        //   await this.internalLinking.getSpecializationLinksByLocation(
-        //     countryOrCity,
-        //     pageType
-        //   ),
-        service_based_links: await this.getServiceBasedLinks(
-          service,
-          specialization,
-          pageType,
-          countryOrCity
-        ),
+        internal_linkings: internalLinkings,
       };
     } catch (error: any) {
       throw error;
