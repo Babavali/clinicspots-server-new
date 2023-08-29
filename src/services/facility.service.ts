@@ -2858,7 +2858,7 @@ class FacilityService {
   async getLocationBasedLinks(
     cityStateCountryId: number,
     pageType: string,
-    _category: GetCategoryEntity
+    category: GetCategoryEntity
   ) {
     try {
       const result = {
@@ -2927,7 +2927,13 @@ class FacilityService {
         if (topCities.length > 0) {
           for (let i = 0; i < topCities.length; i++) {
             const city = topCities[i];
-            result.links[`Clinics in ${city.name}`] = `/clinics/${city.slug}`;
+            result.links[
+              category?.id
+                ? `${category.name} Clinics in ${city.name}`
+                : `Clinics in ${city.name}`
+            ] = category?.id
+              ? `/clinics/${category.slug}/${city.slug}`
+              : `/clinics/${city.slug}`;
           }
         }
       } else if (
@@ -2992,8 +2998,12 @@ class FacilityService {
           for (let i = 0; i < topCities.length; i++) {
             const city = topCities[i];
             result.links[
-              `Hospitals in ${city.name}`
-            ] = `/hospitals/${city.slug}`;
+              category?.id
+                ? `${category.name} Hospitals in ${city.name}`
+                : `Hospitals in ${city.name}`
+            ] = category?.id
+              ? `/hospitals/${category.slug}/${city.slug}`
+              : `/hospitals/${city.slug}`;
           }
         }
       }
