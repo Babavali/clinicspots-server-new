@@ -182,7 +182,7 @@ class CountryRepository {
                 "specOwner",
                 "specOwner.specialization_owners_id = doc.id AND specOwner.specialization_owners_type = 'Doctor'"
               )
-              .andWhere("servProv.specialization_id = :specializationId", {
+              .andWhere("specOwner.specialization_id = :specializationId", {
                 specializationId,
               });
           }
