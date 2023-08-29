@@ -31,6 +31,7 @@ import {
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
+import LooseObject from "../types/LooseObject";
 
 type MetaData = {
   service?: string;
@@ -944,8 +945,6 @@ class DoctorService {
           logCacheMiss(ENTITY.DOCTOR, this.getNearbyAreaLinks.name);
 
           let nearByAreaIds = await this.areaRepo.getNearByAreaIds(area.id);
-
-          console.log({ nearByAreaIds });
 
           nearByAreaIds.forEach(async (areaId: number) => {
             const area = await this.areaRepo.getAreaById(areaId);
@@ -1997,7 +1996,7 @@ class DoctorService {
           docFacilities?.[0]?.area
         ),
         this.getRelatedSpecializationLocationLinks(
-          serializedDoctor.servcies[0],
+          serializedDoctor.services[0],
           serializedDoctor.specializations[0],
           doctor?.city_id,
           "DOCTOR_PROFILE"
@@ -2154,8 +2153,6 @@ class DoctorService {
             const country = await this.countryRepo.getCountryById(
               countryOrCityId
             );
-
-            console.log({ country });
 
             const categories =
               await this.specializationRepo.getCategoriesBySpecializationId(
@@ -2654,8 +2651,6 @@ class DoctorService {
         label: "",
         links: {},
       };
-
-      console.log(specializationId, area?.id);
 
       if (specializationId && area?.id) {
         const redisKey = `${REDIS_KEYS.RELATED_SPECIALIZATION_LINKS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:${ASSISTED_KEYS.AREA_ID}#${area.id}`;
