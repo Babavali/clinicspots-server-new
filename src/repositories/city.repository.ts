@@ -492,6 +492,7 @@ class CityRepository {
               "specialization.id AS id",
               "specialization.adjective AS name",
               "slug.slug AS slug",
+              "COUNT(DISTINCT doctor.id)",
             ])
             .innerJoin(
               SpecializationOwner,
@@ -532,7 +533,7 @@ class CityRepository {
   }
 
   async getServicesHavingDoctorsByCityId(
-    cityId: number,
+    cityId: number | undefined,
     serviceIds?: number[]
   ): Promise<GetServiceEntity[]> {
     try {
