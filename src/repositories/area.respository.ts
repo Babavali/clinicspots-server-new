@@ -140,14 +140,13 @@ class AreaRepository {
     }
   }
 
-  async getNearByAreaIds(areaId: number) {
+  async getNearByAreaIds(areaId: number): Promise<number[]> {
     try {
       let nearByAreaIds: number[] = [];
 
       if (areaId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`
-        );
+        const redisKey = `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.AREA, this.getNearByAreaIds.name);
@@ -171,20 +170,18 @@ class AreaRepository {
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
 
-            await redisClient.set(
-              `${REDIS_KEYS.NEARBY_AREA_IDS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
-              JSON.stringify(nearByAreaIds),
-              {
-                EX: EXPIRY.THIRTY_DAYS,
-              }
-            );
+            await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
+              EX: EXPIRY.THIRTY_DAYS,
+            });
           }
         }
 
         return nearByAreaIds;
       }
+
+      return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 

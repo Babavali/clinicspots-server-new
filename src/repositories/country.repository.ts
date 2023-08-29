@@ -115,7 +115,7 @@ class CountryRepository {
 
   async getTopCitiesHavingDoctorsByCountryId(
     countryId: number | undefined,
-    serviceId?: number | undefined,
+    serviceId?: number | undefined | null,
     specializationId?: number | undefined
   ): Promise<GetCityEntity[]> {
     try {
