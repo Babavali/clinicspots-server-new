@@ -3,6 +3,7 @@ import {
   Doctor,
   DoctorVisit,
   Facility,
+  ServiceProvider,
   Specialization,
   SpecializationOwner,
 } from "../entity";
@@ -180,6 +181,92 @@ class AreaRepository {
       }
 
       return [];
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getNearByAreasHavingDoctorsByAreaId(
+    areaId: number | undefined,
+    serviceId?: number | undefined | null,
+    specializationId?: number | undefined
+  ): Promise<GetAreaEntity[]> {
+    try {
+      let result: GetAreaEntity[] = [];
+
+      if (areaId) {
+        let redisKey = `${REDIS_KEYS.NEARBY_AREA_IDS_HAVING_DOCTORS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`;
+
+        if (serviceId) {
+          redisKey += `:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`;
+        } else if (specializationId) {
+          redisKey += `:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`;
+        }
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.AREA,
+            this.getNearByAreasHavingDoctorsByAreaId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.AREA,
+            this.getNearByAreasHavingDoctorsByAreaId.name
+          );
+
+          const nearByAreaIds = await this.getNearByAreaIds(areaId);
+
+          let areasQB = getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select([
+              "area.id AS id",
+              "area.name AS name",
+              "area.city_id AS city_id",
+              "area.metadata AS meta_data",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(Doctor, "doc", "doc.city_id = area.city_id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
+            )
+            .where("area.id IN (:...nearByAreaIds)", { nearByAreaIds });
+
+          if (serviceId) {
+            areasQB = areasQB.innerJoin(
+              ServiceProvider,
+              "sp",
+              "sp.service_providers_id = doc.id AND sp.service_providers_type = 'Doctor' AND sp.service_id = :serviceId",
+              { serviceId }
+            );
+          } else if (specializationId) {
+            areasQB = areasQB.innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = doc.id AND specOwner.specialization_owners_type = 'Doctor' AND specOwner.specialization_id = :specializationId",
+              { specializationId }
+            );
+          }
+
+          const areas = await areasQB
+            .groupBy("area.id")
+            .having("COUNT(DISTINCT doc.id) > 3")
+            .getRawMany();
+
+          if (areas.length > 0) result = areas;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.THIRTY_DAYS,
+          });
+        }
+      }
+
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
