@@ -149,7 +149,7 @@ class CountryRepository {
           let topCitiesQB = getQueryManager()
             .createQueryBuilder(City, "city")
             .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
-            .leftJoin(
+            .innerJoin(
               Slug,
               "slug",
               "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
@@ -192,7 +192,7 @@ class CountryRepository {
           if (topCities.length > 0) result = topCities;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }

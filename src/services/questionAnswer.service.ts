@@ -24,6 +24,7 @@ export default class QuestionAnswerService {
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected cityRepo = container.cradle.cityRepository;
 
   async submitQuestionWithoutUser(body) {
     try {
@@ -407,17 +408,15 @@ export default class QuestionAnswerService {
 
       const serviceIds: number[] =
         await this.categoryRepo.getServiceIdsByCategoryId(categoryObj?.id);
-      const services: {
-        name: string;
-        slug: string;
-      }[] = await this.serviceRepo.getServicesOfCountryByServiceIds(
+      const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
         COUNTRY_ID.INDIA,
         serviceIds
       );
       services.forEach((service) => {
-        result.links[
-          `${service?.name} in ${countryObj?.name}`
-        ] = `/${service.slug}/${countryObj?.slug}`;
+        if (service)
+          result.links[
+            `${service?.name} in ${countryObj?.name}`
+          ] = `/${service.slug}/${countryObj?.slug}`;
       });
       return result;
     } catch (error: any) {
