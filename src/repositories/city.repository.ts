@@ -458,6 +458,73 @@ class CityRepository {
     }
   }
 
+  async getTopSpecializationsHavingDoctorsByCityId(
+    cityId: number | undefined
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (cityId) {
+        const redisKey = `${REDIS_KEYS.TOP_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getTopSpecializationsHavingDoctorsByCityId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getTopSpecializationsHavingDoctorsByCityId.name
+          );
+
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.adjective AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = specialization.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .where("doctor.city_id = :cityId", { cityId })
+            .andWhere("specialization.is_top_specialization = 1")
+            .groupBy("specialization.id")
+            .having("COUNT(DISTINCT doctor.id) > 3")
+            .limit(10)
+            .getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async getSpecializationsHavingDoctorsByCityId(
     cityId: number | undefined,
     specIds?: number[]
