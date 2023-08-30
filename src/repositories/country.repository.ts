@@ -203,6 +203,75 @@ class CountryRepository {
     }
   }
 
+  async getTopSpecializationsHavingDoctorsByCountryId(
+    countryId: number | undefined
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (countryId) {
+        const redisKey = `${REDIS_KEYS.TOP_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CITY,
+            this.getTopSpecializationsHavingDoctorsByCountryId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CITY,
+            this.getTopSpecializationsHavingDoctorsByCountryId.name
+          );
+
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.adjective AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = specialization.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(City, "city", "city.id = doctor.city_id")
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .where("state.country_id = :countryId", { countryId })
+            .andWhere("specialization.is_top_specialization = 1")
+            .groupBy("specialization.id")
+            .having("COUNT(DISTINCT doctor.id) > 3")
+            .limit(10)
+            .getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async getSpecializationsHavingDoctorsByCategoryIdCountryId(
     categoryId: number | undefined,
     countryId?: number | undefined
@@ -297,12 +366,7 @@ class CountryRepository {
     facilityType: FACILITY_TYPE
   ): Promise<GetCategoryEntity[]> {
     try {
-      let result: {
-        id: number;
-        name: string;
-        slug: string;
-        facility_listing_type: string;
-      }[] = [];
+      let result: GetCategoryEntity[] = [];
 
       if (countryId && facilityType) {
         const redisKey = `${REDIS_KEYS.PARENT_CATEGORIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
@@ -321,13 +385,6 @@ class CountryRepository {
             this.getParentCategoriesHavingFacilitiesByCountryId.name
           );
 
-          const parentCategories =
-            await this.categoryRepo.getParentCategories();
-
-          const parentCategoryIds = parentCategories.map((cat) => {
-            return cat?.id;
-          });
-
           const facilities = await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
@@ -335,6 +392,7 @@ class CountryRepository {
               "category.name AS name",
               "slug.slug AS slug",
               "category.facility_listing_type AS facility_listing_type",
+              "COUNT(DISTINCT facility.id)",
             ])
             .innerJoin(
               SpecializationOwner,
@@ -349,8 +407,8 @@ class CountryRepository {
             .innerJoin(
               Category,
               "category",
-              "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
-              { parentCategoryIds, facilityType: _.capitalize(facilityType) }
+              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+              { facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
               Slug,
@@ -361,14 +419,11 @@ class CountryRepository {
               facilityType: _.capitalize(facilityType),
             })
             .andWhere("facility.country_id = :countryId", { countryId })
-            .groupBy("specOwner.specialization_id")
-            // .addGroupBy("categorizable.categorizable_id")
-            .groupBy("category.id")
+            .andWhere("category.parent_id IS NULL")
+            .groupBy("categorizable.category_id")
             .having("COUNT(DISTINCT facility.id) > 3")
             .limit(10)
             .getRawMany();
-
-          console.log({ facilities });
 
           if (facilities.length > 0) result = facilities;
 
