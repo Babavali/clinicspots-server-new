@@ -1467,15 +1467,11 @@ class FacilityService {
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getChildCategoryLocationLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.FACILITY,
             this.getChildCategoryLocationLinks.name
-          );
-
-          const childCategories = await this.categoryRepo.getChildCategories(
-            category.id
           );
 
           if (
@@ -1490,15 +1486,21 @@ class FacilityService {
             ) {
               locationType = location.CITY;
 
+              const childCategories =
+                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+                  category.id,
+                  FACILITY_TYPE.CLINIC
+                );
               const city = await this.locationRepo.getCityById(
                 cityStateCountryId
               );
 
               if (city) {
                 childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Clinics in ${city.name}`
-                  ] = `/clinics/${category.slug}/${city.slug}`;
+                  if (category)
+                    result.links[
+                      `${category.name} Clinics in ${city.name}`
+                    ] = `/clinics/${category.slug}/${city.slug}`;
                 });
               }
             } else if (
@@ -1507,37 +1509,26 @@ class FacilityService {
                 FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
                 FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
                 FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+                FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
               ].includes(pageType)
             ) {
               locationType = location.COUNTRY;
 
+              const childCategories =
+                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+                  category.id,
+                  FACILITY_TYPE.CLINIC
+                );
               const country = await this.countryRepo.getCountryById(
                 cityStateCountryId
               );
 
               if (country?.id) {
                 childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Clinics in ${country.name}`
-                  ] = `/clinics/${category.slug}/${country.slug}`;
-                });
-              }
-            } else if (
-              [FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf()].includes(
-                pageType
-              )
-            ) {
-              locationType = location.COUNTRY;
-
-              const country = await this.stateRepo.getCountryByStateId(
-                cityStateCountryId
-              );
-
-              if (country?.id) {
-                childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Clinics in ${country.name}`
-                  ] = `/clinics/${category.slug}/${country.slug}`;
+                  if (category)
+                    result.links[
+                      `${category.name} Clinics in ${country.name}`
+                    ] = `/clinics/${category.slug}/${country.slug}`;
                 });
               }
             }
@@ -1555,15 +1546,21 @@ class FacilityService {
             ) {
               locationType = location.CITY;
 
+              const childCategories =
+                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+                  category.id,
+                  FACILITY_TYPE.HOSPITAL
+                );
               const city = await this.locationRepo.getCityById(
                 cityStateCountryId
               );
 
               if (city) {
                 childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Hospitals in ${city.name}`
-                  ] = `/hospitals/${category.slug}/${city.slug}`;
+                  if (category)
+                    result.links[
+                      `${category.name} Hospitals in ${city.name}`
+                    ] = `/hospitals/${category.slug}/${city.slug}`;
                 });
               }
             } else if (
@@ -1572,37 +1569,26 @@ class FacilityService {
                 FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
                 FACILITY_LISTING_TYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
                 FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+                FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
               ].includes(pageType)
             ) {
               locationType = location.COUNTRY;
 
+              const childCategories =
+                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+                  category.id,
+                  FACILITY_TYPE.HOSPITAL
+                );
               const country = await this.countryRepo.getCountryById(
                 cityStateCountryId
               );
 
               if (country?.id) {
                 childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Hospitals in ${country.name}`
-                  ] = `/hospitals/${category.slug}/${country.slug}`;
-                });
-              }
-            } else if (
-              [FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf()].includes(
-                pageType
-              )
-            ) {
-              locationType = location.COUNTRY;
-
-              const country = await this.stateRepo.getCountryByStateId(
-                cityStateCountryId
-              );
-
-              if (country?.id) {
-                childCategories.forEach((category) => {
-                  result.links[
-                    `${category.name} Hospitals in ${country.name}`
-                  ] = `/hospitals/${category.slug}/${country.slug}`;
+                  if (category)
+                    result.links[
+                      `${category.name} Hospitals in ${country.name}`
+                    ] = `/hospitals/${category.slug}/${country.slug}`;
                 });
               }
             }

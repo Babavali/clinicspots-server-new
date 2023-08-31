@@ -253,6 +253,7 @@ class CountryRepository {
             )
             .where("state.country_id = :countryId", { countryId })
             .andWhere("specialization.is_top_specialization = 1")
+            .andWhere("specialization.has_country_page = 1")
             .groupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)
@@ -653,6 +654,7 @@ class CountryRepository {
             .andWhere("facility.type = :facilityType", {
               facilityType: _.capitalize(facilityType),
             })
+            .andWhere("facility.status_id = 1")
             .groupBy("city.id")
             .having("COUNT(DISTINCT facility.id) > 3")
             .getRawMany();
