@@ -506,6 +506,7 @@ class CityRepository {
             )
             .where("doctor.city_id = :cityId", { cityId })
             .andWhere("specialization.is_top_specialization = 1")
+            .andWhere("specialization.has_city_page = 1")
             .groupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)

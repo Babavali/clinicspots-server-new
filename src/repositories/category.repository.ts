@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Answer,
@@ -26,6 +27,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 class CategoryRepository {
   async getCategoryBySlug(categorySlug: string): Promise<GetCategoryEntity> {
     try {
@@ -696,7 +698,9 @@ class CategoryRepository {
               "slug",
               "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
-            .where("category.parent_id = :categoryId", { categoryId })
+            .where("category.parent_id = :categoryId", {
+              categoryId,
+            })
             .getRawMany();
 
           await redis.set(
@@ -712,6 +716,85 @@ class CategoryRepository {
       }
 
       return [];
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getChildCategoriesHavingFacilitiesByCategoryId(
+    categoryId: number | undefined,
+    facilityType: FACILITY_TYPE
+  ): Promise<GetCategoryEntity[]> {
+    try {
+      let result: GetCategoryEntity[] = [];
+
+      if (categoryId) {
+        const redisKey = `${REDIS_KEYS.CHILD_CATEGORIES_HAVING_FACILITIES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getChildCategoriesHavingFacilitiesByCategoryId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getChildCategoriesHavingFacilitiesByCategoryId.name
+          );
+
+          const childCategories = await this.getChildCategories(categoryId);
+
+          const childCategoryIds = childCategories.map((cat) => {
+            return cat?.id;
+          });
+
+          if (childCategoryIds.length > 0) {
+            const categories = await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select([
+                "category.id AS id",
+                "category.name AS name",
+                "slug.slug AS slug",
+                "category.facility_listing_type AS facility_listing_type",
+              ])
+              .innerJoin(
+                Category,
+                "category",
+                "category.id IN (:...childCategoryIds) AND (category.facility_listing_type = :facilityType OR category.facility_listing_type = 'Both')",
+                {
+                  childCategoryIds,
+                  facilityType: _.capitalize(facilityType),
+                }
+              )
+              .innerJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+              )
+              .where(
+                "facility.type = :facilityType AND facility.status_id = 1",
+                {
+                  facilityType: _.capitalize(facilityType),
+                }
+              )
+              .groupBy("category.id")
+              .having("COUNT(DISTINCT facility.id) > 3")
+              .limit(10)
+              .getRawMany();
+
+            if (categories.length > 0) result = categories;
+          }
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.THIRTY_DAYS,
+          });
+        }
+      }
+
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
