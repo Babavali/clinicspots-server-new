@@ -393,7 +393,6 @@ class CountryRepository {
               "category.name AS name",
               "slug.slug AS slug",
               "category.facility_listing_type AS facility_listing_type",
-              "COUNT(DISTINCT facility.id)",
             ])
             .innerJoin(
               SpecializationOwner,
@@ -425,6 +424,8 @@ class CountryRepository {
             .having("COUNT(DISTINCT facility.id) > 3")
             .limit(10)
             .getRawMany();
+
+          console.log({ facilities });
 
           if (facilities.length > 0) result = facilities;
 
