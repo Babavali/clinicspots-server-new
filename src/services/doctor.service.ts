@@ -550,8 +550,6 @@ class DoctorService {
               `${service.name} in ${country.name}`
             ] = `/${service.slug}/${country.slug}`;
         });
-
-        return result;
       }
 
       result.label = `Top ${
