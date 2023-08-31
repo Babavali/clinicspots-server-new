@@ -280,13 +280,6 @@ class CityRepository {
             this.getParentCategoriesHavingFacilitiesByCityId.name
           );
 
-          const parentCategories =
-            await this.categoryRepo.getParentCategories();
-
-          const parentCategoryIds = parentCategories.map((cat) => {
-            return cat?.id;
-          });
-
           const facilities = await getQueryManager()
             .createQueryBuilder(Facility, "facility")
             .select([
@@ -296,10 +289,20 @@ class CityRepository {
               "category.facility_listing_type AS facility_listing_type",
             ])
             .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+            )
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.categorizable_type = 'Specialization' AND categorizable.categorizable_id = specOwner.specialization_id"
+            )
+            .innerJoin(
               Category,
               "category",
-              "category.id IN (:...parentCategoryIds) AND category.facility_listing_type = :facilityType",
-              { parentCategoryIds, facilityType: _.capitalize(facilityType) }
+              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+              { facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
               Slug,
@@ -310,8 +313,10 @@ class CityRepository {
               facilityType: _.capitalize(facilityType),
             })
             .andWhere("facility.city_id = :cityId", { cityId })
-            .groupBy("category.id")
+            .andWhere("category.parent_id IS NULL")
+            .groupBy("categorizable.category_id")
             .having("COUNT(DISTINCT facility.id) > 3")
+            .limit(10)
             .getRawMany();
 
           if (facilities.length > 0) result = facilities;
