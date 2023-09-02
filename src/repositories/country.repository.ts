@@ -425,8 +425,6 @@ class CountryRepository {
             .limit(10)
             .getRawMany();
 
-          console.log({ facilities });
-
           if (facilities.length > 0) result = facilities;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -607,7 +605,7 @@ class CountryRepository {
   }
 
   async getTopCitiesHavingFacilitiesByCountryId(
-    facilityType: string,
+    facilityType: FACILITY_TYPE,
     countryId: number | undefined,
     categoryId?: number | undefined
   ): Promise<GetCityEntity[]> {
@@ -636,9 +634,14 @@ class CountryRepository {
             this.getTopCitiesHavingFacilitiesByCountryId.name
           );
 
-          const topCities = await getQueryManager()
+          let topCitiesQB = getQueryManager()
             .createQueryBuilder(City, "city")
-            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS slug",
+              "COUNT(DISTINCT facility.id)",
+            ])
             .leftJoin(
               Slug,
               "slug",
@@ -655,7 +658,30 @@ class CountryRepository {
             .andWhere("facility.type = :facilityType", {
               facilityType: _.capitalize(facilityType),
             })
-            .andWhere("facility.status_id = 1")
+            .andWhere("facility.status_id = 1");
+
+          if (categoryId) {
+            topCitiesQB = topCitiesQB
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+              )
+              .innerJoin(
+                Categorizable,
+                "categorizable",
+                "categorizable.categorizable_type = 'Specialization' AND categorizable.categorizable_id = specOwner.specialization_id"
+              )
+              .innerJoin(
+                Category,
+                "category",
+                "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+                { facilityType: _.capitalize(facilityType) }
+              )
+              .andWhere("category.id = :categoryId", { categoryId });
+          }
+
+          const topCities = await topCitiesQB
             .groupBy("city.id")
             .having("COUNT(DISTINCT facility.id) > 3")
             .getRawMany();

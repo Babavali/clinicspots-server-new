@@ -806,7 +806,9 @@ class FacilityService {
 
         const topCities =
           await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
-            facilityType,
+            facilityType === FACILITY_TYPE.CLINIC
+              ? FACILITY_TYPE.CLINIC
+              : FACILITY_TYPE.HOSPITAL,
             countryId
           );
 
@@ -1474,65 +1476,66 @@ class FacilityService {
             this.getChildCategoryLocationLinks.name
           );
 
-          if (
-            _.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.CLINIC)) >= 0
-          ) {
-            if (
-              [
-                FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
-              ].includes(pageType)
-            ) {
-              locationType = location.CITY;
+          // TODO (To be removed)
+          // if (
+          //   _.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.CLINIC)) >= 0
+          // ) {
+          //   if (
+          //     [
+          //       FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
+          //     ].includes(pageType)
+          //   ) {
+          //     locationType = location.CITY;
 
-              const childCategories =
-                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
-                  category.id,
-                  FACILITY_TYPE.CLINIC
-                );
-              const city = await this.locationRepo.getCityById(
-                cityStateCountryId
-              );
+          //     const childCategories =
+          //       await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+          //         category.id,
+          //         FACILITY_TYPE.CLINIC
+          //       );
+          //     const city = await this.locationRepo.getCityById(
+          //       cityStateCountryId
+          //     );
 
-              if (city) {
-                childCategories.forEach((category) => {
-                  if (category)
-                    result.links[
-                      `${category.name} Clinics in ${city.name}`
-                    ] = `/clinics/${category.slug}/${city.slug}`;
-                });
-              }
-            } else if (
-              [
-                FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
-                FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
-              ].includes(pageType)
-            ) {
-              locationType = location.COUNTRY;
+          //     if (city) {
+          //       childCategories.forEach((category) => {
+          //         if (category)
+          //           result.links[
+          //             `${category.name} Clinics in ${city.name}`
+          //           ] = `/clinics/${category.slug}/${city.slug}`;
+          //       });
+          //     }
+          //   } else if (
+          //     [
+          //       FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          //       FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
+          //     ].includes(pageType)
+          //   ) {
+          //     locationType = location.COUNTRY;
 
-              const childCategories =
-                await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
-                  category.id,
-                  FACILITY_TYPE.CLINIC
-                );
-              const country = await this.countryRepo.getCountryById(
-                cityStateCountryId
-              );
+          //     const childCategories =
+          //       await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
+          //         category.id,
+          //         FACILITY_TYPE.CLINIC
+          //       );
+          //     const country = await this.countryRepo.getCountryById(
+          //       cityStateCountryId
+          //     );
 
-              if (country?.id) {
-                childCategories.forEach((category) => {
-                  if (category)
-                    result.links[
-                      `${category.name} Clinics in ${country.name}`
-                    ] = `/clinics/${category.slug}/${country.slug}`;
-                });
-              }
-            }
-          }
+          //     if (country?.id) {
+          //       childCategories.forEach((category) => {
+          //         if (category)
+          //           result.links[
+          //             `${category.name} Clinics in ${country.name}`
+          //           ] = `/clinics/${category.slug}/${country.slug}`;
+          //       });
+          //     }
+          //   }
+          // }
 
           if (
             _.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.HOSPITAL)) >= 0
@@ -2845,7 +2848,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.CLINIC,
-              cityStateCountryId || COUNTRY_ID.INDIA
+              cityStateCountryId || COUNTRY_ID.INDIA,
+              category?.id
             );
         } else if (
           [
@@ -2863,7 +2867,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.CLINIC,
-              country?.id
+              country?.id,
+              category?.id
             );
         } else if (
           [
@@ -2878,7 +2883,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.CLINIC,
-              country?.id
+              country?.id,
+              category?.id
             );
         }
 
@@ -2915,7 +2921,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.HOSPITAL,
-              cityStateCountryId || COUNTRY_ID.INDIA
+              cityStateCountryId || COUNTRY_ID.INDIA,
+              category?.id
             );
         } else if (
           [
@@ -2933,7 +2940,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.HOSPITAL,
-              country?.id
+              country?.id,
+              category?.id
             );
         } else if (
           [
@@ -2948,7 +2956,8 @@ class FacilityService {
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.HOSPITAL,
-              country?.id
+              country?.id,
+              category?.id
             );
         }
 
