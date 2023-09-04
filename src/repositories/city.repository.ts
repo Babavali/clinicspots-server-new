@@ -512,7 +512,10 @@ class CityRepository {
             .where("doctor.city_id = :cityId", { cityId })
             .andWhere("specialization.is_top_specialization = 1")
             .andWhere("specialization.has_city_page = 1")
-            .groupBy("specialization.id")
+            .andWhere("specialization.status_id = 1")
+            .andWhere("doctor.status_id = 1")
+            .groupBy("specOwner.specialization_id")
+            .addGroupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)
             .getRawMany();
