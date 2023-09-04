@@ -23,7 +23,10 @@ import { Page } from "../entity/page.entity";
 import { FACILITY_LISTING_TYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 import { redisClient } from "../loaders/redis";
-import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import {
+  FACILITY_TYPE,
+  REVIEW_ENTITY_TYPE,
+} from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -1140,7 +1143,7 @@ class FacilityRepository {
     cityStateCountryId: number
   ) {
     try {
-      let facilityType = "Hospital";
+      let facilityType = FACILITY_TYPE.HOSPITAL;
       let listingType = "Country";
       if (
         [
@@ -1148,7 +1151,7 @@ class FacilityRepository {
           FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
-        facilityType = "Clinic";
+        facilityType = FACILITY_TYPE.CLINIC;
       }
 
       if (
@@ -1161,7 +1164,7 @@ class FacilityRepository {
       }
 
       facilitiesQBuilder.andWhere("facility.type = :facilityType", {
-        facilityType,
+        facilityType: _.capitalize(facilityType),
       });
 
       if (listingType === "Country") {
