@@ -636,12 +636,7 @@ class CountryRepository {
 
           let topCitiesQB = getQueryManager()
             .createQueryBuilder(City, "city")
-            .select([
-              "city.id AS id",
-              "city.name AS name",
-              "slug.slug AS slug",
-              "COUNT(DISTINCT facility.id)",
-            ])
+            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
             .leftJoin(
               Slug,
               "slug",
@@ -662,23 +657,42 @@ class CountryRepository {
 
           if (categoryId) {
             topCitiesQB = topCitiesQB
+              .leftJoin(
+                ServiceProvider,
+                "servProvider",
+                "servProvider.service_providers_id = facility.id AND servProvider.service_providers_type = 'Facility'"
+              )
               .innerJoin(
+                Categorizable,
+                "servCategorizable",
+                "servCategorizable.categorizable_type = 'Service' AND servCategorizable.categorizable_id = servProvider.service_id"
+              )
+              .innerJoin(
+                Category,
+                "servCategory",
+                "servCategory.id = servCategorizable.category_id AND (servCategory.facility_listing_type = :facilityType OR servCategory.facility_listing_type = 'Both')",
+                { facilityType: _.capitalize(facilityType) }
+              )
+              .leftJoin(
                 SpecializationOwner,
                 "specOwner",
                 "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
               )
               .innerJoin(
                 Categorizable,
-                "categorizable",
-                "categorizable.categorizable_type = 'Specialization' AND categorizable.categorizable_id = specOwner.specialization_id"
+                "specCategorizable",
+                "specCategorizable.categorizable_type = 'Specialization' AND specCategorizable.categorizable_id = specOwner.specialization_id"
               )
               .innerJoin(
                 Category,
-                "category",
-                "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+                "specCategory",
+                "specCategory.id = specCategorizable.category_id AND (specCategory.facility_listing_type = :facilityType OR servCategory.facility_listing_type = 'Both')",
                 { facilityType: _.capitalize(facilityType) }
               )
-              .andWhere("category.id = :categoryId", { categoryId });
+              .andWhere(
+                "(specCategory.id = :categoryId OR servCategory.id = :categoryId)",
+                { categoryId }
+              );
           }
 
           const topCities = await topCitiesQB
