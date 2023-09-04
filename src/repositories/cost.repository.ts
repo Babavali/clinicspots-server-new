@@ -644,7 +644,7 @@ class CostRepository {
             .where("page.id = :pageId", { pageId: costPage.cost_page_id })
             .getRawOne();
 
-          result.push({ url: customPage.url, avg: costPage.avg });
+          result.push({ url: customPage?.url, avg: costPage?.avg });
         }
       }
     }
