@@ -164,10 +164,11 @@ class DoctorRepository {
         switch (true) {
           case [DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
             pageType
-          ):
+          ): {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
             );
+
             doctors
               .innerJoin(
                 SpecializationOwner,
@@ -184,9 +185,10 @@ class DoctorRepository {
                 cityIds,
               });
             break;
+          }
           case [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
             pageType
-          ):
+          ): {
             doctors
               .innerJoin(
                 SpecializationOwner,
@@ -201,9 +203,10 @@ class DoctorRepository {
               )
               .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
             break;
+          }
           case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
             pageType
-          ):
+          ): {
             firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
               area.sluggable_id
             );
@@ -241,6 +244,7 @@ class DoctorRepository {
               });
             }
             break;
+          }
           case [DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf()].includes(
             pageType
           ):
@@ -339,9 +343,9 @@ class DoctorRepository {
         }
 
         const ResultedDoctors = await doctors
-          .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+          .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-          .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+          .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
           .groupBy("doctor.id")
           .addOrderBy("doctor.start_year", "ASC")
           .getRawMany();
@@ -386,13 +390,9 @@ class DoctorRepository {
               "docSlug",
               "docSlug.sluggable_type = 'Doctor'"
             )
-            .innerJoin(
-              DoctorVisit,
-              "docVisit",
-              "docVisit.doctor_id = doctor.id"
-            )
+            .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
             // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-            .innerJoin(
+            .leftJoin(
               Facility,
               "facility",
               "docVisit.facility_id = facility.id"
