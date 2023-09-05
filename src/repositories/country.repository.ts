@@ -732,9 +732,37 @@ class CountryRepository {
             topCities = _.uniqBy(topCities, function (city: GetCityEntity) {
               if (city) return city.id;
             });
+          } else {
+            topCities = await getQueryManager()
+              .createQueryBuilder(City, "city")
+              .select([
+                "city.id AS id",
+                "city.name AS name",
+                "slug.slug AS slug",
+              ])
+              .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+              )
+              .innerJoin(
+                State,
+                "state",
+                "state.id = city.state_id AND state.country_id = :countryId",
+                { countryId }
+              )
+              .innerJoin(Facility, "facility", "facility.city_id = city.id")
+              .where("city.is_top_city = 1")
+              .andWhere("facility.type = :facilityType", {
+                facilityType: _.capitalize(facilityType),
+              })
+              .andWhere("facility.status_id = 1")
+              .groupBy("city.id")
+              .having("COUNT(DISTINCT facility.id) > 3")
+              .getRawMany();
           }
 
-          if (topCities.length > 0) result = topCities;
+          if (topCities?.length > 0) result = topCities;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
