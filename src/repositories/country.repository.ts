@@ -634,30 +634,34 @@ class CountryRepository {
             this.getTopCitiesHavingFacilitiesByCountryId.name
           );
 
-          let topCitiesQB = getQueryManager()
-            .createQueryBuilder(City, "city")
-            .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
-            .leftJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-            )
-            .innerJoin(
-              State,
-              "state",
-              "state.id = city.state_id AND state.country_id = :countryId",
-              { countryId }
-            )
-            .innerJoin(Facility, "facility", "facility.city_id = city.id")
-            .where("city.is_top_city = 1")
-            .andWhere("facility.type = :facilityType", {
-              facilityType: _.capitalize(facilityType),
-            })
-            .andWhere("facility.status_id = 1");
+          let topCities;
 
           if (categoryId) {
-            topCitiesQB = topCitiesQB
+            const topCitiesService = getQueryManager()
+              .createQueryBuilder(City, "city")
+              .select([
+                "city.id AS id",
+                "city.name AS name",
+                "slug.slug AS slug",
+              ])
               .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+              )
+              .innerJoin(
+                State,
+                "state",
+                "state.id = city.state_id AND state.country_id = :countryId",
+                { countryId }
+              )
+              .innerJoin(Facility, "facility", "facility.city_id = city.id")
+              .where("city.is_top_city = 1")
+              .andWhere("facility.type = :facilityType", {
+                facilityType: _.capitalize(facilityType),
+              })
+              .andWhere("facility.status_id = 1")
+              .innerJoin(
                 ServiceProvider,
                 "servProvider",
                 "servProvider.service_providers_id = facility.id AND servProvider.service_providers_type = 'Facility'"
@@ -673,7 +677,36 @@ class CountryRepository {
                 "servCategory.id = servCategorizable.category_id AND (servCategory.facility_listing_type = :facilityType OR servCategory.facility_listing_type = 'Both')",
                 { facilityType: _.capitalize(facilityType) }
               )
+              .andWhere("servCategory.id = :categoryId", { categoryId })
+              .groupBy("city.id")
+              .having("COUNT(DISTINCT facility.id) > 3")
+              .getRawMany();
+
+            const topCitiesSpec = getQueryManager()
+              .createQueryBuilder(City, "city")
+              .select([
+                "city.id AS id",
+                "city.name AS name",
+                "slug.slug AS slug",
+              ])
               .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+              )
+              .innerJoin(
+                State,
+                "state",
+                "state.id = city.state_id AND state.country_id = :countryId",
+                { countryId }
+              )
+              .innerJoin(Facility, "facility", "facility.city_id = city.id")
+              .where("city.is_top_city = 1")
+              .andWhere("facility.type = :facilityType", {
+                facilityType: _.capitalize(facilityType),
+              })
+              .andWhere("facility.status_id = 1")
+              .innerJoin(
                 SpecializationOwner,
                 "specOwner",
                 "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
@@ -686,19 +719,20 @@ class CountryRepository {
               .innerJoin(
                 Category,
                 "specCategory",
-                "specCategory.id = specCategorizable.category_id AND (specCategory.facility_listing_type = :facilityType OR servCategory.facility_listing_type = 'Both')",
+                "specCategory.id = specCategorizable.category_id AND (specCategory.facility_listing_type = :facilityType OR specCategory.facility_listing_type = 'Both')",
                 { facilityType: _.capitalize(facilityType) }
               )
-              .andWhere(
-                "(specCategory.id = :categoryId OR servCategory.id = :categoryId)",
-                { categoryId }
-              );
-          }
+              .andWhere("specCategory.id = :categoryId", { categoryId })
+              .groupBy("city.id")
+              .having("COUNT(DISTINCT facility.id) > 3")
+              .getRawMany();
 
-          const topCities = await topCitiesQB
-            .groupBy("city.id")
-            .having("COUNT(DISTINCT facility.id) > 3")
-            .getRawMany();
+            topCities = await Promise.all([topCitiesSpec, topCitiesService]);
+            topCities = _.flattenDeep(topCities);
+            topCities = _.uniqBy(topCities, function (city: GetCityEntity) {
+              if (city) return city.id;
+            });
+          }
 
           if (topCities.length > 0) result = topCities;
 
