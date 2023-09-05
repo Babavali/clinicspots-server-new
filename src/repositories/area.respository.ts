@@ -46,18 +46,21 @@ class AreaRepository {
             .innerJoin(
               Slug,
               "slug",
-              "area.id = slug.sluggable_id AND sluggable_type = 'Area'"
+              "area.id = slug.sluggable_id AND slug.sluggable_type = 'Area'"
             )
-            .where("slug = :areaSlug", { areaSlug })
+            .where("slug.slug = :areaSlug", { areaSlug })
             .getRawOne();
 
-          if (area) result = result;
+          if (area) {
+            result = area;
+          }
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SIXTY_DAYS,
           });
         }
       }
+      console.log(result, "result");
 
       return result;
     } catch (error: any) {
