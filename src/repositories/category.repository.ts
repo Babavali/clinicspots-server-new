@@ -11,6 +11,7 @@ import {
   Page,
   Question,
   QuestionCategory,
+  Service,
   Specialization,
   SpecializationOwner,
 } from "../entity";
@@ -344,7 +345,8 @@ class CategoryRepository {
   }
 
   async getServiceIdsByCategoryId(
-    categoryId: number | undefined
+    categoryId: number | undefined,
+    listingPageType?: ENTITY.AREA | ENTITY.CITY | ENTITY.COUNTRY
   ): Promise<number[]> {
     try {
       let result: number[] = [];
@@ -361,14 +363,26 @@ class CategoryRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getServiceIdsByCategoryId.name);
 
-          let serviceIds = await getQueryManager()
+          let serviceIdsQB = getQueryManager()
             .createQueryBuilder(Categorizable, "cbl")
-            .select(["cbl.categorizable_id AS service_id"])
-            .where(
-              "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Service'",
-              { categoryId }
+            .select(["service.id AS service_id"])
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cbl.categorizable_id AND cbl.categorizable_type = 'Service'"
             )
-            .getRawMany();
+            .where("cbl.category_id = :categoryId", { categoryId });
+
+          if (listingPageType === ENTITY.AREA)
+            serviceIdsQB = serviceIdsQB.andWhere("service.has_area_page = 1");
+          else if (listingPageType === ENTITY.CITY)
+            serviceIdsQB = serviceIdsQB.andWhere("service.has_city_page = 1");
+          else if (listingPageType === ENTITY.COUNTRY)
+            serviceIdsQB = serviceIdsQB.andWhere(
+              "service.has_country_page = 1"
+            );
+
+          let serviceIds = await serviceIdsQB.getRawMany();
 
           serviceIds = serviceIds.map((obj) => {
             return obj.service_id;
