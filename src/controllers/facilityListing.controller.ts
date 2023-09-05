@@ -140,6 +140,7 @@ class FacilityController {
           slugs: { slug: string }
         ) => {
           const area = await this.areaRepo.getAreaBySlug(slugs?.[1]?.slug);
+
           const IsUrlContainHospital =
             originalUrl.indexOf("/hospitals") > -1 ? true : false;
           return {
