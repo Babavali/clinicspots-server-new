@@ -498,14 +498,17 @@ class DoctorService {
         ].includes(pageType)
       ) {
         locationType = location.CITY;
-        categories = await this.serviceRepo.getServiceOnlyParentCategories(
-          specialization?.id ? specialization?.id : service?.id
-        );
+        categories = specialization?.id
+          ? await this.specializationRepo.getSpecializationOnlyParentCategories(
+              specialization.id
+            )
+          : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
         const city = await this.cityRepo.getCityById(countryOrCityId);
         let serviceIds: number[] =
           await this.categoryRepo.getServiceIdsByCategoryId(
-            categories?.[0]?.id
+            categories?.[0]?.id,
+            ENTITY.CITY
           );
 
         const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
@@ -528,13 +531,16 @@ class DoctorService {
         locationType = location.COUNTRY;
         const country = await this.countryRepo.getCountryById(countryOrCityId);
 
-        categories = await this.serviceRepo.getServiceOnlyParentCategories(
-          specialization?.id ? specialization?.id : service?.id
-        );
+        categories = specialization?.id
+          ? await this.specializationRepo.getSpecializationOnlyParentCategories(
+              specialization.id
+            )
+          : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
         let serviceIds: number[] =
           await this.categoryRepo.getServiceIdsByCategoryId(
-            categories?.[0]?.id
+            categories?.[0]?.id,
+            ENTITY.COUNTRY
           );
         serviceIds = serviceIds.filter((id: number) => id !== service?.id);
 
