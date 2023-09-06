@@ -292,7 +292,12 @@ class DoctorService {
         //   area,
         //   pageType
         // ),
-        this.getSpecializationLinksByLocation(countryOrCity, pageType),
+        this.getSpecializationLinksByLocation(
+          service,
+          specialization,
+          countryOrCity,
+          pageType
+        ),
         this.getListingLocationBasedLinks(
           service,
           specialization,
@@ -309,7 +314,8 @@ class DoctorService {
           specialization,
           service,
           countryOrCity,
-          pageType
+          pageType,
+          area
         ),
       ]);
       return {
@@ -367,6 +373,8 @@ class DoctorService {
   }
 
   async getSpecializationLinksByLocation(
+    _service: GetServiceEntity,
+    specialization: GetSpecEntity,
     countryOrCityId: number,
     pageType: string
   ) {
@@ -418,18 +426,18 @@ class DoctorService {
             );
 
       if (locationType === location.CITY) {
-        topSpecializations.forEach((specialization) => {
-          if (specialization && city && city.id != countryOrCityId)
+        topSpecializations.forEach((spec) => {
+          if (spec && city && specialization?.id != spec?.id)
             result.links[
-              `${specialization.name} in ${city.name}`
-            ] = `/${specialization.slug}/${city.slug}`;
+              `${spec.name} in ${city.name}`
+            ] = `/${spec.slug}/${city.slug}`;
         });
       } else if (locationType === location.COUNTRY) {
-        topSpecializations.forEach((specialization) => {
-          if (specialization && country && country.id != countryOrCityId)
+        topSpecializations.forEach((spec) => {
+          if (spec && country && specialization?.id != spec?.id)
             result.links[
-              `${specialization.name} in ${country.name}`
-            ] = `/${specialization.slug}/${country.slug}`;
+              `${spec.name} in ${country.name}`
+            ] = `/${spec.slug}/${country.slug}`;
         });
       }
 
@@ -633,6 +641,7 @@ class DoctorService {
             null
           );
         }
+
         let serviceIds: number[] =
           await this.categoryRepo.getServiceIdsByCategoryIds(
             categoryIds,
@@ -2106,7 +2115,8 @@ class DoctorService {
           serializedDoctor.services[0],
           serializedDoctor.specializations[0],
           doctor?.city_id,
-          "DOCTOR_PROFILE"
+          "DOCTOR_PROFILE",
+          null
         ),
         this.getOtherSpecializationLinks(doctor?.city_id),
       ]);
@@ -2145,7 +2155,8 @@ class DoctorService {
     specialization: GetSpecEntity,
     service: GetServiceEntity,
     countryOrCityId: number,
-    pageType: string
+    pageType: string,
+    area: GetAreaEntity
   ): Promise<{ label: string; links: {} }> {
     try {
       let result: { label: string; links: {} } = {
@@ -2184,10 +2195,10 @@ class DoctorService {
             this.getRelatedSpecializationLocationLinks.name
           );
 
+          console.log({ pageType });
+
           if (
             [
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
               DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
               "DOCTOR_PROFILE",
@@ -2201,9 +2212,11 @@ class DoctorService {
             if (areas.length > 0) {
               for (let index = 0; index < areas.length; index++) {
                 const area = areas[index];
+
                 const specs =
-                  await this.areaRepo.getTopSpecializationsHavingDoctorsByAreaId(
-                    area?.id
+                  await this.areaRepo.getSpecializationsHavingDoctorsByAreaId(
+                    area?.id,
+                    specialization?.id ? [specialization.id] : null
                   );
 
                 for (let index = 0; index < specs.length; index++) {
@@ -2218,32 +2231,40 @@ class DoctorService {
                 if (Object.keys(result.links).length > 9) break;
               }
             }
+          } else if (
+            [
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            ].includes(pageType)
+          ) {
+            locationType = location.AREA;
+            const areaIds = await this.areaRepo.getNearByAreaIds(area?.id);
+            const city = await this.cityRepo.getCityById(countryOrCityId);
+
+            if (areaIds.length > 0) {
+              for (let index = 0; index < areaIds.length; index++) {
+                const areaId = areaIds[index];
+
+                const area = await this.areaRepo.getAreaById(areaId);
+                const specs =
+                  await this.areaRepo.getSpecializationsHavingDoctorsByAreaId(
+                    areaId,
+                    specialization?.id ? [specialization.id] : null
+                  );
+
+                for (let index = 0; index < specs.length; index++) {
+                  const spec = specs[index];
+                  if (spec?.id && city?.id && area)
+                    result.links[
+                      `${spec.name}s in ${area.name}`
+                    ] = `/${spec.slug}/${city.slug}/${area.slug}`;
+
+                  if (Object.keys(result.links).length > 9) break;
+                }
+                if (Object.keys(result.links).length > 9) break;
+              }
+            }
           }
-          //   else if (
-          //     [
-          //       DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
-          //       DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
-          //     ].includes(pageType)
-          //   ) {
-          //     locationType = location.COUNTRY;
-
-          //     const country = await this.countryRepo.getCountryById(
-          //       countryOrCityId
-          //     );
-
-          //     const specializations =
-          //       await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-          //         country?.id
-          //       );
-
-          //     if (specializations.length > 0)
-          //       specializations.forEach((specialization) => {
-          //         if (specialization?.id && country?.id)
-          //           result.links[
-          //             `${specialization.name}s in ${country.name}`
-          //           ] = `/${specialization.slug}/${country.slug}`;
-          //       });
-          //   }
         }
 
         result.label = `Top ${

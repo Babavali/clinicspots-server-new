@@ -496,6 +496,7 @@ class CountryRepository {
             )
             .where("city.is_top_city = 1")
             .groupBy("city.id")
+            .addGroupBy("service.id")
             .having("COUNT(DISTINCT doc.id) > 3");
 
           if (serviceIds && serviceIds?.length > 0) {
@@ -504,12 +505,12 @@ class CountryRepository {
             });
           }
 
-          const servcies = await servicesQB.getRawMany();
+          const services = await servicesQB.limit(10).getRawMany();
 
-          if (servcies?.length > 0) result = servcies;
+          if (services?.length > 0) result = services;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }

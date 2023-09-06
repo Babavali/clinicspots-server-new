@@ -15,6 +15,7 @@ import { NotFound } from "../exceptions";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected areaRepo = container.cradle.areaRepo;
 
   constructor() {
     this.getListingPages = this.getListingPages.bind(this);
@@ -88,12 +89,13 @@ class DoctorController {
             .getRawOne();
           const isServiceAreaPageEnabled =
             service.has_area_page === 1 ? true : false;
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
 
           return {
             isValid: isAreaBelongsToCity && isServiceAreaPageEnabled,
             service: slugs[0],
             city_state_country: slugs[1],
-            area: slugs[2],
+            area,
           };
         },
       },
@@ -156,14 +158,16 @@ class DoctorController {
               cityId: slugs[1].sluggable_id,
             })
             .getRawOne();
+
           const isSpecializationAreaPageEnabled =
             specialization.has_area_page === 1 ? true : false;
 
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
           return {
             isValid: isAreaBelongsToCity && isSpecializationAreaPageEnabled,
             specialization: slugs[0],
             city_state_country: slugs[1],
-            area: slugs[2],
+            area,
           };
         },
       },
