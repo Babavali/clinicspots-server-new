@@ -419,14 +419,14 @@ class DoctorService {
 
       if (locationType === location.CITY) {
         topSpecializations.forEach((specialization) => {
-          if (specialization && city)
+          if (specialization && city && city.id != countryOrCityId)
             result.links[
               `${specialization.name} in ${city.name}`
             ] = `/${specialization.slug}/${city.slug}`;
         });
       } else if (locationType === location.COUNTRY) {
         topSpecializations.forEach((specialization) => {
-          if (specialization && country)
+          if (specialization && country && country.id != countryOrCityId)
             result.links[
               `${specialization.name} in ${country.name}`
             ] = `/${specialization.slug}/${country.slug}`;
@@ -1177,7 +1177,7 @@ class DoctorService {
           }
 
           topCities.forEach((city) => {
-            if (city?.id) {
+            if (city?.id && city.id != cityOrCountryId) {
               if (service?.id) {
                 result.links[
                   `${service.name} in ${city.name}`
