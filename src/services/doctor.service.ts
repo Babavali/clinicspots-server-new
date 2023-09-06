@@ -2201,48 +2201,31 @@ class DoctorService {
 
           if (
             [
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
-              DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
               "DOCTOR_PROFILE",
             ].includes(pageType)
           ) {
             locationType = location.AREA;
 
-            const areas = await this.cityRepo.getAreasByCityId(countryOrCityId);
-            const city = await this.cityRepo.getCityById(countryOrCityId);
+            let areaIds: number[];
 
-            if (areas.length > 0) {
-              for (let index = 0; index < areas.length; index++) {
-                const area = areas[index];
+            if (areaEntity?.id) {
+              areaIds = await this.areaRepo.getNearByAreaIds(areaEntity?.id);
+            } else {
+              const areas = await this.cityRepo.getAreasByCityId(
+                countryOrCityId
+              );
 
-                const specs =
-                  await this.areaRepo.getSpecializationsHavingDoctorsByAreaId(
-                    area?.id,
-                    specialization?.id ? [specialization.id] : null
-                  );
-
-                for (let index = 0; index < specs.length; index++) {
-                  const spec = specs[index];
-                  if (spec?.id && city?.id && area?.id)
-                    result.links[
-                      `${spec.name}s in ${area.name}`
-                    ] = `/${spec.slug}/${city.slug}/${area.slug}`;
-
-                  if (Object.keys(result.links).length > 9) break;
-                }
-                if (Object.keys(result.links).length > 9) break;
-              }
+              //@ts-ignore
+              areaIds = _.without(
+                areas?.map((area) => {
+                  if (area?.id) return area.id;
+                }),
+                undefined
+              );
             }
-          } else if (
-            [
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-            ].includes(pageType)
-          ) {
-            locationType = location.AREA;
-            const areaIds = await this.areaRepo.getNearByAreaIds(
-              areaEntity?.id
-            );
+
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
             if (areaIds.length > 0) {
@@ -2274,12 +2257,59 @@ class DoctorService {
                 if (Object.keys(result.links).length > 9) break;
               }
             }
+          } else if (
+            [
+              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            ].includes(pageType)
+          ) {
+            locationType = location.CITY;
+
+            const city = await this.cityRepo.getCityById(countryOrCityId);
+
+            const categories =
+              await this.serviceRepo.getServiceOnlyParentCategories(
+                service?.id
+              );
+
+            let specializations: GetSpecEntity[] = [];
+
+            for (let index = 0; index < categories.length; index++) {
+              const category = categories[index];
+              const specIds =
+                await this.categoryRepo.getSpecializationIdsByCategoryId(
+                  category?.id
+                );
+
+              const specs =
+                await this.cityRepo.getSpecializationsHavingDoctorsByCityId(
+                  city?.id,
+                  specIds
+                );
+
+              //@ts-ignore
+              specializations.push(...specs);
+
+              if (specializations.length > 9) {
+                break;
+              }
+            }
+
+            specializations = specializations.splice(0, 10);
+
+            specializations.forEach((spec) => {
+              if (spec?.id && city?.id) {
+                result.links[
+                  `${spec.name}s in ${city.name}`
+                ] = `/${spec.slug}/${city.slug}`;
+              }
+            });
           }
         }
 
         result.label = `Top ${
           Object.keys(result.links).length
-        } Related Specilizations in ${_.capitalize(locationType)}`;
+        } Related Specializations in ${_.capitalize(locationType)}`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
