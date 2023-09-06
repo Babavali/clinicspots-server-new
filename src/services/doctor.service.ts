@@ -474,13 +474,7 @@ class DoctorService {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getRelatedCostPages.name);
 
-          let categories:
-            | {
-                id: number;
-                name: string;
-                slug: string;
-              }[]
-            | undefined;
+          let categories: GetCategoryEntity[];
 
           if (
             [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
@@ -795,13 +789,7 @@ class DoctorService {
 
           let questionsLength: number = 0;
 
-          let categories:
-            | {
-                name: string;
-                slug: string;
-                id: number;
-              }[]
-            | undefined;
+          let categories: GetCategoryEntity[] = [];
 
           if (specializationOrService.sluggable_type === "Specialization") {
             categories =
