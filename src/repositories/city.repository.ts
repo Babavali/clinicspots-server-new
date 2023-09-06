@@ -18,6 +18,7 @@ import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import {
+  GetAreaEntity,
   GetCategoryEntity,
   GetCityEntity,
   GetCountryEntity,
@@ -323,6 +324,47 @@ class CityRepository {
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.THIRTY_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getAreasByCityId(cityId: number | undefined): Promise<GetAreaEntity[]> {
+    try {
+      let result: GetAreaEntity[] = [];
+
+      if (cityId) {
+        const redisKey = `${REDIS_KEYS.AREAS_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getAreasByCityId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getAreasByCityId.name);
+
+          const areas = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select(["area.id AS id", "area.name AS name", "slug.slug AS slug"])
+            .innerJoin(City, "city", "city.id = area.city_id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+            )
+            .where("city.id = :cityId", { cityId })
+            .getRawMany();
+
+          if (areas.length > 0) result = areas;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
           });
         }
       }

@@ -1,5 +1,6 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
+  City,
   Doctor,
   DoctorVisit,
   Facility,
@@ -126,6 +127,79 @@ class AreaRepository {
               specIds,
             })
             .groupBy("specialization.id")
+            .having("COUNT(DISTINCT doctor.id) > 3")
+            .limit(10)
+            .getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getTopSpecializationsHavingDoctorsByAreaId(
+    areaId: number | undefined
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (areaId) {
+        const redisKey = `${REDIS_KEYS.TOP_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`;
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.AREA,
+            this.getTopSpecializationsHavingDoctorsByAreaId.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.AREA,
+            this.getTopSpecializationsHavingDoctorsByAreaId.name
+          );
+
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.adjective AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_id = specialization.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .innerJoin(City, "city", "city.id = doctor.city_id")
+            .innerJoin(Area, "area", "area.city_id = city.id")
+            .where("area.id = :areaId", { areaId })
+            .andWhere("specialization.is_top_specialization = 1")
+            .andWhere("specialization.has_area_page = 1")
+            .andWhere("specialization.status_id = 1")
+            .andWhere("doctor.status_id = 1")
+            .groupBy("specOwner.specialization_id")
+            .addGroupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)
             .getRawMany();

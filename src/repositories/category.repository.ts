@@ -344,6 +344,7 @@ class CategoryRepository {
     }
   }
 
+  /** @deprecated */
   async getServiceIdsByCategoryId(
     categoryId: number | undefined,
     listingPageType?: ENTITY.AREA | ENTITY.CITY | ENTITY.COUNTRY
@@ -395,6 +396,63 @@ class CategoryRepository {
               EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
+
+          result = serviceIds;
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getServiceIdsByCategoryIds(
+    categoryIds: number[] | undefined,
+    listingPageType?: ENTITY.AREA | ENTITY.CITY | ENTITY.COUNTRY
+  ): Promise<number[]> {
+    try {
+      let result: number[] = [];
+
+      if (categoryIds && categoryIds.length > 0) {
+        const redisKey = `${REDIS_KEYS.CATEGORY_SERVICE_IDS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getServiceIdsByCategoryId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getServiceIdsByCategoryId.name);
+
+          let serviceIdsQB = getQueryManager()
+            .createQueryBuilder(Categorizable, "cbl")
+            .select(["service.id AS service_id"])
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cbl.categorizable_id AND cbl.categorizable_type = 'Service'"
+            )
+            .where("cbl.category_id IN (:...categoryIds)", { categoryIds });
+
+          if (listingPageType === ENTITY.AREA)
+            serviceIdsQB = serviceIdsQB.andWhere("service.has_area_page = 1");
+          else if (listingPageType === ENTITY.CITY)
+            serviceIdsQB = serviceIdsQB.andWhere("service.has_city_page = 1");
+          else if (listingPageType === ENTITY.COUNTRY)
+            serviceIdsQB = serviceIdsQB.andWhere(
+              "service.has_country_page = 1"
+            );
+
+          let serviceIds = await serviceIdsQB.getRawMany();
+
+          serviceIds = serviceIds.map((obj) => {
+            return obj.service_id;
+          });
+
+          await redis.set(redisKey, JSON.stringify(serviceIds), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
 
           result = serviceIds;
         }
