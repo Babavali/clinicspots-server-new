@@ -27,6 +27,8 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import {
   GetAreaEntity,
   GetCategoryEntity,
+  GetCityEntity,
+  GetCountryEntity,
   GetServiceEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
@@ -283,13 +285,14 @@ class DoctorService {
       );
 
       const internalLinkings = await Promise.all([
-        this.getNearbyAreaLinks(
-          metaData,
-          service,
-          specialization,
-          area,
-          pageType
-        ),
+        // this.getNearbyAreaLinks(
+        //   metaData,
+        //   service,
+        //   specialization,
+        //   area,
+        //   pageType
+        // ),
+        this.getSpecializationLinksByLocation(countryOrCity, pageType),
         this.getListingLocationBasedLinks(
           service,
           specialization,
@@ -359,6 +362,83 @@ class DoctorService {
         internal_linkings: internalLinkings,
       };
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getSpecializationLinksByLocation(
+    countryOrCityId: number,
+    pageType: string
+  ) {
+    try {
+      enum location {
+        COUNTRY = "COUNTRY",
+        CITY = "CITY",
+      }
+      let locationType: location = location.COUNTRY;
+
+      let result: {
+        label: string;
+        links: LooseObject;
+      } = {
+        label: "",
+        links: {},
+      };
+
+      let city: GetCityEntity = null;
+      let country: GetCountryEntity = null;
+
+      if (
+        [
+          DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+        ].includes(pageType)
+      ) {
+        locationType = location.COUNTRY;
+        country = await this.countryRepo.getCountryById(countryOrCityId);
+      } else if (
+        [
+          DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+          DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+        ].includes(pageType)
+      ) {
+        locationType = location.CITY;
+        city = await this.cityRepo.getCityById(countryOrCityId);
+      }
+
+      const topSpecializations =
+        locationType === location.CITY
+          ? await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
+              city?.id
+            )
+          : await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
+              country?.id
+            );
+
+      if (locationType === location.CITY) {
+        topSpecializations.forEach((specialization) => {
+          if (specialization && city)
+            result.links[
+              `${specialization.name} in ${city.name}`
+            ] = `/${specialization.slug}/${city.slug}`;
+        });
+      } else if (locationType === location.COUNTRY) {
+        topSpecializations.forEach((specialization) => {
+          if (specialization && country)
+            result.links[
+              `${specialization.name} in ${country.name}`
+            ] = `/${specialization.slug}/${country.slug}`;
+        });
+      }
+
+      result.label = `Top ${
+        Object.keys(result.links).length
+      } Other Specializations in ${_.capitalize(locationType)}`;
+
+      return result;
+    } catch (error) {
       throw error;
     }
   }
@@ -504,10 +584,21 @@ class DoctorService {
             )
           : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
+        let categoryIds: number[] = [];
+        if (categories && categories.length > 0) {
+          //@ts-ignore
+          categoryIds = _.without(
+            categories.map((category) => {
+              if (category) return category.id;
+              return null;
+            }),
+            null
+          );
+        }
         const city = await this.cityRepo.getCityById(countryOrCityId);
         let serviceIds: number[] =
-          await this.categoryRepo.getServiceIdsByCategoryId(
-            categories?.[0]?.id,
+          await this.categoryRepo.getServiceIdsByCategoryIds(
+            categoryIds,
             ENTITY.CITY
           );
 
@@ -537,9 +628,20 @@ class DoctorService {
             )
           : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
+        let categoryIds: number[] = [];
+        if (categories && categories.length > 0) {
+          //@ts-ignore
+          categoryIds = _.without(
+            categories.map((category) => {
+              if (category) return category.id;
+              return null;
+            }),
+            null
+          );
+        }
         let serviceIds: number[] =
-          await this.categoryRepo.getServiceIdsByCategoryId(
-            categories?.[0]?.id,
+          await this.categoryRepo.getServiceIdsByCategoryIds(
+            categoryIds,
             ENTITY.COUNTRY
           );
         serviceIds = serviceIds.filter((id: number) => id !== service?.id);
@@ -886,106 +988,106 @@ class DoctorService {
     }
   }
 
-  async getNearbyAreaLinks(
-    metaData: MetaData,
-    service: GetServiceEntity,
-    specialization: GetSpecEntity,
-    area: GetAreaEntity,
-    pageType: string
-  ): Promise<{
-    label: string;
-    links: { [key: string]: string };
-  }> {
-    try {
-      let result: {
-        label: string;
-        links: { [key: string]: string };
-      } = {
-        label: "",
-        links: {},
-      };
+  // async getNearbyAreaLinks(
+  //   metaData: MetaData,
+  //   service: GetServiceEntity,
+  //   specialization: GetSpecEntity,
+  //   area: GetAreaEntity,
+  //   pageType: string
+  // ): Promise<{
+  //   label: string;
+  //   links: { [key: string]: string };
+  // }> {
+  //   try {
+  //     let result: {
+  //       label: string;
+  //       links: { [key: string]: string };
+  //     } = {
+  //       label: "",
+  //       links: {},
+  //     };
 
-      const redisKey = `${REDIS_KEYS.NEARBY_AREA_LINKS}:${ASSISTED_KEYS.DOCTOR_LISTING}`;
-      const cacheResults = await redisClient.get(redisKey);
+  //     const redisKey = `${REDIS_KEYS.NEARBY_AREA_LINKS}:${ASSISTED_KEYS.DOCTOR_LISTING}`;
+  //     const cacheResults = await redisClient.get(redisKey);
 
-      if (cacheResults) {
-        logCacheHit(ENTITY.DOCTOR, this.getNearbyAreaLinks.name);
+  //     if (cacheResults) {
+  //       logCacheHit(ENTITY.DOCTOR, this.getNearbyAreaLinks.name);
 
-        return sendRedisResponse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.DOCTOR, this.getNearbyAreaLinks.name);
+  //       return sendRedisResponse(cacheResults);
+  //     } else {
+  //       logCacheMiss(ENTITY.DOCTOR, this.getNearbyAreaLinks.name);
 
-        let serviceOrSpec: ENTITY = ENTITY.SERVICE;
+  //       let serviceOrSpec: ENTITY = ENTITY.SERVICE;
 
-        if (
-          [
-            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
-            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-          ].includes(pageType)
-        ) {
-          serviceOrSpec = ENTITY.SERVICE;
+  //       if (
+  //         [
+  //           DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+  //           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+  //         ].includes(pageType)
+  //       ) {
+  //         serviceOrSpec = ENTITY.SERVICE;
 
-          let nearByAreas =
-            await this.areaRepo.getNearByAreasHavingDoctorsByAreaId(
-              area?.id,
-              service?.id
-            );
+  //         let nearByAreas =
+  //           await this.areaRepo.getNearByAreasHavingDoctorsByAreaId(
+  //             area?.id,
+  //             service?.id
+  //           );
 
-          nearByAreas.forEach(async (area: GetAreaEntity) => {
-            if (area?.id) {
-              const city = await this.cityRepo.getCityByAreaId(area.id);
+  //         nearByAreas.forEach(async (area: GetAreaEntity) => {
+  //           if (area?.id) {
+  //             const city = await this.cityRepo.getCityByAreaId(area.id);
 
-              if (city?.id && service?.id) {
-                result.links[
-                  `${metaData.type_text} in ${area.name}`
-                ] = `/${service.slug}/${city.slug}/${area.slug}`;
-              }
-            }
-          });
-        }
+  //             if (city?.id && service?.id) {
+  //               result.links[
+  //                 `${metaData.type_text} in ${area.name}`
+  //               ] = `/${service.slug}/${city.slug}/${area.slug}`;
+  //             }
+  //           }
+  //         });
+  //       }
 
-        if (
-          [
-            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
-            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-          ].includes(pageType)
-        ) {
-          serviceOrSpec = ENTITY.SPECIALIZATION;
+  //       if (
+  //         [
+  //           DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+  //           DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+  //         ].includes(pageType)
+  //       ) {
+  //         serviceOrSpec = ENTITY.SPECIALIZATION;
 
-          let nearByAreas =
-            await this.areaRepo.getNearByAreasHavingDoctorsByAreaId(
-              area?.id,
-              null,
-              specialization?.id
-            );
+  //         let nearByAreas =
+  //           await this.areaRepo.getNearByAreasHavingDoctorsByAreaId(
+  //             area?.id,
+  //             null,
+  //             specialization?.id
+  //           );
 
-          nearByAreas.forEach(async (area: GetAreaEntity) => {
-            if (area?.id) {
-              const city = await this.cityRepo.getCityByAreaId(area.id);
+  //         nearByAreas.forEach(async (area: GetAreaEntity) => {
+  //           if (area?.id) {
+  //             const city = await this.cityRepo.getCityByAreaId(area.id);
 
-              if (city?.id && specialization?.id) {
-                result.links[
-                  `${metaData.type_text} in ${area.name}`
-                ] = `/${specialization.slug}/${city.slug}/${area.slug}`;
-              }
-            }
-          });
-        }
+  //             if (city?.id && specialization?.id) {
+  //               result.links[
+  //                 `${metaData.type_text} in ${area.name}`
+  //               ] = `/${specialization.slug}/${city.slug}/${area.slug}`;
+  //             }
+  //           }
+  //         });
+  //       }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Nearby ${_.capitalize(serviceOrSpec)} in Areas`;
+  //       result.label = `Top ${
+  //         Object.keys(result.links).length
+  //       } Nearby ${_.capitalize(serviceOrSpec)} in Areas`;
 
-        await redisClient.set(redisKey, JSON.stringify(result), {
-          EX: EXPIRY.SEVEN_DAYS,
-        });
-      }
+  //       await redisClient.set(redisKey, JSON.stringify(result), {
+  //         EX: EXPIRY.SEVEN_DAYS,
+  //       });
+  //     }
 
-      return result;
-    } catch (error: any) {
-      throw error;
-    }
-  }
+  //     return result;
+  //   } catch (error: any) {
+  //     throw error;
+  //   }
+  // }
 
   async getListingLocationBasedLinks(
     service: GetServiceEntity,
@@ -1020,7 +1122,7 @@ class DoctorService {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getListingLocationBasedLinks.name);
 
-          let topCities;
+          let topCities: GetCityEntity[] = [];
 
           if (
             [DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
@@ -1043,7 +1145,7 @@ class DoctorService {
               );
           } else if (
             [
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+              // DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
             ].includes(pageType)
           ) {
@@ -1059,7 +1161,7 @@ class DoctorService {
               );
           } else if (
             [
-              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+              // DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
             ].includes(pageType)
           ) {
@@ -2066,6 +2168,7 @@ class DoctorService {
       enum location {
         COUNTRY = "COUNTRY",
         CITY = "CITY",
+        AREA = "AREA",
       }
       let locationType: location = location.CITY;
 
@@ -2096,53 +2199,63 @@ class DoctorService {
           if (
             [
               DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
               DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
               DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
               "DOCTOR_PROFILE",
             ].includes(pageType)
           ) {
-            locationType = location.CITY;
+            locationType = location.AREA;
 
-            const city = await this.locationRepo.getCityById(countryOrCityId);
+            const areas = await this.cityRepo.getAreasByCityId(countryOrCityId);
+            const city = await this.cityRepo.getCityById(countryOrCityId);
 
-            const specializations =
-              await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
-                city?.id
-              );
+            if (areas.length > 0) {
+              for (let index = 0; index < areas.length; index++) {
+                const area = areas[index];
+                const specs =
+                  await this.areaRepo.getTopSpecializationsHavingDoctorsByAreaId(
+                    area?.id
+                  );
 
-            if (specializations.length > 0)
-              specializations.forEach((specialization) => {
-                if (specialization?.id && city?.id)
-                  result.links[
-                    `${specialization.name}s in ${city.name}`
-                  ] = `/${specialization.slug}/${city.slug}`;
-              });
-          } else if (
-            [
-              DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
-            ].includes(pageType)
-          ) {
-            locationType = location.COUNTRY;
+                for (let index = 0; index < specs.length; index++) {
+                  const spec = specs[index];
+                  if (spec?.id && city?.id && area?.id)
+                    result.links[
+                      `${spec.name}s in ${area.name}`
+                    ] = `/${spec.slug}/${city.slug}/${area.slug}`;
 
-            const country = await this.countryRepo.getCountryById(
-              countryOrCityId
-            );
-
-            const specializations =
-              await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-                country?.id
-              );
-
-            if (specializations.length > 0)
-              specializations.forEach((specialization) => {
-                if (specialization?.id && country?.id)
-                  result.links[
-                    `${specialization.name}s in ${country.name}`
-                  ] = `/${specialization.slug}/${country.slug}`;
-              });
+                  if (Object.keys(result.links).length > 9) break;
+                }
+                if (Object.keys(result.links).length > 9) break;
+              }
+            }
           }
+          //   else if (
+          //     [
+          //       DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+          //       DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          //     ].includes(pageType)
+          //   ) {
+          //     locationType = location.COUNTRY;
+
+          //     const country = await this.countryRepo.getCountryById(
+          //       countryOrCityId
+          //     );
+
+          //     const specializations =
+          //       await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
+          //         country?.id
+          //       );
+
+          //     if (specializations.length > 0)
+          //       specializations.forEach((specialization) => {
+          //         if (specialization?.id && country?.id)
+          //           result.links[
+          //             `${specialization.name}s in ${country.name}`
+          //           ] = `/${specialization.slug}/${country.slug}`;
+          //       });
+          //   }
         }
 
         result.label = `Top ${
