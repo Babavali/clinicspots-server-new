@@ -257,14 +257,13 @@ class SpecializationRepository {
 
   async getSpecializationOnlyParentCategories(
     specId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string }[]> {
+  ): Promise<GetCategoryEntity[]> {
     try {
-      let categories: { id: number; name: string; slug: string }[] = [];
+      let categories: GetCategoryEntity[] = [];
 
       if (specId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.SPECIALIZATION_CATEGORIES}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
-        );
+        const redisKey = `${REDIS_KEYS.SPECIALIZATION_PARENT_CATEGORIES}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -305,13 +304,9 @@ class SpecializationRepository {
 
           if (result?.length > 0) categories = result;
 
-          await redisClient.set(
-            `${REDIS_KEYS.SPECIALIZATION_CATEGORIES}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
-            JSON.stringify(categories),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(categories), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 

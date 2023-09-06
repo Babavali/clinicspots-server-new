@@ -328,9 +328,8 @@ class ServiceRepository {
       let categories: { id: number; name: string; slug: string }[] = [];
 
       if (serId) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.SERVICE_CATEGORIES}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`
-        );
+        const redisKey = `${REDIS_KEYS.SERVICE_PARENT_CATEGORIES}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`;
+        const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.SERVICE, this.getServiceOnlyParentCategories.name);
@@ -364,17 +363,13 @@ class ServiceRepository {
               { serId }
             )
             .andWhere("category.parent_id IS NULL")
-            .getRawOne();
+            .getRawMany();
 
-          if (result?.lenght > 0) categories = result;
+          if (result?.length > 0) categories = result;
 
-          await redis.set(
-            `${REDIS_KEYS.SERVICE_CATEGORIES}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`,
-            JSON.stringify(categories),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redis.set(redisKey, JSON.stringify(categories), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
