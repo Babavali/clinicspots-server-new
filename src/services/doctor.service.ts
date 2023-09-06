@@ -482,7 +482,7 @@ class DoctorService {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getRelatedCostPages.name);
 
-          let categories: GetCategoryEntity[];
+          let categories: GetCategoryEntity[] = [];
 
           if (
             [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
@@ -499,37 +499,36 @@ class DoctorService {
             categories = await this.serviceRepo.getServiceOnlyParentCategories(
               service?.id
             );
+          }
+          const categoryId: number | undefined = categories?.[0]?.id;
 
-            const categoryId: number | undefined = categories?.[0]?.id;
+          if (categoryId) {
+            let service_ids: number[] = [];
 
-            if (categoryId) {
-              let service_ids: number[] = [];
+            if (categoryId)
+              service_ids = await this.categoryRepo.getServiceIdsByCategoryIds([
+                categoryId,
+              ]);
 
-              if (categoryId)
-                service_ids = await this.categoryRepo.getServiceIdsByCategoryId(
-                  categoryId
-                );
+            const costPages = await getQueryManager()
+              .createQueryBuilder(Cost, "cost")
+              .select(["cost_page_id", "avg", "page.url", "service.name"])
+              .where("cost.costable_id IN (:...service_ids)", { service_ids })
+              .andWhere("costable_type = 'Service'")
+              .andWhere(
+                "location_type = 'City' and location_id = :countryOrCityId",
+                { countryOrCityId }
+              )
+              .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+              .innerJoin(Service, "service", "service.id = cost.costable_id")
+              .limit(10)
+              .getRawMany();
 
-              const costPages = await getQueryManager()
-                .createQueryBuilder(Cost, "cost")
-                .select(["cost_page_id", "avg", "page.url", "service.name"])
-                .where("cost.costable_id IN (:...service_ids)", { service_ids })
-                .andWhere("costable_type = 'Service'")
-                .andWhere(
-                  "location_type = 'City' and location_id = :countryOrCityId",
-                  { countryOrCityId }
-                )
-                .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-                .innerJoin(Service, "service", "service.id = cost.costable_id")
-                .limit(10)
-                .getRawMany();
-
-              if (costPages.length > 2) {
-                for (let i = 0; i < costPages.length; i++) {
-                  result.links[
-                    `${costPages[i].service_name} - $${costPages[i].avg}`
-                  ] = costPages[i].page_url;
-                }
+            if (costPages.length > 2) {
+              for (let i = 0; i < costPages.length; i++) {
+                result.links[
+                  `${costPages[i].service_name} - $${costPages[i].avg}`
+                ] = costPages[i].page_url;
               }
             }
           }

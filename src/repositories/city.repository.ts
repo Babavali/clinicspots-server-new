@@ -708,6 +708,7 @@ class CityRepository {
             )
             .innerJoin(City, "city", "city.id = doctor.city_id")
             .where("city.id = :cityId", { cityId })
+            .andWhere("doctor.status_id = 1")
             .andWhere("service.status_id = 1")
             .andWhere("service.has_city_page = 1")
             .groupBy("service.id")
