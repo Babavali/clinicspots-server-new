@@ -495,6 +495,8 @@ class CountryRepository {
               { countryId }
             )
             .where("city.is_top_city = 1")
+            .andWhere("service.status_id = 1")
+            .andWhere("service.has_country_page = 1")
             .groupBy("city.id")
             .addGroupBy("service.id")
             .having("COUNT(DISTINCT doc.id) > 3");
