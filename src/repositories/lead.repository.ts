@@ -39,27 +39,6 @@ class LeadRepository {
 
   async addDoctorLead(body: DoctorLeadRecord, cityId: number) {
     try {
-      let saleEmpId: number | null = null;
-      const mostRecentLead = await getQueryManager()
-        .createQueryBuilder(DoctorLeadRecord, "doc_leads")
-        .select(["doc_leads.sales_emp_id AS sales_emp_id"])
-        .orderBy("doc_leads.created_at", "DESC")
-        .getRawOne();
-
-      /**
-       * We will now assign doctor leads in alternatively
-       * One time to pushpanjali and one time to roma
-       */
-
-      // PUSHPANJALI
-      if (mostRecentLead.sales_emp_id === 55) {
-        saleEmpId = 54;
-      }
-      // ROMA
-      if (mostRecentLead.sales_emp_id === 54) {
-        saleEmpId = 55;
-      }
-
       await getQueryManager()
         .createQueryBuilder()
         .insert()
@@ -72,8 +51,7 @@ class LeadRepository {
           source: body?.source,
           city_id: cityId,
           form_position: body?.form_position,
-          //@ts-ignore
-          sales_emp_id: saleEmpId,
+          sales_emp_id: 55,
           created_at: new Date(),
           updated_at: new Date(),
         })
