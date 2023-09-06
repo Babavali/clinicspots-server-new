@@ -607,7 +607,7 @@ class CityRepository {
             this.getSpecializationsHavingDoctorsByCityId.name
           );
 
-          const specializations = await getQueryManager()
+          let specializationQB = getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
             .select([
               "specialization.id AS id",
@@ -630,10 +630,18 @@ class CityRepository {
               "slug",
               "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
             )
-            .where("doctor.city_id = :cityId", { cityId })
-            .andWhere("specOwner.specialization_id IN (:...specIds)", {
-              specIds,
-            })
+            .where("doctor.city_id = :cityId", { cityId });
+
+          if (specIds?.length > 0) {
+            specializationQB = specializationQB.andWhere(
+              "specOwner.specialization_id IN (:...specIds)",
+              {
+                specIds,
+              }
+            );
+          }
+
+          const specializations = await specializationQB
             .groupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)

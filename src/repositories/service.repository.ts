@@ -323,9 +323,9 @@ class ServiceRepository {
 
   async getServiceOnlyParentCategories(
     serId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string }[]> {
+  ): Promise<GetCategoryEntity[]> {
     try {
-      let categories: { id: number; name: string; slug: string }[] = [];
+      let categories: GetCategoryEntity[] = [];
 
       if (serId) {
         const redisKey = `${REDIS_KEYS.SERVICE_PARENT_CATEGORIES}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`;
