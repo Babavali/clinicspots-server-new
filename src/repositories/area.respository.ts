@@ -71,7 +71,7 @@ class AreaRepository {
 
   async getSpecializationsHavingDoctorsByAreaId(
     areaId: number | undefined,
-    specIds?: number[]
+    specIds?: number[] | null
   ): Promise<GetSpecEntity[]> {
     try {
       let result: GetSpecEntity[] = [];
@@ -98,7 +98,7 @@ class AreaRepository {
             this.getSpecializationsHavingDoctorsByAreaId.name
           );
 
-          const specializations = await getQueryManager()
+          let specializationsQB = getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
             .select([
               "specialization.id AS id",
@@ -122,10 +122,18 @@ class AreaRepository {
             )
             .innerJoin(DoctorVisit, "dv", "dv.doctor_id = doctor.id")
             .innerJoin(Facility, "facility", "facility.id = dv.facility_id")
-            .where("facility.area_id = :areaId", { areaId })
-            .andWhere("specOwner.specialization_id IN (:...specIds)", {
-              specIds,
-            })
+            .where("facility.area_id = :areaId", { areaId });
+
+          if (specIds) {
+            specializationsQB = specializationsQB.andWhere(
+              "specOwner.specialization_id IN (:...specIds)",
+              {
+                specIds,
+              }
+            );
+          }
+
+          const specializations = await specializationsQB
             .groupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)
@@ -218,7 +226,7 @@ class AreaRepository {
     }
   }
 
-  async getNearByAreaIds(areaId: number): Promise<number[]> {
+  async getNearByAreaIds(areaId: number | undefined | null): Promise<number[]> {
     try {
       let nearByAreaIds: number[] = [];
 
@@ -253,11 +261,9 @@ class AreaRepository {
             });
           }
         }
-
-        return nearByAreaIds;
       }
 
-      return [];
+      return nearByAreaIds;
     } catch (error: any) {
       throw handleDbException(error);
     }
