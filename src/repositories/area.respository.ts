@@ -61,7 +61,6 @@ class AreaRepository {
           });
         }
       }
-      console.log(result, "result");
 
       return result;
     } catch (error: any) {
@@ -104,6 +103,7 @@ class AreaRepository {
               "specialization.id AS id",
               "specialization.adjective AS name",
               "slug.slug AS slug",
+              "COUNT(DISTINCT doctor.id)",
             ])
             .innerJoin(
               SpecializationOwner,

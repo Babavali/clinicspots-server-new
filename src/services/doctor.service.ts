@@ -2156,7 +2156,7 @@ class DoctorService {
     service: GetServiceEntity,
     countryOrCityId: number,
     pageType: string,
-    area: GetAreaEntity
+    areaEntity: GetAreaEntity
   ): Promise<{ label: string; links: {} }> {
     try {
       let result: { label: string; links: {} } = {
@@ -2180,6 +2180,10 @@ class DoctorService {
           redisKey += `:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`;
         }
 
+        if (areaEntity?.id) {
+          redisKey += `:${ASSISTED_KEYS.AREA_ID}#${areaEntity.id}`;
+        }
+
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -2194,8 +2198,6 @@ class DoctorService {
             ENTITY.DOCTOR,
             this.getRelatedSpecializationLocationLinks.name
           );
-
-          console.log({ pageType });
 
           if (
             [
@@ -2238,7 +2240,9 @@ class DoctorService {
             ].includes(pageType)
           ) {
             locationType = location.AREA;
-            const areaIds = await this.areaRepo.getNearByAreaIds(area?.id);
+            const areaIds = await this.areaRepo.getNearByAreaIds(
+              areaEntity?.id
+            );
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
             if (areaIds.length > 0) {
@@ -2254,7 +2258,13 @@ class DoctorService {
 
                 for (let index = 0; index < specs.length; index++) {
                   const spec = specs[index];
-                  if (spec?.id && city?.id && area)
+
+                  if (
+                    spec?.id &&
+                    city?.id &&
+                    area &&
+                    areaEntity?.id != area?.id
+                  )
                     result.links[
                       `${spec.name}s in ${area.name}`
                     ] = `/${spec.slug}/${city.slug}/${area.slug}`;
