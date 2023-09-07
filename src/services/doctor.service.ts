@@ -2224,7 +2224,6 @@ class DoctorService {
                 undefined
               );
             }
-
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
             if (areaIds.length > 0) {

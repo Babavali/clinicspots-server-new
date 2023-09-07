@@ -642,6 +642,7 @@ class CityRepository {
           }
 
           const specializations = await specializationQB
+            .andWhere("doctor.status_id = 1")
             .groupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)

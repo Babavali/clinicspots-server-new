@@ -135,6 +135,7 @@ class AreaRepository {
 
           const specializations = await specializationsQB
             .groupBy("specialization.id")
+            .andWhere("doctor.status_id = 1")
             .having("COUNT(DISTINCT doctor.id) > 3")
             .limit(10)
             .getRawMany();

@@ -29,7 +29,11 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
-import { GetServiceEntity, GetSpecEntity } from "../types/GetEntity.type";
+import {
+  GetAreaEntity,
+  GetServiceEntity,
+  GetSpecEntity,
+} from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -131,14 +135,24 @@ class DoctorRepository {
 
   async getDoctorListing(
     customPage: Page,
-    { specializationOrService, countryOrCity, area, pageType },
+    {
+      specializationOrService,
+      countryOrCity,
+      area,
+      pageType,
+    }: {
+      specializationOrService: Slug;
+      countryOrCity: number;
+      area: GetAreaEntity;
+      pageType: string;
+    },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
       let key: string = "";
 
-      if (area) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      if (area?.id) {
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
       }
@@ -207,9 +221,7 @@ class DoctorRepository {
           case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
             pageType
           ): {
-            firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
-              area.sluggable_id
-            );
+            firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(area?.id);
 
             doctors
               .innerJoin(
@@ -289,7 +301,7 @@ class DoctorRepository {
           case [DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf()].includes(pageType):
             {
               firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
-                area.sluggable_id
+                area?.id
               );
               doctors
                 .innerJoin(

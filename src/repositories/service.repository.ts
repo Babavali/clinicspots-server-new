@@ -353,7 +353,7 @@ class ServiceRepository {
               "slug",
               "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
             )
-            .leftJoin(
+            .innerJoin(
               Category,
               "category",
               "category.id = categorizable.category_id"
