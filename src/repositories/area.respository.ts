@@ -110,50 +110,52 @@ class AreaRepository {
             }
           }
 
-          let specializationsQB = getQueryManager()
-            .createQueryBuilder(Specialization, "specialization")
-            .select([
-              "specialization.id AS id",
-              "specialization.adjective AS name",
-              "slug.slug AS slug",
-              "COUNT(DISTINCT doctor.id)",
-            ])
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_id = specialization.id"
-            )
-            .innerJoin(
-              Doctor,
-              "doctor",
-              "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
-            )
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-            )
-            .innerJoin(DoctorVisit, "dv", "dv.doctor_id = doctor.id")
-            .innerJoin(Facility, "facility", "facility.id = dv.facility_id")
-            .where("facility.area_id IN (:...areaIds)", { areaIds });
+          if (areaIds.length > 0) {
+            let specializationsQB = getQueryManager()
+              .createQueryBuilder(Specialization, "specialization")
+              .select([
+                "specialization.id AS id",
+                "specialization.adjective AS name",
+                "slug.slug AS slug",
+                "COUNT(DISTINCT doctor.id)",
+              ])
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_id = specialization.id"
+              )
+              .innerJoin(
+                Doctor,
+                "doctor",
+                "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
+              )
+              .innerJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+              )
+              .innerJoin(DoctorVisit, "dv", "dv.doctor_id = doctor.id")
+              .innerJoin(Facility, "facility", "facility.id = dv.facility_id")
+              .where("facility.area_id IN (:...areaIds)", { areaIds });
 
-          if (specIds) {
-            specializationsQB = specializationsQB.andWhere(
-              "specOwner.specialization_id IN (:...specIds)",
-              {
-                specIds,
-              }
-            );
+            if (specIds) {
+              specializationsQB = specializationsQB.andWhere(
+                "specOwner.specialization_id IN (:...specIds)",
+                {
+                  specIds,
+                }
+              );
+            }
+
+            const specializations = await specializationsQB
+              .groupBy("specialization.id")
+              .andWhere("doctor.status_id = 1")
+              .having("COUNT(DISTINCT doctor.id) > 3")
+              .limit(10)
+              .getRawMany();
+
+            if (specializations.length > 0) result = specializations;
           }
-
-          const specializations = await specializationsQB
-            .groupBy("specialization.id")
-            .andWhere("doctor.status_id = 1")
-            .having("COUNT(DISTINCT doctor.id) > 3")
-            .limit(10)
-            .getRawMany();
-
-          if (specializations.length > 0) result = specializations;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
