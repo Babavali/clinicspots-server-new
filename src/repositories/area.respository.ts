@@ -97,6 +97,19 @@ class AreaRepository {
             this.getSpecializationsHavingDoctorsByAreaId.name
           );
 
+          let firstLevelAreaIds = await this.getNearByAreaIds(areaId);
+
+          let areaIds: number[] = [...firstLevelAreaIds];
+
+          if (firstLevelAreaIds.length > 0) {
+            for (let i = 0; i < firstLevelAreaIds.length; i++) {
+              let secondLevelAreaIds = await this.getNearByAreaIds(
+                firstLevelAreaIds[i]
+              );
+              areaIds = [...areaIds, ...secondLevelAreaIds];
+            }
+          }
+
           let specializationsQB = getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
             .select([
@@ -122,7 +135,7 @@ class AreaRepository {
             )
             .innerJoin(DoctorVisit, "dv", "dv.doctor_id = doctor.id")
             .innerJoin(Facility, "facility", "facility.id = dv.facility_id")
-            .where("facility.area_id = :areaId", { areaId });
+            .where("facility.area_id IN (:...areaIds)", { areaIds });
 
           if (specIds) {
             specializationsQB = specializationsQB.andWhere(
