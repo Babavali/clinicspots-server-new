@@ -2207,23 +2207,38 @@ class DoctorService {
           ) {
             locationType = location.AREA;
 
-            let areaIds: number[];
+            let firstLevelAreaIds: number[];
 
             if (areaEntity?.id) {
-              areaIds = await this.areaRepo.getNearByAreaIds(areaEntity?.id);
+              firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
+                areaEntity?.id
+              );
             } else {
               const areas = await this.cityRepo.getAreasByCityId(
                 countryOrCityId
               );
 
               //@ts-ignore
-              areaIds = _.without(
+              firstLevelAreaIds = _.without(
                 areas?.map((area) => {
                   if (area?.id) return area.id;
                 }),
                 undefined
               );
             }
+
+            let areaIds: number[] = [...firstLevelAreaIds];
+
+            if (firstLevelAreaIds.length > 0) {
+              for (let i = 0; i < firstLevelAreaIds.length; i++) {
+                let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
+                  firstLevelAreaIds[i]
+                );
+                areaIds.push(...secondLevelAreaIds);
+              }
+            }
+
+            areaIds = _.uniq(areaIds);
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
             if (areaIds.length > 0) {
