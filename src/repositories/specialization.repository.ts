@@ -281,7 +281,7 @@ class SpecializationRepository {
           const result = await getQueryManager()
             .createQueryBuilder(Categorizable, "categorizable")
             .select([
-              "categorizable.category_id AS id",
+              "category.id AS id",
               "category.name AS name",
               "slug.slug AS slug",
             ])
@@ -290,7 +290,7 @@ class SpecializationRepository {
               "slug",
               "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
             )
-            .leftJoin(
+            .innerJoin(
               Category,
               "category",
               "category.id = categorizable.category_id"
