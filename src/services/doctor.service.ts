@@ -2225,6 +2225,7 @@ class DoctorService {
                 }),
                 undefined
               );
+              firstLevelAreaIds = firstLevelAreaIds.splice(0, 5);
             }
 
             let areaIds: number[] = [...firstLevelAreaIds];
@@ -2238,7 +2239,7 @@ class DoctorService {
               }
             }
 
-            areaIds = _.uniq(areaIds);
+            areaIds = _.uniq(areaIds).splice(0, 30);
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
             if (areaIds.length > 0) {
