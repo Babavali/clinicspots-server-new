@@ -342,21 +342,21 @@ class ServiceRepository {
           );
 
           const result = await getQueryManager()
-            .createQueryBuilder(Categorizable, "categorizable")
+            .createQueryBuilder(Category, "category")
             .select([
-              "categorizable.category_id AS id",
+              "category.id AS id",
               "category.name AS name",
               "slug.slug AS slug",
             ])
             .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
+              Categorizable,
+              "categorizable",
+              "categorizable.category_id = category.id"
             )
             .innerJoin(
-              Category,
-              "category",
-              "category.id = categorizable.category_id"
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
             .where(
               "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",

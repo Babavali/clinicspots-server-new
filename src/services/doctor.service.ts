@@ -130,21 +130,22 @@ class DoctorService {
           specializationOrService?.sluggable_id
         );
 
-        const category = await this.categoryRepo.getCategoryById(
-          specializationOrService?.sluggable_id
-        );
+        // TODO(To be Deleted)
+        // const category = await this.categoryRepo.getCategoryById(
+        //   specializationOrService?.sluggable_id
+        // );
 
-        if (category) {
-          const specIds: number[] =
-            await this.categoryRepo.getSpecializationIdsByCategoryId(
-              category?.id
-            );
+        // if (category) {
+        //   const specIds: number[] =
+        //     await this.categoryRepo.getSpecializationIdsByCategoryId(
+        //       category?.id
+        //     );
 
-          if (specIds && specIds.length > 0) {
-            specialization =
-              await this.specializationRepo.getSpecializationById(specIds[0]);
-          }
-        }
+        //   if (specIds && specIds.length > 0) {
+        //     specialization =
+        //       await this.specializationRepo.getSpecializationById(specIds[0]);
+        //   }
+        // }
       }
 
       metaData = await this.setMetaData({
@@ -453,7 +454,7 @@ class DoctorService {
 
   async getRelatedCostPages(
     service: GetServiceEntity,
-    specialization: GetSpecEntity,
+    _specialization: GetSpecEntity,
     pageType: string,
     countryOrCityId: number,
     specializationOrService: Slug
@@ -489,10 +490,7 @@ class DoctorService {
               pageType
             )
           ) {
-            categories =
-              await this.specializationRepo.getSpecializationOnlyParentCategories(
-                specialization?.id
-              );
+            // Do Nothing
           } else if (
             [DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf()].includes(pageType)
           ) {
@@ -608,11 +606,11 @@ class DoctorService {
           serviceIds
         );
 
-        services.forEach((service) => {
-          if (service)
+        services.forEach((serviceObj) => {
+          if (serviceObj && city && serviceObj.id != service?.id)
             result.links[
-              `${service?.name} in ${city?.name}`
-            ] = `/${service.slug}/${city?.slug}`;
+              `${serviceObj?.name} in ${city.name}`
+            ] = `/${serviceObj.slug}/${city.slug}`;
         });
       } else if (
         [
@@ -654,11 +652,11 @@ class DoctorService {
             serviceIds
           );
 
-        services.forEach((service) => {
-          if (service && country)
+        services.forEach((serviceObj) => {
+          if (serviceObj && country && service?.id != serviceObj.id)
             result.links[
-              `${service.name} in ${country.name}`
-            ] = `/${service.slug}/${country.slug}`;
+              `${serviceObj.name} in ${country.name}`
+            ] = `/${serviceObj.slug}/${country.slug}`;
         });
       }
 
