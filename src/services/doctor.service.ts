@@ -411,6 +411,7 @@ class DoctorService {
           DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
           DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          "DOCTOR_PROFILE",
         ].includes(pageType)
       ) {
         locationType = location.CITY;
@@ -574,6 +575,7 @@ class DoctorService {
           DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
           DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+          "DOCTOR_PROFILE",
         ].includes(pageType)
       ) {
         locationType = location.CITY;
@@ -2104,18 +2106,32 @@ class DoctorService {
       );
 
       const internalLinkings = await Promise.all([
-        this.getRelatedSpecializationAreaLinks(
-          serializedDoctor.specializations?.[0]?.id,
-          docFacilities?.[0]?.area
-        ),
         this.getRelatedSpecializationLocationLinks(
-          serializedDoctor.services[0],
-          serializedDoctor.specializations[0],
+          serializedDoctor.specializations?.[0],
+          null,
           doctor?.city_id,
-          "DOCTOR_PROFILE",
+          "DOCTOR_PROFILE_AREA",
           null
         ),
-        this.getOtherSpecializationLinks(doctor?.city_id),
+        this.getRelatedSpecializationLocationLinks(
+          null,
+          serializedDoctor.services?.[0],
+          doctor?.city_id,
+          "DOCTOR_PROFILE_CITY",
+          null
+        ),
+        this.getServiceBasedLinks(
+          serializedDoctor.services?.[0],
+          serializedDoctor.specializations?.[0],
+          "DOCTOR_PROFILE",
+          doctor?.city_id
+        ),
+        this.getSpecializationLinksByLocation(
+          null,
+          serializedDoctor.specializations?.[0],
+          doctor?.city_id,
+          "DOCTOR_PROFILE"
+        ),
       ]);
 
       return {
@@ -2200,7 +2216,7 @@ class DoctorService {
             [
               DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
-              "DOCTOR_PROFILE",
+              "DOCTOR_PROFILE_AREA",
             ].includes(pageType)
           ) {
             locationType = location.AREA;
@@ -2273,6 +2289,7 @@ class DoctorService {
             [
               DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
               DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+              "DOCTOR_PROFILE_CITY",
             ].includes(pageType)
           ) {
             locationType = location.CITY;
