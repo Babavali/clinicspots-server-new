@@ -2114,7 +2114,7 @@ class DoctorService {
           null
         ),
         this.getRelatedSpecializationLocationLinks(
-          null,
+          serializedDoctor.specializations?.[0],
           serializedDoctor.services?.[0],
           doctor?.city_id,
           "DOCTOR_PROFILE_CITY",
@@ -2296,10 +2296,13 @@ class DoctorService {
 
             const city = await this.cityRepo.getCityById(countryOrCityId);
 
-            const categories =
-              await this.serviceRepo.getServiceOnlyParentCategories(
-                service?.id
-              );
+            const categories = specialization?.id
+              ? await this.specializationRepo.getSpecializationOnlyParentCategories(
+                  specialization?.id
+                )
+              : await this.serviceRepo.getServiceOnlyParentCategories(
+                  service?.id
+                );
 
             let specializations: GetSpecEntity[] = [];
 
