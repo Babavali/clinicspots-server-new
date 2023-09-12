@@ -29,7 +29,7 @@ export type GetCountryEntity =
   | ({ code: string; phonecode: number } & _BaseEntity)
   | null;
 
-export type GetSpecEntity = _BaseEntity | null;
+export type GetSpecEntity = (_BaseEntity & { adjective: string }) | null;
 export type GetServiceEntity =
   | (_BaseEntity & { meta_data: LooseObject })
   | null;

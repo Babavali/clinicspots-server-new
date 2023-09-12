@@ -265,9 +265,9 @@ class DoctorService {
             website: doctor?.website,
             display_picture: doctor?.media
               ? {
-                url: getImageUrl(doctor.media, "doctor_listing_desktop"),
-                alt_text: `${doctor.first_name}'s logo`,
-              }
+                  url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                  alt_text: `${doctor.first_name}'s logo`,
+                }
               : {},
 
             calling_number: doctor?.phone || null,
@@ -356,7 +356,6 @@ class DoctorService {
           area
         ),
         lead_form_source: await this.getListingLeadFormSource(
-          //@ts-ignore
           specialization,
           service,
           specializationOrService,
@@ -433,11 +432,11 @@ class DoctorService {
       const topSpecializations =
         locationType === location.CITY
           ? await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
-            city?.id
-          )
+              city?.id
+            )
           : await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-            country?.id
-          );
+              country?.id
+            );
 
       if (locationType === location.CITY) {
         topSpecializations.forEach((spec) => {
@@ -455,8 +454,9 @@ class DoctorService {
         });
       }
 
-      result.label = `Top ${Object.keys(result.links).length
-        } Other Specializations in ${_.capitalize(locationType)}`;
+      result.label = `Top ${
+        Object.keys(result.links).length
+      } Other Specializations in ${_.capitalize(locationType)}`;
 
       return result;
     } catch (error) {
@@ -465,11 +465,11 @@ class DoctorService {
   }
 
   async getListingLeadFormSource(
-    specialization: Specialization | null,
-    service: Service | null,
+    specialization: GetSpecEntity,
+    service: GetServiceEntity,
     specializationOrService: Slug,
     countryOrCity: number,
-    area: Slug,
+    area: GetAreaEntity,
     pageType: string
   ) {
     try {
@@ -497,7 +497,8 @@ class DoctorService {
         [
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
           DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-        ].includes(pageType)
+        ].includes(pageType) &&
+        area
       ) {
         const citySlug = await this.slugRepo.getSlugOfCity(countryOrCity);
         slug += "-" + area.slug;
@@ -654,8 +655,8 @@ class DoctorService {
         locationType = location.CITY;
         categories = specialization?.id
           ? await this.specializationRepo.getSpecializationOnlyParentCategories(
-            specialization.id
-          )
+              specialization.id
+            )
           : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
         let categoryIds: number[] = [];
@@ -698,8 +699,8 @@ class DoctorService {
 
         categories = specialization?.id
           ? await this.specializationRepo.getSpecializationOnlyParentCategories(
-            specialization.id
-          )
+              specialization.id
+            )
           : await this.serviceRepo.getServiceOnlyParentCategories(service?.id);
 
         let categoryIds: number[] = [];
@@ -735,8 +736,9 @@ class DoctorService {
         });
       }
 
-      result.label = `Top ${Object.keys(result.links).length
-        } Related Service in ${_.capitalize(locationType)}`;
+      result.label = `Top ${
+        Object.keys(result.links).length
+      } Related Service in ${_.capitalize(locationType)}`;
 
       return result;
     } catch (error: any) {
@@ -844,10 +846,11 @@ class DoctorService {
   }> {
     try {
       let result = {
-        label: `Questions & Answers on ${'"' +
+        label: `Questions & Answers on ${
+          '"' +
           (specialization?.name ? specialization?.name : service?.name) +
           '"'
-          }`,
+        }`,
         questions_count: 0,
         hub_page_link: `/questions/`,
         hub_page_links: {},
@@ -942,10 +945,11 @@ class DoctorService {
 
             hubPageLinks[categories?.[0]?.name] = `/questions/${categorySlug}`;
 
-            result.label = `Questions & Answers on ${'"' +
+            result.label = `Questions & Answers on ${
+              '"' +
               (specialization?.name ? specialization?.name : service?.name) +
               '"'
-              } (${questionsLength})`;
+            } (${questionsLength})`;
             result.questions_count = questionsLength;
             result.questions = questionsArray;
             result.hub_page_link = `/questions/${categories?.[0]?.slug || ""}`;
@@ -988,17 +992,21 @@ class DoctorService {
       ];
 
       if (date?.getDate?.() === 1)
-        return `${date?.getDate()}st ${monthNames[date?.getMonth?.()]}'${date?.getFullYear() % 100
-          }`;
+        return `${date?.getDate()}st ${monthNames[date?.getMonth?.()]}'${
+          date?.getFullYear() % 100
+        }`;
       else if (date?.getDate?.() === 2)
-        return `${date?.getDate?.()}nd ${monthNames[date?.getMonth?.()]}'${date?.getFullYear?.() % 100
-          }`;
+        return `${date?.getDate?.()}nd ${monthNames[date?.getMonth?.()]}'${
+          date?.getFullYear?.() % 100
+        }`;
       else if (date?.getDate?.() === 3)
-        return `${date?.getDate()}rd ${monthNames[date?.getMonth?.()]}'${date?.getFullYear() % 100
-          }`;
+        return `${date?.getDate()}rd ${monthNames[date?.getMonth?.()]}'${
+          date?.getFullYear() % 100
+        }`;
       else
-        return `${date?.getDate?.()}th ${monthNames[date?.getMonth?.()]}'${date?.getFullYear?.() % 100
-          }`;
+        return `${date?.getDate?.()}th ${monthNames[date?.getMonth?.()]}'${
+          date?.getFullYear?.() % 100
+        }`;
     } catch (error) {
       throw error;
     }
@@ -1426,8 +1434,9 @@ class DoctorService {
       } else {
         let typeText = metaData.type_text;
 
-        return `10 Best ${typeText} in ${metaData.geo_text ? metaData.geo_text : "& Nearby"
-          } - Near Me ${new Date().getFullYear()}`;
+        return `10 Best ${typeText} in ${
+          metaData.geo_text ? metaData.geo_text : "& Nearby"
+        } - Near Me ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
       throw error;
@@ -1485,8 +1494,9 @@ class DoctorService {
     if (customPage && customPage.title) {
       return customPage.title;
     }
-    return `10 Best ${metaData.type_text} in ${metaData.geo_text ? metaData.geo_text : "& Nearby"
-      } - Near Me ${new Date().getFullYear()} | ClinicSpots`;
+    return `10 Best ${metaData.type_text} in ${
+      metaData.geo_text ? metaData.geo_text : "& Nearby"
+    } - Near Me ${new Date().getFullYear()} | ClinicSpots`;
   }
 
   async setMetaData({
@@ -1510,7 +1520,7 @@ class DoctorService {
       if (specializationOrService) {
         if (
           specializationOrService.sluggable_type ===
-          _.capitalize(ENTITY.SPECIALIZATION) &&
+            _.capitalize(ENTITY.SPECIALIZATION) &&
           specialization
         ) {
           metaData.specialization = specialization.name;
@@ -1519,7 +1529,7 @@ class DoctorService {
 
         if (
           specializationOrService.sluggable_type ===
-          _.capitalize(ENTITY.SERVICE) &&
+            _.capitalize(ENTITY.SERVICE) &&
           service
         ) {
           metaData.service = service.name;
@@ -1787,16 +1797,18 @@ class DoctorService {
           );
 
           const obj: any = {
-            fullName: `${doctor?.title_name} ${doctor?.first_name}${doctor?.middle_name ? " " + doctor?.middle_name : ""
-              } ${doctor?.last_name}`,
+            fullName: `${doctor?.title_name} ${doctor?.first_name}${
+              doctor?.middle_name ? " " + doctor?.middle_name : ""
+            } ${doctor?.last_name}`,
             he_she: doctor?.gender === "Female" ? "She" : "He",
             he_she_lower: doctor?.gender === "Female" ? "she" : "he",
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
-            total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-              ? "year"
-              : "years"
-              }`,
+            total_exp: `${new Date().getFullYear() - doctor?.start_year} ${
+              new Date().getFullYear() - doctor?.start_year === 1
+                ? "year"
+                : "years"
+            }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
             awards_data: awards_data,
@@ -1847,10 +1859,10 @@ class DoctorService {
           bio = bioAttribute?.intro
             ? bioAttribute.intro
             : "" +
-            (awards_data ? bioAttribute?.awards : "") +
-            (education_data ? bioAttribute?.education : "") +
-            (facilities_data ? bioAttribute?.facilities : "") +
-            (membership_data ? bioAttribute?.memberships : "");
+              (awards_data ? bioAttribute?.awards : "") +
+              (education_data ? bioAttribute?.education : "") +
+              (facilities_data ? bioAttribute?.facilities : "") +
+              (membership_data ? bioAttribute?.memberships : "");
 
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
@@ -1904,7 +1916,8 @@ class DoctorService {
               arr.push(
                 `${value?.course
                   ?.charAt(0)
-                  .toUpperCase()}${value?.course?.slice(1)} from ${value?.college
+                  .toUpperCase()}${value?.course?.slice(1)} from ${
+                  value?.college
                 } in ${year}`
               );
             }
@@ -1914,7 +1927,7 @@ class DoctorService {
             if (value?.adjective)
               arr.push(
                 value?.adjective?.charAt(0).toUpperCase() +
-                value?.adjective?.slice(1)
+                  value?.adjective?.slice(1)
               );
             break;
 
@@ -1923,16 +1936,18 @@ class DoctorService {
               arr.push(
                 `${value?.facility_name
                   .charAt(0)
-                  .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
+                  .toUpperCase()}${value?.facility_name.slice(1)} in ${
+                  value?.area_name?.charAt(0).toUpperCase() +
                   value?.area_name?.slice(1)
-                }(${value?.city_name?.charAt(0).toUpperCase() +
-                value?.city_name?.slice(1)
+                }(${
+                  value?.city_name?.charAt(0).toUpperCase() +
+                  value?.city_name?.slice(1)
                 })`
               );
             } else {
               arr.push(
                 value?.facility_name?.charAt(0).toUpperCase() +
-                value?.facility_name?.slice(1)
+                  value?.facility_name?.slice(1)
               );
             }
             break;
@@ -2129,9 +2144,9 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-            url: getImageUrl(doctor.media, "doctor_profile_desktop"),
-            alt_text: `${doctor.first_name}'s logo`,
-          }
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              alt_text: `${doctor.first_name}'s logo`,
+            }
           : {},
         calling_number: doctor?.phones[0] || null,
         emails: doctor?.emails[0] || null,
@@ -2220,8 +2235,8 @@ class DoctorService {
     return customPage?.title
       ? customPage.title
       : serializedDoctor?.specializations?.length > 0
-        ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].name} in ${serializedDoctor.city.name} | ClinicSpots`
-        : `${serializedDoctor.full_name} - ${serializedDoctor.city.name} | ClinicSpots`;
+      ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].name} in ${serializedDoctor.city.name} | ClinicSpots`
+      : `${serializedDoctor.full_name} - ${serializedDoctor.city.name} | ClinicSpots`;
   }
 
   async getRelatedSpecializationLocationLinks(
@@ -2399,8 +2414,9 @@ class DoctorService {
           }
         }
 
-        result.label = `Top ${Object.keys(result.links).length
-          } Related Specializations in ${_.capitalize(locationType)}`;
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Specializations in ${_.capitalize(locationType)}`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -2478,8 +2494,9 @@ class DoctorService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
-          result.label = `Top ${Object.keys(result.links).length
-            } Related Services in City`;
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Services in City`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
@@ -2671,9 +2688,9 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-            url: getImageUrl(doctor.media, "doctor_profile_desktop"),
-            alt_text: `${doctor.first_name}'s logo`,
-          }
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              alt_text: `${doctor.first_name}'s logo`,
+            }
           : {},
         calling_number: doctor?.phones[0] || null,
         emails: doctor?.emails[0] || null,
@@ -2706,8 +2723,8 @@ class DoctorService {
         title: customPage?.title
           ? customPage.title
           : result?.specializations?.length > 0
-            ? `${result?.full_name} - ${result?.specializations[0].adjective} in ${doctor?.city_name} | ClinicSpots`
-            : `${result?.full_name} - ${doctor?.city_name} | ClinicSpots`,
+          ? `${result?.full_name} - ${result?.specializations[0].adjective} in ${doctor?.city_name} | ClinicSpots`
+          : `${result?.full_name} - ${doctor?.city_name} | ClinicSpots`,
         description: this.getPageDescription(
           customPage,
           result,
@@ -2880,8 +2897,9 @@ class DoctorService {
                 ] = `/${specialization.slug}/${area.slug}`;
             });
 
-          result.label = `Top ${Object.keys(result.links).length
-            } Related Specilizations in Areas`;
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Specilizations in Areas`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
@@ -2938,8 +2956,9 @@ class DoctorService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
-          result.label = `Top ${Object.keys(result.links).length
-            } Other Specializations in City`;
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Other Specializations in City`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.THIRTY_DAYS,
@@ -3070,12 +3089,12 @@ class DoctorService {
             visitingFacility.logo =
               facilityLogos.length > 0
                 ? {
-                  url: getImageUrl(
-                    facilityLogos?.[0]?.name,
-                    "facility_profile_desktop"
-                  ),
-                  alt_text: `${facility?.name}'s logo`,
-                }
+                    url: getImageUrl(
+                      facilityLogos?.[0]?.name,
+                      "facility_profile_desktop"
+                    ),
+                    alt_text: `${facility?.name}'s logo`,
+                  }
                 : {};
 
             visitingFacility.id = facility?.id;
@@ -3152,10 +3171,10 @@ class DoctorService {
               };
             });
 
-            visitingFacility.fee = doctorVisits[0].fee;
-            visitingFacility.on_call = doctorVisits[0].on_call;
-            visitingFacility.visiting_hours = doctorVisits[0].visiting_hours;
-            visitingFacility.availability = doctorVisits[0].availability;
+            visitingFacility.fee = doctorVisits[0]?.fee;
+            visitingFacility.on_call = doctorVisits[0]?.on_call;
+            visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
+            visitingFacility.availability = doctorVisits[0]?.availability;
 
             result.push(visitingFacility);
           }
