@@ -793,6 +793,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             };
           })
@@ -938,6 +939,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             },
           };
@@ -1058,6 +1060,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             },
           };
