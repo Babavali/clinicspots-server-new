@@ -10,6 +10,7 @@ import axios from "axios";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { GetCategoryEntity } from "../types/GetEntity.type";
+import LooseObject from "../types/LooseObject";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -792,6 +793,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             };
           })
@@ -937,6 +939,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             },
           };
@@ -1057,6 +1060,7 @@ export default class QuestionAnswerService {
                       alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
                     },
                 specializations: specializations,
+                status_id: author?.status_id,
               },
             },
           };
