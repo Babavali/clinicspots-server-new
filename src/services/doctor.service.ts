@@ -428,13 +428,39 @@ class DoctorService {
         city = await this.cityRepo.getCityById(countryOrCityId);
       }
 
+      const categories =
+        await this.specializationRepo.getCategoriesBySpecializationId(
+          specialization?.id
+        );
+
+      const catIds = categories
+        .map((cat) => {
+          return cat?.id;
+        })
+        .filter((id) => {
+          return id;
+        });
+
+      let promisedArr: any = [];
+
+      catIds.forEach((catId) => {
+        promisedArr.push(
+          this.categoryRepo.getSpecializationIdsByCategoryId(catId)
+        );
+      });
+
+      let specializationIds = await Promise.all(promisedArr);
+      specializationIds = _.flatten(specializationIds);
+
       const topSpecializations =
         locationType === location.CITY
           ? await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
-              city?.id
+              city?.id,
+              specializationIds
             )
           : await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-              country?.id
+              country?.id,
+              specializationIds
             );
 
       if (locationType === location.CITY) {

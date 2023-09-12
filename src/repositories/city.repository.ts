@@ -506,13 +506,18 @@ class CityRepository {
   }
 
   async getTopSpecializationsHavingDoctorsByCityId(
-    cityId: number | undefined
+    cityId: number | undefined,
+    excludingSpecIds?: number[]
   ): Promise<GetSpecEntity[]> {
     try {
       let result: GetSpecEntity[] = [];
 
       if (cityId) {
-        const redisKey = `${REDIS_KEYS.TOP_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        let redisKey = `${REDIS_KEYS.TOP_SPECIALIZATIONS_HAVING_DOCTORS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+
+        if (excludingSpecIds && excludingSpecIds.length > 0) {
+          redisKey += `:${ASSISTED_KEYS.EXCLUDING_SPEC_IDS}#${excludingSpecIds}`;
+        }
 
         const cacheResults = await redisClient.get(redisKey);
 
@@ -529,7 +534,7 @@ class CityRepository {
             this.getTopSpecializationsHavingDoctorsByCityId.name
           );
 
-          const specializations = await getQueryManager()
+          let specializationsQB = getQueryManager()
             .createQueryBuilder(Specialization, "specialization")
             .select([
               "specialization.id AS id",
@@ -555,7 +560,16 @@ class CityRepository {
             .andWhere("specialization.is_top_specialization = 1")
             .andWhere("specialization.has_city_page = 1")
             .andWhere("specialization.status_id = 1")
-            .andWhere("doctor.status_id = 1")
+            .andWhere("doctor.status_id = 1");
+
+          if (excludingSpecIds && excludingSpecIds.length > 0) {
+            specializationsQB = specializationsQB.andWhere(
+              "specialization.id NOT IN (:...excludingSpecIds)",
+              { excludingSpecIds }
+            );
+          }
+
+          const specializations = await specializationsQB
             .groupBy("specOwner.specialization_id")
             .addGroupBy("specialization.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
