@@ -10,6 +10,7 @@ import axios from "axios";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { GetCategoryEntity } from "../types/GetEntity.type";
+import LooseObject from "../types/LooseObject";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
