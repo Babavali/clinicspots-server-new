@@ -20,6 +20,12 @@ export type GetCategoryEntity =
     } & _BaseEntity)
   | null;
 
+export type GetCostEntity =
+  | ({
+      avg: number;
+    } & _BaseEntity)
+  | null;
+
 export type GetCityEntity =
   | ({ is_top_city: number; state_id: number } & _BaseEntity)
   | null;

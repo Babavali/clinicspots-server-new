@@ -323,11 +323,11 @@ class CategoryRepository {
             .innerJoin(
               Slug,
               "slug",
-              "slug.sluggable_id = :categoryId AND slug.sluggable_type = 'Category'",
-              {
-                categoryId,
-              }
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
             )
+            .where("category.id = :categoryId", {
+              categoryId,
+            })
             .getRawOne();
 
           if (category) result = category;
