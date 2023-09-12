@@ -44,54 +44,56 @@ export function getLastEditAttribute(date: Date) {
   }
 }
 
-export async function getFaqByTagIds(tagIds: number[]) {
+export async function getFaqByTagIds(
+  tagIds: number[]
+): Promise<{ id: number; question: string; answer: string }[] | undefined> {
   try {
-    const cacheResults = await redisClient.get(
-      `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
-    );
+    let faqs: {
+      id: number;
+      question: string;
+      answer: string;
+    }[] = [];
 
-    if (cacheResults) {
-      logCacheHit(ENTITY.FAQ, "getFaqByTagIds");
-
-      return JSON.parse(cacheResults);
-    } else {
-      logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
-
-      let faqs: {
-        question: string;
-        answer: string;
-      }[] = [];
-
-      if (tagIds.length > 0) {
-        faqs = await getQueryManager()
-          .createQueryBuilder(Taggable, "taggable")
-          .select(["faq.question AS question", "faq.answer AS answer"])
-          .where(
-            "taggable.tag_id IN (:...tagIds) and taggable.taggable_type = 'Faq'",
-            { tagIds }
-          )
-          .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
-          .limit(8)
-          .getRawMany();
-      }
-
-      faqs = faqs.map((faq: { question: string; answer: string }) => {
-        return {
-          question: faq.question,
-          answer: faq.answer,
-        };
-      });
-
-      await redisClient.set(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
-        JSON.stringify(faqs),
-        {
-          EX: EXPIRY.FOURTEEN_DAYS,
-        }
+    if (tagIds) {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
       );
 
-      return faqs;
+      if (cacheResults) {
+        logCacheHit(ENTITY.FAQ, "getFaqByTagIds");
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FAQ, "getFaqByTagIds");
+
+        if (tagIds.length > 0) {
+          faqs = await getQueryManager()
+            .createQueryBuilder(Taggable, "taggable")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .where(
+              "taggable.tag_id IN (:...tagIds) and taggable.taggable_type = 'Faq'",
+              { tagIds }
+            )
+            .innerJoin(Faq, "faq", "faq.id = taggable.taggable_id")
+            .limit(8)
+            .getRawMany();
+        }
+
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+      }
     }
+
+    return faqs;
   } catch (err: any) {
     throw err;
   }
@@ -104,4 +106,8 @@ export function convertYearToNumber(year: string): string | null {
   } else {
     return null;
   }
+}
+
+export function sendRedisResponse(cacheResults: string) {
+  return JSON.parse(cacheResults) === "null" ? null : JSON.parse(cacheResults);
 }

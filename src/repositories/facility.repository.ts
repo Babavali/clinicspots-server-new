@@ -3,7 +3,6 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
-  Area,
   Categorizable,
   Category,
   Doctor,
@@ -21,10 +20,13 @@ import {
 } from "../entity";
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
-import { FACILITYLISTINGTYPE } from "../utils/listingType.util";
+import { FACILITY_LISTING_TYPE } from "../utils/listingType.util";
 import { InternalException } from "../exceptions";
 import { redisClient } from "../loaders/redis";
-import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import {
+  FACILITY_TYPE,
+  REVIEW_ENTITY_TYPE,
+} from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -32,12 +34,14 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
 
-  async addReview(facilityId: number, body: Review) {
+  async addReview(facilityId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -171,19 +175,25 @@ class FacilityRepository {
   //   }
   // }
 
-  async getDoctorsOfProfile(facilityId: number) {
+  async getDoctorsOfFacility(
+    facilityId: number | undefined
+  ): Promise<LooseObject[]> {
     try {
+      let result: LooseObject[] = [];
+
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const redisKey = `${REDIS_KEYS.FACILITY_DOCTORS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
         if (cacheResults) {
-          logCacheHit(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
-          return JSON.parse(cacheResults);
+          logCacheHit(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
+
+          return sendRedisResponse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfProfile.name);
+          logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
+
           let doctors = await getQueryManager()
-            .createQueryBuilder(DoctorVisit, "dv")
+            .createQueryBuilder(DoctorVisit, "docVisit")
             .select([
               "doctor.id AS id",
               "doctor.first_name AS first_name",
@@ -191,50 +201,52 @@ class FacilityRepository {
               "doctor.website AS url",
               "doctor.gender AS gender",
               "doctor.phone AS calling_number",
-              "dv.fee AS fee",
-              "dv.on_call AS on_call",
-              "dv.visiting_hours AS visiting_hours",
+              "docVisit.fee AS fee",
+              "docVisit.on_call AS on_call",
+              "docVisit.visiting_hours AS visiting_hours",
               "slug.slug AS slug",
               "media.name AS media",
               "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
               "JSON_ARRAYAGG(docedu.course) AS educations",
             ])
-            .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-            .leftJoin(
-              Media,
-              "media",
-              "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
-            )
+            .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
             .innerJoin(
               Slug,
               "slug",
               "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
             )
-            .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
             .leftJoin(
               SpecializationOwner,
-              "so",
-              "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor'"
+              "specOwner",
+              "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
             )
-            .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
-            .where("dv.facility_id = :facilityId", { facilityId })
+            .leftJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id"
+            )
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+            )
+            .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
+            .where("docVisit.facility_id = :facilityId", { facilityId })
             .groupBy("doctor.id")
-            .limit(9)
+            .limit(10)
             .getRawMany();
 
-          await redisClient.set(
-            `${REDIS_KEYS.DOCTORS_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-            JSON.stringify(doctors),
-            {
-              EX: EXPIRY.SEVEN_DAYS, //7 days
-            }
-          );
-          return doctors;
+          if (doctors.length > 0) result = doctors;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
-      return [];
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -425,13 +437,13 @@ class FacilityRepository {
   // }
 
   async getDoctorsOfFacilityProfile(
-    facilityId: number,
-    category: { id: number; slug: string },
+    facilityId: number | undefined,
+    category: { id: number; slug: string } | null,
     pageOptionsDto: PageOptionsDto
   ) {
     try {
       let key: string;
-      if (category.id) {
+      if (category?.id) {
         key = `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto?.page}`;
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto?.page}`;
@@ -481,7 +493,9 @@ class FacilityRepository {
 
         if (category?.id) {
           const specializationIds =
-            await this.categoryRepo.getCategorySpecializationIds(category.id);
+            await this.categoryRepo.getSpecializationIdsByCategoryId(
+              category.id
+            );
 
           doctors = doctors
             .leftJoin(
@@ -528,71 +542,93 @@ class FacilityRepository {
     }
   }
 
-  async getSpecializationsOfProfile(facilityId: number) {
+  async getSpecializationsOfFacility(facilityId: number): Promise<string[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.FACILITY, this.getSpecializationsOfProfile.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FACILITY, this.getSpecializationsOfProfile.name);
-        const specializations = await getQueryManager()
-          .createQueryBuilder(SpecializationOwner, "so")
-          .where(
-            "so.specialization_owners_id = :facilityId and so.specialization_owners_type = 'Facility'",
-            { facilityId }
-          )
-          .leftJoin(Specialization, "s", "s.id = so.specialization_id")
-          .select(["s.name AS name"])
-          .getRawMany();
-        let result = specializations.map((spec) => {
-          return spec.name;
-        });
-        await redisClient.set(
-          `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-          JSON.stringify(specializations),
-          {
-            EX: EXPIRY.SEVEN_DAYS, //7 days
-          }
+      if (facilityId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
         );
-        return result;
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getSpecializationsOfFacility.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getSpecializationsOfFacility.name);
+
+          const specializations: { name: string }[] = await getQueryManager()
+            .createQueryBuilder(SpecializationOwner, "specOwner")
+            .where(
+              "specOwner.specialization_owners_id = :facilityId and specOwner.specialization_owners_type = 'Facility'",
+              { facilityId }
+            )
+            .leftJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id"
+            )
+            .select(["spec.name AS name"])
+            .getRawMany();
+
+          let result = specializations?.map((spec) => {
+            return spec.name;
+          });
+
+          await redisClient.set(
+            `${REDIS_KEYS.FACILITY_SPECIALIZATION}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return result;
+        }
       }
+
+      return [];
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
-  async getFacilityAmenity(facilityId: number) {
+  async getFacilityAmenity(
+    facilityId: number
+  ): Promise<{ service: string; category: string }[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.FACILITY, this.getFacilityAmenity.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FACILITY, this.getFacilityAmenity.name);
-        let amenities: any = await getQueryManager()
-          .createQueryBuilder(FacilityAmenity, "facility_amenity")
-          .select([
-            "facility_amenity.name AS service",
-            "facility_amenity.type AS category",
-          ])
-          .where("facility_amenity.facility_id = :facilityId", { facilityId })
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-          JSON.stringify(amenities),
-          {
-            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
-          }
-        );
-        return amenities;
+      let result: { service: string; category: string }[] = [];
+
+      if (facilityId) {
+        const redisKey = `${REDIS_KEYS.FACILITY_AMENITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getFacilityAmenity.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getFacilityAmenity.name);
+
+          let amenities = await getQueryManager()
+            .createQueryBuilder(FacilityAmenity, "facility_amenity")
+            .select([
+              "facility_amenity.name AS service",
+              "facility_amenity.type AS category",
+            ])
+            .where("facility_amenity.facility_id = :facilityId", { facilityId })
+            .getRawMany();
+
+          if (amenities?.length > 0) result = amenities;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
       }
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
@@ -637,8 +673,8 @@ class FacilityRepository {
             .innerJoin(
               Answer,
               "answer",
-              `question.id = answer.question_id 
-        AND answer.author_type = 'Doctor' 
+              `question.id = answer.question_id
+        AND answer.author_type = 'Doctor'
         AND answer.status_id = 1`
             )
             .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
@@ -683,127 +719,157 @@ class FacilityRepository {
     }
   }
 
-  async profile(_customPage: Page, facilitySlug: string) {
+  async profile(facilitySlug: string | null): Promise<LooseObject | null> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.FACILITY, this.profile.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FACILITY, this.profile.name);
-        const facilityProfile = await getQueryManager()
-          .createQueryBuilder(Slug, "slug")
-          .select([
-            "facility.id AS id",
-            "facility.type AS type",
-            "facility.name AS name",
-            "facility.status_id AS status_id",
-            "facility.established_in AS established_in",
-            "facility.website AS website",
-            "facility.beds AS beds",
-            "facility.ambulance AS ambulance",
-            "facility.city_id AS city_id",
-            "facility.area_id AS area_id",
-            "facility.address_line AS address_line",
-            "facility.additional_address_line AS additional_address_line",
-            "facility.landmark AS landmark",
-            "facility.surrounding AS surrounding",
-            "facility.main_content AS main_content",
-            "facility.emergency_number AS emergency_number",
-            "facility.latitude AS latitude",
-            "facility.longitude AS longitude",
-            "facility.about AS about",
-            "facility.meta_data AS meta_data",
-            "facility.country_id AS country_id",
-            "fphone.phone AS phone",
-            "facility.meta_data AS meta_data",
-            "slug.slug AS slug",
-            "city.name AS city_name",
-            "country.name AS country_name",
-            "facility.status_id AS status_id",
-            "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
-            "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
-            "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
-            "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
-            "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
-            "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
-            "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
-          ])
-          .addSelect(
-            "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
-            "doctors_count"
-          )
-          .innerJoin("slug.facility", "facility")
-          .leftJoin("facility.amenities", "faminity")
-          .leftJoin("facility.patient_stories", "patientStories")
-          .leftJoin(
-            "patientStories.patient_stories",
-            "pstory",
-            "patient_story_owner_type='Facility'"
-          )
-          .leftJoin(Page, "page", "page.id=pstory.page_id")
-          .leftJoin("facility.accreditations", "accreditations")
-          .leftJoin("accreditations.accreditator", "accreditator")
-          .leftJoin(
-            "facility.media",
-            "media",
-            "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-          )
-          .leftJoin("facility.phones", "fphone")
-          .leftJoin("facility.area", "area", "area.id = facility.area_id")
-          .leftJoin("facility.city", "city", "city.id = facility.city_id")
-          .leftJoin(
-            "facility.country",
-            "country",
-            "country.id = facility.country_id"
-          )
-          .leftJoin(
-            "facility.achievements",
-            "achievements",
-            "achievements.facility_id = facility.id"
-          )
-          .leftJoin(
-            "facility.payment_methods",
-            "payment_method",
-            "payment_method.facility_id = facility.id"
-          )
-          .where("slug.slug = :facilitySlug", { facilitySlug })
-          .andWhere("slug.sluggable_type = 'Facility'")
-          .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-          JSON.stringify(facilityProfile),
-          {
-            EX: EXPIRY.ONE_DAY, // 1 day
-          }
-        );
-        return facilityProfile;
+      let result: LooseObject | null = null;
+
+      if (facilitySlug) {
+        const redisKey = `${REDIS_KEYS.FACILITY_DATA}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.profile.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.profile.name);
+
+          const facilityProfile = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "facility.id AS id",
+              "facility.type AS type",
+              "facility.name AS name",
+              "facility.status_id AS status_id",
+              "facility.established_in AS established_in",
+              "facility.website AS website",
+              "facility.beds AS beds",
+              "facility.ambulance AS ambulance",
+              "facility.city_id AS city_id",
+              "facility.area_id AS area_id",
+              "facility.address_line AS address_line",
+              "facility.additional_address_line AS additional_address_line",
+              "facility.landmark AS landmark",
+              "facility.surrounding AS surrounding",
+              "facility.main_content AS main_content",
+              "facility.emergency_number AS emergency_number",
+              "facility.latitude AS latitude",
+              "facility.longitude AS longitude",
+              "facility.about AS about",
+              "facility.meta_data AS meta_data",
+              "facility.country_id AS country_id",
+              "fphone.phone AS phone",
+              "facility.meta_data AS meta_data",
+              "slug.slug AS slug",
+              "city.name AS city_name",
+              "country.name AS country_name",
+              "facility.status_id AS status_id",
+              "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
+              "coalesce(JSON_ARRAYAGG(JSON_OBJECT('service', `faminity`.`name`, 'category', `faminity`.`type`))) AS amenities",
+              "coalesce(JSON_ARRAYAGG(JSON_OBJECT('name', `achievements`.`name`,'year', `achievements`.`year`))) AS achievements",
+              "JSON_ARRAYAGG(JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`)) AS media",
+              "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
+              "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
+              "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
+            ])
+            .addSelect(
+              "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
+              "doctors_count"
+            )
+            .innerJoin("slug.facility", "facility")
+            .leftJoin("facility.amenities", "faminity")
+            .leftJoin("facility.patient_stories", "patientStories")
+            .leftJoin(
+              "patientStories.patient_stories",
+              "pstory",
+              "patient_story_owner_type='Facility'"
+            )
+            .leftJoin(Page, "page", "page.id=pstory.page_id")
+            .leftJoin("facility.accreditations", "accreditations")
+            .leftJoin("accreditations.accreditator", "accreditator")
+            .leftJoin(
+              "facility.media",
+              "media",
+              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+            )
+            .leftJoin("facility.phones", "fphone")
+            .leftJoin("facility.area", "area", "area.id = facility.area_id")
+            .leftJoin("facility.city", "city", "city.id = facility.city_id")
+            .leftJoin(
+              "facility.country",
+              "country",
+              "country.id = facility.country_id"
+            )
+            .leftJoin(
+              "facility.achievements",
+              "achievements",
+              "achievements.facility_id = facility.id"
+            )
+            .leftJoin(
+              "facility.payment_methods",
+              "payment_method",
+              "payment_method.facility_id = facility.id"
+            )
+            .where("slug.slug = :facilitySlug", { facilitySlug })
+            .andWhere("slug.sluggable_type = 'Facility'")
+            .andWhere("facility.status_id = 1")
+            .getRawOne();
+
+          if (facilityProfile) result = facilityProfile;
+
+          await redisClient.set(redisKey, JSON.stringify(facilityProfile), {
+            EX: EXPIRY.TWO_DAYS,
+          });
+        }
       }
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
   async listing(
     customPage: Page,
-    { pageType, category, city_state_country, area },
+    {
+      pageType,
+      category,
+      cityStateCountryId,
+      area,
+    }: {
+      pageType: string;
+      category: GetCategoryEntity;
+      cityStateCountryId: number;
+      area: GetAreaEntity;
+    },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let key: string = "";
-      if (category?.category_id) {
-        key = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${category?.facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
-      } else {
-        key = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}:${category?.id}:${category?.facility_listing_type}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${city_state_country}:${ASSISTED_KEYS.AREA_ID}#${area?.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      let key: string = `${REDIS_KEYS.FACILITY_LISTING}`;
+
+      if (category?.id) {
+        key += `:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
       }
+
+      if (cityStateCountryId) {
+        key += `:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${cityStateCountryId}`;
+      }
+
+      if (area?.id) {
+        key += `:${ASSISTED_KEYS.AREA_ID}#${area.id}`;
+      }
+
+      key += `:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
+
       const cacheResults = await redisClient.get(key);
+
       if (cacheResults) {
         logCacheHit(ENTITY.FACILITY, this.listing.name);
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.FACILITY, this.listing.name);
+
         const queryBuilder = getQueryManager().createQueryBuilder(
           Facility,
           "facility"
@@ -815,10 +881,12 @@ class FacilityRepository {
 
         let specializationOwnersIds: number[] = [];
         let serviceProvidersIds: number[] = [];
-        /** Fetching all facilities (service/specialization) belonging specified category */
+
+        /** Fetching all facilities (service/specialization) belonging to given category */
         if (category) {
           const serviceSpecializationIds =
             await this.addServicesSpecializationsQuery(customPage, category);
+
           if (serviceSpecializationIds) {
             specializationOwnersIds =
               serviceSpecializationIds.specializationOwnersIds;
@@ -834,46 +902,46 @@ class FacilityRepository {
         /** Including (country/state/city/area) filter to query builder */
         switch (true) {
           case [
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType):
             facilitiesQBuilder = await this.prepareCategoryListingQuery(
               facilitiesQBuilder,
               pageType,
-              city_state_country
+              cityStateCountryId
             );
             break;
           case [
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_STATE_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
           ].includes(pageType):
             facilitiesQBuilder =
               await this.prepareHospitalStateOrClinicStateListingQuery(
                 facilitiesQBuilder,
                 pageType,
-                city_state_country
+                cityStateCountryId
               );
             break;
           case [
-            FACILITYLISTINGTYPE.HOSPITAL_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_AREA_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
           ].includes(pageType):
             facilitiesQBuilder = await this.prepareCityAreaListingQuery(
               facilitiesQBuilder,
               pageType,
-              city_state_country,
+              cityStateCountryId,
               area
             );
             break;
           case [
-            FACILITYLISTINGTYPE.HOSPITAL_INDIA.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_INDIA.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
           ].includes(pageType):
             facilitiesQBuilder =
               await this.prepareHospitalIndiaOrClinicIndiaListingQuery(
@@ -882,16 +950,16 @@ class FacilityRepository {
               );
             break;
           case [
-            FACILITYLISTINGTYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
-            FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
           ].includes(pageType):
             facilitiesQBuilder =
               await this.prepareHospitalOrClinicCountryListingQuery(
                 facilitiesQBuilder,
                 pageType,
-                city_state_country
+                cityStateCountryId
               );
             break;
           default:
@@ -1058,44 +1126,45 @@ class FacilityRepository {
           key,
           JSON.stringify(new PageDto(facilitiesArr, pageMetaDto)),
           {
-            EX: EXPIRY.THREE_DAYS, // 3 days
+            EX: EXPIRY.ONE_DAY,
           }
         );
+
         return new PageDto(facilitiesArr, pageMetaDto);
       }
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
   protected async prepareCategoryListingQuery(
     facilitiesQBuilder,
     pageType: string,
-    city_state_country: Slug
+    cityStateCountryId: number
   ) {
     try {
-      let facilityType = "Hospital";
+      let facilityType = FACILITY_TYPE.HOSPITAL;
       let listingType = "Country";
       if (
         [
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
-        facilityType = "Clinic";
+        facilityType = FACILITY_TYPE.CLINIC;
       }
 
       if (
         [
-          FACILITYLISTINGTYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         listingType = "City";
       }
 
       facilitiesQBuilder.andWhere("facility.type = :facilityType", {
-        facilityType,
+        facilityType: _.capitalize(facilityType),
       });
 
       if (listingType === "Country") {
@@ -1106,7 +1175,7 @@ class FacilityRepository {
 
       if (listingType === "City") {
         facilitiesQBuilder.andWhere("facility.city_id = :cityId", {
-          cityId: city_state_country,
+          cityId: cityStateCountryId,
         });
       }
       return facilitiesQBuilder;
@@ -1118,15 +1187,15 @@ class FacilityRepository {
   protected async prepareHospitalStateOrClinicStateListingQuery(
     facilitiesQBuilder,
     pageType: string,
-    city_state_country: Slug
+    cityStateCountryId: number
   ) {
     try {
       let facilityType = "Hospital";
       if (
         [
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
           ,
-          FACILITYLISTINGTYPE.CLINIC_STATE_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         facilityType = "Clinic";
@@ -1135,7 +1204,7 @@ class FacilityRepository {
       facilitiesQBuilder
         .andWhere("facility.type = :facilityType", { facilityType })
         .innerJoin("facility.city", "city", "city.state_id = :stateId", {
-          stateId: city_state_country,
+          stateId: cityStateCountryId,
         });
       return facilitiesQBuilder;
     } catch (error: any) {
@@ -1146,14 +1215,14 @@ class FacilityRepository {
   protected async prepareHospitalOrClinicCountryListingQuery(
     facilitiesQBuilder,
     pageType: string,
-    city_state_country: Slug
+    cityStateCountryId: number
   ) {
     try {
       let facilityType = "Hospital";
       if (
         [
-          FACILITYLISTINGTYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         facilityType = "Clinic";
@@ -1162,7 +1231,7 @@ class FacilityRepository {
       facilitiesQBuilder
         .andWhere("facility.type = :facilityType", { facilityType })
         .andWhere("facility.country_id = :countryId", {
-          countryId: city_state_country,
+          countryId: cityStateCountryId,
         });
       return facilitiesQBuilder;
     } catch (error: any) {
@@ -1173,16 +1242,15 @@ class FacilityRepository {
   protected async prepareCityAreaListingQuery(
     facilitiesQBuilder,
     pageType: string,
-    city_state_country: Slug,
-    area: Area
+    cityStateCountryId: number,
+    area: GetAreaEntity
   ) {
     try {
-      let cityId = city_state_country;
       let facilityType = "Hospital";
       if (
         [
-          FACILITYLISTINGTYPE.CLINIC_CITY_LISTING.valueOf(),
-          FACILITYLISTINGTYPE.CLINIC_AREA_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
+          FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
         ].includes(pageType)
       ) {
         facilityType = "Clinic";
@@ -1191,12 +1259,15 @@ class FacilityRepository {
       facilitiesQBuilder.andWhere("facility.type = :facilityType", {
         facilityType,
       });
-      if (cityId && !area) {
-        facilitiesQBuilder.andWhere("facility.city_id = :cityId", { cityId });
-      } else if (cityId && area) {
-        if (area?.metadata?.nearby_localities?.length > 0) {
+
+      if (cityStateCountryId && !area) {
+        facilitiesQBuilder.andWhere("facility.city_id = :cityId", {
+          cityId: cityStateCountryId,
+        });
+      } else if (cityStateCountryId && area) {
+        if (area?.meta_data?.nearby_localities?.length > 0) {
           // Ids of 5 nearby areas to the main area. Ids are odered in increasing order of distance from main Area.
-          const LevelOneNearByAreaIds = area.metadata.nearby_localities
+          const LevelOneNearByAreaIds = area.meta_data.nearby_localities
             .sort((a: string, b: string) => {
               //sorting in ascending order
               return parseFloat(a) - parseFloat(b);
@@ -1229,7 +1300,7 @@ class FacilityRepository {
   ) {
     try {
       let facilityType = "Hospital";
-      if ([FACILITYLISTINGTYPE.CLINIC_INDIA.valueOf()].includes(pageType)) {
+      if ([FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf()].includes(pageType)) {
         facilityType = "Clinic";
       }
       facilitiesQBuilder
@@ -1300,19 +1371,19 @@ class FacilityRepository {
 
   protected async addServicesSpecializationsQuery(
     customPage: Page,
-    category: {
-      id: number;
-    }
+    category: GetCategoryEntity
   ) {
     try {
       let specializationOwnersIds: number[] = [];
       let serviceProvidersIds: number[] = [];
       if (category) {
-        let serviceIds = await this.categoryRepo.getCategoryServiceIds(
+        let serviceIds = await this.categoryRepo.getServiceIdsByCategoryId(
           category?.id
         );
         let specializationIds =
-          await this.categoryRepo.getCategorySpecializationIds(category?.id);
+          await this.categoryRepo.getSpecializationIdsByCategoryId(
+            category?.id
+          );
 
         serviceIds =
           serviceIds?.concat(
