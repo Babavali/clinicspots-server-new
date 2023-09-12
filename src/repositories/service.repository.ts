@@ -9,8 +9,10 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import {
   City,
+  Cost,
   Facility,
   Faq,
+  Page,
   ServiceProvider,
   State,
   Tag,
@@ -21,6 +23,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { redisClient } from "../loaders/redis";
 import {
   GetCategoryEntity,
+  GetCostEntity,
   GetServiceEntity,
   GetStateEntity,
 } from "../types/GetEntity.type";
@@ -374,6 +377,57 @@ class ServiceRepository {
       }
 
       return categories;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getCostPagesByServiceIds(
+    serviceIds: number[] | undefined
+  ): Promise<GetCostEntity[]> {
+    try {
+      let result: GetCostEntity[] = [];
+
+      if (serviceIds && serviceIds.length > 0) {
+        const redisKey = `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getCostPagesByServiceIds.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getCostPagesByServiceIds.name);
+
+          const costs = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select([
+              "cost_page_id AS id",
+              "service.name AS name",
+              "page.url AS slug",
+              "avg AS avg",
+            ])
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cost.costable_id AND costable_type = 'Service'"
+            )
+            .where("service.id IN (:...serviceIds)", { serviceIds })
+            .andWhere("location_type = 'Country' and location_id = 101") //TODO Remove India Hardcoded
+            .andWhere("page.is_active = 1")
+            .limit(10)
+            .getRawMany();
+
+          if (costs?.length > 0) result = costs;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
