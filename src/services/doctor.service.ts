@@ -9,6 +9,7 @@ import {
   Page,
   Service,
   Slug,
+  Specialization,
 } from "../entity";
 import { getImageUrl } from "./image.service";
 import { PageOptionsDto } from "../dtos";
