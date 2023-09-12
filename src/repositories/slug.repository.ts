@@ -76,6 +76,34 @@ class SlugRepository {
     }
   }
 
+  async getSlugOfCity(cityId: number) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.CITY_SLUG}:${ASSISTED_KEYS.CITY_ID}#${cityId}`
+      );
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const SLUG = await getQueryManager()
+          .createQueryBuilder(Slug, "slugs")
+          .where("slugs.sluggable_type = 'City'")
+          .andWhere("slugs.sluggable_id = :cityId", { cityId })
+          .getOne();
+
+        await redisClient.set(
+          `${REDIS_KEYS.CITY_SLUG}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
+          JSON.stringify(SLUG),
+          {
+            EX: EXPIRY.THIRTY_DAYS, //30 days
+          }
+        );
+        return SLUG;
+      }
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getSlugOfState(stateId: number) {
     try {
       const cacheResults = await redisClient.get(
