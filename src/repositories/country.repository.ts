@@ -4,9 +4,11 @@ import {
   Categorizable,
   Category,
   City,
+  Cost,
   Country,
   Doctor,
   Facility,
+  Page,
   Service,
   ServiceProvider,
   Specialization,
@@ -19,6 +21,7 @@ import { redisClient } from "../loaders/redis";
 import {
   GetCategoryEntity,
   GetCityEntity,
+  GetCostEntity,
   GetCountryEntity,
   GetServiceEntity,
   GetSpecEntity,
@@ -110,6 +113,133 @@ class CountryRepository {
       }
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getTopCitiesCostPagesByCountryId(
+    countryId: number | undefined,
+    serviceIds: number[] | undefined
+  ): Promise<GetCostEntity[]> {
+    try {
+      let result: GetCostEntity[] = [];
+
+      if (serviceIds && serviceIds.length > 0 && countryId) {
+        const redisKey = `${REDIS_KEYS.COST_TOP_CITIES}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.COUNTRY,
+            this.getTopCitiesCostPagesByCountryId.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.COUNTRY,
+            this.getTopCitiesCostPagesByCountryId.name
+          );
+
+          const costs = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select([
+              "cost_page_id AS id",
+              "service.name AS name",
+              "page.url AS slug",
+              "avg AS avg",
+              "min AS min",
+              "max AS max",
+              "city.name AS location_name",
+            ])
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cost.costable_id AND costable_type = 'Service'"
+            )
+            .innerJoin(State, "state", "state.country_id = :countryId", {
+              countryId,
+            })
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .where("service.id IN (:...serviceIds)", { serviceIds })
+            .andWhere("location_id = city.id AND location_type = 'City'")
+            .andWhere("page.is_active = 1")
+            .andWhere("city.is_top_city = 1")
+            .limit(10)
+            .getRawMany();
+
+          if (costs?.length > 0) result = costs;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getCostPagesByCountryId(
+    countryId: number | undefined,
+    serviceIds: number[] | undefined
+  ): Promise<GetCostEntity[]> {
+    try {
+      let result: GetCostEntity[] = [];
+
+      if (serviceIds && serviceIds.length > 0 && countryId) {
+        const redisKey = `${REDIS_KEYS.COST_COUNTRY_PAGES}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.COUNTRY, this.getCostPagesByCountryId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COUNTRY, this.getCostPagesByCountryId.name);
+
+          const costs = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select([
+              "cost_page_id AS id",
+              "service.name AS name",
+              "page.url AS slug",
+              "avg AS avg",
+              "min AS min",
+              "max AS max",
+              "country.name AS location_name",
+            ])
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cost.costable_id AND costable_type = 'Service'"
+            )
+            .innerJoin(Country, "country", "country.id = location_id")
+            .where("service.id IN (:...serviceIds)", { serviceIds })
+            .andWhere(
+              "location_id = :countryId AND location_type = 'Country'",
+              {
+                countryId,
+              }
+            )
+            .andWhere("page.is_active = 1")
+            .limit(10)
+            .getRawMany();
+
+          if (costs?.length > 0) result = costs;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 

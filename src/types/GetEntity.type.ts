@@ -23,6 +23,9 @@ export type GetCategoryEntity =
 export type GetCostEntity =
   | ({
       avg: number;
+      min: number;
+      max: number;
+      location_name: string;
     } & _BaseEntity)
   | null;
 

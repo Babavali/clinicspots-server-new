@@ -684,9 +684,8 @@ class BlogService {
             categoryIds
           );
 
-          const costPages = await this.serviceRepo.getCostPagesByServiceIds(
-            serviceIds
-          );
+          const costPages =
+            await this.serviceRepo.getCountryCostPagesByServiceIds(serviceIds);
 
           costPages.forEach((costPage) => {
             if (costPage)

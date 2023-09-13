@@ -382,22 +382,31 @@ class ServiceRepository {
     }
   }
 
-  async getCostPagesByServiceIds(
-    serviceIds: number[] | undefined
+  async getCountryCostPagesByServiceIds(
+    serviceIds: number[] | undefined,
+    countryId: number | undefined = 101
   ): Promise<GetCostEntity[]> {
     try {
       let result: GetCostEntity[] = [];
 
       if (serviceIds && serviceIds.length > 0) {
-        const redisKey = `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        let redisKey = `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        redisKey += `:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+
         const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.SERVICE, this.getCostPagesByServiceIds.name);
+          logCacheHit(
+            ENTITY.SERVICE,
+            this.getCountryCostPagesByServiceIds.name
+          );
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.SERVICE, this.getCostPagesByServiceIds.name);
+          logCacheMiss(
+            ENTITY.SERVICE,
+            this.getCountryCostPagesByServiceIds.name
+          );
 
           const costs = await getQueryManager()
             .createQueryBuilder(Cost, "cost")
@@ -406,6 +415,8 @@ class ServiceRepository {
               "service.name AS name",
               "page.url AS slug",
               "avg AS avg",
+              "min AS min",
+              "max AS max",
             ])
             .innerJoin(Page, "page", "page.id = cost.cost_page_id")
             .innerJoin(
@@ -414,12 +425,71 @@ class ServiceRepository {
               "service.id = cost.costable_id AND costable_type = 'Service'"
             )
             .where("service.id IN (:...serviceIds)", { serviceIds })
-            .andWhere("location_type = 'Country' and location_id = 101") //TODO Remove India Hardcoded
+            .andWhere(
+              "location_type = 'Country' and location_id = :countryId",
+              { countryId }
+            )
             .andWhere("page.is_active = 1")
             .limit(10)
             .getRawMany();
 
           if (costs?.length > 0) result = costs;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getCityCostPageByServiceId(
+    cityId: number | undefined,
+    serviceId: number | undefined
+  ): Promise<GetCostEntity> {
+    try {
+      let result: GetCostEntity = null;
+
+      if (cityId && serviceId) {
+        const redisKey = `${REDIS_KEYS.CITY_COST_BY_SERVICE_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getCityCostPageByServiceId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getCityCostPageByServiceId.name);
+
+          const cost = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select([
+              "cost_page_id AS id",
+              "service.name AS name",
+              "page.url AS slug",
+              "cost.avg AS avg",
+              "cost.min AS min",
+              "cost.max AS max",
+            ])
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cost.costable_id AND costable_type = 'Service'"
+            )
+            .where("service.id = :serviceId", { serviceId })
+            .andWhere("location_type = 'City' and location_id = :cityId", {
+              cityId,
+            })
+            .andWhere("page.is_active = 1")
+            .limit(10)
+            .getRawOne();
+
+          if (cost) result = cost;
 
           await redis.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
