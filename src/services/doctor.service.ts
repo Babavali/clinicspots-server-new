@@ -937,7 +937,10 @@ class DoctorService {
                     author_type: question.answer_author_type,
                     full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
                     display_picture: {
-                      url: getImageUrl(question?.media_name, "display_picture"),
+                      url: getImageUrl(
+                        question?.media_name,
+                        "doctor_profile_desktop"
+                      ),
                       alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
                     },
                     slug: question.docSlug,

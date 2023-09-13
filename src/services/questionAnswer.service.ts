@@ -87,8 +87,8 @@ export default class QuestionAnswerService {
               obj.status_id === 1
                 ? "Published"
                 : obj.status_id === 2
-                  ? "Trashed"
-                  : "Under Review",
+                ? "Trashed"
+                : "Under Review",
             meta_text:
               obj?.patient_age && obj.patient_gender
                 ? `${obj?.patient_gender} | ${obj?.patient_age}`
@@ -157,8 +157,9 @@ export default class QuestionAnswerService {
         hub_page_links: {};
         questions: {}[];
       } = {
-        label: `Questions & Answers ${category?.name ? 'on "' + category.name + '"' : ""
-          }`,
+        label: `Questions & Answers ${
+          category?.name ? 'on "' + category.name + '"' : ""
+        }`,
         questions_count: 0,
         hub_page_link: `/questions/${category?.slug || ""}`,
         hub_page_links: {},
@@ -191,13 +192,16 @@ export default class QuestionAnswerService {
                 full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
                 display_picture: question?.media_name
                   ? {
-                    url: getImageUrl(question?.media_name, "display_picture"),
-                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(
+                        question?.media_name,
+                        "doctor_profile_desktop"
+                      ),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: "Doctor's profile picture",
-                  },
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
                 slug: question.docSlug,
                 url: `/doctor/${question.docSlug}`,
               },
@@ -232,8 +236,9 @@ export default class QuestionAnswerService {
         if (category?.name)
           hub_page_links[category.name] = `/questions/${category.slug}`;
 
-        result.label = `Questions & Answers ${category?.id ? 'on "' + category.name + '"' : ""
-          } (${questionsArray.length})`;
+        result.label = `Questions & Answers ${
+          category?.id ? 'on "' + category.name + '"' : ""
+        } (${questionsArray.length})`;
         result.questions_count = questionsArray.length;
         result.hub_page_link = `/questions/${category?.slug || ""}`;
         result.hub_page_links = hub_page_links;
@@ -264,17 +269,21 @@ export default class QuestionAnswerService {
       ];
 
       if (updated_at.getDate() === 1)
-        return `${updated_at.getDate()}st ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
       else if (updated_at.getDate() === 2)
-        return `${updated_at.getDate()}nd ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
       else if (updated_at.getDate() === 3)
-        return `${updated_at.getDate()}rd ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
       else
-        return `${updated_at.getDate()}th ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
     } catch (error) {
       throw error;
     }
@@ -468,7 +477,7 @@ export default class QuestionAnswerService {
           Logger.info(res);
           return res;
         })
-        .catch(() => { });
+        .catch(() => {});
       return [];
     } catch (error: any) {
       Logger.log(error?.message);
@@ -682,7 +691,8 @@ export default class QuestionAnswerService {
           ] = `/${doctor.specialization_slug}/${doctor.name}`;
         } else {
           related_doctor_listing.links[
-            `${doctor.service_name || doctor.specialization_name
+            `${
+              doctor.service_name || doctor.specialization_name
             } Doctors in India`
           ] = `/${doctor.service_slug || doctor.specialization_slug}/india`;
         }
@@ -778,13 +788,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             };
@@ -923,13 +933,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             },
@@ -1043,13 +1053,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             },
@@ -1066,13 +1076,13 @@ export default class QuestionAnswerService {
 
       const categorySpecialization:
         | {
-          id: number;
-          name: string;
-          slug: string;
-        }[]
+            id: number;
+            name: string;
+            slug: string;
+          }[]
         | null = await this.categoryRepo.getSpecializationsByCategoryId(
-          categoryObj?.id
-        );
+        categoryObj?.id
+      );
 
       const result = {
         questions: questionsData,
@@ -1219,17 +1229,21 @@ export default class QuestionAnswerService {
       ];
 
       if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
+        return `${updated_at?.getDate()}st ${
+          monthNames[updated_at?.getMonth()]
+        } ${updated_at?.getFullYear()}`;
       else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
+        return `${updated_at?.getDate()}nd ${
+          monthNames[updated_at?.getMonth()]
+        } ${updated_at?.getFullYear()}`;
       else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
+        return `${updated_at?.getDate()}rd ${
+          monthNames[updated_at?.getMonth()]
+        } ${updated_at?.getFullYear()}`;
       else
-        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
+        return `${updated_at?.getDate()}th ${
+          monthNames[updated_at?.getMonth()]
+        } ${updated_at?.getFullYear()}`;
     } catch (error) {
       throw error;
     }
