@@ -31,6 +31,7 @@ import {
 import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { sendRedisResponse } from "../utils/index.util";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 enum LISTING_TYPE {
   CITY = "CITY",
@@ -398,7 +399,6 @@ class CostService {
         ),
         this.getOtherServiceLinks(
           categoryData,
-          service,
           LISTING_TYPE.COUNTRY,
           null,
           country
@@ -520,7 +520,7 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
 
-          return sendRedisResponse(cacheResults);
+          return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
         }
@@ -536,7 +536,7 @@ class CostService {
           for (let i = 0; i < topCities.length; i++) {
             const city = topCities[i];
 
-            if (city?.id) {
+            if (category?.id && city?.id) {
               result.links[
                 `${category.name} Hospitals in ${_.capitalize(city.name)}`
               ] = `/hospitals/${category.slug}/${city.slug}`;
@@ -632,81 +632,79 @@ class CostService {
         links: {},
       };
 
-      if (category?.id && country?.id) {
-        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
+      if (category?.id) {
+        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.COST, this.getRelatedSpecializationLinks.name);
+          logCacheHit(ENTITY.BLOG, this.getRelatedSpecializationLinks.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.COST, this.getRelatedSpecializationLinks.name);
+          logCacheMiss(ENTITY.BLOG, this.getRelatedSpecializationLinks.name);
+        }
 
-          if (listingType === LISTING_TYPE.CITY) {
-            const specializations =
-              await this.categoryRepository.getSpecializationsByCategoryId(
-                category.id
-              );
+        if (listingType === LISTING_TYPE.CITY) {
+          const specializations =
+            await this.categoryRepository.getSpecializationsByCategoryId(
+              category.id
+            );
 
-            let index = 0;
+          let index = 0;
 
-            while (true) {
-              const spec = specializations?.[index];
+          while (true) {
+            const spec = specializations?.[index];
 
-              if (spec) {
-                const topCities =
-                  await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
-                    country?.id,
-                    null,
-                    spec.id
-                  );
+            if (spec) {
+              const topCities =
+                await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
+                  COUNTRY_ID.INDIA,
+                  null,
+                  spec.id
+                );
 
-                for (let index = 0; index < topCities.length; index++) {
-                  const city = topCities[index];
+              for (let index = 0; index < topCities.length; index++) {
+                const city = topCities[index];
 
-                  if (city)
-                    result.links[
-                      `${spec.name} in ${_.capitalize(city.name)}`
-                    ] = `/${spec.slug}/${city.slug}`;
-
-                  if (Object.keys(result.links).length >= 10) break;
-                }
+                if (city)
+                  result.links[
+                    `${spec.name} in ${_.capitalize(city.name)}`
+                  ] = `/${spec.slug}/${city.slug}`;
 
                 if (Object.keys(result.links).length >= 10) break;
-
-                index++;
-              } else {
-                break;
               }
-            }
-          } else {
-            const specializations =
-              await this.countryRepository.getSpecializationsHavingDoctorsByCategoryIdCountryId(
-                category.id,
-                country?.id
-              );
-
-            for (let index = 0; index < specializations.length; index++) {
-              const spec = specializations[index];
-
-              if (spec && country?.id)
-                result.links[
-                  `${spec.name} in ${_.capitalize(country.name)}`
-                ] = `/${spec.slug}/${country.slug}`;
 
               if (Object.keys(result.links).length >= 10) break;
+
+              index++;
             }
           }
+        } else {
+          const specializations =
+            await this.countryRepository.getSpecializationsHavingDoctorsByCategoryIdCountryId(
+              category.id,
+              country?.id
+            );
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Specialization Doctors in ${_.capitalize(listingType)}`;
+          for (let index = 0; index < specializations.length; index++) {
+            const spec = specializations[index];
 
-          await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
-          });
+            if (spec && country?.id)
+              result.links[
+                `${spec.name} in ${_.capitalize(country.name)}`
+              ] = `/${spec.slug}/${country.slug}`;
+
+            if (Object.keys(result.links).length >= 10) break;
+          }
         }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Specialization Doctors in ${_.capitalize(listingType)}`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
       }
 
       return result;
@@ -717,7 +715,6 @@ class CostService {
 
   async getOtherServiceLinks(
     category: GetCategoryEntity,
-    service: GetServiceEntity,
     listingType: LISTING_TYPE,
     city: GetCityEntity,
     country: GetCountryEntity
@@ -729,7 +726,7 @@ class CostService {
       };
 
       if (country?.id && category?.id) {
-        let redisKey = `${REDIS_KEYS.COST_OTHER_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}`;
+        let redisKey = `${REDIS_KEYS.COST_OTHER_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}`;
 
         if (city?.id) redisKey += `:${ASSISTED_KEYS.CITY_ID}#${city.id}`;
 
@@ -738,35 +735,29 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getOtherServiceLinks.name);
 
-          return sendRedisResponse(cacheResults);
+          return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getOtherServiceLinks.name);
 
-          const parentCat =
-            await this.categoryRepository.getParentCategoryByCategoryId(
-              category.id
-            );
+          let parentCategories =
+            await this.categoryRepository.getParentCategories();
 
-          let categories = [category];
+          parentCategories = parentCategories.filter((cat) => {
+            return cat?.id != category.id;
+          });
 
-          if (parentCat) categories.push(parentCat);
-
-          for (let index = 0; index < categories.length; index++) {
-            const category = categories[index];
+          for (let index = 0; index < parentCategories.length; index++) {
+            const category = parentCategories[index];
             if (category) {
-              let serviceIds =
+              const serviceIds =
                 await this.categoryRepository.getServiceIdsByCategoryIds([
                   category.id,
                 ]);
 
-              serviceIds = serviceIds.filter((serId) => {
-                return serId != service?.id;
-              });
-
               let costPages =
                 listingType === LISTING_TYPE.CITY
-                  ? await this.cityRepository.getCostPagesByCityId(
-                      city?.id,
+                  ? await this.countryRepository.getTopCitiesCostPagesByCountryId(
+                      country.id,
                       serviceIds
                     )
                   : await this.countryRepository.getCostPagesByCountryId(
@@ -787,7 +778,6 @@ class CostService {
                     `${costPage.name} Cost in ${costPage.location_name}`
                   ] = `${costPage.slug}`;
                 }
-
                 if (Object.keys(result.links).length >= 10) break;
               }
             }
@@ -797,7 +787,7 @@ class CostService {
 
           result.label = `Top ${
             Object.keys(result.links).length
-          } Other Related Services Cost in ${_.capitalize(listingType)}`;
+          } Other Services Cost in Other ${_.capitalize(listingType)}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -984,7 +974,6 @@ class CostService {
         this.getRelatedServiceLinks(service, LISTING_TYPE.CITY, city, country),
         this.getOtherServiceLinks(
           categoryData,
-          service,
           LISTING_TYPE.CITY,
           city,
           country
