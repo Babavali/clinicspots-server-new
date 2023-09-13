@@ -451,34 +451,34 @@ class CostService {
           categoryData,
           country
         ),
-        faqs: await this.serviceRepository.getServiceRelatedFaqs(
-          customPage.meta_data?.path_params?.service_id
-        ),
-        related_questions:
-          await this.categoryRepository.getCategoryRelatedQuestions(
-            categoryData?.id
-          ),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
-          categoryData?.id
-        ),
+        // faqs: await this.serviceRepository.getServiceRelatedFaqs(
+        //   customPage.meta_data?.path_params?.service_id
+        // ),
+        // related_questions:
+        //   await this.categoryRepository.getCategoryRelatedQuestions(
+        //     categoryData?.id
+        //   ),
+        // related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+        //   categoryData?.id
+        // ),
 
-        //* Internal Linkings
-        related_service_based_links: await this.getRelatedServiceLinks(
-          service,
-          country
-        ),
-        related_other_service_based_links:
-          await this.getRelatedOtherServiceLinks(categoryData, country),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinksForCountry(
-            categoryData,
-            country
-          ),
-        category_based_links: await this.getRelatedCategoryBasedLinksForCity(
-          categoryData,
-          null,
-          country
-        ),
+        // //* Internal Linkings
+        // related_service_based_links: await this.getRelatedServiceLinks(
+        //   service,
+        //   country
+        // ),
+        // related_other_service_based_links:
+        //   await this.getRelatedOtherServiceLinks(categoryData, country),
+        // related_specialization_based_links:
+        //   await this.getRelatedSpecializationLinksForCountry(
+        //     categoryData,
+        //     country
+        //   ),
+        // category_based_links: await this.getRelatedCategoryBasedLinksForCity(
+        //   categoryData,
+        //   null,
+        //   country
+        // ),
       };
       return result;
     } catch (error) {
@@ -1086,44 +1086,80 @@ class CostService {
           cities.forEach((city) => {
             cityLinks[city.name] = `/hospitals/${category.slug}/${city.slug}`;
           });
-
-          facilities = await getQueryManager()
-            .createQueryBuilder(Facility, "facility")
-            .select([
-              "facility.name AS name",
-              "facility.area_id AS area_id",
-              "area.name AS area_name",
-              "facility.city_id AS city_id",
-              "slug.slug AS fac_slug",
-              "city.name AS city_name",
-              "media.name AS media",
-            ])
-            .leftJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
-            )
-            .leftJoinAndSelect("facility.area", "area")
-            .leftJoin(
-              "facility.media",
-              "media",
-              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-            )
-            .leftJoinAndSelect("facility.city", "city")
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
-            )
-            .where(
-              "facility.status_id = :statusId AND facility.type = 'Hospital'",
-              { statusId: 1 }
-            )
-            .andWhere("specOwner.specialization_id IN (:...specIds)", {
-              specIds: specializationIds,
-            })
-            .limit(3)
-            .getRawMany();
+          if (specializationIds.length > 0)
+            facilities = await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select([
+                "facility.name AS name",
+                "facility.area_id AS area_id",
+                "area.name AS area_name",
+                "facility.city_id AS city_id",
+                "slug.slug AS fac_slug",
+                "city.name AS city_name",
+                "media.name AS media",
+              ])
+              .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+              )
+              .leftJoinAndSelect("facility.area", "area")
+              .leftJoin(
+                "facility.media",
+                "media",
+                "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+              )
+              .leftJoinAndSelect("facility.city", "city")
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+              )
+              .where(
+                "facility.status_id = :statusId AND facility.type = 'Hospital'",
+                { statusId: 1 }
+              )
+              .andWhere("specOwner.specialization_id IN (:...specIds)", {
+                specIds: specializationIds,
+              })
+              .limit(3)
+              .getRawMany();
+          else {
+            facilities = await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select([
+                "facility.name AS name",
+                "facility.area_id AS area_id",
+                "area.name AS area_name",
+                "facility.city_id AS city_id",
+                "slug.slug AS fac_slug",
+                "city.name AS city_name",
+                "media.name AS media",
+              ])
+              .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+              )
+              .leftJoinAndSelect("facility.area", "area")
+              .leftJoin(
+                "facility.media",
+                "media",
+                "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+              )
+              .leftJoinAndSelect("facility.city", "city")
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+              )
+              .where(
+                "facility.status_id = :statusId AND facility.type = 'Hospital'",
+                { statusId: 1 }
+              )
+              .limit(3)
+              .getRawMany();
+          }
 
           let result: any = [];
           facilities.forEach((facility) => {
