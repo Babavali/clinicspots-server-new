@@ -787,7 +787,7 @@ class CostService {
 
           result.label = `Top ${
             Object.keys(result.links).length
-          } Other Services Cost in Other ${_.capitalize(listingType)}`;
+          } Other Services Cost in ${_.capitalize(listingType)}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
