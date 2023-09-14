@@ -279,10 +279,10 @@ class DoctorService {
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
-            // facilities: await this.getFacilitiesVisited(
-            //   doctor.id,
-            //   doctor?.facilities
-            // ),
+            facilities: await this.getFacilitiesVisited(
+              doctor.id,
+              doctor?.facilities
+            ),
             // ratings: rating,
           };
         })
@@ -1995,60 +1995,58 @@ class DoctorService {
     return subject;
   }
 
-  // async getFacilitiesVisited(
-  //   docId: number,
-  //   facilities: { [key: string]: any }[]
-  // ) {
-  //   try {
-  //     if (docId && facilities) {
-  //       const cacheResults = await redisClient.get(
-  //         `${REDIS_KEYS.DOCTOR_FACILITES_VISITS}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
-  //       );
+  async getFacilitiesVisited(
+    docId: number,
+    facilities: { [key: string]: any }[]
+  ) {
+    try {
+      if (docId && facilities) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.DOCTOR_FACILITES_VISITS}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
+        );
 
-  //       if (cacheResults) {
-  //         logCacheHit(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
 
-  //         return JSON.parse(cacheResults);
-  //       } else {
-  //         logCacheMiss(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
-  //       }
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
+        }
 
-  //       const result = facilities.map(async (facility) => {
-  //         const area = await this.areaRepo.getAreaById(facility?.area_id);
-  //         return {
-  //           id: facility.id,
-  //           name: facility.name,
-  //           slug: facility.slug,
-  //           url:
-  //             facility.type && facility.slug && facility.status_id === 1
-  //               ? `/${lowerCase(facility.type)}/${facility.slug}`
-  //               : null,
-  //           fee: facility.fee,
-  //           map_link:
-  //             facility?.latitude && facility?.longitude
-  //               ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
-  //               : null,
-  //           city: {
-  //             name: facility.city_name,
-  //             slug: (await this.cityRepo.getCityById(facility.city_id))?.slug,
-  //           },
-  //           area: {
-  //             name: area?.name,
-  //             slug: area?.slug,
-  //           },
-  //           on_call: facility.on_call,
-  //           availability:
-  //             this.getAvailabilityAttribute(docId, facility?.visiting_hours) ||
-  //             null,
-  //         };
-  //       });
-  //     }
-
-  //     return await Promise.all(result);
-  //   } catch (error: any) {
-  //     throw error;
-  //   }
-  // }
+        const result = facilities.map(async (facility) => {
+          const area = await this.areaRepo.getAreaById(facility?.area_id);
+          return {
+            id: facility.id,
+            name: facility.name,
+            slug: facility.slug,
+            url:
+              facility.type && facility.slug && facility.status_id === 1
+                ? `/${_.lowerCase(facility.type)}/${facility.slug}`
+                : null,
+            fee: facility.fee,
+            map_link:
+              facility?.latitude && facility?.longitude
+                ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
+                : null,
+            city: {
+              name: facility.city_name,
+              slug: (await this.cityRepo.getCityById(facility.city_id))?.slug,
+            },
+            area: {
+              name: area?.name,
+              slug: area?.slug,
+            },
+            on_call: facility.on_call,
+            availability:
+              this.getAvailabilityAttribute(facility?.visiting_hours) || null,
+          };
+        });
+        return await Promise.all(result);
+      }
+    } catch (error: any) {
+      throw error;
+    }
+  }
 
   async getDoctorBySlug(page: Page, xPublicUrl: string, doctorSlug: string) {
     try {
