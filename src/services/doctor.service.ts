@@ -1480,7 +1480,12 @@ class DoctorService {
     customPage: Page,
     doctors: { data: {}[] }
   ): string {
-    console.log(process.env.NODE_ENV);
+    console.log(
+      "enviornment:- ",
+      process.env.NODE_ENV,
+      " custom page meta_data robots:- ",
+      customPage?.meta_data?.robots
+    );
 
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
