@@ -1478,20 +1478,13 @@ class DoctorService {
     customPage: Page,
     doctors: { data: {}[] }
   ): string {
-    console.log(
-      "enviornment:- ",
-      config.env.node_env,
-      " custom page meta_data robots:- ",
-      customPage?.meta_data?.robots,
-      "process node env:- ",
-      process.env.NODE_ENV
-    );
-
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
-    } else if (customPage?.meta_data?.robots) {
+    }
+    if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
-    } else if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+    }
+    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
       return "nofollow, noindex";
     }
 
