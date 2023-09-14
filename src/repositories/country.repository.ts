@@ -477,7 +477,6 @@ class CountryRepository {
               { categoryId }
             )
             .andWhere("spec.id = cbl.categorizable_id")
-            .andWhere("spec.has_city_page = 1")
             .groupBy("specOwner.specialization_id")
             .addGroupBy("spec.id")
             .having("COUNT(DISTINCT doctor.id) > 3")
@@ -487,7 +486,8 @@ class CountryRepository {
             specializationQB = specializationQB
               .innerJoin(City, "city", "city.id = doctor.city_id")
               .innerJoin(State, "state", "state.id = city.state_id")
-              .andWhere("state.country_id = :countryId", { countryId });
+              .andWhere("state.country_id = :countryId", { countryId })
+              .andWhere("spec.has_country_page = 1");
           }
 
           const specializations = await specializationQB.getRawMany();
