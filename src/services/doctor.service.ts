@@ -2980,6 +2980,8 @@ class DoctorService {
 
   async getDoctorFacilities(facilitySlugs: string[], docId: number) {
     try {
+      console.log(facilitySlugs, docId);
+
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
