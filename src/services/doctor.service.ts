@@ -1477,15 +1477,13 @@ class DoctorService {
     customPage: Page,
     doctors: { data: {}[] }
   ): string {
+    console.log(process.env.NODE_ENV);
+
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
-    }
-
-    if (customPage?.meta_data?.robots) {
+    } else if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
-    }
-
-    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+    } else if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
       return "nofollow, noindex";
     }
 
