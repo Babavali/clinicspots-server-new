@@ -3211,36 +3211,41 @@ class DoctorService {
           "Saturday",
         ]; // Defining the order of days in a week
         let todayDay = days[todayDate.getDay()];
-        let flag = true;
+        let tomorrowDay = days[(todayDate.getDay() + 1) % 7];
+
+        let flag: boolean = false;
 
         if (visiting_hours.available[todayDay]) {
-          let result: any = this.find_available_now(
-            visiting_hours.available[todayDay]
-          );
-          if (result.message == "Visits next on") {
-            flag = false;
-          }
-        }
-        let daysNew = [];
-        if (!visiting_hours.available[todayDay] || flag == false) {
+          result = {
+            message: "Available Today",
+          };
+          flag = true;
+        } else if (visiting_hours.available[tomorrowDay] && !flag) {
+          result = {
+            message: "Available Tomorrow",
+          };
+        } else if (!flag) {
+          let daysNew = [];
           daysNew = daysNew.concat(
-            days.slice(todayDate.getDay() + 1, days.length),
+            days.slice(todayDate.getDay() + 2, days.length),
             days.slice(0, todayDate.getDay())
           );
 
-          for (let i = 0; i < daysNew.length; i++) {
-            if (visiting_hours.available[daysNew[i]]) {
+          for (const element of daysNew) {
+            if (visiting_hours.available[element]) {
               result = {
-                message: "Next available - " + daysNew[i],
-                time: visiting_hours.available[daysNew[i]],
+                message: `Next available - ${element}`,
               };
               break;
             }
           }
         }
       }
+      if (Object.keys(result).length === 0) {
+        return null;
+      }
 
-      return Object.keys(result).length > 0 ? result : null;
+      return result;
     } catch (error: any) {
       throw error;
     }
