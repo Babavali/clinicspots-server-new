@@ -1482,7 +1482,9 @@ class DoctorService {
       "enviornment:- ",
       config.env.node_env,
       " custom page meta_data robots:- ",
-      customPage?.meta_data?.robots
+      customPage?.meta_data?.robots,
+      "process node env:- ",
+      process.env.NODE_ENV
     );
 
     if (config.env.node_env !== "production") {
