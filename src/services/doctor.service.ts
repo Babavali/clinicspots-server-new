@@ -37,6 +37,7 @@ import {
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
+import config from "../config";
 
 type MetaData = {
   service?: string;
@@ -1482,12 +1483,12 @@ class DoctorService {
   ): string {
     console.log(
       "enviornment:- ",
-      process.env.NODE_ENV,
+      config.env.node_env,
       " custom page meta_data robots:- ",
       customPage?.meta_data?.robots
     );
 
-    if (process.env.NODE_ENV !== "production") {
+    if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     } else if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
