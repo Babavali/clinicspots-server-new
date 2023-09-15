@@ -28,6 +28,7 @@ import {
   GetStateEntity,
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 class ServiceRepository {
   async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
@@ -384,7 +385,7 @@ class ServiceRepository {
 
   async getCountryCostPagesByServiceIds(
     serviceIds: number[] | undefined,
-    countryId: number | undefined = 101
+    countryId: number | undefined = COUNTRY_ID.INDIA
   ): Promise<GetCostEntity[]> {
     try {
       let result: GetCostEntity[] = [];
