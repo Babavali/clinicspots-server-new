@@ -397,14 +397,13 @@ class CostService {
           null,
           country
         ),
-        // TODO (to be removed)
-        // this.getOtherServiceLinks(
-        //   categoryData,
-        //   service,
-        //   LISTING_TYPE.COUNTRY,
-        //   null,
-        //   country
-        // ),
+        this.getOtherServiceLinks(
+          categoryData,
+          service,
+          LISTING_TYPE.COUNTRY,
+          null,
+          country
+        ),
         this.getRelatedSpecializationLinks(
           categoryData,
           LISTING_TYPE.COUNTRY,
@@ -688,8 +687,8 @@ class CostService {
         links: {},
       };
 
-      if (category?.id) {
-        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
+      if (category?.id && country?.id) {
+        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -714,7 +713,7 @@ class CostService {
             if (spec) {
               const topCities =
                 await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
-                  COUNTRY_ID.INDIA,
+                  country?.id,
                   null,
                   spec.id
                 );
