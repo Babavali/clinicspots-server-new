@@ -397,12 +397,14 @@ class CostService {
           null,
           country
         ),
-        this.getOtherServiceLinks(
-          categoryData,
-          LISTING_TYPE.COUNTRY,
-          null,
-          country
-        ),
+        // TODO (to be removed)
+        // this.getOtherServiceLinks(
+        //   categoryData,
+        //   service,
+        //   LISTING_TYPE.COUNTRY,
+        //   null,
+        //   country
+        // ),
         this.getRelatedSpecializationLinks(
           categoryData,
           LISTING_TYPE.COUNTRY,
@@ -715,6 +717,7 @@ class CostService {
 
   async getOtherServiceLinks(
     category: GetCategoryEntity,
+    service: GetServiceEntity,
     listingType: LISTING_TYPE,
     city: GetCityEntity,
     country: GetCountryEntity
@@ -726,7 +729,7 @@ class CostService {
       };
 
       if (country?.id && category?.id) {
-        let redisKey = `${REDIS_KEYS.COST_OTHER_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}`;
+        let redisKey = `${REDIS_KEYS.COST_OTHER_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}`;
 
         if (city?.id) redisKey += `:${ASSISTED_KEYS.CITY_ID}#${city.id}`;
 
@@ -739,21 +742,26 @@ class CostService {
         } else {
           logCacheMiss(ENTITY.COST, this.getOtherServiceLinks.name);
 
-          let parentCategories =
-            await this.categoryRepository.getParentCategories();
+          const parentCat =
+            await this.categoryRepository.getParentCategoryByCategoryId(
+              category.id
+            );
 
-          parentCategories = parentCategories.filter((cat) => {
-            return cat?.id != category.id;
-          });
+          let categories = [category];
 
-          for (let index = 0; index < parentCategories.length; index++) {
-            const category = parentCategories[index];
+          if (parentCat) categories.push(parentCat);
+
+          for (let index = 0; index < categories.length; index++) {
+            const category = categories[index];
             if (category) {
-              const serviceIds =
+              let serviceIds =
                 await this.categoryRepository.getServiceIdsByCategoryIds([
                   category.id,
                 ]);
 
+              serviceIds = serviceIds.filter((serId) => {
+                return serId != service?.id;
+              });
               let costPages =
                 listingType === LISTING_TYPE.CITY
                   ? await this.countryRepository.getTopCitiesCostPagesByCountryId(
@@ -778,6 +786,7 @@ class CostService {
                     `${costPage.name} Cost in ${costPage.location_name}`
                   ] = `${costPage.slug}`;
                 }
+
                 if (Object.keys(result.links).length >= 10) break;
               }
             }
@@ -787,7 +796,7 @@ class CostService {
 
           result.label = `Top ${
             Object.keys(result.links).length
-          } Other Services Cost in ${_.capitalize(listingType)}`;
+          } Other Related Services Cost in ${_.capitalize(listingType)}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -974,6 +983,7 @@ class CostService {
         this.getRelatedServiceLinks(service, LISTING_TYPE.CITY, city, country),
         this.getOtherServiceLinks(
           categoryData,
+          service,
           LISTING_TYPE.CITY,
           city,
           country
