@@ -887,11 +887,6 @@ class CountryRepository {
                 "city.name AS name",
                 "slug.slug AS slug",
               ])
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-              )
               .innerJoin(
                 State,
                 "state",
@@ -899,6 +894,11 @@ class CountryRepository {
                 { countryId }
               )
               .innerJoin(Facility, "facility", "facility.city_id = city.id")
+              .innerJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+              )
               .where("city.is_top_city = 1")
               .andWhere("facility.type = :facilityType", {
                 facilityType: _.capitalize(facilityType),

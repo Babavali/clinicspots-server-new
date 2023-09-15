@@ -108,6 +108,8 @@ export default class QuestionAnswerService {
         pageOptionsDto
       );
 
+      const internalLinkings = await Promise.all([]);
+
       return {
         question: data[0],
         answers_count: result.answers_count,
@@ -122,6 +124,7 @@ export default class QuestionAnswerService {
           Questions: "/questions",
           [`${result.body.substring(0, 65)}`]: `/question/${result.slug}`,
         },
+        internal_linkings: internalLinkings,
         // related_cost_pages: await this.relatedCostPages(result.category[0]),
         // related_questions:
         //   (await this.relatedQuestions(result.body, result.category)) || [],

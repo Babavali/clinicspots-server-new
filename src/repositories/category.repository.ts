@@ -628,6 +628,7 @@ class CategoryRepository {
     }
   }
 
+  /** @deprecated */
   async getParentCategory(categoryId: number | undefined): Promise<{
     id: number;
     name: string;
@@ -684,6 +685,63 @@ class CategoryRepository {
               EX: EXPIRY.THIRTY_DAYS,
             }
           );
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getParentCategoryByCategoryId(
+    categoryId: number | undefined
+  ): Promise<GetCategoryEntity> {
+    try {
+      let result: GetCategoryEntity = null;
+
+      if (categoryId) {
+        const redisKey = `${REDIS_KEYS.PARENT_CATEGORY_BY_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getParentCategoryByCategoryId.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getParentCategoryByCategoryId.name
+          );
+
+          const parentCat = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select([
+              "parentCat.id AS id",
+              "parentCat.name AS name",
+              "slug.slug AS slug",
+              "parentCat.facility_listing_type AS facility_listing_type",
+            ])
+            .innerJoin(
+              Category,
+              "parentCat",
+              "parentCat.id = category.parent_id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = parentCat.id AND slug.sluggable_type = 'Category'"
+            )
+            .where("category.id = :categoryId", {
+              categoryId,
+            })
+            .getRawOne();
+
+          if (parentCat) result = parentCat;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
         }
       }
 
