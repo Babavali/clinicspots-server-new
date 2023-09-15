@@ -114,7 +114,7 @@ export default class QuestionAnswerService {
 
       const internalLinkings = await Promise.all([
         this.getRelatedFacilityBasedLinks(result.category[0]),
-        this.getRelatedSpecializationLinks(),
+        this.getRelatedSpecializationLinks(result.category[0]),
       ]);
 
       return {
@@ -140,44 +140,48 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getRelatedSpecializationLinks() {
+  async getRelatedSpecializationLinks(category: GetCategoryEntity) {
     try {
       let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
 
-      const redisKey = `${REDIS_KEYS.QA_DOCTOR_LINKS}`;
-      const cacheResults = await redisClient.get(redisKey);
+      if (category?.id) {
+        const redisKey = `${REDIS_KEYS.QA_DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      if (cacheResults) {
-        logCacheHit(ENTITY.QA, this.getRelatedSpecializationLinks.name);
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getRelatedSpecializationLinks.name);
 
-        return sendRedisResponse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.QA, this.getRelatedSpecializationLinks.name);
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getRelatedSpecializationLinks.name);
+        }
+
+        const specializations =
+          await this.countryRepo.getSpecializationsHavingDoctorsByCategoryIdCountryId(
+            category.id,
+            COUNTRY_ID.INDIA
+          );
+
+        for (let index = 0; index < specializations.length; index++) {
+          const spec = specializations[index];
+
+          if (spec)
+            result.links[`${spec.name} in India`] = `/${spec.slug}/india`;
+
+          if (Object.keys(result.links).length >= 10) break;
+        }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Specialization Doctors in India`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
       }
-
-      const specializations =
-        await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-          COUNTRY_ID.INDIA
-        );
-
-      for (let index = 0; index < specializations.length; index++) {
-        const spec = specializations[index];
-
-        if (spec) result.links[`${spec.name} in India`] = `/${spec.slug}/india`;
-
-        if (Object.keys(result.links).length >= 10) break;
-      }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Specialization Doctors in India`;
-
-      await redisClient.set(redisKey, JSON.stringify(result), {
-        EX: EXPIRY.SEVEN_DAYS,
-      });
 
       return result;
     } catch (error: any) {

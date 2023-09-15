@@ -521,7 +521,7 @@ class CostService {
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
 
-          return JSON.parse(cacheResults);
+          return sendRedisResponse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
         }
@@ -634,15 +634,15 @@ class CostService {
       };
 
       if (category?.id && country?.id) {
-        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
+        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.BLOG, this.getRelatedSpecializationLinks.name);
+          logCacheHit(ENTITY.COST, this.getRelatedSpecializationLinks.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.BLOG, this.getRelatedSpecializationLinks.name);
+          logCacheMiss(ENTITY.COST, this.getRelatedSpecializationLinks.name);
         }
 
         if (listingType === LISTING_TYPE.CITY) {
