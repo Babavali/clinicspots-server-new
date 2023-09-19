@@ -514,8 +514,8 @@ class CostService {
         links: {},
       };
 
-      if (category?.id) {
-        const redisKey = `${REDIS_KEYS.COST_FACILITY_BASED_LINKS}:${ASSISTED_KEYS.HOSPITAL_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
+      if (category?.id && country?.id) {
+        const redisKey = `${REDIS_KEYS.COST_FACILITY_BASED_LINKS}:${ASSISTED_KEYS.HOSPITAL_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -529,15 +529,15 @@ class CostService {
         const topCities =
           await this.countryRepository.getTopCitiesHavingFacilitiesByCountryId(
             FACILITY_TYPE.HOSPITAL,
-            country?.id,
-            category?.id
+            country.id,
+            category.id
           );
 
         if (topCities.length > 0) {
           for (let i = 0; i < topCities.length; i++) {
             const city = topCities[i];
 
-            if (category?.id && city?.id) {
+            if (city?.id) {
               result.links[
                 `${category.name} Hospitals in ${_.capitalize(city.name)}`
               ] = `/hospitals/${category.slug}/${city.slug}`;
@@ -732,6 +732,8 @@ class CostService {
               if (Object.keys(result.links).length >= 10) break;
 
               index++;
+            } else {
+              break;
             }
           }
         } else {
@@ -1063,7 +1065,7 @@ class CostService {
           service,
           city
         ),
-        url: customPage.url,
+        url: customPage?.url,
         category_id: categoryData?.id ? categoryData.id : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
@@ -1133,7 +1135,7 @@ class CostService {
           city
         ),
         related_faqs: await this.getRelatedFaqs(
-          customPage.url,
+          customPage?.url,
           customPage?.meta_data
         ),
         related_questions:
@@ -1405,7 +1407,7 @@ class CostService {
             viewMoreLink = `/${service.slug}/${country.slug}`;
           }
 
-          if (customPage.meta_data?.doctors_section?.city_ids.length > 0) {
+          if (customPage?.meta_data?.doctors_section?.city_ids.length > 0) {
             const cities = await this.cityRepository.getCityObjByCityIds(
               customPage?.meta_data?.doctors_section?.city_ids
             );
@@ -1682,7 +1684,7 @@ class CostService {
     service: GetServiceEntity,
     city?: GetCityEntity
   ) {
-    if (customPage.meta_data?.page_heading) {
+    if (customPage?.meta_data?.page_heading) {
       return customPage.meta_data.page_heading;
     }
 
