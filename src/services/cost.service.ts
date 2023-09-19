@@ -537,7 +537,7 @@ class CostService {
           for (let i = 0; i < topCities.length; i++) {
             const city = topCities[i];
 
-            if (category?.id && city?.id) {
+            if (city?.id) {
               result.links[
                 `${category.name} Hospitals in ${_.capitalize(city.name)}`
               ] = `/hospitals/${category.slug}/${city.slug}`;
@@ -678,6 +678,8 @@ class CostService {
               if (Object.keys(result.links).length >= 10) break;
 
               index++;
+            } else {
+              break;
             }
           }
         } else {
