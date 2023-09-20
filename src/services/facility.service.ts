@@ -1128,8 +1128,16 @@ class FacilityService {
 
             if (city?.id && category?.id)
               result.links[
-                `${category.name} Hospitals in ${city.name}`
-              ] = `/hospitals/${category.slug}/${city.slug}`;
+                `${category.name} ${
+                  facilityType === FACILITY_TYPE.HOSPITAL
+                    ? "Hospitals"
+                    : "Clinics"
+                } in ${city.name}`
+              ] = `/${
+                facilityType === FACILITY_TYPE.HOSPITAL
+                  ? "hospitals"
+                  : "clinics"
+              }/${category.slug}/${city.slug}`;
 
             if (Object.keys(result.links).length >= 10) break;
           }

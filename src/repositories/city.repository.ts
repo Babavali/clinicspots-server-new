@@ -362,7 +362,7 @@ class CityRepository {
             .innerJoin(
               Category,
               "category",
-              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+              "category.id = categorizable.category_id AND (category.facility_listing_type = :facilityType OR category.facility_listing_type = 'Both')",
               { facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
