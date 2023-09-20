@@ -976,15 +976,8 @@ export default class QuestionAnswerService {
         // };
       }
 
-      const categorySpecialization:
-        | {
-            id: number;
-            name: string;
-            slug: string;
-          }[]
-        | null = await this.categoryRepo.getSpecializationsByCategoryId(
-        categoryObj?.id
-      );
+      const categorySpecialization =
+        await this.categoryRepo.getSpecializationsByCategoryId(categoryObj?.id);
 
       const result = {
         questions: questionsData,

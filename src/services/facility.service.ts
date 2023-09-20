@@ -667,7 +667,7 @@ class FacilityService {
       };
 
       if (cityId) {
-        const redisKey = `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const redisKey = `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.FACILITY_LISTING_TYPE}#${facilityType}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -2663,8 +2663,11 @@ class FacilityService {
 
       let currentCity: number | undefined = 0;
 
+      let listingType: FACILITY_TYPE = FACILITY_TYPE.HOSPITAL;
+
       if (_.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.CLINIC)) >= 0) {
         let topCities;
+        listingType = FACILITY_TYPE.CLINIC;
 
         if (
           [
@@ -2738,6 +2741,7 @@ class FacilityService {
         _.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.HOSPITAL)) >= 0
       ) {
         let topCities;
+        listingType = FACILITY_TYPE.HOSPITAL;
 
         if (
           [
@@ -2810,7 +2814,9 @@ class FacilityService {
         }
       }
 
-      result.label = `Top ${Object.keys(result.links).length} Cities`;
+      result.label = `Top ${Object.keys(result.links).length} ${_.capitalize(
+        listingType
+      )}s in other cities`;
 
       return result;
     } catch (error) {
