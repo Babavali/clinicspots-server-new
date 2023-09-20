@@ -22,7 +22,11 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
 import redis from "../plugins/redis";
 import { getImageUrl } from "../services/image.service";
-import { GetBlogEntity, GetCategoryEntity } from "../types/GetEntity.type";
+import {
+  GetBlogEntity,
+  GetCategoryEntity,
+  GetSpecEntity,
+} from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -554,14 +558,13 @@ class CategoryRepository {
 
   async getSpecializationsByCategoryId(
     categoryId: number | undefined
-  ): Promise<{ id: number; name: string; slug: string }[] | null> {
+  ): Promise<GetSpecEntity[]> {
     try {
-      let result: { id: number; name: string; slug: string }[] = [];
+      let result: GetSpecEntity[] = [];
 
       if (categoryId) {
-        const cacheResults = await redis.get(
-          `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
-        );
+        const redisKey = `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -577,33 +580,26 @@ class CategoryRepository {
           );
 
           let specializations = await getQueryManager()
-            .createQueryBuilder(Categorizable, "cbl")
-            .select([
-              "cbl.categorizable_id AS id",
-              "spec.name AS name",
-              "slug.slug AS slug",
-            ])
-            .innerJoin(Specialization, "spec", "spec.id = cbl.categorizable_id")
-            .innerJoin(
+            .createQueryBuilder(Specialization, "spec")
+            .select(["spec.id AS id", "spec.name AS name", "slug.slug AS slug"])
+            .leftJoin(
+              Categorizable,
+              "cbl",
+              "cbl.categorizable_id = spec.id AND cbl.categorizable_type = 'Specialization'"
+            )
+            .leftJoin(
               Slug,
               "slug",
               "slug.sluggable_type = 'Specialization' AND slug.sluggable_id = spec.id"
             )
-            .where(
-              "cbl.category_id = :categoryId AND cbl.categorizable_type = 'Specialization'",
-              { categoryId }
-            )
+            .where("cbl.category_id = :categoryId", { categoryId })
             .getRawMany();
 
           if (specializations.length > 0) result = specializations;
 
-          await redis.set(
-            `${REDIS_KEYS.CATEGORY_SPECIALIZATIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 
