@@ -4,6 +4,9 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Cost,
   Doctor,
+  DoctorAward,
+  DoctorEducation,
+  DoctorMembership,
   DoctorVisit,
   Facility,
   Page,
@@ -2179,6 +2182,10 @@ class DoctorService {
         doctor?.facilitySlug,
         serializedDoctor.id
       );
+      const doctorAutomatedFaqs = await this.getAutomatedFaqs(
+        serializedDoctor,
+        docFacilities
+      );
 
       const internalLinkings = await Promise.all([
         this.getRelatedSpecializationLocationLinks(
@@ -2226,10 +2233,183 @@ class DoctorService {
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(serializedDoctor),
         internal_linkings: internalLinkings,
+        faqs: doctorAutomatedFaqs,
       };
     } catch (error: any) {
       throw error;
     }
+  }
+  async getAutomatedFaqs(doctorObj, facilities) {
+    try {
+      let result: any = {
+        label: "Related Faqs",
+        data: [],
+      };
+
+      doctorObj?.educations.length > 0
+        ? result.data.push({
+            question: `What are ${doctorObj?.full_name}'s qualifications?`,
+            answer: await this.generateEducationString(
+              doctorObj?.full_name,
+              doctorObj?.educations
+            ),
+          })
+        : null;
+
+      doctorObj?.awards.length > 0
+        ? result.data.push({
+            question: `Has ${doctorObj?.full_name} received any awards?`,
+            answer: await this.generateAwardsData(
+              doctorObj?.full_name,
+              doctorObj?.awards?.slice(0, 3)
+            ),
+          })
+        : null;
+
+      doctorObj?.specializations.length > 0
+        ? result.data.push({
+            question: `What are the areas of expertise of ${doctorObj?.full_name}?`,
+            answer: await this.generateSpecializationData(
+              doctorObj?.full_name,
+              doctorObj?.specializations?.slice(0, 4)
+            ),
+          })
+        : null;
+
+      doctorObj?.services.length > 0
+        ? result.data.push({
+            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
+            answer: await this.generateServicesData(
+              doctorObj?.full_name,
+              doctorObj?.services?.slice(0, 6)
+            ),
+          })
+        : null;
+
+      doctorObj?.experience
+        ? result.data.push({
+            question: `How many years of experience does ${doctorObj?.full_name} have?`,
+            answer: `${doctorObj?.full_name} has more than ${doctorObj?.experience} in this field. With extensive expertise and knowledge gained over the years, the doctor has become a highly regarded and trusted professional in the medical field.`,
+          })
+        : null;
+
+      facilities.length > 0
+        ? result.data.push({
+            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
+            answer: await this.generateFacilitiesData(
+              doctorObj?.full_name,
+              facilities?.slice(0, 6)
+            ),
+          })
+        : null;
+
+      doctorObj?.memberships.length > 0
+        ? result.data.push({
+            question: `${doctorObj?.full_name} is a member of which organizations?`,
+            answer: await this.generateMembershipsData(
+              doctorObj?.full_name,
+              doctorObj?.memberships?.slice(0, 6)
+            ),
+          })
+        : null;
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async generateMembershipsData(
+    full_name: string,
+    memberships: DoctorMembership[]
+  ) {
+    if (memberships.length > 1) {
+      const lastOrganization = memberships.pop();
+      return `${full_name} is an active member of organizations like ${memberships.join(
+        ", "
+      )}, and ${lastOrganization}.`;
+    } else {
+      return `${full_name} is an active member of organizations like ${memberships[0]}.`;
+    }
+  }
+
+  async generateFacilitiesData(full_name: string, facilities: Facility[]) {
+    const facilityNames = facilities.map((facility) => facility.name);
+    return `Patients seeking consultations and treatments ${full_name} can conveniently visit either ${facilityNames.join(
+      " or "
+    )} to receive expert medical attention and personalized care.`;
+  }
+
+  async generateServicesData(full_name: string, services: Service[]) {
+    const serviceNames = services.map((service) => service.name);
+
+    if (serviceNames.length > 1) {
+      const lastSpecialization = serviceNames.pop();
+      return `${full_name} provides various types of treatment, including ${serviceNames.join(
+        ", "
+      )}, and ${lastSpecialization}.`;
+    } else {
+      return `${full_name} specializes in ${serviceNames[0]}.`;
+    }
+  }
+
+  async generateSpecializationData(
+    full_name: string,
+    specializations: Specialization[]
+  ) {
+    const specializationNames = specializations.map(
+      (specialization) => specialization.name
+    );
+
+    if (specializationNames.length > 1) {
+      const lastSpecialization = specializationNames.pop();
+      return `${full_name} specializes in ${specializationNames.join(
+        ", "
+      )}, and ${lastSpecialization}.`;
+    } else {
+      return `${full_name} specializes in ${specializationNames[0]}.`;
+    }
+  }
+
+  async generateAwardsData(full_name: string, awards: DoctorAward[]) {
+    let awardsString = `${full_name} was`;
+
+    awards.forEach((award, index) => {
+      awardsString += ` ${award.name} in ${award.year}`;
+
+      if (index !== awards.length - 1) {
+        awardsString += ",";
+      } else {
+        awardsString += ".";
+      }
+    });
+
+    return awardsString;
+  }
+
+  async generateEducationString(
+    full_name: string,
+    educations: DoctorEducation[]
+  ) {
+    let educationString = `${full_name} holds an`;
+    const degrees = educations
+      .filter((education) => education.course)
+      .map((education) => {
+        const degree = education.field_of_study
+          ? `${education.field_of_study} (${education.course})`
+          : education.course;
+        return degree;
+      });
+
+    if (degrees.length === 1) {
+      educationString += ` an ${degrees[0]}.`;
+    } else if (degrees.length > 1) {
+      educationString += ` ${degrees
+        .slice(0, -1)
+        .join(", ")}, and ${degrees.slice(-1)}.`;
+    }
+
+    return educationString;
   }
 
   getProfileTitle(customPage: Page, serializedDoctor: LooseObject) {
