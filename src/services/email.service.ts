@@ -1,8 +1,6 @@
 import nodemailer from "nodemailer";
 import _ from "lodash";
 import config from "../config";
-import Logger from "../loaders/logger";
-
 export default class EmailService {
   transporter: any;
   constructor() {
@@ -28,7 +26,7 @@ export default class EmailService {
       await this.transporter.verify();
       return { success: true };
     } catch (error: any) {
-      Logger.log(error?.message);
+      throw error;
     }
   }
 
@@ -49,7 +47,7 @@ export default class EmailService {
       const info = await this.transporter.sendMail(mailOptions);
       return { info: this.infoDTO(info) };
     } catch (error: any) {
-      Logger.log("ERROR in sendMail() => ", error.message);
+      throw error;
     }
   }
 
@@ -62,7 +60,7 @@ export default class EmailService {
 
       return info;
     } catch (error: any) {
-      Logger.log(error?.message);
+      throw error;
     }
   }
 }

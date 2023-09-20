@@ -8,6 +8,8 @@ import EmailService from "./email.service";
 import { curly } from "node-libcurl";
 import config from "../config";
 import Logger from "../loaders/logger";
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Counter } from "../entity/counter.entity";
 const querystring = require("querystring");
 enum CITY {
   NAVI_MUMBAI = "Navi Mumbai",
@@ -49,13 +51,13 @@ class LeadService {
     }
   ) {
     try {
-      const country = await this.countryRepo.getCountryIdByCode(
+      const country = await this.countryRepo.getCountryByPhoneCode(
         body?.lead_country_code
       );
 
       const city = await this.cityRepo.getCityByName(body?.lead_city);
       if (!city?.id) {
-        Logger.log("City not found ", body?.lead_city);
+        Logger.warn("City not found ", body?.lead_city);
       }
       const urlsFromWhereToShareLeadsToApollo = {
         "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
@@ -152,10 +154,97 @@ class LeadService {
               }
             )
             .then((res) => {
-              Logger.info(res);
+              Logger.debug(res);
             })
             .catch((err) => {
-              Logger.fatal(err);
+              Logger.alert(err);
+            });
+        }
+      }
+
+      const dentalTurkeyLinks = [
+        "https://www.clinicspots.com/hospitals/dental-treatement/turkey",
+        "https://www.clinicspots.com/cost/dental-crowns/turkey",
+        "https://www.clinicspots.com/cost/blepharoplasty/turkey",
+        "https://www.clinicspots.com/blog/12-best-dental-clinics-in-turkey-updated-2022",
+        "https://www.clinicspots.com/blog/dental-crown-in-turkey-complete-guide-on-cost-and-clinics",
+        "https://www.clinicspots.com/blog/dental-implants-in-turkey-cost-comparison-and-clinics",
+        "https://www.clinicspots.com/cost/teeth-whitening/turkey",
+        "https://www.clinicspots.com/dentist/turkey",
+      ];
+
+      if (
+        dentalTurkeyLinks.includes(body?.source_url) &&
+        process.env.NODE_ENV === "production"
+      ) {
+        const customerEmail = "clinicprimeistanbul@gmail.com";
+        const leadService = new EmailService();
+        const from = "support@clinicspots.com";
+        const to = customerEmail;
+        const subject = "Hey! you just got a lead";
+        const html = `A new lead has been received, please kindly get back to the enquirer.<br>
+            Below are the details submitted by the enquirer.<br>
+            <br>
+            Name: ${body.lead_name}<br>
+            Phone No: ${body.lead_contact}<br>
+            Email: ${body.lead_email}<br>
+            Country: ${country?.name}<br>
+            City: ${body.lead_city}<br>
+            Message: ${body?.message}<br>
+            <br>
+            Thank You,<br>
+            Team ClinicSpots`;
+
+        const isCounterPresent = await getQueryManager()
+          .createQueryBuilder(Counter, "counter")
+          .where(
+            "MONTH(created_at) = MONTH(now()) AND YEAR(created_at) = YEAR(now())"
+          )
+          .andWhere("identifier = :customerEmail", {
+            customerEmail,
+          })
+          .andWhere("type = 'Lead'")
+          .getOne();
+
+        if (
+          !isCounterPresent ||
+          (isCounterPresent && isCounterPresent.count < 50)
+        ) {
+          await leadService
+            .sendMail(from, to, subject, html)
+            .then(async (_res) => {
+              if (!isCounterPresent) {
+                await getQueryManager()
+                  .createQueryBuilder()
+                  .insert()
+                  .into(Counter)
+                  .values({
+                    count: 1,
+                    identifier: customerEmail,
+                    type: "Lead",
+                    //@ts-ignore
+                    meta_data: { leadSharingCountry: "Turkey" },
+                    created_at: new Date(),
+                    updated_at: new Date(),
+                  })
+                  .updateEntity(false)
+                  .execute();
+              } else {
+                await getQueryManager()
+                  .createQueryBuilder()
+                  .update(Counter)
+                  .set({
+                    count: isCounterPresent.count + 1,
+                    updated_at: new Date(),
+                  })
+                  .where("id = :id", { id: isCounterPresent.id })
+                  .execute();
+              }
+              Logger.debug("EMAIL SENT");
+              body.is_reserved = 1;
+            })
+            .catch((err) => {
+              Logger.alert("ERROR", err);
             });
         }
       }
@@ -187,6 +276,16 @@ class LeadService {
     body: DoctorLeadRecord & { form_position: string; city: string }
   ) {
     try {
+      const ifLeadAlreadyPresent = await this.leadRepo.checkDuplicateDoctorLead(
+        body
+      );
+      if (ifLeadAlreadyPresent) {
+        return {
+          legacy_system: false,
+          current_system: false,
+          message: "Duplicate Doctor Lead",
+        };
+      }
       let promiseArr: any = [];
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
@@ -323,6 +422,16 @@ class LeadService {
     body: PartnerLeadRecord & { form_position: string; city: string }
   ) {
     try {
+      const ifLeadAlreadyPresent = await this.leadRepo.checkDuplicatePartnerLead(
+        body
+      );
+      if (ifLeadAlreadyPresent) {
+        return {
+          legacy_system: false,
+          current_system: false,
+          message: "Duplicate Partner Lead",
+        };
+      }
       const city = await this.cityRepo.getCityByName(body?.city);
       if (!city?.id) {
         Logger.log("City not found ", body?.city);

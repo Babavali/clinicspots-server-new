@@ -41,8 +41,8 @@ export class Blog {
   @Column()
   author_type!: string;
 
-  @Column()
-  meta_data!: string;
+  @Column({ type: "simple-json" })
+  meta_data!: any;
 
   @Column()
   reviewed_by!: string;

@@ -3,22 +3,26 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
   Category,
-  Facility,
   Question,
   QuestionCategory,
   Slug,
+  Tag,
   Taggable,
 } from "../entity";
 import { User } from "../entity/user.entity";
-import DbException from "../exceptions/Db.exception";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
-import {
-  ASSISTED_KEYS_ENUM,
-  REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
-
+import { GetSlugEntity } from "../types/GetEntity.type";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class QuestionAnswerRepository {
+  protected specRepo = container.cradle.specializationRepo;
+  protected categoryRepo = container.cradle.categoryRepo;
+
   async submitQuestionWithoutUser(
     body: Question & User & { question_id: number }
   ) {
@@ -83,176 +87,328 @@ class QuestionAnswerRepository {
       }
     } catch (error: any) {
       Logger.log(error);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
   async questionListing(
     pageOptionsDto: PageOptionsDto,
-    categoryObj?: Slug | null
+    categoryObj?: GetSlugEntity
   ) {
     try {
-      const Questions = getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id AS id",
-          "question.title AS title",
-          "question.body AS body",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "answer.updated_at AS updated_at",
-          "slug.slug AS slug",
-          "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
-          "question.anonymity AS anonymity",
-          "answer.body AS answer_body",
-          "answer.author_type AS author_type",
-          "answer.author_id AS author_id",
-          "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
-          "answers_count"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
-        )
-        .leftJoin(
-          Answer,
-          "answer",
-          "question.id = answer.question_id AND answer.status_id = 1"
-        )
-        .leftJoin(
-          QuestionCategory,
-          "quesCategory",
-          "quesCategory.question_id = question.id"
-        )
-        .leftJoin(
-          Category,
-          "category",
-          "category.id = quesCategory.category_id"
-        )
-        .leftJoin(
-          Slug,
-          "categorySlug",
-          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-        )
-        .where("question.status_id = 1 AND answer.status_id = 1");
-      if (categoryObj) {
-        Questions.andWhere("quesCategory.category_id = :categoryId", {
-          categoryId: categoryObj?.sluggable_id,
-        });
+      let key: string = "";
+      if (categoryObj && categoryObj?.sluggable_id) {
+        key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      } else {
+        key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
       }
-
-      let resultedQuestions = await Questions.offset(pageOptionsDto?.skip)
-        .orderBy("answer.updated_at", "DESC")
-        .groupBy("question.id")
-        .limit(pageOptionsDto?.perPage)
-        .getRawMany();
-
-      const total = await Questions.getCount();
-      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-
-      return new PageDto(resultedQuestions, pageMetaDto);
-    } catch (error: any) {
-      Logger.log(error);
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getRelatedQuestions(category_ids: number[]) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`
-      );
+      const cacheResults = await redisClient.get(key);
       if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.questionListing.name);
         return JSON.parse(cacheResults);
       } else {
-        const Questions = await getQueryManager()
+        logCacheMiss(ENTITY.QA, this.questionListing.name);
+        const Questions = getQueryManager()
           .createQueryBuilder(Question, "question")
           .select([
             "question.id AS id",
             "question.title AS title",
-            "question.body AS question_body",
-            "question_slug.slug AS question_slug",
+            "question.body AS body",
             "question.patient_age AS patient_age",
             "question.patient_gender AS patient_gender",
-            "question.author_id",
-            "question.author_type",
-            "question.created_at",
             "answer.updated_at AS updated_at",
-            "answer.created_at AS created_at",
-            "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
-            "qcategory.category_id",
-            "media.name AS media_name",
+            "slug.slug AS slug",
+            "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
+            "question.anonymity AS anonymity",
+            "answer.body AS answer_body",
+            "answer.author_type AS author_type",
+            "answer.author_id AS author_id",
+            "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
           ])
+          .addSelect(
+            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
+            "answers_count"
+          )
           .innerJoin(
-            "question.answers",
+            Slug,
+            "slug",
+            "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+          )
+          .leftJoin(
+            Answer,
             "answer",
-            "answer.author_type = 'Doctor'"
+            "question.id = answer.question_id AND answer.status_id = 1"
           )
-          .orderBy("answer.created_at", "DESC")
-          .groupBy("answer.id")
+          .leftJoin(
+            QuestionCategory,
+            "quesCategory",
+            "quesCategory.question_id = question.id"
+          )
+          .leftJoin(
+            Category,
+            "category",
+            "category.id = quesCategory.category_id"
+          )
+          .leftJoin(
+            Slug,
+            "categorySlug",
+            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+          )
+          .where("question.status_id = 1 AND answer.status_id = 1");
+        if (categoryObj) {
+          Questions.andWhere("quesCategory.category_id = :categoryId", {
+            categoryId: categoryObj?.sluggable_id,
+          });
+        }
+
+        const resultedQuestions = await Questions.offset(pageOptionsDto?.skip)
+          .orderBy("answer.updated_at", "DESC")
           .groupBy("question.id")
-          .innerJoin("answer.doctor", "doctor")
-          .leftJoin(
-            "doctor.media",
-            "media",
-            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-          )
-          .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
-          .leftJoin(
-            "question.slug",
-            "question_slug",
-            "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
-          )
-          .innerJoin(
-            "question.questionCategory",
-            "qcategory",
-            "qcategory.category_id IN (:...category_ids)",
-            { category_ids }
-          )
-          .innerJoin("qcategory.category", "category")
-          .orderBy("question.created_at", "DESC")
-          .where("question.status_id = 1 and answer.status_id = 1")
-          .limit(5)
-          .execute();
+          .limit(pageOptionsDto?.perPage)
+          .getRawMany();
+
+        const total = await Questions.getCount();
+        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
         await redisClient.set(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS_ENUM.CATEGORY_IDS}#${category_ids}`,
-          JSON.stringify(Questions),
+          key,
+          JSON.stringify(new PageDto(resultedQuestions, pageMetaDto)),
           {
-            EX: 60 * 60 * 24 * 5,
+            EX: EXPIRY.SEVEN_DAYS,
           }
         );
-        return Questions;
+        return new PageDto(resultedQuestions, pageMetaDto);
       }
-    } catch (err: any) {
-      throw new DbException({
-        message: err?.message,
-      });
+    } catch (error: any) {
+      Logger.log(error);
+      handleDbException(error);
     }
   }
 
-  async getTopFacilities() {
+  async getRelatedQuestions(categoryIds: number[]) {
     try {
-      let nearbyFacilities = await getQueryManager()
-        .createQueryBuilder(Facility, "facility")
-        .select(["facility.name AS name", "slug.slug AS slug"])
-        .innerJoin(
-          "facility.slug",
-          "slug",
-          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'facility'"
-        )
-        .where(
-          `(select COUNT(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id) >= 150`
-        )
-        .andWhere("facility.type = 'Hospital'")
-        .limit(10)
-        .getRawMany();
-      return nearbyFacilities;
-    } catch (error: any) {
-      Logger.log(error?.message);
-      throw error;
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getRelatedQuestions.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getRelatedQuestions.name);
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name',doctor.last_name,'slug',slug.slug,'title_name',doctor.title_name))as top_answer",
+              "qcategory.category_id",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.author_type = 'Doctor'"
+            )
+            .orderBy("answer.created_at", "DESC")
+            .groupBy("answer.id")
+            .groupBy("question.id")
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .leftJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              "question.questionCategory",
+              "qcategory",
+              "qcategory.category_id IN (:...categoryIds)",
+              { categoryIds }
+            )
+            .innerJoin("qcategory.category", "category")
+            .orderBy("question.created_at", "DESC")
+            .where("question.status_id = 1 and answer.status_id = 1")
+            .limit(5)
+            .execute();
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.FIVE_DAYS,
+            }
+          );
+          return Questions;
+        }
+      }
+      return [];
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getQuestionsByCategoryIds(
+    categoryIds: number[],
+    questionCount: number
+  ) {
+    try {
+      if (categoryIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getQuestionsByCategoryIds.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getQuestionsByCategoryIds.name);
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.question_id = question.id"
+            )
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .innerJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              "question.questionCategory",
+              "qcategory",
+              "qcategory.category_id IN (:...categoryIds)",
+              { categoryIds }
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy("answer.created_at", "DESC")
+            .limit(questionCount)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return Questions;
+        }
+      }
+      return [];
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getQuestionsByTagIds(tagIds: number[], questionCount: number) {
+    try {
+      if (tagIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getQuestionsByTagIds.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getQuestionsByTagIds.name);
+          const Questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS question_body",
+              "question_slug.slug AS question_slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "question.author_id",
+              "question.author_type",
+              "question.created_at",
+              "answer.updated_at AS updated_at",
+              "answer.created_at AS created_at",
+              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              "question.answers",
+              "answer",
+              "answer.question_id = question.id"
+            )
+            .innerJoin("answer.doctor", "doctor")
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .innerJoin("doctor.slug", "slug", "slug.sluggable_type = 'Doctor'")
+            .innerJoin(
+              "question.slug",
+              "question_slug",
+              "question_slug.sluggable_id = question.id and question_slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              Tag,
+              "tag",
+              "tag.owner_type = 'City' and tag.id in (:...tag_ids)",
+              {
+                tag_ids: tagIds,
+              }
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy("answer.created_at", "DESC")
+            .limit(questionCount)
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
+            JSON.stringify(Questions),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+
+          return Questions;
+        }
+      }
+      return [];
+    } catch (err: any) {
+      handleDbException(err);
     }
   }
 
@@ -261,139 +417,222 @@ class QuestionAnswerRepository {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const answers = getQueryManager()
-        .createQueryBuilder(Answer, "answer")
-        .select([
-          "answer.id AS id",
-          "answer.body AS body",
-          "answer.author_id AS author_id",
-          "answer.author_type AS author_type",
-          "answer.updated_at AS updated_at",
-        ])
-        .where("answer.question_id = :questionId", { questionId })
-        .andWhere("answer.status_id = 1");
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.QA, this.getAnswersOfQuestion.name);
+        const answers = getQueryManager()
+          .createQueryBuilder(Answer, "answer")
+          .select([
+            "answer.id AS id",
+            "answer.body AS body",
+            "answer.author_id AS author_id",
+            "answer.author_type AS author_type",
+            "answer.updated_at AS updated_at",
+          ])
+          .where("answer.question_id = :questionId", { questionId })
+          .andWhere("answer.status_id = 1");
 
-      let result = await answers
-        .orderBy("answer.updated_at", "DESC")
-        .offset(pageOptionsDto?.skip)
-        .limit(pageOptionsDto?.perPage)
-        .getRawMany();
+        let result = await answers
+          .orderBy("answer.updated_at", "DESC")
+          .offset(pageOptionsDto?.skip)
+          .limit(pageOptionsDto?.perPage)
+          .getRawMany();
 
-      const total = await answers.getCount();
-      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-      return new PageDto(result, pageMetaDto);
+        const total = await answers.getCount();
+        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+
+        await redisClient.set(
+          `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
+          JSON.stringify(new PageDto(result, pageMetaDto)),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return new PageDto(result, pageMetaDto);
+      }
     } catch (error: any) {
       Logger.log(error);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async questionPage(slugObj: Slug | null) {
+  async questionPage(slugObj: GetSlugEntity) {
     try {
-      const question = await getQueryManager()
-        .createQueryBuilder(Question, "question")
-        .select([
-          "question.id AS id",
-          "question.title AS title",
-          "question.body AS body",
-          "question.anonymity AS anonymity",
-          "question.status_id AS status_id",
-          "question.created_at AS created_at",
-          "question.updated_at AS updated_at",
-          "question.source_url AS source_url",
-          "question.author_id AS author_id",
-          "question.author_type AS author_type",
-          "slug.slug AS slug",
-          "question.patient_age AS patient_age",
-          "question.patient_gender AS patient_gender",
-          "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
-          "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-        ])
-        .addSelect(
-          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
-          "answers_count"
-        )
-        .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
-        .leftJoin(Answer, "answer", "answer.question_id = question.id")
-        .leftJoin(
-          QuestionCategory,
-          "quesCategory",
-          "quesCategory.question_id = question.id"
-        )
-        .leftJoin(
-          Category,
-          "category",
-          "category.id = quesCategory.category_id"
-        )
-        .leftJoin(
-          Slug,
-          "categorySlug",
-          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-        )
-        .leftJoin(
-          Taggable,
-          "taggable",
-          "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
-        )
-        .leftJoin("taggable.tag", "tag")
-        .where("question.id = :questionId", {
-          questionId: slugObj?.sluggable_id,
-        })
-        .andWhere("question.status_id = 1 AND answer.status_id = 1")
-        .groupBy("question.id")
-        .getRawMany();
-      return question;
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.questionPage.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.QA, this.questionPage.name);
+        const question = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .select([
+            "question.id AS id",
+            "question.title AS title",
+            "question.body AS body",
+            "question.anonymity AS anonymity",
+            "question.status_id AS status_id",
+            "question.created_at AS created_at",
+            "question.updated_at AS updated_at",
+            "question.source_url AS source_url",
+            "question.author_id AS author_id",
+            "question.author_type AS author_type",
+            "slug.slug AS slug",
+            "question.patient_age AS patient_age",
+            "question.patient_gender AS patient_gender",
+            "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
+            "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+          ])
+          .addSelect(
+            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
+            "answers_count"
+          )
+          .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
+          .leftJoin(Answer, "answer", "answer.question_id = question.id")
+          .leftJoin(
+            QuestionCategory,
+            "quesCategory",
+            "quesCategory.question_id = question.id"
+          )
+          .leftJoin(
+            Category,
+            "category",
+            "category.id = quesCategory.category_id"
+          )
+          .leftJoin(
+            Slug,
+            "categorySlug",
+            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+          )
+          .leftJoin(
+            Taggable,
+            "taggable",
+            "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
+          )
+          .leftJoin("taggable.tag", "tag")
+          .where("question.id = :questionId", {
+            questionId: slugObj?.sluggable_id,
+          })
+          .andWhere("question.status_id = 1 AND answer.status_id = 1")
+          .groupBy("question.id")
+          .getRawMany();
+        await redisClient.set(
+          `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`,
+          JSON.stringify(question),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return question;
+      }
     } catch (error: any) {
       Logger.log(error?.message);
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getRelevantLinks(categoryId?: number) {
     try {
-      let categories;
-      if (categoryId) {
-        categories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select(["category.name AS name", "categorySlug.slug AS slug"])
-          .addSelect(
-            "(select Count(DISTINCT(question.id)) from question_category questionCat INNER JOIN questions question ON question.id = questionCat.question_id where questionCat.category_id = category.id AND question.status_id = 1)",
-            "questions_count"
-          )
-          .innerJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id = :categoryId", { categoryId })
-          .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.RELEVANT_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.getRelevantLinks.name);
+        return JSON.parse(cacheResults);
       } else {
-        categories = await getQueryManager()
-          .createQueryBuilder(Category, "category")
-          .select(["category.name AS name", "categorySlug.slug AS slug"])
-          .addSelect(
-            "(select Count(DISTINCT(question.id)) from question_category question where question.category_id = category.id)",
-            "questions_count"
-          )
-          .innerJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .where("category.parent_id IS NULL")
-          .getRawMany();
-      }
-      const links: any = {};
+        logCacheMiss(ENTITY.QA, this.getRelevantLinks.name);
+        let categories: {
+          name: string;
+          slug: string;
+          questions_count: number;
+        }[];
+        if (categoryId) {
+          categories = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select(["category.name AS name", "categorySlug.slug AS slug"])
+            .addSelect(
+              "(select Count(DISTINCT(question.id)) from question_category questionCat INNER JOIN questions question ON question.id = questionCat.question_id where questionCat.category_id = category.id AND question.status_id = 1)",
+              "questions_count"
+            )
+            .innerJoin(
+              Slug,
+              "categorySlug",
+              "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+            )
+            .where("category.parent_id = :categoryId", { categoryId })
+            .getRawMany();
+        } else {
+          categories = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select(["category.name AS name", "categorySlug.slug AS slug"])
+            .addSelect(
+              "(select Count(DISTINCT(question.id)) from question_category question where question.category_id = category.id)",
+              "questions_count"
+            )
+            .innerJoin(
+              Slug,
+              "categorySlug",
+              "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+            )
+            .where("category.parent_id IS NULL")
+            .getRawMany();
+        }
+        const links: any = {};
 
-      categories.forEach((category) => {
-        if (category.questions_count >= 3)
-          links[`${category.name}`] = `/questions/${category.slug}`;
-      });
-      return links;
+        categories.forEach((category) => {
+          if (category.questions_count >= 3)
+            links[category.name] = `/questions/${category.slug}`;
+        });
+        await redisClient.set(
+          `${REDIS_KEYS.RELEVANT_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
+          JSON.stringify(links),
+          {
+            EX: EXPIRY.SEVEN_DAYS,
+          }
+        );
+        return links;
+      }
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
+    }
+  }
+
+  async getQuestionsBySpecializationId(specId: number) {
+    try {
+      let result: { question: string; answer: string }[] = [];
+
+      if (specId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getQuestionsBySpecializationId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getQuestionsBySpecializationId.name);
+
+          // const categories =
+          //   this.specRepo.getSpecializationOnlyParentCategories(specId);
+
+          // let questions = await this.categoryRepo.getCategoryRelatedQuestions(
+          //   categories?.[0]?.id
+          // );
+        }
+      }
+
+      return result;
+    } catch (error) {
+      handleDbException(error);
     }
   }
 }
