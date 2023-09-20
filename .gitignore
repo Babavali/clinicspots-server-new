@@ -15,3 +15,5 @@ dist/
 
 .dccache
 ecosystem.json
+
+logs

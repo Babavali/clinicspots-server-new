@@ -8,7 +8,7 @@ import {
 } from "../utils/responses.util";
 import { Page } from "../entity";
 import { PageOptionsDto } from "../dtos";
-import { QUESTIONLISTINGTYPE } from "../utils/listingType.util";
+import { QUESTION_LISTING_TYPE } from "../utils/listingType.util";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -64,7 +64,7 @@ class QuestionAnswerController {
       });
       let result: any = {};
       if (
-        pageType.includes(QUESTIONLISTINGTYPE.ALL_QUESTIONS_LISTING.valueOf())
+        pageType.includes(QUESTION_LISTING_TYPE.ALL_QUESTIONS_LISTING.valueOf())
       ) {
         result = await this.quesAnsService.questionListing(
           pageType,
@@ -104,7 +104,6 @@ class QuestionAnswerController {
       });
       const questionSlug = req?.params?.question_slug;
       const result = await this.quesAnsService.questionPage(
-        req.page,
         req.xPublicUrl,
         questionSlug,
         pageOptionsDto

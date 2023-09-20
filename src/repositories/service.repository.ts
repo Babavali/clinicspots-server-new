@@ -1,49 +1,129 @@
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Service } from "../entity/service.entity";
 import { Slug } from "../entity/slug.entity";
-import DbException from "../exceptions/Db.exception";
 import { Categorizable } from "../entity/categorizable.entity";
 import { Category } from "../entity/category.entity";
+import redis from "../plugins/redis";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import {
+  City,
+  Facility,
+  Faq,
+  ServiceProvider,
+  State,
+  Tag,
+  Taggable,
+} from "../entity";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { ENTITY } from "../utils/enums/entity.enum";
 import { redisClient } from "../loaders/redis";
 import {
-  ASSISTED_KEYS_ENUM,
-  REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
-
+  GetCategoryEntity,
+  GetServiceEntity,
+  GetStateEntity,
+} from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 class ServiceRepository {
-  async getServiceBySlug(slug: string) {
+  async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`
+      if (serviceSlug) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getServiceBySlug.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getServiceBySlug.name);
+
+          const slug = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "service.meta_data AS meta_data",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(Service, "service", "service.id = slug.sluggable_id")
+            .where("slug = :serviceSlug", { serviceSlug })
+            .andWhere("sluggable_type = 'Service'")
+            .getRawOne();
+
+          await redis.set(
+            `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`,
+            JSON.stringify(slug),
+            {
+              EX: EXPIRY.SIXTY_DAYS,
+            }
+          );
+          return slug;
+        }
+      }
+
+      return null;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getServiceRelatedFaqs(serviceId: number) {
+    try {
+      const Label = "Frequently Asked Questions";
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
       );
+
+      let faqs: { question: string; answer: string }[] = [];
+
       if (cacheResults) {
-        return JSON.parse(cacheResults);
+        logCacheHit(ENTITY.SERVICE, this.getServiceRelatedFaqs.name);
+
+        faqs = JSON.parse(cacheResults);
       } else {
-        const SLUG = await getQueryManager()
-          .createQueryBuilder(Slug, "slug")
-          .select(["service"])
-          .innerJoin(Service, "service", "service.id = slug.sluggable_id")
-          .where("slug = :slug", { slug })
-          .andWhere("sluggable_type = 'Service'")
-          .getRawOne();
-        await redisClient.set(
-          `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS_ENUM.SERVICE_SLUG}:${slug}`,
-          JSON.stringify(SLUG),
+        logCacheMiss(ENTITY.SERVICE, this.getServiceRelatedFaqs.name);
+
+        faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select(["faq.question, faq.answer"])
+          .where("faq.status_id = 1")
+          .innerJoin(
+            Tag,
+            "tags",
+            "tags.owner_id = :serviceId AND tags.owner_type = 'Service'",
+            { serviceId }
+          )
+          .innerJoin(
+            Taggable,
+            "taggable",
+            "taggable.tag_id = tags.id AND taggable.taggable_type = 'Faq'"
+          )
+          .where("faq.id = taggable.taggable_id")
+          .limit(8)
+          .getRawMany();
+
+        await redis.set(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+          JSON.stringify(faqs),
           {
-            EX: 60 * 60 * 24 * 30,
+            EX: EXPIRY.THIRTY_DAYS,
           }
         );
-        return SLUG;
       }
+
+      return { label: Label, data: faqs };
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getServiceCountryPage(serviceIds: number[]) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
+      const cacheResults = await redis.get(
+        `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`
       );
       if (cacheResults) {
         return JSON.parse(cacheResults);
@@ -62,50 +142,168 @@ class ServiceRepository {
           )
           .getRawMany();
         if (services.length > 0)
-          await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
+          await redis.set(
+            `${REDIS_KEYS.SERVICE_BY_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`,
             JSON.stringify(services),
             {
-              EX: 60 * 60 * 24 * 7,
+              EX: EXPIRY.SEVEN_DAYS,
             }
           );
         return services;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getServiceById(serviceId: number) {
+  async getCategoriesByServiceId(
+    serviceId: number | undefined
+  ): Promise<GetCategoryEntity[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const service = await getQueryManager()
-          .createQueryBuilder(Service, "service")
-          .select(["service.*", "slug.slug AS service_slug"])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-          )
-          .where("service.id = :serviceId", { serviceId })
-          .getRawOne();
-        if (service)
-          await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serviceId}`,
-            JSON.stringify(service),
-            {
-              EX: 30 * (60 * 60 * 24), //30 days
-            }
-          );
-        return service;
+      let result: GetCategoryEntity[] = [];
+
+      if (serviceId) {
+        const redisKey = `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getCategoriesByServiceId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getCategoriesByServiceId.name);
+
+          let category = await getQueryManager()
+            .createQueryBuilder(Categorizable, "cbl")
+            .select([
+              "cbl.category_id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+            ])
+            .leftJoin(Slug, "slug", "slug.sluggable_id = category_id")
+            .innerJoin(Category, "category", "category.id = slug.sluggable_id")
+            .where("slug.sluggable_type = 'Category'")
+            .andWhere(
+              "cbl.categorizable_id = :serviceId AND cbl.categorizable_type = 'Service'",
+              { serviceId }
+            )
+            .getRawMany();
+
+          if (category.length > 0) result = category;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
+        }
       }
+
+      return result;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      throw handleDbException(error);
+    }
+  }
+  async getStatesByServiceIds(
+    serviceIds: number[],
+    facilityType: string
+  ): Promise<GetStateEntity[]> {
+    try {
+      let result: GetStateEntity[] = [];
+
+      if (serviceIds?.length > 0) {
+        const redisKey = `${REDIS_KEYS.STATE_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getStatesByServiceIds.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getStatesByServiceIds.name);
+
+          const states = await getQueryManager()
+            .createQueryBuilder(State, "state")
+            .select([
+              "state.id AS id",
+              "state.name AS name",
+              "state.country_id AS country_id",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(City, "city", "city.state_id = state.id")
+            .innerJoin(Facility, "facility", "facility.city_id = city.id")
+            .innerJoin(
+              ServiceProvider,
+              "serProvider",
+              "serProvider.service_providers_id = facility.id AND serProvider.service_providers_type = 'Facility' AND serProvider.service_id IN (:...serviceIds)",
+              { serviceIds }
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = state.id AND slug.sluggable_type = 'State'"
+            )
+            .where("facility.type = :facilityType", { facilityType })
+            .andWhere("facility.status_id = 1")
+            .getRawMany();
+
+          if (states?.length > 0) result = states;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getServiceById(serviceId: number): Promise<GetServiceEntity> {
+    try {
+      if (serviceId) {
+        const cacheResults = await redis.get(
+          `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getServiceById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getServiceById.name);
+
+          const service = await getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where("service.id = :serviceId", { serviceId })
+            .getRawOne();
+
+          if (service)
+            await redis.set(
+              `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+              JSON.stringify(service),
+              {
+                EX: EXPIRY.THIRTY_DAYS,
+              }
+            );
+
+          return service;
+        }
+      }
+
+      return null;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 
@@ -119,53 +317,127 @@ class ServiceRepository {
 
       return service;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getServiceCategory(serId: number | undefined) {
+  async getServiceOnlyParentCategories(
+    serId: number | undefined
+  ): Promise<GetCategoryEntity[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const service = await getQueryManager()
-          .createQueryBuilder(Categorizable, "categorizable")
-          .select([
-            "slug.slug AS slug",
-            "categorizable.category_id AS category_id",
-            "category.name AS category_name",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = categorizable.category_id AND slug.sluggable_type = 'Category'"
-          )
-          .leftJoin(
-            Category,
-            "category",
-            "category.id = categorizable.category_id"
-          )
-          .where(
-            "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
-            { serId }
-          )
-          .andWhere("category.parent_id IS NULL")
-          .getRawOne();
-        if (service)
+      let categories: GetCategoryEntity[] = [];
+
+      if (serId) {
+        const redisKey = `${REDIS_KEYS.SERVICE_PARENT_CATEGORIES}:${ASSISTED_KEYS.SERVICE_ID}#${serId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getServiceOnlyParentCategories.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.SERVICE,
+            this.getServiceOnlyParentCategories.name
+          );
+
+          const result = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.category_id = category.id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .where(
+              "categorizable.categorizable_id = :serId AND categorizable.categorizable_type = 'Service'",
+              { serId }
+            )
+            .andWhere("category.parent_id IS NULL")
+            .getRawMany();
+
+          if (result?.length > 0) categories = result;
+
+          await redis.set(redisKey, JSON.stringify(categories), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return categories;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getFaqsByServiceId(serviceId: number): Promise<
+    {
+      id: number;
+      question: string;
+      answer: string;
+    }[]
+  > {
+    try {
+      let faqs: {
+        id: number;
+        question: string;
+        answer: string;
+      }[] = [];
+
+      if (serviceId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+
+          faqs = await getQueryManager()
+            .createQueryBuilder(Tag, "tag")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+            .innerJoin(
+              Faq,
+              "faq",
+              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+            )
+            .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+              serviceId,
+            })
+            .andWhere("faq.status_id = 1")
+            .orderBy("faq.updated_at", "DESC")
+            .getRawMany();
+
           await redisClient.set(
-            `${REDIS_KEYS.SERVICE_CATEGORY}:${ASSISTED_KEYS_ENUM.SERVICE_ID}#${serId}`,
-            JSON.stringify(service),
+            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
+            JSON.stringify(faqs),
             {
-              EX: 30 * (60 * 60 * 24), //30 days
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
-        return service;
+        }
       }
+
+      return faqs;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      throw handleDbException(error);
     }
   }
 }

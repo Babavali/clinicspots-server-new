@@ -2,6 +2,7 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { NotFound } from "../exceptions";
 import { Slug } from "../entity";
+import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
 class ValidatePageTypeAndSlugs {
   protected slugRepo = container.cradle.slugRepo;
 
@@ -9,9 +10,9 @@ class ValidatePageTypeAndSlugs {
     let validatedResult:
       | {
           pageType: string;
-          category: Slug;
-          city_state_country: number;
-          area: Slug;
+          category: GetCategoryEntity;
+          cityStateCountryId: number;
+          area: GetAreaEntity;
           specialization: Slug;
           service: Slug;
         }
@@ -24,7 +25,7 @@ class ValidatePageTypeAndSlugs {
         if (Object.prototype.hasOwnProperty.call(slugValues, key)) {
           const slug = slugValues[key];
 
-          const SlugResponse = await this.slugRepo.getSlugBySlug(slug);
+          const SlugResponse = await this.slugRepo.getEntityBySlug(slug);
           if (SlugResponse) {
             slugs.push(SlugResponse);
           } else {
@@ -125,7 +126,7 @@ class ValidatePageTypeAndSlugs {
         specialization: Result?.specialization,
         service: Result?.service,
         category: Result?.category,
-        city_state_country: Result?.city_state_country?.sluggable_id,
+        cityStateCountryId: Result?.city_state_country?.sluggable_id,
         area: Result?.area,
       };
 

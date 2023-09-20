@@ -1,4 +1,4 @@
-export enum FACILITYTYPE {
+export enum FACILITY_TYPE {
   HOSPITAL = "Hospital",
   CLINIC = "Clinic",
 }

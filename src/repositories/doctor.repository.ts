@@ -17,24 +17,24 @@ import {
   Answer,
   DoctorCitation,
   Citation,
-  Tag,
-  Taggable,
-  Faq,
-  State,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
-import DbException from "../exceptions/Db.exception";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
-import {
-  ASSISTED_KEYS_ENUM,
-  REDIS_KEYS,
-} from "../utils/enums/redisQueryParameters.enum";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
-import Logger from "../loaders/logger";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Review } from "../entity/review.entity";
-
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { ENTITY } from "../utils/enums/entity.enum";
+import {
+  GetAreaEntity,
+  GetServiceEntity,
+  GetSpecEntity,
+} from "../types/GetEntity.type";
+import { sendRedisResponse } from "../utils/index.util";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -43,12 +43,15 @@ class DoctorRepository {
 
   async getDoctorById(docId: number) {
     try {
+      if (!docId) return {};
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${docId}`
+        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorById.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorById.name);
         const result = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -77,249 +80,168 @@ class DoctorRepository {
           .getRawOne();
         if (result)
           await redisClient.set(
-            `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${docId}`,
+            `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`,
             JSON.stringify(result),
             {
-              EX: 7 * (60 * 60 * 24), //7 days
+              EX: EXPIRY.SEVEN_DAYS, //7 days
             }
           );
         return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getDoctorReviews(doctorId: number) {
     try {
-      let reviews = await getQueryManager()
-        .createQueryBuilder(Review, "review")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-        ])
-        .leftJoin(Service, "service", "service.id = review.service_id")
-        .where("review.entity_id = :doctorId AND review.entity_type =:type", {
-          doctorId,
-          type: REVIEW_ENTITY_TYPE.DOCTOR,
-        })
-        .groupBy("review.doctor_id") // Group by doctor_id
-        .orderBy("review.created_at", "DESC")
-        .getRawOne();
-
-      return reviews;
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getSpecializationBasedLinks(cityId: number, specIds: number[]) {
-    try {
+      if (!doctorId) return {};
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`
+        `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorReviews.name);
         return JSON.parse(cacheResults);
       } else {
-        const specializations = await getQueryManager()
-          .createQueryBuilder(Specialization, "specialization")
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorReviews.name);
+        let reviews = await getQueryManager()
+          .createQueryBuilder(Review, "review")
           .select([
-            "specialization.name AS specialization_name",
-            "slug.slug AS slug",
+            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
           ])
-          .innerJoin(
-            SpecializationOwner,
-            "specOwner",
-            "specOwner.specialization_id = specialization.id"
-          )
-          .innerJoin(
-            Doctor,
-            "doctor",
-            "doctor.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Doctor'"
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-          )
-          .where("doctor.city_id = :cityId", { cityId })
-          .andWhere("specOwner.specialization_id IN (:...specIds)", { specIds })
-          .groupBy("specialization.name")
-          .having("COUNT(DISTINCT doctor.id) > 10")
-          .limit(10)
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${cityId}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_IDS}#${specIds}`,
-          JSON.stringify(specializations),
-          {
-            EX: 60 * 60 * 24 * 15,
-          }
-        );
+          .leftJoin(Service, "service", "service.id = review.service_id")
+          .where("review.entity_id = :doctorId AND review.entity_type =:type", {
+            doctorId,
+            type: REVIEW_ENTITY_TYPE.DOCTOR,
+          })
+          .groupBy("review.doctor_id") // Group by doctor_id
+          .orderBy("review.created_at", "DESC")
+          .getRawOne();
 
-        return specializations;
+        if (reviews)
+          await redisClient.set(
+            `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+            JSON.stringify(reviews),
+            {
+              EX: EXPIRY.ONE_DAY,
+            }
+          );
+        return reviews;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getDoctorListing(
     customPage: Page,
-    { specializationOrService, countryOrCity, area, pageType },
+    {
+      specializationOrService,
+      countryOrCity,
+      area,
+      pageType,
+    }: {
+      specializationOrService: Slug;
+      countryOrCity: number;
+      area: GetAreaEntity;
+      pageType: string;
+    },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const QueryBuilder = getQueryManager().createQueryBuilder(
-        Doctor,
-        "doctor"
-      );
-      let doctors = QueryBuilder.select(["doctor.id AS id"]).where(
-        "doctor.status_id = 1"
-      );
-      let firstLevelAreaIds: number[] = [];
+      let key: string = "";
 
-      switch (true) {
-        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
-          pageType
-        ):
-          const cityIds = await this.locationRepo.getCityIdsByCountryId(
-            countryOrCity
-          );
-          doctors
-            .innerJoin(
-              SpecializationOwner,
-              "specializationOwner",
-              "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
-            )
-            .innerJoin(
-              Specialization,
-              "specialization",
-              "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
-              { spec: specializationOrService.sluggable_id }
-            )
-            .andWhere("doctor.city_id IN (:...cityIds)", {
-              cityIds,
-            });
-          break;
-        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
-          pageType
-        ):
-          doctors
-            .innerJoin(
-              SpecializationOwner,
-              "specializationOwner",
-              "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
-            )
-            .innerJoin(
-              Specialization,
-              "specialization",
-              "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
-              { spec: specializationOrService.sluggable_id }
-            )
-            .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
-          break;
-        case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
-          pageType
-        ):
-          firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
-            area.sluggable_id
-          );
+      if (area?.id) {
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      } else {
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+      }
 
-          doctors
-            .innerJoin(
-              SpecializationOwner,
-              "specializationOwner",
-              "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
-            )
-            .innerJoin(
-              Specialization,
-              "specialization",
-              "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
-              { spec: specializationOrService.sluggable_id }
-            )
-            .leftJoin("doctor.doctor_visits", "docVisits")
-            .leftJoin("docVisits.facility", "docFacility");
+      const cacheResults = await redisClient.get(key);
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
 
-          if (firstLevelAreaIds.length > 0) {
-            let areaIds: number[] = [...firstLevelAreaIds];
-            for (let i = 0; i < firstLevelAreaIds.length; i++) {
-              let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
-                firstLevelAreaIds[i]
-              );
-              areaIds = [...areaIds, ...secondLevelAreaIds];
-            }
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorListing.name);
 
-            doctors.andWhere("docFacility.area_id IN (:...areaIds)", {
-              areaIds,
-            });
-          } else {
-            doctors.andWhere("doctor.city_id = :cityId", {
-              cityId: countryOrCity,
-            });
-          }
+        const QueryBuilder = getQueryManager().createQueryBuilder(
+          Doctor,
+          "doctor"
+        );
 
-          break;
-        case [DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf()].includes(pageType):
-          {
+        let doctors = QueryBuilder.select(["doctor.id AS id"]).where(
+          "doctor.status_id = 1"
+        );
+        let firstLevelAreaIds: number[] = [];
+
+        switch (true) {
+          case [DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf()].includes(
+            pageType
+          ): {
             const cityIds = await this.locationRepo.getCityIdsByCountryId(
               countryOrCity
             );
+
             doctors
               .innerJoin(
-                ServiceProvider,
-                "serviceProvider",
-                "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                SpecializationOwner,
+                "specializationOwner",
+                "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
               )
               .innerJoin(
-                Service,
-                "service",
-                "service.id = serviceProvider.service_id AND service.id = :service",
-                { service: specializationOrService.sluggable_id }
+                Specialization,
+                "specialization",
+                "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
+                { spec: specializationOrService.sluggable_id }
               )
               .andWhere("doctor.city_id IN (:...cityIds)", {
                 cityIds,
               });
+            break;
           }
-          break;
-        case [DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf()].includes(pageType):
-          {
+          case [DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf()].includes(
+            pageType
+          ): {
             doctors
               .innerJoin(
-                ServiceProvider,
-                "serviceProvider",
-                "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                SpecializationOwner,
+                "specializationOwner",
+                "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
               )
               .innerJoin(
-                Service,
-                "service",
-                "service.id = serviceProvider.service_id AND service.id = :service",
-                { service: specializationOrService.sluggable_id }
+                Specialization,
+                "specialization",
+                "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
+                { spec: specializationOrService.sluggable_id }
               )
-              .andWhere("doctor.city_id = :city", { city: countryOrCity });
+              .andWhere("doctor.city_id = :cityId", { cityId: countryOrCity });
+            break;
           }
-          break;
-        case [DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf()].includes(pageType):
-          {
-            firstLevelAreaIds = await this.areaRepo.nearByAreaIds(
-              area.sluggable_id
-            );
+          case [DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf()].includes(
+            pageType
+          ): {
+            firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(area?.id);
+
             doctors
               .innerJoin(
-                ServiceProvider,
-                "serviceProvider",
-                "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                SpecializationOwner,
+                "specializationOwner",
+                "doctor.id = specializationOwner.specialization_owners_id AND specializationOwner.specialization_owners_type = 'Doctor'"
               )
               .innerJoin(
-                Service,
-                "service",
-                "service.id = serviceProvider.service_id AND service.id = :service",
-                { service: specializationOrService.sluggable_id }
+                Specialization,
+                "specialization",
+                "specialization.id = specializationOwner.specialization_id AND specialization.id = :spec",
+                { spec: specializationOrService.sluggable_id }
               )
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility");
+
             if (firstLevelAreaIds.length > 0) {
               let areaIds: number[] = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
-                let secondLevelAreaIds = await this.areaRepo.nearByAreaIds(
+                let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                   firstLevelAreaIds[i]
                 );
                 areaIds = [...areaIds, ...secondLevelAreaIds];
@@ -333,191 +255,220 @@ class DoctorRepository {
                 cityId: countryOrCity,
               });
             }
+            break;
           }
-          break;
-        default:
-          break;
-      }
+          case [DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf()].includes(
+            pageType
+          ):
+            {
+              const cityIds = await this.locationRepo.getCityIdsByCountryId(
+                countryOrCity
+              );
+              doctors
+                .innerJoin(
+                  ServiceProvider,
+                  "serviceProvider",
+                  "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                )
+                .innerJoin(
+                  Service,
+                  "service",
+                  "service.id = serviceProvider.service_id AND service.id = :service",
+                  { service: specializationOrService.sluggable_id }
+                )
+                .andWhere("doctor.city_id IN (:...cityIds)", {
+                  cityIds,
+                });
+            }
+            break;
+          case [DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf()].includes(pageType):
+            {
+              doctors
+                .innerJoin(
+                  ServiceProvider,
+                  "serviceProvider",
+                  "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                )
+                .innerJoin(
+                  Service,
+                  "service",
+                  "service.id = serviceProvider.service_id AND service.id = :service",
+                  { service: specializationOrService.sluggable_id }
+                )
+                .andWhere("doctor.city_id = :city", { city: countryOrCity });
+            }
+            break;
+          case [DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf()].includes(pageType):
+            {
+              firstLevelAreaIds = await this.areaRepo.getNearByAreaIds(
+                area?.id
+              );
+              doctors
+                .innerJoin(
+                  ServiceProvider,
+                  "serviceProvider",
+                  "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+                )
+                .innerJoin(
+                  Service,
+                  "service",
+                  "service.id = serviceProvider.service_id AND service.id = :service",
+                  { service: specializationOrService.sluggable_id }
+                )
+                .leftJoin("doctor.doctor_visits", "docVisits")
+                .leftJoin("docVisits.facility", "docFacility");
+              if (firstLevelAreaIds.length > 0) {
+                let areaIds: number[] = [...firstLevelAreaIds];
+                for (let i = 0; i < firstLevelAreaIds.length; i++) {
+                  let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
+                    firstLevelAreaIds[i]
+                  );
+                  areaIds = [...areaIds, ...secondLevelAreaIds];
+                }
 
-      /** Fetching if there are custom doctor listing provided in Custom Page */
-      let orderedDoctorIds: number[] = [];
-
-      const OrderedDoctorsObj = customPage?.meta_data?.ordered_doctors;
-
-      if (OrderedDoctorsObj?.length > 0) {
-        orderedDoctorIds = _.map(OrderedDoctorsObj, "id").reverse();
-        doctors = doctors
-          .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
-          .orWhere("doctor.id IN (:...orderedDoctorIds)", {
-            orderedDoctorIds,
-          });
-      }
-
-      const ResultedDoctors = await doctors
-        .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-        // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-        .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-        .groupBy("doctor.id")
-        .addOrderBy("doctor.start_year", "ASC")
-        .getRawMany();
-
-      const ResultedDoctorIds = _.map(ResultedDoctors, "id");
-
-      let doctorsArr: any = [];
-      if (ResultedDoctorIds.length > 0) {
-        doctorsArr = getQueryManager()
-          .createQueryBuilder(Doctor, "doctor")
-          .select([
-            "doctor.id AS id",
-            "doctor.title_name AS title_name",
-            "doctor.first_name AS first_name",
-            "doctor.middle_name AS middle_name",
-            "doctor.last_name AS last_name",
-            "doctor.gender AS gender",
-            "doctor.email AS email",
-            "docPhone.phone AS phone",
-            "doctor.website AS website",
-            "doctor.bio AS bio",
-            "doctor.autogenerated_bio AS autogenerated_bio",
-            "doctor.promotion AS promotion",
-            "doctor.city_id AS city_id",
-            "doctor.start_year AS start_year",
-            "media.name AS media",
-            "docSlug.slug AS doctorSlug",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
-            "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
-            "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
-            "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
-          ])
-          .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
-          .leftJoin(
-            Media,
-            "media",
-            "media.entity_id = doctor.id AND media.entity_type = :type",
-            { type: REVIEW_ENTITY_TYPE.DOCTOR }
-          )
-          .innerJoin(
-            "doctor.slug",
-            "docSlug",
-            "docSlug.sluggable_type = 'Doctor'"
-          )
-          .innerJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-          // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-          .innerJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-          .leftJoin(
-            "facility.slug",
-            "facilitySlug",
-            "facilitySlug.sluggable_type = 'Facility'"
-          )
-          .leftJoin(City, "city", "city.id = facility.city_id")
-          .leftJoin("doctor.doctor_education", "docEducation")
-          .leftJoin("doctor.doctor_experience", "doctorExperience")
-          .where("doctor.id IN (:...ResultedDoctorIds)", {
-            ResultedDoctorIds,
-          })
-          .andWhere("doctor.status_id = 1");
-
-        if (orderedDoctorIds.length > 0) {
-          doctorsArr = doctorsArr.orderBy(
-            `field(doctor.id, ${ResultedDoctorIds})`
-          );
-        } else {
-          if (
-            [
-              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-            ].includes(pageType) &&
-            firstLevelAreaIds.length > 0
-          )
-            doctorsArr = doctorsArr.orderBy(
-              `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
-            );
-          else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
-        }
-
-        doctorsArr = await doctorsArr
-          .groupBy("doctor.id")
-          .offset(pageOptionsDto?.skip)
-          .limit(pageOptionsDto?.perPage)
-          .execute();
-
-        doctorsArr = doctorsArr.map((doctor: Doctor) => {
-          return {
-            ...doctor,
-            // attaching the meta info from Custom Page if having for this doctor
-            custom_page_meta: _.find(OrderedDoctorsObj, (meta) => {
-              if (doctor.id === meta?.id) return true;
-            }),
-          };
-        });
-      }
-
-      const total = await QueryBuilder.getCount();
-
-      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-      return new PageDto(doctorsArr, pageMetaDto);
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getListingFaqs(specializationOrService: Slug) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        let faqs;
-        if (specializationOrService.sluggable_type === "Specialization") {
-          faqs = await getQueryManager()
-            .createQueryBuilder(Tag, "tag")
-            .select(["faq.id AS id"])
-            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-            .innerJoin(
-              Faq,
-              "faq",
-              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-            )
-            .where(
-              "tag.owner_id = :specId AND tag.owner_type = 'Specialization'",
-              {
-                specId: specializationOrService.sluggable_id,
+                doctors.andWhere("docFacility.area_id IN (:...areaIds)", {
+                  areaIds,
+                });
+              } else {
+                doctors.andWhere("doctor.city_id = :cityId", {
+                  cityId: countryOrCity,
+                });
               }
-            )
-            .andWhere("faq.status_id = 1")
-            .orderBy("faq.updated_at", "DESC")
-            .getRawMany();
-        } else {
-          faqs = await getQueryManager()
-            .createQueryBuilder(Tag, "tag")
-            .select(["faq.question AS question", "faq.answer AS answer"])
-            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-            .innerJoin(
-              Faq,
-              "faq",
-              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-            )
-            .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
-              serviceId: specializationOrService.sluggable_id,
-            })
-            .andWhere("faq.status_id = 1")
-            .orderBy("faq.updated_at", "DESC")
-            .limit(8)
-            .getRawMany();
+            }
+            break;
+          default:
+            break;
         }
-        await redisClient.set(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS_ENUM.SPECIALIZATION_OR_SERVICE}:${specializationOrService.sluggable_type}#${specializationOrService.sluggable_id}`,
-          JSON.stringify(faqs),
-          {
-            EX: 7 * (60 * 60 * 24), //7 days
+
+        /** Fetching if there are custom doctor listing provided in Custom Page */
+        let orderedDoctorIds: number[] = [];
+
+        const OrderedDoctors = customPage?.meta_data?.ordered_doctors;
+
+        if (OrderedDoctors?.length > 0) {
+          orderedDoctorIds = _.map(OrderedDoctors, "id").reverse();
+          doctors = doctors
+            .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
+            .orWhere("doctor.id IN (:...orderedDoctorIds)", {
+              orderedDoctorIds,
+            });
+        }
+
+        const ResultedDoctors = await doctors
+          .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+          // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
+          .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+          .groupBy("doctor.id")
+          .addOrderBy("doctor.start_year", "ASC")
+          .getRawMany();
+
+        const ResultedDoctorIds = _.map(ResultedDoctors, "id");
+
+        let doctorsArr: any = [];
+        if (ResultedDoctorIds.length > 0) {
+          doctorsArr = getQueryManager()
+            .createQueryBuilder(Doctor, "doctor")
+            .select([
+              "doctor.id AS id",
+              "doctor.title_name AS title_name",
+              "doctor.first_name AS first_name",
+              "doctor.middle_name AS middle_name",
+              "doctor.last_name AS last_name",
+              "doctor.gender AS gender",
+              "doctor.email AS email",
+              "docPhone.phone AS phone",
+              "doctor.website AS website",
+              "doctor.bio AS bio",
+              "doctor.autogenerated_bio AS autogenerated_bio",
+              "doctor.promotion AS promotion",
+              "doctor.city_id AS city_id",
+              "doctor.start_year AS start_year",
+              "media.name AS media",
+              "docSlug.slug AS doctorSlug",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+              "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
+              "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
+              "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
+            ])
+            .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = doctor.id AND media.entity_type = :type",
+              { type: REVIEW_ENTITY_TYPE.DOCTOR }
+            )
+            .innerJoin(
+              "doctor.slug",
+              "docSlug",
+              "docSlug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+            // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
+            .leftJoin(
+              Facility,
+              "facility",
+              "docVisit.facility_id = facility.id"
+            )
+            .leftJoin(
+              "facility.slug",
+              "facilitySlug",
+              "facilitySlug.sluggable_type = 'Facility'"
+            )
+            .leftJoin(City, "city", "city.id = facility.city_id")
+            .leftJoin("doctor.doctor_education", "docEducation")
+            .leftJoin("doctor.doctor_experience", "doctorExperience")
+            .where("doctor.id IN (:...ResultedDoctorIds)", {
+              ResultedDoctorIds,
+            })
+            .andWhere("doctor.status_id = 1");
+
+          if (orderedDoctorIds.length > 0) {
+            doctorsArr = doctorsArr.orderBy(
+              `field(doctor.id, ${ResultedDoctorIds})`
+            );
+          } else {
+            if (
+              [
+                DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+                DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+              ].includes(pageType) &&
+              firstLevelAreaIds.length > 0
+            )
+              doctorsArr = doctorsArr.orderBy(
+                `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
+              );
+            else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
           }
-        );
-        return faqs;
+
+          doctorsArr = await doctorsArr
+            .groupBy("doctor.id")
+            .offset(pageOptionsDto?.skip)
+            .limit(pageOptionsDto?.perPage)
+            .execute();
+
+          doctorsArr = doctorsArr.map((doctor: Doctor) => {
+            return {
+              ...doctor,
+              // attaching the meta info from Custom Page if having for this doctor
+              custom_page_meta: _.find(OrderedDoctors, (meta) => {
+                if (doctor.id === meta?.id) return true;
+              }),
+            };
+          });
+        }
+
+        const total = await QueryBuilder.getCount();
+        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+        const result = new PageDto(doctorsArr, pageMetaDto);
+
+        await redisClient.set(key, JSON.stringify(result), {
+          EX: EXPIRY.ONE_DAY,
+        });
+
+        return result;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
@@ -529,7 +480,7 @@ class DoctorRepository {
     }
   }
 
-  async addReview(doctorId: number, body: Review) {
+  async addReview(doctorId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
         .createQueryBuilder()
@@ -546,18 +497,25 @@ class DoctorRepository {
         })
         .execute();
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getDoctorBySlug(doctorSlug: string) {
     try {
+      if (!doctorSlug) throw new Error("Doctor Slug not provided");
+
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_SLUG}:${doctorSlug}`
+        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`
       );
+
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
+
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorBySlug.name);
+
         let doctor: any = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
           .select([
@@ -585,7 +543,6 @@ class DoctorRepository {
             "JSON_ARRAYAGG(doctorMembership.name)as memberships",
             "JSON_ARRAYAGG(JSON_OBJECT('name', docAward.name, 'year', docAward.year))as awards",
             "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-            // "JSON_ARRAYAGG(JSON_OBJECT('paper_name', citation.paper_name, 'paper_link', citation.paper_link, 'published_year', citation.published_year))as citations",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
           ])
@@ -602,12 +559,6 @@ class DoctorRepository {
           .leftJoin("doctor.doctor_award", "docAward")
           .leftJoin("doctor.doctor_registration", "docRegistration")
           .leftJoin("doctor.doctor_phone", "docPhone")
-          // .leftJoin(
-          //   DoctorCitation,
-          //   "docCitation",
-          //   "docCitation.doctor_id = doctor.id"
-          // )
-          // .leftJoin(Citation, "citation", "docCitation.citation_id = citation.id")
           .leftJoin("doctor.city", "city")
           .leftJoin("city.slug", "citySlug", "citySlug.sluggable_type = 'City'")
           .leftJoin("doctor.doctor_visits", "docVisits")
@@ -624,245 +575,226 @@ class DoctorRepository {
           .getRawOne();
 
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS_ENUM.DOCTOR_SLUG}:${doctorSlug}`,
+          `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`,
           JSON.stringify(doctor),
           {
-            EX: 2 * (60 * 60 * 24), // 2 days
+            EX: EXPIRY.TWO_DAYS,
           }
         );
+
         return doctor;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
-  async getDoctorSpecializations(doctorId: number) {
+  async getDoctorSpecializations(
+    doctorId: number | undefined
+  ): Promise<GetSpecEntity[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
-      );
+      let result: GetSpecEntity[] = [];
 
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      }
-      let specializations: any = await getQueryManager()
-        .createQueryBuilder(SpecializationOwner, "specOwner")
-        .select([
-          // "specOwner.id",
-          "spec.id AS id",
-          "spec.name AS name",
-          "spec.common_name AS common_name",
-          "spec.adjective AS adjective",
-          "spec.description AS description",
-          "slug.slug AS slug",
-        ])
-        .leftJoin(
-          Specialization,
-          "spec",
-          "spec.id = specOwner.specialization_id"
-        )
-        .where(
-          "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
-          { doctorId }
-        )
-        .leftJoin("spec.slug", "slug", "slug.sluggable_type = 'Specialization'")
-        .getRawMany();
-      await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
-        JSON.stringify(specializations),
-        {
-          EX: 3 * (60 * 60 * 24), // 3 days
+      if (doctorId) {
+        const redisKey = `${REDIS_KEYS.DOCTOR_SPECIALIZATIONS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getDoctorSpecializations.name);
+
+          let specializations: GetSpecEntity[] = await getQueryManager()
+            .createQueryBuilder(SpecializationOwner, "specOwner")
+            .select([
+              "spec.id AS id",
+              "spec.adjective AS name",
+              "slug.slug AS slug",
+            ])
+            .leftJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id"
+            )
+            .where(
+              "specOwner.specialization_owners_id = :doctorId AND specOwner.specialization_owners_type = 'Doctor'",
+              { doctorId }
+            )
+            .leftJoin(
+              "spec.slug",
+              "slug",
+              "slug.sluggable_type = 'Specialization'"
+            )
+            .getRawMany();
+
+          if (specializations.length > 0) result = specializations;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
-      );
-      return specializations;
+      }
+
+      return result;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      throw handleDbException(error);
     }
   }
 
-  async getDoctorServices(doctorId: number) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
-      );
+  // async getDoctorRatings(doctorId: number) {
+  //   try {
+  //     let ratings:
+  //       | {
+  //           average_rating: string;
+  //           rating_count: string;
+  //         }
+  //       | undefined = await getQueryManager()
+  //       .createQueryBuilder(Review, "review")
+  //       .select([
+  //         "ROUND(AVG(review.rating),1) AS average_rating",
+  //         "COUNT(review.id) AS rating_count",
+  //       ])
+  //       .where("review.entity_id = :doctorId AND review.entity_type = :type", {
+  //         doctorId,
+  //         type: REVIEW_ENTITY_TYPE.DOCTOR,
+  //       })
+  //       .getRawOne();
 
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      }
-      let services: any = await getQueryManager()
-        .createQueryBuilder(ServiceProvider, "serProvider")
-        .select([
-          "service.id AS id",
-          "service.name AS name",
-          "service.description AS description",
-        ])
-        .leftJoin(Service, "service", "service.id = serProvider.service_id")
-        .where(
-          "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
-          { doctorId }
-        )
-        .getRawMany();
-      await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
-        JSON.stringify(services),
-        {
-          EX: 3 * (60 * 60 * 24), // 3 days
+  //     let result: {
+  //       average_rating: number;
+  //       rating_count: number;
+  //     } = {
+  //       average_rating: 0,
+  //       rating_count: 0,
+  //     };
+  //     result.average_rating =
+  //       ratings?.average_rating && !isNaN(parseFloat(ratings.average_rating))
+  //         ? parseFloat(ratings.average_rating)
+  //         : 0;
+  //     result.rating_count =
+  //       ratings?.rating_count && !isNaN(parseInt(ratings.rating_count))
+  //         ? parseInt(ratings.rating_count)
+  //         : 0;
+  //     return ratings;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
+
+  async getDoctorServices(doctorId: number): Promise<GetServiceEntity[]> {
+    try {
+      let result: GetServiceEntity[] = [];
+      if (doctorId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getDoctorServices.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getDoctorServices.name);
+
+          const services: GetServiceEntity[] = await getQueryManager()
+            .createQueryBuilder(ServiceProvider, "serProvider")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = serProvider.service_id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where(
+              "serProvider.service_providers_id = :doctorId AND serProvider.service_providers_type = 'Doctor'",
+              { doctorId }
+            )
+            .getRawMany();
+
+          if (services.length > 0) result = services;
+
+          await redisClient.set(
+            `${REDIS_KEYS.DOCTOR_SERVICES}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         }
-      );
-      return services;
+      }
+
+      return result;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      throw handleDbException(error);
     }
   }
 
   async getDoctorRatings(doctorId: number) {
     try {
-      let ratings = await getQueryManager()
-        .createQueryBuilder(Review, "review")
-        .select([
-          "ROUND(AVG(review.rating),1) AS average_rating",
-          "COUNT(review.id) AS rating_count",
-        ])
-        .where("review.entity_id = :doctorId AND review.entity_type = :type", {
-          doctorId,
-          type: REVIEW_ENTITY_TYPE.DOCTOR,
-        })
-        .getRawOne();
+      if (!doctorId) return {};
 
-      return ratings;
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getServicesBasedLinksOfCountry(
-    countryOrCity: number,
-    serviceIds: number[]
-  ) {
-    try {
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
+        `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
+
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorRatings.name);
+
         return JSON.parse(cacheResults);
       } else {
-        if (serviceIds.length === 0) return [];
-        let services = getQueryManager()
-          .createQueryBuilder(Service, "service")
-          .select(["service.name AS service_name", "slug.slug AS slug"])
-          .innerJoin(
-            ServiceProvider,
-            "serviceProvider",
-            "serviceProvider.service_id = service.id"
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorRatings.name);
+
+        const ratings = await getQueryManager()
+          .createQueryBuilder(Review, "review")
+          .select([
+            "ROUND(AVG(review.rating),1) AS average_rating",
+            "COUNT(review.id) AS rating_count",
+          ])
+          .where(
+            "review.entity_id = :doctorId AND review.entity_type = :type",
+            {
+              doctorId,
+              type: REVIEW_ENTITY_TYPE.DOCTOR,
+            }
           )
-          .innerJoin(
-            Doctor,
-            "doctor",
-            "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
-          )
-          .innerJoin(City, "city", "city.id = doctor.city_id")
-          .innerJoin(State, "state", "state.id = city.state_id")
-          .where("state.country_id = :countryOrCity", { countryOrCity })
-          .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
-            serviceIds,
-          })
-          .groupBy("service.name");
-        if (countryOrCity !== 101)
-          services.having("COUNT(DISTINCT doctor.id) > 5");
-        else {
-          services.having("COUNT(DISTINCT doctor.id) > 100");
-        }
-        const servicesList = await services.limit(10).getRawMany();
+          .getRawOne();
+
         await redisClient.set(
-          `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.COUNTRY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
-          JSON.stringify(servicesList),
+          `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
+          JSON.stringify(ratings),
           {
-            EX: 60 * 60 * 24 * 15,
+            EX: EXPIRY.ONE_DAY, // 1 day
           }
         );
 
-        return servicesList;
+        return ratings;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
-    }
-  }
-
-  async getServicesBasedLinksOfCity(
-    countryOrCity: number,
-    serviceIds: number[]
-  ) {
-    try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        if (serviceIds.length > 0) {
-          let services = getQueryManager()
-            .createQueryBuilder(Service, "service")
-            .select(["service.name AS service_name", "slug.slug AS slug"])
-            .innerJoin(
-              ServiceProvider,
-              "serviceProvider",
-              "serviceProvider.service_id = service.id"
-            )
-            .innerJoin(
-              Doctor,
-              "doctor",
-              "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
-            )
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
-            )
-            .innerJoin(City, "city", "city.id = doctor.city_id")
-            .where("city.id = :countryOrCity", { countryOrCity })
-            .andWhere("serviceProvider.service_id IN (:...serviceIds)", {
-              serviceIds,
-            })
-            .groupBy("service.name");
-          services.having("COUNT(DISTINCT doctor.id) > 5");
-
-          const servicesList = await services.limit(10).getRawMany();
-
-          await redisClient.set(
-            `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS_ENUM.CITY_ID}#${countryOrCity}:${ASSISTED_KEYS_ENUM.SERVICE_IDS}#${serviceIds}`,
-            JSON.stringify(servicesList),
-            {
-              EX: 60 * 60 * 24 * 15,
-            }
-          );
-          return servicesList;
-        }
-        return [];
-      }
-    } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getDoctorCitations(doctorId: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
+        `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`
       );
-
       if (cacheResults) {
-        Logger.debug(
-          "CACHE_HIT:",
-          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
-        );
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorCitations.name);
         return JSON.parse(cacheResults);
       } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorCitations.name);
         const citations = await getQueryManager()
           .createQueryBuilder(DoctorCitation, "docCitation")
           .select([
@@ -876,35 +808,34 @@ class DoctorRepository {
             { doctorId }
           )
           .getRawMany();
-        Logger.debug(
-          "CACHE_MISS:",
-          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`
-        );
+
         await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS_ENUM.DOCTOR_ID}#${doctorId}`,
+          `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
           JSON.stringify(citations),
           {
-            EX: 7 * (60 * 60 * 24), //7 days
+            EX: EXPIRY.SEVEN_DAYS, //7 days
           }
         );
         return citations;
       }
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
+      if (!doctorId) return [];
       const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
-          ASSISTED_KEYS_ENUM.DOCTOR_ID
-        }#${doctorId}${limit ? `:${ASSISTED_KEYS_ENUM.LIMIT}#${limit}` : ""}`
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        }`
       );
-
       if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getAnswersOfDoctor.name);
         return JSON.parse(cacheResults);
       }
+      logCacheMiss(ENTITY.DOCTOR, this.getAnswersOfDoctor.name);
       let answers: any = getQueryManager()
         .createQueryBuilder(Answer, "answer")
         .select([
@@ -931,26 +862,29 @@ class DoctorRepository {
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
       await redisClient.set(
-        `${REDIS_KEYS.DOCTOR_ANSWERS}:${
-          ASSISTED_KEYS_ENUM.DOCTOR_ID
-        }#${doctorId}${limit ? `:${ASSISTED_KEYS_ENUM.LIMIT}#${limit}` : ""}`,
+        `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
+          limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
+        }`,
         JSON.stringify(answers),
         {
-          EX: 2 * (60 * 60 * 24), // 2 days
+          EX: EXPIRY.TWO_DAYS, // 2 days
         }
       );
 
       return answers;
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
-
+  //* For Mobile App
+  //! Do not edit
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
     try {
-      const areaIds = await this.areaRepo.nearByAreaIds(areaId);
+      const areaIds = await this.areaRepo.getNearByAreaIds(areaId);
 
-      let doctorIds: any = await getQueryManager()
+      let doctorIdsObj: {
+        doctorId: number;
+      }[] = await getQueryManager()
         .createQueryBuilder(DoctorVisit, "doctor_visits")
         .select(["doctor.id AS doctorId"])
         .innerJoin(
@@ -976,16 +910,19 @@ class DoctorRepository {
         .getRawMany<{
           doctorId: number;
         }>();
-      doctorIds = doctorIds.map((obj: any) => {
-        return obj.doctorId;
-      });
+      let doctorIds: number[] = doctorIdsObj.map(
+        (obj: { doctorId: number }) => {
+          return obj.doctorId;
+        }
+      );
       const MyPosition = doctorIds.indexOf(doctorId) + 1;
       return { doctorIds, myPosition: MyPosition };
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 
+  //For Mobile App
   async getListingPages(doctorId: number) {
     try {
       let result = await getQueryManager()
@@ -1013,7 +950,7 @@ class DoctorRepository {
       });
       return Promise.all(result);
     } catch (error: any) {
-      throw new DbException({ message: error?.message });
+      handleDbException(error);
     }
   }
 }
