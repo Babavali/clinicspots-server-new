@@ -763,10 +763,11 @@ class CostService {
               serviceIds = serviceIds.filter((serId) => {
                 return serId != service?.id;
               });
+
               let costPages =
                 listingType === LISTING_TYPE.CITY
-                  ? await this.countryRepository.getTopCitiesCostPagesByCountryId(
-                      country.id,
+                  ? await this.cityRepository.getCostPagesByCityId(
+                      city?.id,
                       serviceIds
                     )
                   : await this.countryRepository.getCostPagesByCountryId(
