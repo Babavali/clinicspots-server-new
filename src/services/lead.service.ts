@@ -224,6 +224,16 @@ class LeadService {
     body: DoctorLeadRecord & { form_position: string; city: string }
   ) {
     try {
+      const ifLeadAlreadyPresent = await this.leadRepo.checkDuplicateDoctorLead(
+        body
+      );
+      if (ifLeadAlreadyPresent) {
+        return {
+          legacy_system: false,
+          current_system: false,
+          message: "Duplicate Doctor Lead",
+        };
+      }
       let promiseArr: any = [];
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
@@ -360,6 +370,16 @@ class LeadService {
     body: PartnerLeadRecord & { form_position: string; city: string }
   ) {
     try {
+      const ifLeadAlreadyPresent = await this.leadRepo.checkDuplicatePartnerLead(
+        body
+      );
+      if (ifLeadAlreadyPresent) {
+        return {
+          legacy_system: false,
+          current_system: false,
+          message: "Duplicate Partner Lead",
+        };
+      }
       const city = await this.cityRepo.getCityByName(body?.city);
       if (!city?.id) {
         Logger.log("City not found ", body?.city);
