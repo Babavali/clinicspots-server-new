@@ -12,17 +12,18 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { convertYearToNumber, getFaqByTagIds } from "../utils/index.util";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepo = container.cradle.leadRepository;
   protected docService = container.cradle.doctorService;
   protected quesAnsRepo = container.cradle.quesAnsRepository;
+  protected cityRepo = container.cradle.cityRepository;
+  protected countryRepo = container.cradle.countryRepository;
+  protected specRepo = container.cradle.specializationRepo;
 
-  async blogListing(
-    xPublicUrl: string,
-    pageOptionsDto: PageOptionsDto
-  ) {
+  async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
     try {
       const blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
@@ -313,26 +314,22 @@ class BlogService {
           );
         }
 
-        const specialization: {
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getSpecializationByCategoryId(
-          categoryIds[0]
-        );
+        const specialization =
+          await this.categoryRepo.getSpecializationsByCategoryId(
+            categoryIds[0]
+          )?.[0];
 
-        // TODO (Count the number of doctors in specailization and then add links)
-        result.links = {
-          [`${specialization?.name} in Mumbai`]: `/${specialization?.slug}/mumbai`,
-          [`${specialization?.name} in Delhi`]: `/${specialization?.slug}/delhi`,
-          [`${specialization?.name} in Bangalore`]: `/${specialization?.slug}/bangalore`,
-          [`${specialization?.name} in Chennai`]: `/${specialization?.slug}/chennai`,
-          [`${specialization?.name} in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
-          [`${specialization?.name} in Pune`]: `/${specialization?.slug}/pune`,
-          [`${specialization?.name} in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
-          [`${specialization?.name} in Kolkata`]: `/${specialization?.slug}/kolkata`,
-          [`${specialization?.name} in Noida`]: `/${specialization?.slug}/noida`,
-          [`${specialization?.name} in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
-        };
+        const topIndianCities =
+          await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
+            COUNTRY_ID.INDIA
+          );
+
+        topIndianCities.forEach((topCity) => {
+          if (topCity)
+            result.links[
+              `${specialization?.name} in ${_.capitalize(topCity.name)}`
+            ] = `/${specialization?.slug}/${topCity.slug}`;
+        });
 
         await redisClient.set(
           `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.CITY_DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
@@ -375,42 +372,42 @@ class BlogService {
           );
         }
 
-        const category: {
-          id: number;
-          name: string;
-          slug: string;
-        } = await this.categoryRepo.getCategoryById(categoryIds[0]);
+        const category = await this.categoryRepo.getCategoryById(
+          categoryIds[0]
+        );
 
-        // const re1 = await this.categoryRepo.getCategoryHospitalCountByCityId(
-        //   categoryIds[0],
-        //   101,
-        //   _.capitalize(ENTITY.HOSPITAL)
-        // );
-        // console.log({ re1 });
-        // TODO (Count the number of hospitals in category and then add links)
-        result.links = {
-          [`${category?.name} Hospitals in Mumbai`]: `/hospitals/${category?.slug}/mumbai`,
-          [`${category?.name} Hospitals in Delhi`]: `/hospitals/${category?.slug}/delhi`,
-          [`${category?.name} Hospitals in Bangalore`]: `/hospitals/${category?.slug}/bangalore`,
-          [`${category?.name} Hospitals in Chennai`]: `/hospitals/${category?.slug}/chennai`,
-          [`${category?.name} Hospitals in Hyderabad`]: `/hospitals/${category?.slug}/hyderabad`,
-          [`${category?.name} Hospitals in Pune`]: `/hospitals/${category?.slug}/pune`,
-          [`${category?.name} Hospitals in Ahmedabad`]: `/hospitals/${category?.slug}/ahmedabad`,
-          [`${category?.name} Hospitals in Kolkata`]: `/hospitals/${category?.slug}/kolkata`,
-          [`${category?.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
-          [`${category?.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
-        };
+        const topIndianCities =
+          await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
+            COUNTRY_ID.INDIA
+          );
+
+        if (topIndianCities) {
+          for (let i = 0; i < topIndianCities.length; i++) {
+            const city = topIndianCities[i];
+            const hospitalCount =
+              await this.categoryRepo.getCategoryHospitalCountByCityId(
+                categoryIds[0],
+                city?.id,
+                _.capitalize(ENTITY.HOSPITAL)
+              );
+
+            if (hospitalCount > 3) {
+              result.links[
+                `${category?.name} Hospitals in ${_.capitalize(city?.name)}`
+              ] = `/hospitals/${category?.slug}/${city?.slug}`;
+            }
+          }
+        }
 
         await redisClient.set(
           `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.CITY_HOSPITAL_LINKS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.TWO_DAYS,
+            EX: EXPIRY.SEVEN_DAYS,
           }
         );
-
-        return result;
       }
+
       return result;
     } catch (error: any) {
       throw error;
@@ -508,13 +505,14 @@ class BlogService {
             leadTemplateIdArray.push(parseInt(id));
           });
           const leadTemplates: {
-            lead_template_id: number;
-            lead_template_template_data: string;
+            id: number;
+            template_data: {};
           }[] = await this.leadRepo.getLeadTemplates(leadTemplateIdArray);
+
           result = leadTemplates?.map((leadTemplate) => {
             return {
-              id: leadTemplate?.lead_template_id,
-              template_data: leadTemplate?.lead_template_template_data,
+              id: leadTemplate?.id,
+              template_data: leadTemplate?.template_data,
             };
           });
         }
@@ -695,7 +693,7 @@ class BlogService {
                 links: {},
               };
               const service_ids: number[] = blog?.category_ids
-                ? await this.categoryRepo.getCategoryServiceIds(
+                ? await this.categoryRepo.getServiceIdsByCategoryId(
                     blog?.category_ids[0]
                   )
                 : [];
@@ -729,7 +727,7 @@ class BlogService {
           if (blog?.category_ids.length > 0) {
             const relatedCostLinks: { [key: string]: string } = {};
             let service_ids: number[] = blog?.category_ids
-              ? await this.categoryRepo.getCategoryServiceIds(
+              ? await this.categoryRepo.getServiceIdsByCategoryId(
                   blog?.category_ids[0]
                 )
               : [];

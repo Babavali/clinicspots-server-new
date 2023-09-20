@@ -105,10 +105,7 @@ class PatientStoryService {
     }
   }
 
-  async patientStoryPage(
-    xPublicUrl: string,
-    patientStorySlug: string
-  ) {
+  async patientStoryPage(xPublicUrl: string, patientStorySlug: string) {
     try {
       const patientStory =
         await this.patientStoryRepository.getPatientStoryBySlug(
@@ -225,58 +222,58 @@ class PatientStoryService {
     }
   }
 
-  async getRelatedSpecializationLinks(categoryId: number, city: string) {
-    try {
-      const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
-      const countryId: { id: number } =
-        await this.locationRepo.getCountryByCityId(cityObj?.id);
-      const specialization =
-        await this.categoryRepo.getSpecializationByCategoryId(categoryId);
+  // async getRelatedSpecializationLinks(categoryId: number, city: string) {
+  //   try {
+  //     const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
+  //     const countryId: { id: number } =
+  //       await this.locationRepo.getCountryByCityId(cityObj?.id);
+  //     const specializations =
+  //       await this.categoryRepo.getSpecializationsByCategoryId(categoryId);
 
-      let result: LooseObject = {
-        label: "Related Specialization Doctors",
-        links: {},
-      };
-      if (countryId?.id === COUNTRY_ID.INDIA) {
-        result.links = {
-          [`${specialization.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
-          [`${specialization.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
-          [`${specialization.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
-          [`${specialization.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
-          [`${specialization.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
-          [`${specialization.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
-          [`${specialization.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
-          [`${specialization.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
-          [`${specialization.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
-          [`${specialization.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.TURKEY) {
-        result.links = {
-          [`${specialization.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
-          [`${specialization.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
-          [`${specialization.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
-          [`${specialization.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
-          [`${specialization.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.THAILAND) {
-        result.links = {
-          [`${specialization.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
-        };
-      }
-      if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-        result.links = {
-          [`${specialization.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
-          [`${specialization.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
-        };
-      }
+  //     let result: LooseObject = {
+  //       label: "Related Specialization Doctors",
+  //       links: {},
+  //     };
+  //     if (countryId?.id === COUNTRY_ID.INDIA) {
+  //       result.links = {
+  //         [`${specialization?.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
+  //         [`${specialization?.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
+  //         [`${specialization?.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
+  //         [`${specialization?.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
+  //         [`${specialization?.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
+  //         [`${specialization?.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
+  //         [`${specialization?.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
+  //         [`${specialization?.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
+  //         [`${specialization?.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
+  //         [`${specialization?.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.TURKEY) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
+  //         [`${specialization?.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
+  //         [`${specialization?.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
+  //         [`${specialization?.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
+  //         [`${specialization?.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.THAILAND) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
+  //       };
+  //     }
+  //     if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
+  //       result.links = {
+  //         [`${specialization?.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
+  //         [`${specialization?.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
+  //       };
+  //     }
 
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
+  //     return result;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   async getRelatedPatientStories(id: number, categoryIds: number[]) {
     try {
@@ -309,11 +306,9 @@ class PatientStoryService {
 
   async getLocationBasedHospitalLinks(categoryIds: number[]) {
     try {
-      const categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryIds[0]);
+      const categoryObj = await this.categoryRepo.getCategoryById(
+        categoryIds[0]
+      );
 
       return {
         label: "Other Searched Cities",
@@ -346,45 +341,43 @@ class PatientStoryService {
         id: number;
         name: string;
         slug: string;
-      } = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
+      } | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
-      const costPages: {
-        meta_data: {
-          category: {
-            id: number;
+      if (countryObj) {
+        const costPages: {
+          meta_data: {
+            category: {
+              id: number;
+            };
           };
-        };
-      }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
-      let categoryObj: {
-        id: number;
-        name: string;
-        slug: string;
-      } = await this.categoryRepo.getCategoryById(categoryId);
+        }[] = await this.costRepo.getCountryCategoryIds(countryObj?.id);
+        let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
 
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-      if (categoryIds && categoryIds?.length > 0) {
-        let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-          categoryIds
-        );
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+            categoryIds
+          );
 
-        if (categoryObj?.name) {
-          categories = categories.filter((item) => {
-            return item !== categoryObj.id;
+          if (categoryObj?.name) {
+            categories = categories.filter((item) => {
+              return item !== categoryObj?.id;
+            });
+          }
+
+          categories = categories?.slice(0, 10);
+          categories.forEach((category) => {
+            result.links[
+              `${category?.name} Hospitals in ${countryObj?.name}`
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
-
-        categories = categories?.slice(0, 10);
-        categories.forEach((category) => {
-          result.links[
-            `${category?.name} Hospitals in ${countryObj?.name}`
-          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
-        });
       }
       return result;
     } catch (error: any) {
@@ -407,7 +400,9 @@ class PatientStoryService {
       for (let i = 0; i < category_ids.length; i++) {
         service_ids = [
           ...service_ids,
-          ...(await this.categoryRepo.getCategoryServiceIds(category_ids[i])),
+          ...(await this.categoryRepo.getServiceIdsByCategoryId(
+            category_ids[i]
+          )),
         ];
       }
 
@@ -415,12 +410,10 @@ class PatientStoryService {
       service_ids = [...new Set(service_ids)];
       let specialization_ids: any = [];
       for (let i = 0; i < category_ids.length; i++) {
-        specialization_ids = [
-          ...specialization_ids,
-          ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_ids[i]
-          )),
-        ];
+        const result = await this.categoryRepo.getSpecializationIdsByCategoryId(
+          category_ids[i]
+        );
+        if (result) specialization_ids = [...specialization_ids, ...result];
       }
 
       //Remove Duplicate specialization ids
@@ -864,8 +857,11 @@ class PatientStoryService {
 
       lead_form_source.source = title;
       const specializationsIds =
-        await this.categoryRepo.getCategorySpecializationIds(category_ids[0]);
-      if (specializationsIds.length > 0) {
+        await this.categoryRepo.getSpecializationIdsByCategoryId(
+          category_ids[0]
+        );
+
+      if (specializationsIds && specializationsIds?.length > 0) {
         lead_form_source.specialization.id = specializationsIds[0];
         const spec_name = await getQueryManager()
           .createQueryBuilder(Specialization, "specialization")

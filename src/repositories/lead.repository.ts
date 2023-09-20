@@ -5,63 +5,60 @@ import { LeadTemplate } from "../entity/leadTemplate.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import moment from "moment";
 import { Brackets } from "typeorm";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class LeadRepository {
-  async getLeadTemplates(templateIds: number[]) {
+  async getLeadTemplates(
+    templateIds: number[]
+  ): Promise<{ id: number; template_data: LooseObject }[]> {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_ID}#${templateIds}`
-      );
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const Result = await getQueryManager()
-          .createQueryBuilder(LeadTemplate, "lead_template")
-          .select(["lead_template.template_data", "lead_template.id"])
-          .where("lead_template.id IN (:...templateIds)", {
-            templateIds,
-          })
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_ID}#${templateIds}`,
-          JSON.stringify(Result),
-          {
-            EX: EXPIRY.FOURTEEN_DAYS, // 15 days
-          }
+      if (templateIds.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_IDS}#${templateIds}`
         );
-        return Result;
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.LEAD, this.getLeadTemplates.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.LEAD, this.getLeadTemplates.name);
+
+          const result = await getQueryManager()
+            .createQueryBuilder(LeadTemplate, "lead_template")
+            .select([
+              "lead_template.id AS id",
+              "lead_template.template_data AS template_data",
+            ])
+            .where("lead_template.id IN (:...templateIds)", {
+              templateIds,
+            })
+            .getRawMany();
+
+          await redisClient.set(
+            `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_IDS}#${templateIds}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+
+          return result;
+        }
       }
+
+      return [];
     } catch (err: any) {
-      handleDbException(err);
+      throw handleDbException(err);
     }
   }
 
   async addDoctorLead(body: DoctorLeadRecord, cityId: number) {
     try {
-      let saleEmpId: number | null = null;
-      const mostRecentLead = await getQueryManager()
-        .createQueryBuilder(DoctorLeadRecord, "doc_leads")
-        .select(["doc_leads.sales_emp_id AS sales_emp_id"])
-        .orderBy("doc_leads.created_at", "DESC")
-        .getRawOne();
-
-      /**
-       * We will now assign doctor leads in alternatively
-       * One time to pushpanjali and one time to roma
-       */
-
-      // PUSHPANJALI
-      if (mostRecentLead.sales_emp_id === 55) {
-        saleEmpId = 54;
-      }
-      // ROMA
-      if (mostRecentLead.sales_emp_id === 54) {
-        saleEmpId = 55;
-      }
-
       await getQueryManager()
         .createQueryBuilder()
         .insert()
@@ -74,8 +71,7 @@ class LeadRepository {
           source: body?.source,
           city_id: cityId,
           form_position: body?.form_position,
-          //@ts-ignore
-          sales_emp_id: saleEmpId,
+          sales_emp_id: 55,
           created_at: new Date(),
           updated_at: new Date(),
         })
