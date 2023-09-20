@@ -4,7 +4,6 @@ enum Order {
   ASC = "ASC",
   DESC = "DESC",
 }
-
 export class PageOptionsDto {
   constructor({ page, perPage }) {
     this.page = page;

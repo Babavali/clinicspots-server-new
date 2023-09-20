@@ -8,7 +8,7 @@ export enum DOCTOR_LISTING_TYPE {
   CATEGORY_COUNTRY = "category_country",
 }
 
-export enum FACILITYLISTINGTYPE {
+export enum FACILITY_LISTING_TYPE {
   HOSPITAL_CATEGORY_INDIA_LISTING = "hospital_category_india_listing",
   CLINIC_CATEGORY_INDIA_LISTING = "clinic_category_india_listing",
   HOSPITAL_CATEGORY_COUNTRY_LISTING = "hospital_category_country_listing",
@@ -29,7 +29,7 @@ export enum FACILITYLISTINGTYPE {
   CLINIC_AREA_LISTING = "clinic_area_listing",
 }
 
-export enum QUESTIONLISTINGTYPE {
+export enum QUESTION_LISTING_TYPE {
   ALL_QUESTIONS_LISTING = "all_questions_listing",
   CATEGORY_QUESTIONS_LISTING = "category_questions_listing",
 }

@@ -5,7 +5,7 @@ import Logger from "../loaders/logger";
 export default async function (req: any, _res: any, next: any) {
   try {
     if (req.header("X-PUBLIC-URL")) {
-      Logger.log(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
+      Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
       const urlComponents = new URL(req.header("X-PUBLIC-URL"));
       /** Fetching only page query parameter */
       req.xPublicUrl = `${urlComponents?.pathname}${

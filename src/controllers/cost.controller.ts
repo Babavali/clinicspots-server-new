@@ -63,7 +63,6 @@ class CostController {
     try {
       const category = req.params?.category;
       const country = req.params?.country;
-      const city = req.params?.city;
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
         req.params,
@@ -75,8 +74,7 @@ class CostController {
         req.xPublicUrl,
         pageType,
         category,
-        country,
-        city
+        country
       );
       if (result)
         return sendResponse(
@@ -206,14 +204,11 @@ class CostController {
     res: Response
   ) {
     try {
-      const service = req.params?.service_slug;
-      const country = req.params?.country;
-
       const result = await this.costService.countryCostPage(
         req.page,
         req.xPublicUrl,
-        service,
-        country
+        req.params?.service_slug,
+        req.params?.country_slug
       );
       return sendResponse(
         res,

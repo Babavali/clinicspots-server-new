@@ -8,7 +8,7 @@ router.get("/", costController.costListingPage);
 //@ts-ignore
 router.get("/:country?", costController.costCountryListingPage);
 //@ts-ignore
-router.get("/:service_slug/:country/", costController.countryCostPage);
+router.get("/:service_slug/:country_slug/", costController.countryCostPage);
 //@ts-ignore
 router.get("/:service_slug/:country/:city", costController.cityCostPage);
 

@@ -3,10 +3,8 @@ import ValidatePageTypeAndSlugs from "../middlewares/validatePageTypeAndSlugs.mi
 import DoctorController from "../controllers/doctor.controller";
 import DoctorRepository from "../repositories/doctor.repository";
 import SlugRepository from "../repositories/slug.repository";
-import DoctorService from "../services/doctor.service";
 import HospitalController from "../controllers/hospital.controller";
 import CategoryRepository from "../repositories/category.repository";
-import FacilityRepository from "../repositories/facility.repository";
 import FacilityService from "../services/facility.service";
 import AreaRepository from "../repositories/area.respository";
 import LeadRepository from "../repositories/lead.repository";
@@ -36,8 +34,9 @@ import QuestionAnswerService from "../services/questionAnswer.service";
 import QuestionAnswerRepository from "../repositories/questionAnswer.repository";
 import EmployeeRepository from "../repositories/employee.repository";
 import MessageBroker from "./messageBroker";
-
-// import { getImageUrl } from "../services/image.service";
+import FacilityRepository from "../repositories/facility.repository";
+import DoctorService from "../services/doctor.service";
+import StateRepository from "../repositories/state.repository";
 
 const registrations = {
   /**
@@ -59,6 +58,8 @@ const registrations = {
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
+  stateRepository: asClass(StateRepository).classic().singleton(),
+
   /**
    * Services
    */

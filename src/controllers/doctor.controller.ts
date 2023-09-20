@@ -15,6 +15,7 @@ import { NotFound } from "../exceptions";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected areaRepo = container.cradle.areaRepo;
 
   constructor() {
     this.getListingPages = this.getListingPages.bind(this);
@@ -88,12 +89,13 @@ class DoctorController {
             .getRawOne();
           const isServiceAreaPageEnabled =
             service.has_area_page === 1 ? true : false;
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
 
           return {
             isValid: isAreaBelongsToCity && isServiceAreaPageEnabled,
             service: slugs[0],
             city_state_country: slugs[1],
-            area: slugs[2],
+            area,
           };
         },
       },
@@ -156,14 +158,16 @@ class DoctorController {
               cityId: slugs[1].sluggable_id,
             })
             .getRawOne();
+
           const isSpecializationAreaPageEnabled =
             specialization.has_area_page === 1 ? true : false;
 
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
           return {
             isValid: isAreaBelongsToCity && isSpecializationAreaPageEnabled,
             specialization: slugs[0],
             city_state_country: slugs[1],
-            area: slugs[2],
+            area,
           };
         },
       },
@@ -195,7 +199,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorAnswers(
         req.page,
         req.xPublicUrl,
-        req?.params?.doctor_slug
+        req.params?.doctor_slug
       );
 
       return sendResponse(
@@ -218,7 +222,7 @@ class DoctorController {
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
       });
-      const { pageType, city_state_country, specialization, service, area } =
+      const { pageType, cityStateCountryId, specialization, service, area } =
         await this.validatePageSlugs.execute(
           req.originalUrl,
           req.params,
@@ -230,7 +234,7 @@ class DoctorController {
       const result = await this.doctorService.getDoctorListing(
         {
           specializationOrService,
-          countryOrCity: city_state_country,
+          countryOrCity: cityStateCountryId,
           area,
           pageType,
         },
@@ -248,9 +252,6 @@ class DoctorController {
     }
   }
 
-  /**
-   *
-   */
   async getDoctorBySlug(
     req: Request & { page: Page; xPublicUrl: string },
     res: Response

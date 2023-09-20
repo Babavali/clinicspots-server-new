@@ -3,12 +3,14 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Country, Page, Slug, Specialization, State } from "../entity";
-import { getCanonicalUrl } from "./canonical.service";
+import { Page, Slug, Specialization, State } from "../entity";
+import { getCanonicalUrl } from "../utils/canonical.util";
 import { getQueryManager } from "../core/dataLayes/manager";
 import axios from "axios";
 import config from "../config";
-
+import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { GetCategoryEntity } from "../types/GetEntity.type";
+import LooseObject from "../types/LooseObject";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -23,7 +25,7 @@ export default class QuestionAnswerService {
   protected docRepo = container.cradle.doctorRepo;
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
-  protected facilityService = container.cradle.facilityService;
+  protected cityRepo = container.cradle.cityRepository;
 
   async submitQuestionWithoutUser(body) {
     try {
@@ -35,13 +37,12 @@ export default class QuestionAnswerService {
   }
 
   async questionPage(
-    page: Page,
     xPublicUrl: string,
     questionSlug: string,
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const slugObj = await this.slugRepo.getSlugBySlug(questionSlug);
+      const slugObj = await this.slugRepo.getEntityBySlug(questionSlug);
       let QuestionObj: any = await this.questionAnswerRepo.questionPage(
         slugObj
       );
@@ -99,14 +100,8 @@ export default class QuestionAnswerService {
           };
         })
       );
-      const specialization: {
-        id: number;
-        name: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(
-        result.category[0].id
-      );
 
-      const category_ids = _.map(result?.category, "id");
+      // const category_ids = _.map(result?.category, "id");
 
       const answersArr = await this.getAnswersOfQuestion(
         result.id,
@@ -121,48 +116,175 @@ export default class QuestionAnswerService {
           ? `${result.title.substring(0, 65)} | ClinicSpots`
           : `${result.body.substring(0, 65)} | ClinicSpots`,
         description: answersArr[0]?.body?.replace(/\n/g, " ").substring(0, 155),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
-        lead_form_source: {
-          source: result.slug,
-          service: null,
-          specialization: {
-            id: specialization?.id,
-            name: specialization?.name,
-          },
-        },
+        canonical_url: getCanonicalUrl(xPublicUrl),
         breadcrumbs: {
           Home: "/",
           Questions: "/questions",
           [`${result.body.substring(0, 65)}`]: `/question/${result.slug}`,
         },
-        related_cost_pages: await this.relatedCostPages(result.category[0]),
-        related_questions:
-          (await this.relatedQuestions(result.body, result.category)) || [],
-        related_facility_listing: await this.getRelatedFacilityListing(
-          category_ids,
-          result.tag,
-          result.category
-        ),
-        related_doctor_listing: await this.getRelatedDoctorListing(
-          category_ids,
-          result.tag
-        ),
-        related_blogs: await this.getRelatedBlogs(category_ids),
-        top_facilities: await this.getTopFacilities(),
-        related_services_cost: await this.getRelatedServicesCost(
-          category_ids[0]
-        ),
-        category_based_links: await this.categoryBasedLinks(category_ids[0]),
-        specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
-            101,
-            "country"
-          ),
-        related_questions_list:
-          await this.questionAnswerRepo.getRelatedQuestions(category_ids),
+        // related_cost_pages: await this.relatedCostPages(result.category[0]),
+        // related_questions:
+        //   (await this.relatedQuestions(result.body, result.category)) || [],
+        // related_doctor_listing: await this.getRelatedDoctorListing(
+        //   category_ids,
+        //   result.tag
+        // ),
+        // related_blogs: await this.getRelatedBlogs(category_ids),
+        // top_facilities: await this.getTopFacilities(),
+        // related_services_cost: await this.getRelatedServicesCost(
+        //   category_ids[0]
+        // ),
+        // category_based_links: await this.categoryBasedLinks(category_ids[0]),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     COUNTRY_ID.INDIA,
+        //     ENTITY.COUNTRY
+        //   ),
+        // related_questions_list:
+        //   await this.questionAnswerRepo.getRelatedQuestions(category_ids),
       };
     } catch (error: any) {
-      Logger.log(error?.message);
+      throw error;
+    }
+  }
+
+  async relatedQuestionsByCategoryId(category: GetCategoryEntity) {
+    try {
+      let result: {
+        label: string;
+        questions_count: number;
+        hub_page_link: string;
+        hub_page_links: {};
+        questions: {}[];
+      } = {
+        label: `Questions & Answers ${
+          category?.name ? 'on "' + category.name + '"' : ""
+        }`,
+        questions_count: 0,
+        hub_page_link: `/questions/${category?.slug || ""}`,
+        hub_page_links: {},
+        questions: [],
+      };
+
+      let questions = await this.categoryRepo.getCategoryRelatedQuestions(
+        category?.id
+      );
+
+      if (questions?.length > 0) {
+        questions = questions.slice(0, 5);
+
+        const questionsArray: {}[] = [];
+        questions.forEach((question) => {
+          questionsArray.push({
+            body: question.body,
+            slug: question.slug,
+            meta_text:
+              question?.patient_age && question.patient_gender
+                ? `${question?.patient_gender} | ${question?.patient_age}`
+                : null,
+            updated_at: this.getLastEditAttribute(
+              new Date(question.updated_at)
+            ),
+            top_answer: {
+              body: question.answer_body,
+              author: {
+                author_type: question.answer_author_type,
+                full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+                display_picture: question?.media_name
+                  ? {
+                      url: getImageUrl(
+                        question?.media_name,
+                        "doctor_profile_desktop"
+                      ),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
+                slug: question.docSlug,
+                url: `/doctor/${question.docSlug}`,
+              },
+            },
+          });
+        });
+
+        const childCategories = await this.categoryRepo.getChildCategories(
+          category?.id
+        );
+
+        const parentCategory = await this.categoryRepo.getParentCategory(
+          category?.id
+        );
+
+        const hub_page_links: {
+          [key: string]: string;
+        } = {};
+
+        if (childCategories.length > 0) {
+          childCategories.forEach((child) => {
+            hub_page_links[child.name] = `/questions/${child.slug}`;
+          });
+        }
+
+        if (parentCategory?.name) {
+          hub_page_links[
+            parentCategory.name
+          ] = `/questions/${parentCategory.slug}`;
+        }
+
+        if (category?.name)
+          hub_page_links[category.name] = `/questions/${category.slug}`;
+
+        result.label = `Questions & Answers ${
+          category?.id ? 'on "' + category.name + '"' : ""
+        } (${questionsArray.length})`;
+        result.questions_count = questionsArray.length;
+        result.hub_page_link = `/questions/${category?.slug || ""}`;
+        result.hub_page_links = hub_page_links;
+        result.questions = questionsArray;
+      }
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  getLastEditAttribute(updated_at: Date) {
+    try {
+      const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "June",
+        "July",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      if (updated_at.getDate() === 1)
+        return `${updated_at.getDate()}st ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 2)
+        return `${updated_at.getDate()}nd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else if (updated_at.getDate() === 3)
+        return `${updated_at.getDate()}rd ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+      else
+        return `${updated_at.getDate()}th ${
+          monthNames[updated_at.getMonth()]
+        }'${updated_at.getFullYear() % 100}`;
+    } catch (error) {
       throw error;
     }
   }
@@ -173,41 +295,49 @@ export default class QuestionAnswerService {
         label: "Other Searched Doctor Specializations",
         links: {},
       };
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
-      );
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
-      const costPages = await this.costRepo.getCountryCategoryIds(
-        countryObj?.id
-      );
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-
-      let specIds: number[] = [];
-      for (let index = 0; index < categoryIds.length; index++) {
-        const element = categoryIds[index];
-        specIds.push(
-          ...(await this.categoryRepo.getCategorySpecializationIds(element))
+      if (countryObj) {
+        const costPages = await this.costRepo.getCountryCategoryIds(
+          countryObj?.id
         );
-      }
-      // Remove duplicate specialization ids if present
-      specIds = [...new Set(specIds)];
-      const specializations =
-        await this.facilityRepo.getSpecializationBasedLinksOnCountryBasis(
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+
+        let specIds: number[] = [];
+        for (let index = 0; index < categoryIds.length; index++) {
+          const element = categoryIds[index];
+          const result =
+            await this.categoryRepo.getSpecializationIdsByCategoryId(element);
+          if (result) {
+            specIds.push(...result);
+          }
+        }
+        // Remove duplicate specialization ids if present
+        specIds = [...new Set(specIds)];
+        const specializations: {
+          name: string;
+          slug: string;
+        }[] = await this.specRepo.getSpecializationLinksByLocationByCountry(
           countryObj?.id,
           specIds
         );
 
-      specializations.forEach((specialization) => {
-        result.links[
-          `${specialization?.specialization_name}s in ${countryObj?.name}`
-        ] = `/${specialization.slug}/${countryObj?.slug}`;
-      });
+        specializations.forEach((specialization) => {
+          result.links[
+            `${specialization?.name}s in ${countryObj?.name}`
+          ] = `/${specialization.slug}/${countryObj?.slug}`;
+        });
+      }
       return result;
     } catch (error: any) {
       Logger.log(error?.message);
@@ -221,39 +351,43 @@ export default class QuestionAnswerService {
         label: "Other Searched Category Hospitals",
         links: {},
       };
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
-      );
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
-      const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
-        countryObj?.id
-      );
-      let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
-
-      let categoryIds: number[] = [];
-      for (const costPage of costPages) {
-        if (costPage?.meta_data?.category?.id)
-          categoryIds.push(costPage?.meta_data?.category?.id);
-      }
-      //remove duplicates from array of category ids
-      categoryIds = [...new Set(categoryIds)];
-      if (categoryIds && categoryIds?.length > 0) {
-        let categories = await this.categoryRepo.getCategoriesByCategoryIds(
-          categoryIds
+      if (countryObj) {
+        const costPages: Page[] = await this.costRepo.getCountryCategoryIds(
+          countryObj?.id
         );
+        let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
 
-        if (categoryObj?.category_name) {
-          categories = categories.filter((item) => {
-            return item !== categoryObj.category_id;
+        let categoryIds: number[] = [];
+        for (const costPage of costPages) {
+          if (costPage?.meta_data?.category?.id)
+            categoryIds.push(costPage?.meta_data?.category?.id);
+        }
+        //remove duplicates from array of category ids
+        categoryIds = [...new Set(categoryIds)];
+        if (categoryIds && categoryIds?.length > 0) {
+          let categories = await this.categoryRepo.getCategoriesByCategoryIds(
+            categoryIds
+          );
+
+          if (categoryObj?.name) {
+            categories = categories.filter((item) => {
+              return item !== categoryObj?.id;
+            });
+          }
+
+          categories = categories?.slice(0, 10);
+          categories.forEach((category) => {
+            result.links[
+              `${category?.name} Hospitals in ${countryObj?.name}`
+            ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
           });
         }
-
-        categories = categories?.slice(0, 10);
-        categories.forEach((category) => {
-          result.links[
-            `${category?.name} Hospitals in ${countryObj?.name}`
-          ] = `/hospitals/${category.slug}/${countryObj?.slug}`;
-        });
       }
       return result;
     } catch (error: any) {
@@ -270,20 +404,23 @@ export default class QuestionAnswerService {
       };
 
       let categoryObj = await this.categoryRepo.getCategoryById(categoryId);
-      const countryObj: Slug & Country = await this.countryRepo.getCountryById(
-        101
-      );
+      const countryObj: {
+        id: number;
+        name: string;
+        slug: string;
+      } | null = await this.countryRepo.getCountryById(COUNTRY_ID.INDIA);
 
       const serviceIds: number[] =
-        await this.categoryRepo.getCategoryServiceIds(categoryObj?.category_id);
-      const services = await this.doctorRepo.getServicesBasedLinksOfCountry(
-        101,
+        await this.categoryRepo.getServiceIdsByCategoryId(categoryObj?.id);
+      const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
+        COUNTRY_ID.INDIA,
         serviceIds
       );
       services.forEach((service) => {
-        result.links[
-          `${service?.service_name} in ${countryObj?.name}`
-        ] = `/${service.slug}/${countryObj?.slug}`;
+        if (service)
+          result.links[
+            `${service?.name} in ${countryObj?.name}`
+          ] = `/${service.slug}/${countryObj?.slug}`;
       });
       return result;
     } catch (error: any) {
@@ -298,10 +435,10 @@ export default class QuestionAnswerService {
         label: `Nearby Hospitals`,
         links: {},
       };
-      let nearbyFacilities = await this.questionAnswerRepo.getTopFacilities();
+      let nearbyFacilities = await this.facilityRepo.getTopFacilities();
 
       nearbyFacilities = nearbyFacilities.map((obj) => {
-        return (arr.links[obj?.name] = `/hospitals/${obj.slug}`);
+        return (arr.links[obj?.name] = `/hospital/${obj.slug}`);
       });
       return arr;
     } catch (error: any) {
@@ -350,7 +487,9 @@ export default class QuestionAnswerService {
 
   async getRelatedBlogs(categoryIds: number[]) {
     try {
-      const blogPages = await this.blogRepo.getRelatedBlogs(categoryIds);
+      const blogPages = await this.blogRepo.getRelatedBlogsByCategoryIds(
+        categoryIds
+      );
 
       let result: any = [];
       blogPages.forEach((blog: any) => {
@@ -358,9 +497,9 @@ export default class QuestionAnswerService {
           id: blog.id,
           label: blog.title,
           description: blog.description,
-          url: `/blog/${blog?.blog_slug}`,
+          url: `/blog/${blog?.slug}`,
           banner: {
-            url: blog?.name ? getImageUrl(blog.name) : null,
+            url: blog?.banner ? getImageUrl(blog.banner) : null,
             alt_text: "Blog Banner Image",
           },
           slug: blog.blog_slug,
@@ -388,7 +527,9 @@ export default class QuestionAnswerService {
       for (let i = 0; i < category_ids.length; i++) {
         service_ids = [
           ...service_ids,
-          ...(await this.categoryRepo.getCategoryServiceIds(category_ids[i])),
+          ...(await this.categoryRepo.getServiceIdsByCategoryId(
+            category_ids[i]
+          )),
         ];
       }
 
@@ -396,12 +537,10 @@ export default class QuestionAnswerService {
       service_ids = [...new Set(service_ids)];
       let specialization_ids: number[] = [];
       for (let i = 0; i < category_ids.length; i++) {
-        specialization_ids = [
-          ...specialization_ids,
-          ...(await this.categoryRepo.getCategorySpecializationIds(
-            category_ids[i]
-          )),
-        ];
+        const result = await this.categoryRepo.getSpecializationIdsByCategoryId(
+          category_ids[i]
+        );
+        if (result) specialization_ids = [...specialization_ids, ...result];
       }
 
       //Remove Duplicate specialization ids
@@ -569,55 +708,6 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getRelatedFacilityListing(
-    category_ids: number[],
-    tags: { tag_id: number; tag: string; type: string; id: number }[],
-    category_obj: { name: string; slug: string; id: number }[]
-  ) {
-    try {
-      let related_facility_listing: any = {
-        label: "Relevant Hospitals",
-        links: {},
-      };
-      if (category_obj[0].id) {
-        let facilities: any = [];
-        for (let i = 0; i < tags.length; i++) {
-          if (tags[i].tag === "Turkey") {
-            for (let i = 0; i < category_obj.length; i++) {
-              related_facility_listing.links[
-                `${category_obj[i].name} Hospitals in Turkey`
-              ] = `/hospitals/${category_obj[i].slug}/turkey`;
-            }
-            return related_facility_listing;
-          }
-          if (tags[i].type === "City") {
-            facilities = await this.facilityRepo.getFacilityByTag(
-              tags[i].tag,
-              tags[i].id,
-              category_ids
-            );
-          }
-        }
-        if (facilities.length > 2) {
-          for (let i = 0; i < facilities.length; i++) {
-            related_facility_listing.links[
-              `${facilities[i].category_name} Hospitals in ${facilities[i].name}`
-            ] = `/hospitals/${facilities[i].category_slug}/${facilities[i].city_slug}`;
-          }
-        } else {
-          for (let i = 0; i < category_obj.length; i++) {
-            related_facility_listing.links[
-              `${category_obj[i].name} Hospitals in India`
-            ] = `/hospitals/${category_obj[i].slug}/india`;
-          }
-        }
-      }
-      return related_facility_listing;
-    } catch (err: any) {
-      throw err;
-    }
-  }
-
   async relatedCostPages(category: { id: number; name: string }) {
     try {
       if (category) {
@@ -628,7 +718,7 @@ export default class QuestionAnswerService {
           label: "Related Treatment Cost",
           links: {},
         };
-        const serviceIds = await this.categoryRepo.getCategoryServiceIds(
+        const serviceIds = await this.categoryRepo.getServiceIdsByCategoryId(
           category?.id
         );
         const costPages = await this.costRepo.getCostFromServiceIds(serviceIds);
@@ -657,61 +747,67 @@ export default class QuestionAnswerService {
         questionId,
         pageOptionsDto
       );
-
-      let data = await Promise.all(
-        answers.data.map(async (obj) => {
-          let author: any = {};
-          if (obj.author_type === "Employee") {
-            author = await this.employeeRepo.getEmployeeById(obj.author_id);
-          } else {
-            author = await this.docRepo.getDoctorById(obj.author_id);
-          }
-          const doctorSpecializations =
-            obj.author_type === "Doctor"
-              ? await this.doctorRepo.getDoctorSpecializations(author.id)
-              : null;
-          const specializations = doctorSpecializations?.map(
-            (specialization) => {
-              return specialization.adjective;
+      if (answers) {
+        let data = await Promise.all(
+          answers.data.map(async (obj) => {
+            let author: any = {};
+            if (obj.author_type === "Employee") {
+              author = await this.employeeRepo.getEmployeeById(obj.author_id);
+            } else {
+              author = await this.docRepo.getDoctorById(obj.author_id);
             }
-          );
-          return {
-            id: obj.id,
-            body: obj.body,
-            last_update_text: `Answered on ${this.getLastAnsweredAttribute(
-              obj.updated_at
-            )}`,
-            author: {
-              author_type: obj.author_type,
-              full_name:
-                obj.author_type === "Doctor"
-                  ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
-                  : `${author?.first_name} ${author?.last_name}`,
-              bio: null,
-              slug: (author?.status_id && author?.slug) || null,
-              url:
-                author?.status_id && author?.slug
-                  ? `/doctor/${author?.slug}`
-                  : null,
-              phone: author?.phone || null,
-              experience: this.getDoctorExperience(author?.start_year) || null,
-              display_picture: author?.media
-                ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
-                : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
-              specializations: specializations,
-            },
-          };
-        })
-      );
+            const doctorSpecializations =
+              obj.author_type === "Doctor"
+                ? await this.doctorRepo.getDoctorSpecializations(author.id)
+                : null;
+            const specializations = doctorSpecializations?.map(
+              (specialization) => {
+                return specialization?.name;
+              }
+            );
+            return {
+              id: obj.id,
+              body: obj.body,
+              last_update_text: `Answered on ${this.getLastAnsweredAttribute(
+                obj.updated_at
+              )}`,
+              author: {
+                author_type: obj.author_type,
+                full_name:
+                  obj.author_type === "Doctor"
+                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                    : `${author?.first_name} ${author?.last_name}`,
+                bio: null,
+                slug: (author?.status_id && author?.slug) || null,
+                url:
+                  author?.status_id && author?.slug
+                    ? `/doctor/${author?.slug}`
+                    : null,
+                phone: author?.phone || null,
+                experience:
+                  this.getDoctorExperience(author?.start_year) || null,
+                display_picture: author?.media
+                  ? {
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
+                specializations: specializations,
+              },
+            };
+          })
+        );
+        return {
+          data: data,
+          meta: answers.meta,
+        };
+      }
       return {
-        data: data,
-        meta: answers.meta,
+        data: [],
+        meta: null,
       };
     } catch (error: any) {
       Logger.log(error?.message);
@@ -731,18 +827,16 @@ export default class QuestionAnswerService {
       let result: any = [];
       category?.forEach(async (obj) => {
         const categoryObj = await this.categoryRepo.getCategoryById(obj.id);
-        if (categoryObj?.category_id) {
+        if (categoryObj?.id) {
           result.push({
-            id: categoryObj.category_id,
-            name: categoryObj.category_name,
+            id: categoryObj.id,
+            name: categoryObj.name,
             slug: {
-              slug: categoryObj.category_slug,
+              slug: categoryObj.slug,
               entity_type: "Category",
             },
-            parent_id: categoryObj.category_parent_id,
-            facility_listing_type: categoryObj.category_facility_listing_type,
-            deleted_at: categoryObj.category_deleted_at,
-            trashed: categoryObj.category_deleted_at ? true : false,
+            parent_id: categoryObj.parent_id,
+            facility_listing_type: categoryObj.facility_listing_type,
             services: [],
             specializations: [],
           });
@@ -791,7 +885,7 @@ export default class QuestionAnswerService {
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
-              return specialization.adjective;
+              return specialization?.name;
             }
           );
           question.category = _.uniqBy(
@@ -863,7 +957,7 @@ export default class QuestionAnswerService {
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
         bottom_content: page?.meta_data?.bottom_content || null,
@@ -876,12 +970,7 @@ export default class QuestionAnswerService {
           Home: "/",
           Questions: "/questions",
         },
-        relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
-        lead_form_source: {
-          source: "questions_hub_page",
-          service: null,
-          specialization: null,
-        },
+        // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
       };
       return result;
     } catch (error: any) {
@@ -898,10 +987,9 @@ export default class QuestionAnswerService {
     categorySlug: string
   ) {
     try {
-      const categorySlugObj = await this.slugRepo.getSlugBySlug(categorySlug);
-      const categoryObj = await this.categoryRepo.getCategoryBySlug(
-        categorySlug
-      );
+      const categorySlugObj = await this.slugRepo.getEntityBySlug(categorySlug);
+      const categoryObj: GetCategoryEntity =
+        await this.categoryRepo.getCategoryBySlug(categorySlug);
 
       let questionAnswers: any = await this.questionAnswerRepo.questionListing(
         pageOptionsDto,
@@ -928,7 +1016,7 @@ export default class QuestionAnswerService {
               : null;
           const specializations = doctorSpecializations?.map(
             (specialization) => {
-              return specialization.adjective;
+              return specialization?.name;
             }
           );
           return {
@@ -978,18 +1066,24 @@ export default class QuestionAnswerService {
           };
         })
       );
-      const category = {
-        category_id: categoryObj?.category_id,
-        category_name: categoryObj?.category_name,
-        categorySlug: categorySlugObj,
-      };
+      if (categoryObj) {
+        // const category: GetCategoryEntity = {
+        //   id: categoryObj?.id,
+        //   name: categoryObj?.name,
+        //   slug: categorySlugObj?.slug,
+        // };
+      }
 
-      const categorySpecialization: {
-        id: number;
-        name: string;
-      } = await this.categoryRepo.getSpecializationOfCategory(
-        categoryObj?.category_id
+      const categorySpecialization:
+        | {
+            id: number;
+            name: string;
+            slug: string;
+          }[]
+        | null = await this.categoryRepo.getSpecializationsByCategoryId(
+        categoryObj?.id
       );
+
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,
@@ -998,25 +1092,18 @@ export default class QuestionAnswerService {
         listing_type: pageType,
         title: page?.title
           ? page.title
-          : `${categoryObj?.category_name} - Questions & Discussions | ClinicSpots`,
+          : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(page, xPublicUrl),
-        page_heading:
-          page?.meta_data?.page_heading || categoryObj?.category_name,
+        canonical_url: getCanonicalUrl(xPublicUrl),
+        page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
         total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,
         hospital_link: {
-          label: _.toUpper(
-            `BEST ${categoryObj?.category_name} hospitals IN INDIA`
-          ),
+          label: _.toUpper(`BEST ${categoryObj?.name} hospitals IN INDIA`),
           url: `/hospitals/${categorySlugObj?.slug}`,
         },
-        breadcrumbs: await this.getBreadcrumbs(
-          categoryObj.category_name,
-          categoryObj.category_parent_id,
-          categorySlug
-        ),
+        breadcrumbs: await this.getBreadcrumbs(categoryObj),
         relevant_links: await this.questionAnswerRepo.getRelevantLinks(
           categorySlugObj?.sluggable_id
         ),
@@ -1025,26 +1112,26 @@ export default class QuestionAnswerService {
           service: null,
           specialization: categorySpecialization || null,
         },
-        location_based_links: await this.getLocationBasedHospitalLinks([
-          categoryObj?.category_id,
-        ]),
-        other_category_based_links:
-          await this.facilityService.getCategoryBasedLinks(
-            101,
-            "country",
-            category
-          ),
-        child_category_based_links:
-          await this.facilityService.getChildCategoryBasedLinks(
-            101,
-            "country",
-            category
-          ),
-        specialization_based_links:
-          await this.facilityService.getSpecializationBasedLinks(
-            101,
-            "country"
-          ),
+        location_based_links: await this.getLocationBasedHospitalLinks(
+          categoryObj?.id
+        ),
+        // other_category_based_links:
+        //   await this.internalLinking.getCategoryBasedLinks(
+        //     COUNTRY_ID.INDIA,
+        //     ENTITY.COUNTRY,
+        //     category
+        //   ),
+        // child_category_based_links:
+        //   await this.internalLinking.getChildCategoryLinks(
+        //     COUNTRY_ID.INDIA,
+        //     ENTITY.COUNTRY,
+        //     category
+        //   ),
+        // specialization_based_links:
+        //   await this.internalLinking.getSpecializationLinksByLocation(
+        //     COUNTRY_ID.INDIA,
+        //     ENTITY.COUNTRY
+        //   ),
         top_facilities: await this.getTopFacilities(),
       };
       return result;
@@ -1054,25 +1141,25 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getLocationBasedHospitalLinks(categoryIds: number[]) {
+  async getLocationBasedHospitalLinks(categoryIds: number | undefined) {
     try {
       const categoryObj = await this.categoryRepo.getCategoryById(
-        categoryIds[0]
+        categoryIds?.[0]
       );
 
       return {
         label: "Other Searched Cities",
         links: {
-          [`${categoryObj?.category_name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.category_slug}/mumbai`,
-          [`${categoryObj?.category_name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.category_slug}/delhi`,
-          [`${categoryObj?.category_name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.category_slug}/bangalore`,
-          [`${categoryObj?.category_name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.category_slug}/chennai`,
-          [`${categoryObj?.category_name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.category_slug}/hyderabad`,
-          [`${categoryObj?.category_name} Hospitals in Pune`]: `/hospitals/${categoryObj?.category_slug}/pune`,
-          [`${categoryObj?.category_name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.category_slug}/ahmedabad`,
-          [`${categoryObj?.category_name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.category_slug}/kolkata`,
-          [`${categoryObj?.category_name} Hospitals in Noida`]: `/hospitals/${categoryObj?.category_slug}/noida`,
-          [`${categoryObj?.category_name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.category_slug}/gurgaon`,
+          [`${categoryObj?.name} Hospitals in Mumbai`]: `/hospitals/${categoryObj?.slug}/mumbai`,
+          [`${categoryObj?.name} Hospitals in Delhi`]: `/hospitals/${categoryObj?.slug}/delhi`,
+          [`${categoryObj?.name} Hospitals in Bangalore`]: `/hospitals/${categoryObj?.slug}/bangalore`,
+          [`${categoryObj?.name} Hospitals in Chennai`]: `/hospitals/${categoryObj?.slug}/chennai`,
+          [`${categoryObj?.name} Hospitals in Hyderabad`]: `/hospitals/${categoryObj?.slug}/hyderabad`,
+          [`${categoryObj?.name} Hospitals in Pune`]: `/hospitals/${categoryObj?.slug}/pune`,
+          [`${categoryObj?.name} Hospitals in Ahmedabad`]: `/hospitals/${categoryObj?.slug}/ahmedabad`,
+          [`${categoryObj?.name} Hospitals in Kolkata`]: `/hospitals/${categoryObj?.slug}/kolkata`,
+          [`${categoryObj?.name} Hospitals in Noida`]: `/hospitals/${categoryObj?.slug}/noida`,
+          [`${categoryObj?.name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.slug}/gurgaon`,
         },
       };
     } catch (error: any) {
@@ -1080,28 +1167,29 @@ export default class QuestionAnswerService {
     }
   }
 
-  async getBreadcrumbs(
-    categoryName: string,
-    categoryParentId: number | null,
-    categorySlug: string
-  ) {
+  async getBreadcrumbs(category: GetCategoryEntity) {
     try {
-      if (categoryParentId) {
-        const categoryParent = await this.categoryRepo.getCategoryById(
-          categoryParentId
-        );
+      if (category?.parent_id) {
+        // const categoryParent = await this.categoryRepo.getCategoryById(
+        //   category?.parent_id
+        // );
         return {
           Home: "/",
           Questions: "/questions",
-          [categoryParent?.category_name]: `/questions/${categoryParent?.slug}`,
+          // [categoryParent?.name]: `/questions/${categoryParent?.slug}`,
         };
       }
 
-      return {
+      let result = {
         Home: "/",
         Questions: "/questions",
-        [categoryName]: `/questions/${categorySlug}`,
       };
+
+      if (category?.name) {
+        result[category?.name] = `/questions/${category?.slug}`;
+      }
+
+      return result;
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;
@@ -1124,7 +1212,8 @@ export default class QuestionAnswerService {
 
   getLastAnsweredAttribute(updated_at: Date) {
     try {
-      const monthNames = [
+      updated_at = new Date(updated_at);
+      const monthNames: string[] = [
         "January",
         "February",
         "March",

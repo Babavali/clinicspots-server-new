@@ -25,7 +25,6 @@ class PatientStoryController {
         perPage: parseInt(req.query?.per_page as string, 10) || 9,
       });
       const result = await this.patientStoryService.patientStoryListing(
-        req.page,
         req.xPublicUrl,
         pageOptionsDto
       );
@@ -47,7 +46,6 @@ class PatientStoryController {
     try {
       const patientStory = req.params?.patient_story_slug;
       const result = await this.patientStoryService.patientStoryPage(
-        req.page,
         req.xPublicUrl,
         patientStory
       );
