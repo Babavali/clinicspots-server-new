@@ -10,6 +10,7 @@ import config from "../config";
 import Logger from "../loaders/logger";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Counter } from "../entity/counter.entity";
+import { STATUSES } from "../utils/enums/leadStatuses.enum";
 const querystring = require("querystring");
 enum CITY {
   NAVI_MUMBAI = "Navi Mumbai",
@@ -303,6 +304,7 @@ class LeadService {
           message: body?.message,
           source: body?.source,
           form_position: body?.form_position,
+          current_status: STATUSES.OPEN,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",
         };
