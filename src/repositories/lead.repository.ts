@@ -8,7 +8,10 @@ import { redisClient } from "../loaders/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import moment from "moment";
+import { Brackets } from "typeorm";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { STATUSES } from "../utils/enums/leadStatuses.enum";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -70,6 +73,7 @@ class LeadRepository {
           city_id: cityId,
           form_position: body?.form_position,
           sales_emp_id: 55,
+          current_status: STATUSES.OPEN,
           created_at: new Date(),
           updated_at: new Date(),
         })
@@ -153,6 +157,52 @@ class LeadRepository {
       handleDbException(error);
     }
   }
+
+  async checkDuplicatePartnerLead(body: PartnerLeadRecord) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(PartnerLeadRecord, "par_leads")
+        .where("par_leads.created_at > :startDate", {
+          startDate: moment().subtract(6, "months").toISOString().slice(0, 10),
+        })
+        .andWhere(
+          new Brackets((qb) => {
+            qb.where("par_leads.email = :email", {
+              email: body.email,
+            }).orWhere("par_leads.phone = :phone", {
+              phone: body.phone,
+            });
+          })
+        )
+        .getRawOne()
+    } catch (error) {
+      handleDbException(error);
+    }
+  }
+
+  async checkDuplicateDoctorLead(body: DoctorLeadRecord) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(DoctorLeadRecord, "doc_leads")
+        .where("doc_leads.created_at > :startDate", {
+          startDate: moment().subtract(6, "months").toISOString().slice(0, 10),
+        })
+        .andWhere(
+          new Brackets((qb) => {
+            qb.where("doc_leads.email = :email", {
+              email: body.email,
+            }).orWhere("doc_leads.phone = :phone", {
+              phone: body.phone,
+            });
+          })
+        )
+        .getRawOne()
+    } catch (error) {
+      handleDbException(error);
+    }
+  }
 }
+
+
 
 export default LeadRepository;
