@@ -643,71 +643,71 @@ class CostService {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedSpecializationLinks.name);
-        }
 
-        if (listingType === LISTING_TYPE.CITY) {
-          const specializations =
-            await this.categoryRepository.getSpecializationsByCategoryId(
-              category.id
-            );
+          if (listingType === LISTING_TYPE.CITY) {
+            const specializations =
+              await this.categoryRepository.getSpecializationsByCategoryId(
+                category.id
+              );
 
-          let index = 0;
+            let index = 0;
 
-          while (true) {
-            const spec = specializations?.[index];
+            while (true) {
+              const spec = specializations?.[index];
 
-            if (spec) {
-              const topCities =
-                await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
-                  country?.id,
-                  null,
-                  spec.id
-                );
+              if (spec) {
+                const topCities =
+                  await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
+                    country?.id,
+                    null,
+                    spec.id
+                  );
 
-              for (let index = 0; index < topCities.length; index++) {
-                const city = topCities[index];
+                for (let index = 0; index < topCities.length; index++) {
+                  const city = topCities[index];
 
-                if (city)
-                  result.links[
-                    `${spec.name} in ${_.capitalize(city.name)}`
-                  ] = `/${spec.slug}/${city.slug}`;
+                  if (city)
+                    result.links[
+                      `${spec.name} in ${_.capitalize(city.name)}`
+                    ] = `/${spec.slug}/${city.slug}`;
+
+                  if (Object.keys(result.links).length >= 10) break;
+                }
 
                 if (Object.keys(result.links).length >= 10) break;
+
+                index++;
+              } else {
+                break;
               }
+            }
+          } else {
+            const specializations =
+              await this.countryRepository.getSpecializationsHavingDoctorsByCategoryIdCountryId(
+                category.id,
+                country?.id
+              );
+
+            for (let index = 0; index < specializations.length; index++) {
+              const spec = specializations[index];
+
+              if (spec && country?.id)
+                result.links[
+                  `${spec.name} in ${_.capitalize(country.name)}`
+                ] = `/${spec.slug}/${country.slug}`;
 
               if (Object.keys(result.links).length >= 10) break;
-
-              index++;
-            } else {
-              break;
             }
           }
-        } else {
-          const specializations =
-            await this.countryRepository.getSpecializationsHavingDoctorsByCategoryIdCountryId(
-              category.id,
-              country?.id
-            );
 
-          for (let index = 0; index < specializations.length; index++) {
-            const spec = specializations[index];
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Related Specialization Doctors in ${_.capitalize(listingType)}`;
 
-            if (spec && country?.id)
-              result.links[
-                `${spec.name} in ${_.capitalize(country.name)}`
-              ] = `/${spec.slug}/${country.slug}`;
-
-            if (Object.keys(result.links).length >= 10) break;
-          }
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
-
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Specialization Doctors in ${_.capitalize(listingType)}`;
-
-        await redisClient.set(redisKey, JSON.stringify(result), {
-          EX: EXPIRY.SEVEN_DAYS,
-        });
       }
 
       return result;
