@@ -1,6 +1,6 @@
 export enum FACILITY_TYPE {
-  HOSPITAL = "Hospital",
-  CLINIC = "Clinic",
+  HOSPITAL = "HOSPITAL",
+  CLINIC = "CLINIC",
 }
 export enum REVIEW_ENTITY_TYPE {
   FACILITY = "Facility",

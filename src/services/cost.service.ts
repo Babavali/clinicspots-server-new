@@ -22,7 +22,6 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { getCanonicalUrl } from "../utils/canonical.util";
-import { COUNTRY_ID } from "../utils/enums/location.enum";
 import {
   GetCategoryEntity,
   GetCityEntity,
@@ -32,6 +31,11 @@ import {
 import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { sendRedisResponse } from "../utils/index.util";
+
+enum LISTING_TYPE {
+  CITY = "CITY",
+  COUNTRY = "COUNTRY",
+}
 class CostService {
   protected costRepository = container.cradle.costRepository;
   protected serviceRepository = container.cradle.serviceRepository;
@@ -385,6 +389,34 @@ class CostService {
         country?.id
       );
 
+      const internalLinkings = await Promise.all([
+        this.getRelatedServiceLinks(
+          service,
+          LISTING_TYPE.COUNTRY,
+          null,
+          country
+        ),
+        this.getOtherServiceLinks(
+          categoryData,
+          service,
+          LISTING_TYPE.COUNTRY,
+          null,
+          country
+        ),
+        this.getRelatedSpecializationLinks(
+          categoryData,
+          LISTING_TYPE.COUNTRY,
+          null,
+          country
+        ),
+        this.getRelatedFacilityBasedLinks(
+          categoryData,
+          LISTING_TYPE.COUNTRY,
+          null,
+          country
+        ),
+      ]);
+
       let result = {
         title: await this.getTitle(customPage, country, service),
         description: await this.getDescription(customPage, country, service),
@@ -458,27 +490,10 @@ class CostService {
           await this.categoryRepository.getCategoryRelatedQuestions(
             categoryData?.id
           ),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+        related_blogs: await this.categoryRepository.getBlogsByCategoryId(
           categoryData?.id
         ),
-
-        //* Internal Linkings
-        related_service_based_links: await this.getRelatedServiceLinks(
-          service,
-          country
-        ),
-        related_other_service_based_links:
-          await this.getRelatedOtherServiceLinks(categoryData, country),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinksForCountry(
-            categoryData,
-            country
-          ),
-        category_based_links: await this.getRelatedCategoryBasedLinksForCity(
-          categoryData,
-          null,
-          country
-        ),
+        internal_linkings: internalLinkings,
       };
       return result;
     } catch (error) {
@@ -486,120 +501,60 @@ class CostService {
     }
   }
 
-  async getRelatedCategoryBasedLinksForCity(
+  async getRelatedFacilityBasedLinks(
     category: GetCategoryEntity,
-    city?: GetCityEntity,
-    countryData?: GetCountryEntity
+    _listingType: LISTING_TYPE,
+    _city: GetCityEntity,
+    country: GetCountryEntity
   ) {
     try {
-      let result = {
+      let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
 
-      let country: GetCountryEntity | undefined = countryData;
-
-      if (city) {
-        country = await this.cityRepository.getCountryByCityId(city.id);
-      }
-
-      if (country) {
-        const redisKey = `${REDIS_KEYS.TOP_CITIES_HAVING_FACILITIES}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`;
-
+      if (category?.id && country?.id) {
+        const redisKey = `${REDIS_KEYS.COST_FACILITY_BASED_LINKS}:${ASSISTED_KEYS.HOSPITAL_LINKS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(
-            ENTITY.COST,
-            this.getRelatedCategoryBasedLinksForCity.name
-          );
+          logCacheHit(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
 
           return sendRedisResponse(cacheResults);
         } else {
-          logCacheMiss(
-            ENTITY.COST,
-            this.getRelatedCategoryBasedLinksForCity.name
+          logCacheMiss(ENTITY.COST, this.getRelatedFacilityBasedLinks.name);
+        }
+
+        const topCities =
+          await this.countryRepository.getTopCitiesHavingFacilitiesByCountryId(
+            FACILITY_TYPE.HOSPITAL,
+            country.id,
+            category.id
           );
 
-          const topCities =
-            await this.countryRepository.getTopCitiesHavingFacilitiesByCountryId(
-              FACILITY_TYPE.HOSPITAL,
-              country.id
-            );
+        if (topCities.length > 0) {
+          for (let i = 0; i < topCities.length; i++) {
+            const city = topCities[i];
 
-          topCities.forEach((city) => {
-            if (city && category)
+            if (city?.id) {
               result.links[
-                `${category.name} Hospitals in ${city.name}`
+                `${category.name} Hospitals in ${_.capitalize(city.name)}`
               ] = `/hospitals/${category.slug}/${city.slug}`;
-          });
-
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Category Hospitals in Cities`;
-
-          await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
-          });
+            }
+          }
         }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Category Hospitals in Cities`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
       }
 
       return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getRelatedCategoryBasedLinksForCountry(
-    category: {
-      id: number;
-      name: string;
-      slug: string;
-    },
-    city_state_country: number
-  ) {
-    try {
-      let result: LooseObject = {
-        label: "Related Category Hospitals",
-        links: {},
-      };
-      if (city_state_country === COUNTRY_ID.INDIA) {
-        result.links = {
-          [`${category.name} Hospitals in Mumbai`]: `/hospitals/${category?.slug}/mumbai`,
-          [`${category.name} Hospitals in Delhi`]: `/hospitals/${category?.slug}/delhi`,
-          [`${category.name} Hospitals in Bangalore`]: `/hospitals/${category?.slug}/bangalore`,
-          [`${category.name} Hospitals in Chennai`]: `/hospitals/${category?.slug}/chennai`,
-          [`${category.name} Hospitals in Hyderabad`]: `/hospitals/${category?.slug}/hyderabad`,
-          [`${category.name} Hospitals in Kolkata`]: `/hospitals/${category?.slug}/kolkata`,
-          [`${category.name} Hospitals in Pune`]: `/hospitals/${category?.slug}/pune`,
-          [`${category.name} Hospitals in Ahmedabad`]: `/hospitals/${category?.slug}/ahmedabad`,
-          [`${category.name} Hospitals in Noida`]: `/hospitals/${category?.slug}/noida`,
-          [`${category.name} Hospitals in Gurgaon`]: `/hospitals/${category?.slug}/gurgaon`,
-        };
-      }
-      if (city_state_country === COUNTRY_ID.TURKEY) {
-        result.links = {
-          [`${category.name} Hospitals in Istanbul`]: `/hospitals/${category?.slug}/istanbul`,
-          [`${category.name} Hospitals in Ankara`]: `/hospitals/${category?.slug}/ankara`,
-          [`${category.name} Hospitals in Antalya`]: `/hospitals/${category?.slug}/antalya`,
-          [`${category.name} Hospitals in Bursa`]: `/hospitals/${category?.slug}/bursa`,
-          [`${category.name} Hospitals in Izmir`]: `/hospitals/${category?.slug}/izmir`,
-        };
-      }
-      if (city_state_country === COUNTRY_ID.THAILAND) {
-        result.links = {
-          [`${category.name} Hospitals in Bangkok`]: `/hospitals/${category?.slug}/bangkok`,
-        };
-      }
-      if (city_state_country === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-        result.links = {
-          [`${category.name} Hospitals in Abu Dhabi`]: `/hospitals/${category?.slug}/abu-dhabi`,
-          [`${category.name} Hospitals in Dubai`]: `/hospitals/${category?.slug}/dubai`,
-        };
-      }
-
-      return result;
-    } catch (error) {
+    } catch (error: any) {
       throw error;
     }
   }
@@ -666,86 +621,183 @@ class CostService {
   }
 
   async getRelatedSpecializationLinks(
-    category: { id: number; name: string; slug: string },
-    cityOrCountry: { id: number; name: string; slug: string }
-  ) {
-    try {
-      let result: LooseObject = {
-        label: "Related Specializations",
-        links: {},
-      };
-      const countryData = await this.countryRepository.getCountryById(
-        cityOrCountry.id
-      );
-
-      const specializationIds =
-        await this.categoryRepository.getSpecializationIdsByCategoryId(
-          category.id
-        );
-      const specializations: {
-        name: string;
-        slug: string;
-      }[] = specializationIds
-        ? await this.specializationRepo.getSpecializationLinksByLocationOfCountry(
-            cityOrCountry.id,
-            specializationIds
-          )
-        : null;
-
-      specializations.forEach((specialization) => {
-        result.links[
-          `${specialization?.name} in ${countryData?.name}`
-        ] = `/${specialization.slug}/${countryData?.slug}`;
-      });
-
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getRelatedOtherServiceLinks(
     category: GetCategoryEntity,
+    listingType: LISTING_TYPE,
+    _city: GetCityEntity,
     country: GetCountryEntity
   ) {
     try {
-      let result: LooseObject = {
+      let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
 
-      if (country) {
-        const redisKey = `${REDIS_KEYS.COST_RELATED_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`;
+      if (category?.id && country?.id) {
+        const redisKey = `${REDIS_KEYS.COST_RELATED_SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
+          logCacheHit(ENTITY.COST, this.getRelatedSpecializationLinks.name);
 
-          return sendRedisResponse(cacheResults);
+          return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.COST, this.getRelatedOtherServiceLinks.name);
+          logCacheMiss(ENTITY.COST, this.getRelatedSpecializationLinks.name);
 
-          const serviceIds =
-            await this.categoryRepository.getServiceIdsByCategoryId(
-              category?.id
-            );
+          if (listingType === LISTING_TYPE.CITY) {
+            const specializations =
+              await this.categoryRepository.getSpecializationsByCategoryId(
+                category.id
+              );
 
-          const services =
-            await this.countryRepository.getServicesHavingDoctorsByCountryId(
-              country?.id,
-              serviceIds
-            );
+            let index = 0;
 
-          services.forEach((service) => {
-            if (service && country)
-              result.links[
-                `${service.name} in ${country.name}`
-              ] = `/${service.slug}/${country.slug}`;
-          });
+            while (true) {
+              const spec = specializations?.[index];
+
+              if (spec) {
+                const topCities =
+                  await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
+                    country?.id,
+                    null,
+                    spec.id
+                  );
+
+                for (let index = 0; index < topCities.length; index++) {
+                  const city = topCities[index];
+
+                  if (city)
+                    result.links[
+                      `${spec.name} in ${_.capitalize(city.name)}`
+                    ] = `/${spec.slug}/${city.slug}`;
+
+                  if (Object.keys(result.links).length >= 10) break;
+                }
+
+                if (Object.keys(result.links).length >= 10) break;
+
+                index++;
+              } else {
+                break;
+              }
+            }
+          } else {
+            const specializations =
+              await this.countryRepository.getSpecializationsHavingDoctorsByCategoryIdCountryId(
+                category.id,
+                country?.id
+              );
+
+            for (let index = 0; index < specializations.length; index++) {
+              const spec = specializations[index];
+
+              if (spec && country?.id)
+                result.links[
+                  `${spec.name} in ${_.capitalize(country.name)}`
+                ] = `/${spec.slug}/${country.slug}`;
+
+              if (Object.keys(result.links).length >= 10) break;
+            }
+          }
 
           result.label = `Top ${
             Object.keys(result.links).length
-          } Other Related Services in Cost in Country`;
+          } Related Specialization Doctors in ${_.capitalize(listingType)}`;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getOtherServiceLinks(
+    category: GetCategoryEntity,
+    service: GetServiceEntity,
+    listingType: LISTING_TYPE,
+    city: GetCityEntity,
+    country: GetCountryEntity
+  ) {
+    try {
+      let result: { label: string; links: LooseObject } = {
+        label: "",
+        links: {},
+      };
+
+      if (country?.id && category?.id) {
+        let redisKey = `${REDIS_KEYS.COST_OTHER_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}`;
+
+        if (city?.id) redisKey += `:${ASSISTED_KEYS.CITY_ID}#${city.id}`;
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.COST, this.getOtherServiceLinks.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COST, this.getOtherServiceLinks.name);
+
+          const parentCat =
+            await this.categoryRepository.getParentCategoryByCategoryId(
+              category.id
+            );
+
+          let categories = [category];
+
+          if (parentCat) categories.push(parentCat);
+
+          for (let index = 0; index < categories.length; index++) {
+            const category = categories[index];
+            if (category) {
+              let serviceIds =
+                await this.categoryRepository.getServiceIdsByCategoryIds([
+                  category.id,
+                ]);
+
+              serviceIds = serviceIds.filter((serId) => {
+                return serId != service?.id;
+              });
+
+              let costPages =
+                listingType === LISTING_TYPE.CITY
+                  ? await this.cityRepository.getCostPagesByCityId(
+                      city?.id,
+                      serviceIds
+                    )
+                  : await this.countryRepository.getCostPagesByCountryId(
+                      country.id,
+                      serviceIds
+                    );
+
+              for (let index = 0; index < costPages.length; index++) {
+                const costPage = costPages[index];
+                if (costPage) {
+                  if (
+                    listingType === LISTING_TYPE.CITY &&
+                    costPage.location_name !== city?.name
+                  )
+                    continue;
+
+                  result.links[
+                    `${costPage.name} Cost in ${costPage.location_name}`
+                  ] = `${costPage.slug}`;
+                }
+
+                if (Object.keys(result.links).length >= 10) break;
+              }
+            }
+
+            if (Object.keys(result.links).length >= 10) break;
+          }
+
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Other Related Services Cost in ${_.capitalize(listingType)}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -761,6 +813,8 @@ class CostService {
 
   async getRelatedServiceLinks(
     service: GetServiceEntity,
+    listingType: LISTING_TYPE,
+    city: GetCityEntity,
     country: GetCountryEntity
   ) {
     try {
@@ -769,8 +823,13 @@ class CostService {
         links: {},
       };
 
-      if (country && service) {
-        const redisKey = `${REDIS_KEYS.COST_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`;
+      if (country?.id && service?.id) {
+        let redisKey = `${REDIS_KEYS.COST_SERVICE_BASED_LINKS}:${ASSISTED_KEYS.COST_LISTING_TYPE}#${listingType}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}`;
+
+        if (city?.id) {
+          redisKey += `:${ASSISTED_KEYS.CITY_ID}#${city.id}`;
+        }
+
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -780,17 +839,28 @@ class CostService {
         } else {
           logCacheMiss(ENTITY.COST, this.getRelatedServiceLinks.name);
 
-          let topCities =
-            await this.countryRepository.getTopCitiesHavingDoctorsByCountryId(
+          let costPages =
+            await this.countryRepository.getTopCitiesCostPagesByCountryId(
               country.id,
-              service.id
+              [service.id]
             );
 
-          topCities.forEach((city) => {
-            if (city)
-              result.links[
-                `${service.name} in ${city.name}`
-              ] = `/${service.slug}/${city.slug}`;
+          costPages.forEach((costPage) => {
+            if (costPage)
+              if (
+                listingType === LISTING_TYPE.CITY &&
+                costPage.location_name !== city?.name
+              ) {
+                {
+                  result.links[
+                    `${costPage.name} Cost in ${costPage.location_name}`
+                  ] = `${costPage.slug}`;
+                }
+              } else if (listingType === LISTING_TYPE.COUNTRY) {
+                result.links[
+                  `${costPage.name} Cost in ${costPage.location_name}`
+                ] = `${costPage.slug}`;
+              }
           });
 
           result.label = `Top ${
@@ -903,12 +973,35 @@ class CostService {
         category?.id
       );
 
-      const cost = await this.costRepository.cityCostPage(
-        serviceSlug,
-        citySlug
+      const cost = await this.serviceRepository.getCityCostPageByServiceId(
+        city?.id,
+        service?.id
       );
 
       if (!cost) throw new NotFound({ message: "Page not found" });
+
+      const internalLinkings = await Promise.all([
+        this.getRelatedServiceLinks(service, LISTING_TYPE.CITY, city, country),
+        this.getOtherServiceLinks(
+          categoryData,
+          service,
+          LISTING_TYPE.CITY,
+          city,
+          country
+        ),
+        this.getRelatedSpecializationLinks(
+          categoryData,
+          LISTING_TYPE.CITY,
+          city,
+          country
+        ),
+        this.getRelatedFacilityBasedLinks(
+          categoryData,
+          LISTING_TYPE.CITY,
+          city,
+          country
+        ),
+      ]);
 
       let result = {
         title: await this.getTitle(customPage, country, service, city),
@@ -918,7 +1011,7 @@ class CostService {
           service,
           city
         ),
-        url: customPage.url,
+        url: customPage?.url,
         category_id: categoryData?.id ? categoryData.id : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
@@ -988,31 +1081,17 @@ class CostService {
           city
         ),
         related_faqs: await this.getRelatedFaqs(
-          customPage.url,
+          customPage?.url,
           customPage?.meta_data
         ),
         related_questions:
           await this.categoryRepository.getCategoryRelatedQuestions(
             categoryData?.id
           ),
-        related_blogs: await this.categoryRepository.getCategoryRelatedBlogs(
+        related_blogs: await this.categoryRepository.getBlogsByCategoryId(
           categoryData?.id
         ),
-
-        //* Internal Linkings
-        related_service_based_links: await this.getRelatedServiceLinks(
-          service,
-          country
-        ),
-        related_other_service_based_links:
-          await this.getRelatedOtherServiceLinks(categoryData, country),
-        related_specialization_based_links:
-          await this.getRelatedSpecializationLinksForCountry(
-            categoryData,
-            country
-          ),
-        related_category_based_links:
-          await this.getRelatedCategoryBasedLinksForCity(categoryData, city),
+        internal_linkings: internalLinkings,
       };
 
       return result;
@@ -1086,44 +1165,80 @@ class CostService {
           cities.forEach((city) => {
             cityLinks[city.name] = `/hospitals/${category.slug}/${city.slug}`;
           });
-
-          facilities = await getQueryManager()
-            .createQueryBuilder(Facility, "facility")
-            .select([
-              "facility.name AS name",
-              "facility.area_id AS area_id",
-              "area.name AS area_name",
-              "facility.city_id AS city_id",
-              "slug.slug AS fac_slug",
-              "city.name AS city_name",
-              "media.name AS media",
-            ])
-            .leftJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
-            )
-            .leftJoinAndSelect("facility.area", "area")
-            .leftJoin(
-              "facility.media",
-              "media",
-              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-            )
-            .leftJoinAndSelect("facility.city", "city")
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
-            )
-            .where(
-              "facility.status_id = :statusId AND facility.type = 'Hospital'",
-              { statusId: 1 }
-            )
-            .andWhere("specOwner.specialization_id IN (:...specIds)", {
-              specIds: specializationIds,
-            })
-            .limit(3)
-            .getRawMany();
+          if (specializationIds.length > 0)
+            facilities = await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select([
+                "facility.name AS name",
+                "facility.area_id AS area_id",
+                "area.name AS area_name",
+                "facility.city_id AS city_id",
+                "slug.slug AS fac_slug",
+                "city.name AS city_name",
+                "media.name AS media",
+              ])
+              .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+              )
+              .leftJoinAndSelect("facility.area", "area")
+              .leftJoin(
+                "facility.media",
+                "media",
+                "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+              )
+              .leftJoinAndSelect("facility.city", "city")
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+              )
+              .where(
+                "facility.status_id = :statusId AND facility.type = 'Hospital'",
+                { statusId: 1 }
+              )
+              .andWhere("specOwner.specialization_id IN (:...specIds)", {
+                specIds: specializationIds,
+              })
+              .limit(3)
+              .getRawMany();
+          else {
+            facilities = await getQueryManager()
+              .createQueryBuilder(Facility, "facility")
+              .select([
+                "facility.name AS name",
+                "facility.area_id AS area_id",
+                "area.name AS area_name",
+                "facility.city_id AS city_id",
+                "slug.slug AS fac_slug",
+                "city.name AS city_name",
+                "media.name AS media",
+              ])
+              .leftJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+              )
+              .leftJoinAndSelect("facility.area", "area")
+              .leftJoin(
+                "facility.media",
+                "media",
+                "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+              )
+              .leftJoinAndSelect("facility.city", "city")
+              .innerJoin(
+                SpecializationOwner,
+                "specOwner",
+                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+              )
+              .where(
+                "facility.status_id = :statusId AND facility.type = 'Hospital'",
+                { statusId: 1 }
+              )
+              .limit(3)
+              .getRawMany();
+          }
 
           let result: any = [];
           facilities.forEach((facility) => {
@@ -1238,7 +1353,7 @@ class CostService {
             viewMoreLink = `/${service.slug}/${country.slug}`;
           }
 
-          if (customPage.meta_data?.doctors_section?.city_ids.length > 0) {
+          if (customPage?.meta_data?.doctors_section?.city_ids.length > 0) {
             const cities = await this.cityRepository.getCityObjByCityIds(
               customPage?.meta_data?.doctors_section?.city_ids
             );
@@ -1515,7 +1630,7 @@ class CostService {
     service: GetServiceEntity,
     city?: GetCityEntity
   ) {
-    if (customPage.meta_data?.page_heading) {
+    if (customPage?.meta_data?.page_heading) {
       return customPage.meta_data.page_heading;
     }
 

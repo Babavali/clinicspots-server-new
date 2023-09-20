@@ -12,6 +12,7 @@ if (envFound.error) {
 
 export default {
   port: parseInt(process.env.APP_PORT!, 10),
+  env: { node_env: process.env.NODE_ENV },
 
   app: {
     key: process.env.APP_KEY,

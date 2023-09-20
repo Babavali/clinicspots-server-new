@@ -13,6 +13,8 @@ import {
   Specialization,
   SpecializationOwner,
   State,
+  Cost,
+  Page,
 } from "../entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -21,6 +23,7 @@ import {
   GetAreaEntity,
   GetCategoryEntity,
   GetCityEntity,
+  GetCostEntity,
   GetCountryEntity,
   GetServiceEntity,
   GetSpecEntity,
@@ -32,7 +35,6 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { container } from "../loaders/container";
-import LooseObject from "../types/LooseObject";
 class CityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
 
@@ -63,6 +65,64 @@ class CityRepository {
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SIXTY_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getCostPagesByCityId(
+    cityId: number | undefined,
+    serviceIds: number[] | undefined
+  ): Promise<GetCostEntity[]> {
+    try {
+      let result: GetCostEntity[] = [];
+
+      if (serviceIds && serviceIds.length > 0 && cityId) {
+        const redisKey = `${REDIS_KEYS.COST_CITY_PAGES}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getCostPagesByCityId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getCostPagesByCityId.name);
+
+          const costs = await getQueryManager()
+            .createQueryBuilder(Cost, "cost")
+            .select([
+              "cost_page_id AS id",
+              "service.name AS name",
+              "page.url AS slug",
+              "avg AS avg",
+              "min AS min",
+              "max AS max",
+              "city.name AS location_name",
+            ])
+            .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+            .innerJoin(
+              Service,
+              "service",
+              "service.id = cost.costable_id AND costable_type = 'Service'"
+            )
+            .innerJoin(City, "city", "city.id = location_id")
+            .where("service.id IN (:...serviceIds)", { serviceIds })
+            .andWhere("location_id = :cityId AND location_type = 'City'", {
+              cityId,
+            })
+            .andWhere("page.is_active = 1")
+            .limit(10)
+            .getRawMany();
+
+          if (costs?.length > 0) result = costs;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -302,7 +362,7 @@ class CityRepository {
             .innerJoin(
               Category,
               "category",
-              "category.id = categorizable.category_id AND category.facility_listing_type = :facilityType",
+              "category.id = categorizable.category_id AND (category.facility_listing_type = :facilityType OR category.facility_listing_type = 'Both')",
               { facilityType: _.capitalize(facilityType) }
             )
             .innerJoin(
@@ -423,85 +483,6 @@ class CityRepository {
       return null;
     } catch (error: any) {
       throw handleDbException(error);
-    }
-  }
-
-  async getCategoriesHavingFacilitiesByCityId(
-    faciltyType: FACILITY_TYPE,
-    cityId: number,
-    specIds: number[],
-    categoryIds: number[]
-  ) {
-    try {
-      let result: LooseObject[] = [];
-
-      if (cityId && specIds.length > 0 && categoryIds.length > 0) {
-        const redisKey = `${REDIS_KEYS.CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.SPECIALIZATION_IDS}#${specIds}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
-        const cacheResults = await redisClient.get(redisKey);
-
-        if (cacheResults) {
-          logCacheHit(
-            ENTITY.CATEGORY,
-            this.getCategoriesHavingFacilitiesByCityId.name
-          );
-
-          return sendRedisResponse(cacheResults);
-        } else {
-          logCacheMiss(
-            ENTITY.CATEGORY,
-            this.getCategoriesHavingFacilitiesByCityId.name
-          );
-
-          if (categoryIds.length === 0 || specIds.length === 0) return [];
-          const categories: {
-            category_name: string;
-            slug: string;
-          }[] = await getQueryManager()
-            .createQueryBuilder(Category, "category")
-            .select(["category.name AS name", "slug.slug AS slug"])
-            .innerJoin(
-              Categorizable,
-              "categorizable",
-              "categorizable.category_id = category.id"
-            )
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-            )
-            .innerJoin(
-              SpecializationOwner,
-              "specOwner",
-              "specOwner.specialization_id = categorizable.categorizable_id"
-            )
-            .innerJoin(
-              Facility,
-              "facility",
-              "facility.id = specOwner.specialization_owners_id AND specOwner.specialization_owners_type = 'Facility'"
-            )
-            .where("specOwner.specialization_id IN (:...specIds)", { specIds })
-            .andWhere("category.id IN (:...categoryIds)", { categoryIds })
-            .groupBy("category.name")
-            .having("COUNT(DISTINCT facility.id) > 5")
-            .andWhere("facility.type = :faciltyType", {
-              faciltyType: _.capitalize(faciltyType),
-            })
-            .andWhere("category.parent_id IS NULL")
-            .andWhere("facility.city_id = :cityId", { cityId })
-            .limit(10)
-            .getRawMany();
-
-          if (categories.length > 0) result = categories;
-
-          await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.FOURTEEN_DAYS,
-          });
-        }
-      }
-
-      return result;
-    } catch (error: any) {
-      handleDbException(error);
     }
   }
 

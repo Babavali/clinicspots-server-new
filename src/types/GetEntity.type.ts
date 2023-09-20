@@ -23,6 +23,9 @@ export type GetCategoryEntity =
 export type GetCostEntity =
   | ({
       avg: number;
+      min: number;
+      max: number;
+      location_name: string;
     } & _BaseEntity)
   | null;
 
@@ -31,16 +34,31 @@ export type GetCityEntity =
   | null;
 
 export type GetStateEntity = ({ country_id: number } & _BaseEntity) | null;
+
 export type GetCountryEntity =
   | ({ code: string; phonecode: number } & _BaseEntity)
   | null;
 
 export type GetSpecEntity = (_BaseEntity & { adjective: string }) | null;
+
 export type GetServiceEntity =
   | (_BaseEntity & { meta_data: LooseObject })
   | null;
+
 export type GetSlugEntity = {
   slug: string;
   sluggable_id: number;
   sluggable_type: string;
 } | null;
+
+export type GetBlogEntity =
+  | (Omit<_BaseEntity, "name"> & {
+      label: string;
+      description: string;
+      url: string;
+      banner: {
+        url: string | null;
+        alt_text: string;
+      };
+    })
+  | null;

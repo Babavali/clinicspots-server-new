@@ -169,6 +169,28 @@ class FacilityService {
       //   id: number;
       // } = await this.countryRepo.getCountryByCityId(facilityData?.city?.id);
 
+      const internalLinkings = await Promise.all([
+        this.getCategoryBasedLinks(
+          facilityData.city?.id,
+          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+            ? FACILITY_TYPE.HOSPITAL
+            : FACILITY_TYPE.CLINIC
+        ),
+        this.getLocationBasedLinks(
+          facilityData.city?.id,
+          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+            ? "HOSPITAL_PROFILE"
+            : "CLINIC_PROFILE",
+          null
+        ),
+        this.getSpecializationLinksByLocation(
+          facilityData.city?.id,
+          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+            ? "HOSPITAL_PROFILE"
+            : "CLINIC_PROFILE"
+        ),
+      ]);
+
       return {
         facility: facilityData,
         doctors,
@@ -189,20 +211,7 @@ class FacilityService {
           category
         ),
         categories: await this.getCategoriesOfFacility(facilityData),
-        // nearby_facilities: await this.getNearbyFacilitiesOfProfile(
-        //   facilityData
-        // ),
-        // location_based_links: await this.getCityBasedLinksForProfile(
-        //   country.id,
-        //   facilityData.type
-        // ),
-        category_based_links: await this.getCategoryBasedLinks(
-          facilityData.city?.id
-        ),
-        // specialization_based_links:
-        //   await this.getSpecializationLinksByLocationOfProfile(
-        //     facilityData?.city?.id
-        //   ),
+        internal_linkings: internalLinkings,
       };
     } catch (error) {
       throw error;
@@ -596,6 +605,28 @@ class FacilityService {
                 facility?.name
               }.`;
 
+          const internalLinkings = await Promise.all([
+            this.getCategoryBasedLinks(
+              city?.id,
+              FACILITY_TYPE.HOSPITAL === _.toUpper(facility?.type)
+                ? FACILITY_TYPE.HOSPITAL
+                : FACILITY_TYPE.CLINIC
+            ),
+            this.getLocationBasedLinks(
+              city?.id,
+              FACILITY_TYPE.HOSPITAL === _.toUpper(facility?.type)
+                ? "HOSPITAL_PROFILE"
+                : "CLINIC_PROFILE",
+              null
+            ),
+            this.getSpecializationLinksByLocation(
+              city?.id,
+              FACILITY_TYPE.HOSPITAL === _.toUpper(facility?.type)
+                ? "HOSPITAL_PROFILE"
+                : "CLINIC_PROFILE"
+            ),
+          ]);
+
           const facilityResult = {
             facility: result,
             title,
@@ -603,16 +634,9 @@ class FacilityService {
             canonical_url: getCanonicalUrl(xPublicUrl),
             faqs: this.getRelatedFaqs(facility?.meta_data?.faqs),
             breadcrumbs,
-            specialization_based_links:
-              await this.getSpecializationLinksByLocationOfProfile(
-                facility?.city_id
-              ),
-            category_based_links: await this.getCategoryBasedLinks(city?.id),
-            location_based_links: await this.getTopCitiesBasedLinks(
-              facility?.country_id,
-              facility?.type
-            ),
+            internal_linkings: internalLinkings,
           };
+
           await redisClient.set(
             `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
             JSON.stringify(facilityResult),
@@ -629,83 +653,10 @@ class FacilityService {
     }
   }
 
-  async getSpecializationLinksByLocationOfProfile(cityId: number) {
-    try {
-      const result: {
-        label: string;
-        links: LooseObject;
-      } = {
-        label: "",
-        links: {},
-      };
-
-      if (cityId) {
-        const redisKey = `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
-        const cacheResults = await redisClient.get(redisKey);
-
-        if (cacheResults) {
-          logCacheHit(
-            ENTITY.FACILITY,
-            this.getSpecializationLinksByLocationOfProfile.name
-          );
-
-          return sendRedisResponse(cacheResults);
-        } else {
-          logCacheMiss(
-            ENTITY.FACILITY,
-            this.getSpecializationLinksByLocationOfProfile.name
-          );
-
-          const city = await this.locationRepo.getCityById(cityId);
-
-          const categories = await this.categoryRepo.getParentCategories();
-
-          const categoryIds = categories?.map((category) => {
-            if (category?.id) return category.id;
-          });
-
-          let specIds: number[] = [];
-
-          for (let index = 0; index < categoryIds.length; index++) {
-            const element = categoryIds[index];
-            const result =
-              await this.categoryRepo.getSpecializationIdsByCategoryId(element);
-            if (result) specIds.push(...result);
-          }
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
-          const specializations: {
-            name: string;
-            slug: string;
-          }[] =
-            await this.specializationRepo.getSpecializationLinksByLocationOfProfile(
-              cityId,
-              specIds
-            );
-
-          specializations.forEach((specialization) => {
-            result.links[
-              `${specialization.name}s in ${city?.name}`
-            ] = `/${specialization.slug}/${city?.slug}`;
-          });
-
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Specializations in City`;
-
-          await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
-          });
-        }
-      }
-
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getCategoryBasedLinks(cityId: number | undefined) {
+  async getCategoryBasedLinks(
+    cityId: number | undefined,
+    facilityType: FACILITY_TYPE
+  ) {
     try {
       let result: {
         label: string;
@@ -716,7 +667,7 @@ class FacilityService {
       };
 
       if (cityId) {
-        const redisKey = `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const redisKey = `${REDIS_KEYS.FACILITY_CATEGORY_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.FACILITY_LISTING_TYPE}#${facilityType}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -728,112 +679,39 @@ class FacilityService {
 
           const city = await this.cityRepo.getCityById(cityId);
 
-          const categories = await this.categoryRepo.getParentCategories();
+          const categories =
+            await this.cityRepo.getParentCategoriesHavingFacilitiesByCityId(
+              cityId,
+              facilityType
+            );
 
-          let categoryIds = categories.map((category) => {
-            if (category) return category.id;
-          });
+          for (let index = 0; index < categories.length; index++) {
+            const category = categories[index];
 
-          categoryIds = _.without(categoryIds, undefined);
-          let specIds: number[] = [];
-
-          for (let index = 0; index < categoryIds.length; index++) {
-            const categoryId = categoryIds[index];
-            const result =
-              await this.categoryRepo.getSpecializationIdsByCategoryId(
-                categoryId
-              );
-
-            if (result) specIds.push(...result);
-          }
-
-          // Remove duplicate specialization ids if present
-          specIds = [...new Set(specIds)];
-
-          const categoriesArr: {
-            name: string;
-            slug: string;
-          }[] = await this.cityRepo.getCategoriesHavingFacilitiesByCityId(
-            FACILITY_TYPE.HOSPITAL,
-            cityId,
-            specIds,
-            //@ts-ignore
-            categoryIds
-          );
-
-          for (let index = 0; index < categoriesArr.length; index++) {
-            const category = categoriesArr[index];
-
-            if (city?.id)
+            if (city?.id && category?.id)
               result.links[
-                `${category.name} Hospitals in ${city.name}`
-              ] = `/hospitals/${category.slug}/${city.slug}`;
+                `${category.name} ${
+                  facilityType === FACILITY_TYPE.HOSPITAL
+                    ? "Hospitals"
+                    : "Clinics"
+                } in ${city.name}`
+              ] = `/${
+                facilityType === FACILITY_TYPE.HOSPITAL
+                  ? "hospitals"
+                  : "clinics"
+              }/${category.slug}/${city.slug}`;
 
             if (Object.keys(result.links).length >= 10) break;
           }
 
           result.label = `Top ${
             Object.keys(result.links).length
-          } Categories in City`;
+          } Category ${_.capitalize(facilityType)} in same city`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.FOURTEEN_DAYS,
+            EX: EXPIRY.SEVEN_DAYS,
           });
         }
-      }
-
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getTopCitiesBasedLinks(countryId: number, facilityType: string) {
-    try {
-      const result: {
-        label: string;
-        links: LooseObject;
-      } = {
-        label: "",
-        links: {},
-      };
-
-      const redisKey = `${REDIS_KEYS.FACILITY_TOP_CITIES_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}:${ASSISTED_KEYS.FACILITY_TYPE}#${facilityType}`;
-      const cacheResults = await redisClient.get(redisKey);
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.CATEGORY, this.getTopCitiesBasedLinks.name);
-
-        return sendRedisResponse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.CATEGORY, this.getTopCitiesBasedLinks.name);
-
-        const topCities =
-          await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
-            facilityType === FACILITY_TYPE.CLINIC
-              ? FACILITY_TYPE.CLINIC
-              : FACILITY_TYPE.HOSPITAL,
-            countryId
-          );
-
-        if (topCities.length > 0) {
-          for (let index = 0; index < topCities.length; index++) {
-            const city = topCities[index];
-
-            if (city)
-              result.links[
-                `Hospitals in ${city.name}`
-              ] = `/hospitals/${city.slug}`;
-          }
-        }
-
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Hospitals in Other Cities`;
-
-        await redisClient.set(redisKey, JSON.stringify(result), {
-          EX: EXPIRY.SEVEN_DAYS,
-        });
       }
 
       return result;
@@ -2181,7 +2059,7 @@ class FacilityService {
   }
 
   async getSpecializationLinksByLocation(
-    cityStateCountryId: number,
+    cityStateCountryId: number | undefined,
     pageType: string
   ) {
     try {
@@ -2189,6 +2067,7 @@ class FacilityService {
         COUNTRY = "COUNTRY",
         CITY = "CITY",
       }
+
       let locationType: location = location.COUNTRY;
 
       let result: {
@@ -2199,69 +2078,73 @@ class FacilityService {
         links: {},
       };
 
-      let city: GetCityEntity = null;
-      let country: GetCountryEntity = null;
+      if (cityStateCountryId) {
+        let city: GetCityEntity = null;
+        let country: GetCountryEntity = null;
 
-      if (
-        [
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_CITY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
-        ].includes(pageType)
-      ) {
-        locationType = location.CITY;
-        city = await this.locationRepo.getCityById(cityStateCountryId);
-      } else if (
-        [
-          FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_INDIA.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
-        ].includes(pageType)
-      ) {
-        locationType = location.COUNTRY;
-        country = await this.countryRepo.getCountryById(
-          cityStateCountryId || COUNTRY_ID.INDIA
-        );
+        if (
+          [
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CITY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
+            "HOSPITAL_PROFILE",
+            "CLINIC_PROFILE",
+          ].includes(pageType)
+        ) {
+          locationType = location.CITY;
+          city = await this.locationRepo.getCityById(cityStateCountryId);
+        } else if (
+          [
+            FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_INDIA.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
+            FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
+          ].includes(pageType)
+        ) {
+          locationType = location.COUNTRY;
+          country = await this.countryRepo.getCountryById(
+            cityStateCountryId || COUNTRY_ID.INDIA
+          );
+        }
+
+        const topSpecializations =
+          locationType === location.CITY
+            ? await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
+                city?.id
+              )
+            : await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
+                country?.id
+              );
+
+        if (locationType === location.CITY) {
+          topSpecializations.forEach((specialization) => {
+            if (specialization && city)
+              result.links[
+                `${specialization.name} in ${city.name}`
+              ] = `/${specialization.slug}/${city.slug}`;
+          });
+        } else if (locationType === location.COUNTRY) {
+          topSpecializations.forEach((specialization) => {
+            if (specialization && country)
+              result.links[
+                `${specialization.name} in ${country.name}`
+              ] = `/${specialization.slug}/${country.slug}`;
+          });
+        }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Specialization Doctors in ${_.capitalize(locationType)}`;
       }
-
-      const topSpecializations =
-        locationType === location.CITY
-          ? await this.cityRepo.getTopSpecializationsHavingDoctorsByCityId(
-              city?.id
-            )
-          : await this.countryRepo.getTopSpecializationsHavingDoctorsByCountryId(
-              country?.id
-            );
-
-      if (locationType === location.CITY) {
-        topSpecializations.forEach((specialization) => {
-          if (specialization && city)
-            result.links[
-              `${specialization.name} in ${city.name}`
-            ] = `/${specialization.slug}/${city.slug}`;
-        });
-      } else if (locationType === location.COUNTRY) {
-        topSpecializations.forEach((specialization) => {
-          if (specialization && country)
-            result.links[
-              `${specialization.name} in ${country.name}`
-            ] = `/${specialization.slug}/${country.slug}`;
-        });
-      }
-
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Specialization Doctors in ${_.capitalize(locationType)}`;
 
       return result;
     } catch (error) {
@@ -2776,7 +2659,7 @@ class FacilityService {
   }
 
   async getLocationBasedLinks(
-    cityStateCountryId: number,
+    cityStateCountryId: number | undefined,
     pageType: string,
     category: GetCategoryEntity
   ) {
@@ -2786,10 +2669,13 @@ class FacilityService {
         links: {},
       };
 
-      let currentCity: number = 0;
+      let currentCity: number | undefined = 0;
+
+      let listingType: FACILITY_TYPE = FACILITY_TYPE.HOSPITAL;
 
       if (_.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.CLINIC)) >= 0) {
         let topCities;
+        listingType = FACILITY_TYPE.CLINIC;
 
         if (
           [
@@ -2810,6 +2696,7 @@ class FacilityService {
             FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
             FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
             FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
+            "CLINIC_PROFILE",
           ].includes(pageType)
         ) {
           currentCity = cityStateCountryId;
@@ -2862,6 +2749,7 @@ class FacilityService {
         _.toLower(pageType).indexOf(_.toLower(FACILITY_TYPE.HOSPITAL)) >= 0
       ) {
         let topCities;
+        listingType = FACILITY_TYPE.HOSPITAL;
 
         if (
           [
@@ -2882,6 +2770,7 @@ class FacilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_CITY_LISTING.valueOf(),
             FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
             FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
+            "HOSPITAL_PROFILE",
           ].includes(pageType)
         ) {
           currentCity = cityStateCountryId;
@@ -2933,7 +2822,9 @@ class FacilityService {
         }
       }
 
-      result.label = `Top ${Object.keys(result.links).length} Cities`;
+      result.label = `Top ${Object.keys(result.links).length} ${_.capitalize(
+        listingType
+      )}s in other cities`;
 
       return result;
     } catch (error) {

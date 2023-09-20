@@ -34,6 +34,7 @@ import {
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
+import config from "../config";
 
 type MetaData = {
   service?: string;
@@ -1477,14 +1478,12 @@ class DoctorService {
     customPage: Page,
     doctors: { data: {}[] }
   ): string {
-    if (process.env.NODE_ENV !== "production") {
+    if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-
     if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
       return "nofollow, noindex";
     }
@@ -2793,6 +2792,8 @@ class DoctorService {
 
   async getDoctorFacilities(facilitySlugs: string[], docId: number) {
     try {
+      console.log(facilitySlugs, docId);
+
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -3023,36 +3024,41 @@ class DoctorService {
           "Saturday",
         ]; // Defining the order of days in a week
         let todayDay = days[todayDate.getDay()];
-        let flag = true;
+        let tomorrowDay = days[(todayDate.getDay() + 1) % 7];
+
+        let flag: boolean = false;
 
         if (visiting_hours.available[todayDay]) {
-          let result: any = this.find_available_now(
-            visiting_hours.available[todayDay]
-          );
-          if (result.message == "Visits next on") {
-            flag = false;
-          }
-        }
-        let daysNew = [];
-        if (!visiting_hours.available[todayDay] || flag == false) {
+          result = {
+            message: "Available Today",
+          };
+          flag = true;
+        } else if (visiting_hours.available[tomorrowDay] && !flag) {
+          result = {
+            message: "Available Tomorrow",
+          };
+        } else if (!flag) {
+          let daysNew = [];
           daysNew = daysNew.concat(
-            days.slice(todayDate.getDay() + 1, days.length),
+            days.slice(todayDate.getDay() + 2, days.length),
             days.slice(0, todayDate.getDay())
           );
 
-          for (let i = 0; i < daysNew.length; i++) {
-            if (visiting_hours.available[daysNew[i]]) {
+          for (const element of daysNew) {
+            if (visiting_hours.available[element]) {
               result = {
-                message: "Next available - " + daysNew[i],
-                time: visiting_hours.available[daysNew[i]],
+                message: `Next available - ${element}`,
               };
               break;
             }
           }
         }
       }
+      if (Object.keys(result).length === 0) {
+        return null;
+      }
 
-      return Object.keys(result).length > 0 ? result : null;
+      return result;
     } catch (error: any) {
       throw error;
     }
