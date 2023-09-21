@@ -964,13 +964,6 @@ export default class QuestionAnswerService {
           };
         })
       );
-      if (categoryObj) {
-        // const category: GetCategoryEntity = {
-        //   id: categoryObj?.id,
-        //   name: categoryObj?.name,
-        //   slug: categorySlugObj?.slug,
-        // };
-      }
 
       const categorySpecialization =
         await this.categoryRepo.getSpecializationsByCategoryId(categoryObj?.id);
@@ -1003,31 +996,11 @@ export default class QuestionAnswerService {
           service: null,
           specialization: categorySpecialization || null,
         },
-        location_based_links: await this.getLocationBasedHospitalLinks(
-          categoryObj?.id
-        ),
-        // other_category_based_links:
-        //   await this.internalLinking.getCategoryBasedLinks(
-        //     COUNTRY_ID.INDIA,
-        //     ENTITY.COUNTRY,
-        //     category
-        //   ),
-        // child_category_based_links:
-        //   await this.internalLinking.getChildCategoryLinks(
-        //     COUNTRY_ID.INDIA,
-        //     ENTITY.COUNTRY,
-        //     category
-        //   ),
-        // specialization_based_links:
-        //   await this.internalLinking.getSpecializationLinksByLocation(
-        //     COUNTRY_ID.INDIA,
-        //     ENTITY.COUNTRY
-        //   ),
         top_facilities: await this.getTopFacilities(),
       };
+
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
