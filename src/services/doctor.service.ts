@@ -2173,6 +2173,7 @@ class DoctorService {
         specializations,
         services,
         blogs_reviewed: await this.getBlogsReviewedByDoctor(doctor?.id),
+        ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
       };
 
       const docFacilities = await this.getDoctorFacilities(

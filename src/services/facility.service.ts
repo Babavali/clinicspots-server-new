@@ -496,9 +496,11 @@ class FacilityService {
           const cityName: string = facility?.city_name;
           const city = await this.cityRepo.getCityById(facility?.city_id);
           const area = await this.areaRepo.getAreaById(facility?.area_id);
-          // const reviews: {
-          //   reviews: Review[];
-          // } = await this.facilityRepo.getFacilityReviews(facility?.id);
+          let reviews = await this.facilityRepo.getFacilityReviews(
+            facility?.id
+          );
+
+          reviews = reviews?.reviews?.map((item) => item);
 
           const result = {
             id: facility?.id,
@@ -560,8 +562,255 @@ class FacilityService {
             specializations:
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
             doctors: await this.getDoctorsOfFacility(facility.id),
-            // ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-            // reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
+            ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
+            reviews: reviews?.length > 0 ? reviews.slice(0, 3) : null,
+          };
+          const accreditations = [
+            ..._.map(facility?.accreditations, "abbreviation"),
+          ];
+
+          const breadcrumbs: {
+            [x: string]: string;
+          } = this.getBreadcrumbsOfProfile({
+            facilityType: facility?.type,
+            countryName: facility?.country_name,
+            cityName: facility?.city_name,
+            citySlug: city?.slug!,
+            facilityName: facility?.name,
+            facilitySlug: facility?.slug,
+          });
+
+          const title: string = customPage?.title
+            ? customPage.title
+            : area?.id && city?.id
+            ? `${facility?.name} in ${area.name}, ${city.name} | ClinicSpots`
+            : `${facility?.name} in ${city?.name} | ClinicSpots`;
+
+          const description: string = customPage?.description
+            ? customPage?.description
+            : `${facility?.name}, is a super specialty${
+                accreditations.length > 1
+                  ? " " +
+                    accreditations.slice(0, -1).join(",") +
+                    " and " +
+                    accreditations.slice(-1)
+                  : accreditations.join(",")
+              } ${
+                accreditations.length > 0
+                  ? `accredited hospital in ${cityName}`
+                  : `hospital in ${cityName}`
+              }, ${facility?.country_name}. Since its establishment${
+                facility?.established_in ? ` in ${facility.established_in}` : ""
+              }, ${
+                facility?.name
+              } has ensured top-notch quality care. Book your appointment online today on your journey towards recovery and experience outstanding medical treatment at ${
+                facility?.name
+              }.`;
+          const automatedFaqs = await this.getAutomatedFaqs(result);
+          const facilityResult = {
+            facility: result,
+            title,
+            description,
+            canonical_url: getCanonicalUrl(xPublicUrl),
+            faqs: this.getRelatedFaqs(automatedFaqs, facility?.meta_data?.faqs),
+            breadcrumbs,
+            specialization_based_links:
+              await this.getSpecializationLinksByLocationOfProfile(
+                facility?.city_id
+              ),
+            category_based_links: await this.getCategoryBasedLinks(city?.id),
+            location_based_links: await this.getTopCitiesBasedLinks(
+              facility?.country_id,
+              facility?.type
+            ),
+          };
+          await redisClient.set(
+            `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+            JSON.stringify(facilityResult),
+            {
+              EX: EXPIRY.TWO_DAYS,
+            }
+          );
+
+          return facilityResult;
+        }
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getReviews(customPage: Page, xPublicUrl: string, facilitySlug: string) {
+    try {
+      if (facilitySlug) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.profile.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.profile.name);
+
+          const facility = await this.facilityRepo.profile(facilitySlug);
+
+          if (!facility?.id) {
+            throw new NotFound("Facility not found");
+          }
+
+          facility.patient_stories = facility?.patient_stories?.filter(
+            (obj: { title: string }) => {
+              return obj.title;
+            }
+          );
+
+          facility.payment_methods = _.compact(
+            _.uniq(
+              facility?.payment_methods?.map((obj: { method: string }) => {
+                return obj.method;
+              })
+            )
+          );
+
+          facility.accreditations = facility?.accreditations?.filter(
+            (obj: { name: string }) => {
+              return obj.name;
+            }
+          );
+
+          facility.accreditations = _.uniqBy(
+            facility?.accreditations,
+            (obj: {
+              name: string;
+              url: string;
+              abbreviation: string;
+              media: string;
+            }) => obj.name
+          ).map((accreditations) => {
+            return {
+              url: accreditations.url,
+              abbreviation: accreditations.abbreviation,
+              name: accreditations.name,
+              media: accreditations.media,
+            };
+          });
+
+          facility.patientStories = _.uniqBy(
+            facility?.patient_stories,
+            (obj: { title: string; url: string; description: string }) =>
+              obj.title
+          ).map((stories) => {
+            if (stories.url || stories.title || stories.description)
+              return {
+                url: stories.url,
+                title: stories.title,
+                description: stories.description,
+              };
+          });
+
+          const facilityLogos = _.uniqBy(
+            facility?.media,
+            (obj: { name: string; purpose: string }) => obj.name
+          ).filter((obj) => {
+            return obj.purpose === "logo";
+          });
+
+          facility.logo =
+            facilityLogos.length > 0
+              ? {
+                  url: getImageUrl(
+                    facilityLogos?.[0]?.name,
+                    "facility_profile_desktop"
+                  ),
+                  alt_text: `${facility.name}'s logo`,
+                }
+              : {};
+
+          facility.media = _.uniqBy(
+            facility?.media,
+            (obj: { name: string; purpose: string }) => obj.name
+          )
+            .filter((obj) => {
+              return obj.purpose !== "logo" && obj.purpose != null;
+            })
+            .map((media) => {
+              return {
+                url: getImageUrl(media?.name, "facility_images"),
+                alt_text: `${facility?.name}'s Images`,
+              };
+            });
+
+          const cityName: string = facility?.city_name;
+          const city = await this.cityRepo.getCityById(facility?.city_id);
+          const area = await this.areaRepo.getAreaById(facility?.area_id);
+          const reviews: {
+            reviews: Review[];
+          } = await this.facilityRepo.getFacilityReviews(facility?.id);
+
+          const result = {
+            id: facility?.id,
+            name: facility?.name,
+            type: facility?.type,
+            slug: facility?.slug || null,
+            url:
+              facility?.type && facility?.slug && facility?.status_id == 1
+                ? "/" + lowerCase(facility?.type) + "/" + facility?.slug
+                : null,
+            about: facility?.about || "",
+            logo: facility.logo,
+            facility_images: facility?.media || [],
+            established_in: facility?.established_in,
+            calling_number: facility?.phone || null,
+            website: facility?.website,
+            beds: facility?.beds,
+            ambulance: facility?.ambulance,
+            surrounding: facility?.surrounding,
+            main_content: facility?.main_content,
+            full_address: this.getFullAddressLine(
+              facility?.address_line,
+              facility?.additional_address_line,
+              facility?.landmark
+            ),
+            doctors_count: parseInt(facility?.doctors_count, 10),
+            achievements: [],
+            map_link:
+              facility?.latitude && facility?.longitude
+                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                : null,
+            doctor_listing_url:
+              facility?.type && facility?.slug && facility?.status_id == 1
+                ? "/" +
+                  lowerCase(facility?.type) +
+                  "/" +
+                  facility?.slug +
+                  "/doctors"
+                : null,
+            payment_methods: facility?.payment_methods || [],
+            accreditations: facility?.accreditations,
+            patient_stories: facility?.patientStories,
+            "24x7": facility?.meta_data?.["24x7"] ? true : false,
+            open_hours: {},
+            city: facility?.city_name
+              ? {
+                  name: city?.name,
+                  slug: city?.slug,
+                }
+              : null,
+            area: area?.id
+              ? {
+                  name: area.name,
+                  slug: area.slug,
+                  nearby_localities: area.meta_data?.nearby_localities,
+                }
+              : null,
+            amenities: await this.getFacilityAmenity(facility.id),
+            specializations:
+              await this.facilityRepo.getSpecializationsOfFacility(facility.id),
+            doctors: await this.getDoctorsOfFacility(facility.id),
+            ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
+            reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
           };
           const accreditations = [
             ..._.map(facility?.accreditations, "abbreviation"),
@@ -958,8 +1207,6 @@ class FacilityService {
     }[]
   ) {
     try {
-      console.log("automatedFaqs", automatedFaqs);
-
       let result: { label: string; data: LooseObject[] } = {
         label: "Related Frequently Asked Questions",
         data: [],
@@ -1377,8 +1624,8 @@ class FacilityService {
         );
 
         let serializedFacilities: LooseObject[] = [];
-        // let ratingsTotal: number = 0;
-        // let ratingsCount: number = 0;
+        let ratingsTotal: number = 0;
+        let ratingsCount: number = 0;
 
         if (facilities.data.length > 0) {
           serializedFacilities = await Promise.all(
@@ -1394,14 +1641,14 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
-                // const rating = await this.facilityRepo.getFacilityRatings(
-                //   facility?.id
-                // );
+                const rating = await this.facilityRepo.getFacilityRatings(
+                  facility?.id
+                );
 
-                // if (rating?.average_rating) {
-                //   ratingsTotal += rating?.average_rating * rating?.rating_count;
-                //   ratingsCount += rating?.rating_count;
-                // }
+                if (rating?.average_rating) {
+                  ratingsTotal += rating?.average_rating * rating?.rating_count;
+                  ratingsCount += rating?.rating_count;
+                }
                 return {
                   type: facility.type,
                   name: facility.name,
@@ -1458,7 +1705,7 @@ class FacilityService {
                     name: facility.country_name,
                   },
                   amenities: await this.getFacilityAmenity(facility.id),
-                  // ratings: rating,
+                  ratings: rating,
                 };
               }
             )
@@ -1494,10 +1741,11 @@ class FacilityService {
 
         const listingResult = {
           facilities: serializedFacilities,
-          // ratings: {
-          //   average_rating: Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
-          //   rating_count: ratingsCount,
-          // },
+          ratings: {
+            average_rating:
+              Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
+            rating_count: ratingsCount,
+          },
           listing_type: pageType,
           meta: facilities.meta,
           breadcrumbs: this.getBreadcrumbsOfListing(

@@ -17,6 +17,7 @@ class HospitalController {
     this.profile = this.profile.bind(this);
     this.addReview = this.addReview.bind(this);
     this.facilityDoctorsListing = this.facilityDoctorsListing.bind(this);
+    this.getReviews = this.getReviews.bind(this);
   }
 
   async facilityDoctorsListing(
@@ -75,6 +76,28 @@ class HospitalController {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
+        req.page,
+        req.xPublicUrl,
+        facilitySlug
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      if (!(err instanceof NotFound)) Logger.error(err);
+      return sendExceptionResponse(res, err);
+    }
+  }
+
+  async getReviews(
+    req: Request & { page: Page; xPublicUrl: string },
+    res: Response
+  ) {
+    try {
+      const facilitySlug = req.params.facility_slug;
+      const result = await this.facilityService.getReviews(
         req.page,
         req.xPublicUrl,
         facilitySlug
