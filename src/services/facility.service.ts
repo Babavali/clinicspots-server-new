@@ -134,7 +134,7 @@ class FacilityService {
         facilitySlug
       );
 
-      if (facilityData?.type !== facilityType) {
+      if (facilityData?.type !== _.capitalize(facilityType)) {
         throw new NotFound("Facility type incorrect");
       }
 
