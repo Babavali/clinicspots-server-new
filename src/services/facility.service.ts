@@ -400,12 +400,21 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(customPage: Page, xPublicUrl: string, facilitySlug: string) {
+  async profile(
+    customPage: Page,
+    xPublicUrl: string,
+    facilitySlug: string,
+    review_limit?: number
+  ) {
     try {
       if (facilitySlug) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-        );
+        const cacheResults = review_limit
+          ? await redisClient.get(
+              `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+            )
+          : await redisClient.get(
+              `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+            );
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.profile.name);
@@ -572,7 +581,12 @@ class FacilityService {
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
             doctors: await this.getDoctorsOfFacility(facility.id),
             ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-            reviews: reviews?.length > 0 ? reviews.slice(0, 3) : null,
+            reviews:
+              reviews?.length > 0 && review_limit
+                ? reviews.slice(0, review_limit)
+                : reviews.length > 0
+                ? reviews
+                : null,
           };
           const accreditations = [
             ..._.map(facility?.accreditations, "abbreviation"),
@@ -616,7 +630,6 @@ class FacilityService {
                 facility?.name
               }.`;
           const automatedFaqs = await this.getAutomatedFaqs(result);
-
           const internalLinkings = await Promise.all([
             this.getCategoryBasedLinks(
               city?.id,
@@ -649,25 +662,25 @@ class FacilityService {
             internal_linkings: internalLinkings,
           };
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-            JSON.stringify(facilityResult),
-            {
-              EX: EXPIRY.TWO_DAYS,
-            }
-          );
+          review_limit
+            ? await redisClient.set(
+                `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+                JSON.stringify(facilityResult),
+                {
+                  EX: EXPIRY.TWO_DAYS,
+                }
+              )
+            : await redisClient.set(
+                `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+                JSON.stringify(facilityResult),
+                {
+                  EX: EXPIRY.TWO_DAYS,
+                }
+              );
 
           return facilityResult;
         }
       }
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async getReviews(customPage: Page, xPublicUrl: string, facilitySlug: string) {
-    try {
-      return [];
     } catch (error) {
       throw error;
     }

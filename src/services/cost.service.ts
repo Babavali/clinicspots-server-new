@@ -31,7 +31,6 @@ import {
 import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { sendRedisResponse } from "../utils/index.util";
-import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 enum LISTING_TYPE {
   CITY = "CITY",

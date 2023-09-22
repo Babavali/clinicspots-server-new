@@ -78,7 +78,8 @@ class HospitalController {
       const result = await this.facilityService.profile(
         req.page,
         req.xPublicUrl,
-        facilitySlug
+        facilitySlug,
+        3
       );
       return sendResponse(
         res,
@@ -97,7 +98,7 @@ class HospitalController {
   ) {
     try {
       const facilitySlug = req.params.facility_slug;
-      const result = await this.facilityService.getReviews(
+      const result = await this.facilityService.profile(
         req.page,
         req.xPublicUrl,
         facilitySlug
