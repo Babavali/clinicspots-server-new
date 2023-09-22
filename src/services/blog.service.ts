@@ -294,7 +294,7 @@ class BlogService {
   async getDoctorLinks(categoryIds: number[]) {
     try {
       let result = {
-        label: "Other Searched Cities",
+        label: "",
         links: {},
       };
 
