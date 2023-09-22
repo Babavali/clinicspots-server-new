@@ -292,6 +292,7 @@ class CountryRepository {
             )
             .innerJoin(Doctor, "doc", "doc.city_id = city.id")
             .where("city.is_top_city = 1")
+            .andWhere("doc.status_id = 1")
             .groupBy("city.id")
             .having("COUNT(DISTINCT doc.id) > 3");
 
