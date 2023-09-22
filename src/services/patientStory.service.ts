@@ -191,7 +191,6 @@ class PatientStoryService {
               }
             : null,
         },
-        internal_linkings: internalLinkings,
       };
 
       return {
@@ -200,6 +199,7 @@ class PatientStoryService {
         description: patientStory?.description,
         keywords: "",
         canonical_url: getCanonicalUrl(xPublicUrl),
+        internal_linkings: internalLinkings,
         breadcrumbs: {
           Home: "/",
           "Patient Stories": "/patient-stories",
