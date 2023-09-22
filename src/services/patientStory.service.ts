@@ -213,7 +213,7 @@ class PatientStoryService {
 
   async getDoctorLinks(categoryIds: number[]) {
     try {
-      let result = {
+      let result: { label: string; links: LooseObject } = {
         label: "",
         links: {},
       };
@@ -254,12 +254,15 @@ class PatientStoryService {
                 result.links[
                   `${spec.name} in ${_.capitalize(city.name)}`
                 ] = `/${spec.slug}/${city.slug}`;
+
               if (Object.keys(result.links).length >= 10) break;
             }
 
             if (Object.keys(result.links).length >= 10) break;
 
             index++;
+          } else {
+            break;
           }
         }
 
