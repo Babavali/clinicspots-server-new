@@ -340,6 +340,8 @@ class BlogService {
             if (Object.keys(result.links).length >= 10) break;
 
             index++;
+          } else {
+            break;
           }
         }
 
