@@ -9,6 +9,7 @@ import {
   Faq,
   Media,
   Page,
+  PatientStory,
   Question,
   QuestionCategory,
   Service,
@@ -25,6 +26,7 @@ import { getImageUrl } from "../services/image.service";
 import {
   GetBlogEntity,
   GetCategoryEntity,
+  GetPatientStoryEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
@@ -33,6 +35,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+
 class CategoryRepository {
   async getCategoryBySlug(categorySlug: string): Promise<GetCategoryEntity> {
     try {
@@ -208,6 +211,84 @@ class CategoryRepository {
     }
   }
 
+  async getPatientStoriesByCategoryIds(
+    categoryIds: number[]
+  ): Promise<GetPatientStoryEntity[]> {
+    try {
+      let result: GetPatientStoryEntity[] = [];
+
+      if (categoryIds.length > 0) {
+        const redisKey = `${REDIS_KEYS.PATIENT_STORIES}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.CATEGORY,
+            this.getPatientStoriesByCategoryIds.name
+          );
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.CATEGORY,
+            this.getPatientStoriesByCategoryIds.name
+          );
+
+          const patientStories = await getQueryManager()
+            .createQueryBuilder(PatientStory, "patientStory")
+            .select([
+              "patientStory.id AS id",
+              "patientStory.title AS title",
+              "patientStory.description AS description",
+              "page.url AS url",
+              "media.name AS media_name",
+            ])
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "categorizable.categorizable_id = patientStory.id AND categorizable.categorizable_type = 'PatientStory'"
+            )
+            .innerJoin(Page, "page", "page.id = patientStory.page_id")
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = patientStory.id AND media.entity_type = 'PatientStory' AND media.purpose = 'patient_story_banner'"
+            )
+            .where("categorizable.category_id IN (:...categoryIds)", {
+              categoryIds,
+            })
+            .andWhere("patientStory.status_id = 1")
+            .andWhere("page.is_active = 1")
+            .limit(10)
+            .getRawMany();
+
+          patientStories.forEach((patientStory) => {
+            result.push({
+              id: patientStory.id,
+              title: patientStory.title,
+              description: patientStory.description,
+              url: patientStory?.slug,
+              banner: {
+                url: patientStory?.media_name
+                  ? getImageUrl(patientStory.media_name)
+                  : null,
+                alt_text: "Patient Story Banner Image",
+              },
+            });
+          });
+
+          await redisClient.set(redisKey, JSON.stringify(patientStories), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error) {
+      throw handleDbException(error);
+    }
+  }
+
   async getBlogsByCategoryId(
     categoryId: number | undefined
   ): Promise<GetBlogEntity[]> {
@@ -231,14 +312,9 @@ class CategoryRepository {
               "blog.id AS id",
               "blog.title AS title",
               "blog.description AS description",
-              "slug.slug AS slug",
+              "page.url AS url",
               "media.name AS media_name",
             ])
-            .innerJoin(
-              Slug,
-              "slug",
-              "slug.sluggable_id = blog.id AND slug.sluggable_type = 'Blog'"
-            )
             .innerJoin(
               Categorizable,
               "categorizable",
@@ -260,19 +336,18 @@ class CategoryRepository {
           blogPages.forEach((blog) => {
             result.push({
               id: blog.id,
-              label: blog.title,
+              title: blog.title,
               description: blog.description,
-              url: `/blog/${blog?.slug}`,
+              url: blog.url,
               banner: {
                 url: blog?.media_name ? getImageUrl(blog.media_name) : null,
                 alt_text: "Blog Banner Image",
               },
-              slug: blog.slug,
             });
           });
 
           await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SEVEN_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }

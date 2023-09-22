@@ -52,8 +52,20 @@ export type GetSlugEntity = {
 } | null;
 
 export type GetBlogEntity =
-  | (Omit<_BaseEntity, "name"> & {
-      label: string;
+  | (Omit<_BaseEntity, "name" | "slug"> & {
+      title: string;
+      description: string;
+      url: string;
+      banner: {
+        url: string | null;
+        alt_text: string;
+      };
+    })
+  | null;
+
+export type GetPatientStoryEntity =
+  | (Omit<_BaseEntity, "name" | "slug"> & {
+      title: string;
       description: string;
       url: string;
       banner: {
