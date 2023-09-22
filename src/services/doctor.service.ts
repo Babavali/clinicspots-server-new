@@ -359,14 +359,7 @@ class DoctorService {
           countryOrCity,
           area
         ),
-        lead_form_source: await this.getListingLeadFormSource(
-          specialization,
-          service,
-          specializationOrService,
-          countryOrCity,
-          area,
-          pageType
-        ),
+        lead_form_source: await this.getLeadFormSource(specialization, service),
         custom_links: await this.getCustomListingLinks(customPage),
         related_faqs: await this.getListingFaqs(specializationOrService),
         related_questions: await this.getRelatedQuestions(
@@ -2239,6 +2232,11 @@ class DoctorService {
         ),
       ]);
 
+      const leadFormSource = await this.getLeadFormSource(
+        serializedDoctor.specializations?.[0],
+        serializedDoctor.services?.[0]
+      );
+
       return {
         doctor: serializedDoctor,
         facilities: docFacilities,
@@ -2249,7 +2247,7 @@ class DoctorService {
           docFacilities?.[0]?.name
         ),
         canonical_url: getCanonicalUrl(xPublicUrl),
-        lead_form_source: this.getLeadFormSource(serializedDoctor),
+        lead_form_source: leadFormSource,
         keyword: customPage?.meta_data?.keywords
           ? customPage.meta_data.keywords.join()
           : "",
@@ -2767,6 +2765,10 @@ class DoctorService {
         doctor.id
       );
 
+      const leadFormSource = await this.getLeadFormSource(
+        result.specialization?.[0],
+        result.service?.[0]
+      );
       return {
         doctor: result,
         facilities: facilities,
@@ -2781,18 +2783,12 @@ class DoctorService {
           facilities[0]?.name
         ),
         canonical_url: getCanonicalUrl(xPublicUrl),
-        lead_form_source: this.getLeadFormSource(result),
+        lead_form_source: leadFormSource,
         keyword: !customPage?.meta_data["keywords"]
           ? ""
           : customPage?.meta_data["keywords"].join(),
         contact_number: doctor?.promotion ? doctor?.phone : "+91-8451897419",
         breadcrumbs: this.getBreadcrumbs(result),
-        //TODO remove from frontend then from backend (null check not present on frontend)
-        // specialization_links: this.getSpecializationLinks(result),
-        // relevant_links: this.getRelevantLinks(
-        //   result.specializations,
-        //   facilities
-        // ),
       };
     } catch (error: any) {
       throw error;
@@ -2912,37 +2908,20 @@ class DoctorService {
     }
   }
 
-  getLeadFormSource(doctor: {
-    specializations: Specialization[];
-    city: {
-      name: string;
-      slug: string;
-    };
-    slug: string;
-  }) {
+  async getLeadFormSource(spec: GetSpecEntity, service: GetServiceEntity) {
     try {
-      let lead_form_source: {
-        source: string;
-        service: null;
-        specialization: {
-          id: number;
-          name: string;
-        };
-      } = {
-        source: "",
-        service: null,
-        specialization: {
-          id: 0,
-          name: "",
-        },
-      };
-      lead_form_source.source = `${doctor?.city?.slug}-${doctor?.slug}`;
-      if (doctor?.specializations.length >= 1) {
-        lead_form_source.specialization.name =
-          doctor?.specializations[0].adjective;
-        lead_form_source.specialization.id = doctor?.specializations[0].id;
+      let categoryId;
+      if (spec?.id) {
+        categoryId = (
+          await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
+        )?.[0]?.id;
+      } else if (service) {
+        categoryId = (
+          await this.serviceRepo.getCategoriesByServiceId(service.id)
+        )?.[0]?.id;
       }
-      return lead_form_source;
+
+      return { category_id: categoryId || null };
     } catch (error: any) {
       throw error;
     }

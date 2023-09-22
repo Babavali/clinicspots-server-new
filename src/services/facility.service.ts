@@ -221,6 +221,7 @@ class FacilityService {
         ),
         categories: await this.getCategoriesOfFacility(facilityData),
         internal_linkings: internalLinkings,
+        lead_form_source: { category_id: category?.id || null },
       };
     } catch (error) {
       throw error;
@@ -584,7 +585,7 @@ class FacilityService {
             reviews:
               reviews?.length > 0 && review_limit
                 ? reviews.slice(0, review_limit)
-                : reviews.length > 0
+                : reviews?.length > 0
                 ? reviews
                 : null,
           };
@@ -660,6 +661,7 @@ class FacilityService {
             faqs: this.getRelatedFaqs(automatedFaqs, facility?.meta_data?.faqs),
             breadcrumbs,
             internal_linkings: internalLinkings,
+            lead_form_source: { category_id: null },
           };
 
           review_limit
@@ -1447,12 +1449,6 @@ class FacilityService {
           area
         );
 
-        const leadFormSource: {
-          source: string;
-          service: string | null;
-          specialization: string | null;
-        } = await this.leadFormSource(pageType, category, cityStateCountry);
-
         const internalLinkings = await Promise.all([
           this.getLocationBasedLinks(cityStateCountryId, pageType, category),
           this.getCategoryLocationBasedLinks(
@@ -1483,7 +1479,7 @@ class FacilityService {
             cityStateCountry
           ),
           faqs: await this.getRelatedFaq(pageType, category),
-          lead_form_source: leadFormSource,
+          lead_form_source: { category_id: category?.id || null },
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
             button_text:

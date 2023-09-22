@@ -420,7 +420,6 @@ class CostService {
       let result = {
         title: await this.getTitle(customPage, country, service),
         description: await this.getDescription(customPage, country, service),
-        category_id: categoryData?.id || null,
         url: customPage.url,
         keywords:
           !customPage.meta_data["keywords"] && service
@@ -494,6 +493,9 @@ class CostService {
           categoryData?.id
         ),
         internal_linkings: internalLinkings,
+        lead_form_source: {
+          category_id: categoryData?.id || null,
+        },
       };
       return result;
     } catch (error) {
@@ -1012,7 +1014,6 @@ class CostService {
           city
         ),
         url: customPage?.url,
-        category_id: categoryData?.id ? categoryData.id : null,
         keywords: !customPage?.meta_data["keywords"]
           ? "Treatment, Cost"
           : customPage.meta_data["keywords"].join(),
@@ -1092,6 +1093,9 @@ class CostService {
           categoryData?.id
         ),
         internal_linkings: internalLinkings,
+        lead_form_source: {
+          category_id: categoryData?.id || null,
+        },
       };
 
       return result;

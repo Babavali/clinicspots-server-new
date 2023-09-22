@@ -268,6 +268,9 @@ class BlogService {
           keywords: customPage?.meta_data["keywords"]?.join() || "",
           isLeadFormDisabled: blog.meta_data?.isLeadFormDisabled,
           leadTemplates: await this.getLeadTemplates(blog),
+          lead_form_source: {
+            category_id: blog?.category_ids?.[0] || null,
+          },
           parent_child_blogs: await this.getParentChildBlogs(blog),
           related_faqs: await this.getRelatedFaqs(blog),
           related_questions: await this.getRelatedQuestions(blog),
