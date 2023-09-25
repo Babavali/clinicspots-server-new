@@ -4,7 +4,15 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { getImageUrl } from "./image.service";
 import { Specialization } from "../entity/specialization.entity";
 import { SpecializationOwner } from "../entity/specializationOwner.entity";
-import { Slug, Page, Facility, ServiceProvider, State, City } from "../entity";
+import {
+  Slug,
+  Page,
+  Facility,
+  ServiceProvider,
+  State,
+  City,
+  Accreditator,
+} from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { FACILITY_LISTING_TYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/enums/rating.enum";
@@ -30,6 +38,7 @@ enum facilityTypes {
   CLINIC = "Clinic",
 }
 import { sendRedisResponse } from "../utils/index.util";
+import LooseObject from "../types/LooseObject";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -212,6 +221,7 @@ class FacilityService {
         ),
         categories: await this.getCategoriesOfFacility(facilityData),
         internal_linkings: internalLinkings,
+        lead_form_source: { category_id: category?.id || null },
       };
     } catch (error) {
       throw error;
@@ -391,12 +401,21 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(customPage: Page, xPublicUrl: string, facilitySlug: string) {
+  async profile(
+    customPage: Page,
+    xPublicUrl: string,
+    facilitySlug: string,
+    review_limit?: number
+  ) {
     try {
       if (facilitySlug) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-        );
+        const cacheResults = review_limit
+          ? await redisClient.get(
+              `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+            )
+          : await redisClient.get(
+              `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
+            );
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.profile.name);
@@ -496,9 +515,11 @@ class FacilityService {
           const cityName: string = facility?.city_name;
           const city = await this.cityRepo.getCityById(facility?.city_id);
           const area = await this.areaRepo.getAreaById(facility?.area_id);
-          // const reviews: {
-          //   reviews: Review[];
-          // } = await this.facilityRepo.getFacilityReviews(facility?.id);
+          let reviews = await this.facilityRepo.getFacilityReviews(
+            facility?.id
+          );
+
+          reviews = reviews?.reviews?.map((item) => item);
 
           const result = {
             id: facility?.id,
@@ -560,8 +581,13 @@ class FacilityService {
             specializations:
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
             doctors: await this.getDoctorsOfFacility(facility.id),
-            // ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
-            // reviews: reviews?.reviews?.length > 0 ? reviews.reviews : null,
+            ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
+            reviews:
+              reviews?.length > 0 && review_limit
+                ? reviews.slice(0, review_limit)
+                : reviews?.length > 0
+                ? reviews
+                : null,
           };
           const accreditations = [
             ..._.map(facility?.accreditations, "abbreviation"),
@@ -604,7 +630,7 @@ class FacilityService {
               } has ensured top-notch quality care. Book your appointment online today on your journey towards recovery and experience outstanding medical treatment at ${
                 facility?.name
               }.`;
-
+          const automatedFaqs = await this.getAutomatedFaqs(result);
           const internalLinkings = await Promise.all([
             this.getCategoryBasedLinks(
               city?.id,
@@ -632,22 +658,206 @@ class FacilityService {
             title,
             description,
             canonical_url: getCanonicalUrl(xPublicUrl),
-            faqs: this.getRelatedFaqs(facility?.meta_data?.faqs),
+            faqs: this.getRelatedFaqs(automatedFaqs, facility?.meta_data?.faqs),
             breadcrumbs,
             internal_linkings: internalLinkings,
+            lead_form_source: { category_id: null },
           };
 
-          await redisClient.set(
-            `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-            JSON.stringify(facilityResult),
-            {
-              EX: EXPIRY.TWO_DAYS,
-            }
-          );
+          review_limit
+            ? await redisClient.set(
+                `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+                JSON.stringify(facilityResult),
+                {
+                  EX: EXPIRY.TWO_DAYS,
+                }
+              )
+            : await redisClient.set(
+                `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
+                JSON.stringify(facilityResult),
+                {
+                  EX: EXPIRY.TWO_DAYS,
+                }
+              );
 
           return facilityResult;
         }
       }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getAutomatedFaqs(facilityObj) {
+    try {
+      let result: any = {
+        label: "Related Faqs",
+        data: [],
+      };
+
+      facilityObj?.specializations.length > 0
+        ? result.data.push({
+            question: `Which specializations does the ${facilityObj?.name} provide?`,
+            answer: await this.generateSpecializationData(
+              facilityObj?.name,
+              facilityObj?.specializations
+            ),
+          })
+        : null;
+
+      facilityObj?.doctors_count > 0
+        ? result.data.push({
+            question: `How many doctors visit ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} is visited by ${facilityObj?.doctors_count} doctors who provide medical services across various specialties.`,
+          })
+        : null;
+
+      facilityObj?.beds > 0
+        ? result.data.push({
+            question: `What is the bed capacity of ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} has a bed capacity of ${facilityObj?.beds}. This means that the hospital is equipped with ${facilityObj?.beds} beds to accommodate patients who require medical care and treatment.`,
+          })
+        : null;
+
+      facilityObj?.accreditations.length > 0
+        ? result.data.push({
+            question: `Which accreditations does ${facilityObj?.name} have?`,
+            answer: await this.generateAccreditationsData(
+              facilityObj?.name,
+              facilityObj?.accreditations
+            ),
+          })
+        : null;
+
+      facilityObj?.established_in
+        ? result.data.push({
+            question: `What is the establishment date of ${facilityObj?.name}?`,
+            answer: `${facilityObj?.name} was established in the year ${facilityObj?.established_in}.`,
+          })
+        : null;
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async generateSpecializationData(
+    full_name: string,
+    specializations: Specialization[]
+  ) {
+    let specialtyString = `${full_name} is a multispecialty hospital providing more than `;
+    specialtyString += specializations.length + " specialities, including ";
+    specializations = specializations.slice(0, 10);
+    for (let i = 0; i < specializations.length; i++) {
+      specialtyString += specializations[i];
+
+      if (i === specializations.length - 2) {
+        specialtyString += ", and ";
+      } else if (i < specializations.length - 1) {
+        specialtyString += ", ";
+      }
+    }
+
+    specialtyString += ".";
+
+    return specialtyString;
+  }
+
+  async generateAccreditationsData(
+    full_name: string,
+    accreditations: Accreditator[]
+  ) {
+    let accreditationString = `${full_name} holds prestigious accreditations from `;
+
+    for (let i = 0; i < accreditations.length; i++) {
+      const accreditation = accreditations[i];
+      accreditationString += `${accreditation.name} (${accreditation.abbreviation})`;
+
+      if (i === accreditations.length - 2) {
+        accreditationString += " and ";
+      } else if (i < accreditations.length - 1) {
+        accreditationString += ", ";
+      }
+    }
+
+    accreditationString +=
+      ", underscoring its commitment to high-quality standards. It boasts a team of experienced and highly skilled medical experts who enjoy national and international recognition for their expertise.";
+
+    return accreditationString;
+  }
+
+  async getSpecializationLinksByLocationOfProfile(cityId: number) {
+    try {
+      const result: {
+        label: string;
+        links: LooseObject;
+      } = {
+        label: "",
+        links: {},
+      };
+
+      if (cityId) {
+        const redisKey = `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.CITY_ID}#${cityId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(
+            ENTITY.FACILITY,
+            this.getSpecializationLinksByLocationOfProfile.name
+          );
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(
+            ENTITY.FACILITY,
+            this.getSpecializationLinksByLocationOfProfile.name
+          );
+
+          const city = await this.locationRepo.getCityById(cityId);
+
+          const categories = await this.categoryRepo.getParentCategories();
+
+          const categoryIds = categories?.map((category) => {
+            if (category?.id) return category.id;
+          });
+
+          let specIds: number[] = [];
+
+          for (let index = 0; index < categoryIds.length; index++) {
+            const element = categoryIds[index];
+            const result =
+              await this.categoryRepo.getSpecializationIdsByCategoryId(element);
+            if (result) specIds.push(...result);
+          }
+          // Remove duplicate specialization ids if present
+          specIds = [...new Set(specIds)];
+          const specializations: {
+            name: string;
+            slug: string;
+          }[] =
+            await this.specializationRepo.getSpecializationLinksByLocationOfProfile(
+              cityId,
+              specIds
+            );
+
+          specializations.forEach((specialization) => {
+            result.links[
+              `${specialization.name}s in ${city?.name}`
+            ] = `/${specialization.slug}/${city?.slug}`;
+          });
+
+          result.label = `Top ${
+            Object.keys(result.links).length
+          } Specializations in City`;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
+        }
+      }
+
+      return result;
     } catch (error) {
       throw error;
     }
@@ -720,18 +930,8 @@ class FacilityService {
     }
   }
 
-  // async getFacilityReviews(facilityId: number) {
-  //   try {
-  //     const reviews: {
-  //       reviews: Review[];
-  //     } = await this.facilityRepo.getFacilityReviews(facilityId);
-  //     return reviews?.reviews?.length > 0 ? reviews?.reviews : null;
-  //   } catch (error) {
-  //     throw error;
-  //   }
-  // }
-
   getRelatedFaqs(
+    automatedFaqs,
     faqs: {
       question: string;
       answer: string;
@@ -754,9 +954,14 @@ class FacilityService {
           };
         });
 
-        result.data = Object.keys(mappedFaqs).length > 0 ? mappedFaqs : [];
+        return {
+          label: "Related Frequently Asked Questions",
+          data:
+            Object.keys(mappedFaqs).length > 0
+              ? [...mappedFaqs, ...automatedFaqs?.data].slice(0, 10)
+              : [...automatedFaqs.data],
+        };
       }
-
       return result;
     } catch (error) {
       throw error;
@@ -1150,8 +1355,8 @@ class FacilityService {
         );
 
         let serializedFacilities: LooseObject[] = [];
-        // let ratingsTotal: number = 0;
-        // let ratingsCount: number = 0;
+        let ratingsTotal: number = 0;
+        let ratingsCount: number = 0;
 
         if (facilities.data.length > 0) {
           serializedFacilities = await Promise.all(
@@ -1167,14 +1372,14 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
-                // const rating = await this.facilityRepo.getFacilityRatings(
-                //   facility?.id
-                // );
+                const rating = await this.facilityRepo.getFacilityRatings(
+                  facility?.id
+                );
 
-                // if (rating?.average_rating) {
-                //   ratingsTotal += rating?.average_rating * rating?.rating_count;
-                //   ratingsCount += rating?.rating_count;
-                // }
+                if (rating?.average_rating) {
+                  ratingsTotal += rating?.average_rating * rating?.rating_count;
+                  ratingsCount += rating?.rating_count;
+                }
                 return {
                   type: facility.type,
                   name: facility.name,
@@ -1231,7 +1436,7 @@ class FacilityService {
                     name: facility.country_name,
                   },
                   amenities: await this.getFacilityAmenity(facility.id),
-                  // ratings: rating,
+                  ratings: rating,
                 };
               }
             )
@@ -1243,12 +1448,6 @@ class FacilityService {
           cityStateCountryId,
           area
         );
-
-        const leadFormSource: {
-          source: string;
-          service: string | null;
-          specialization: string | null;
-        } = await this.leadFormSource(pageType, category, cityStateCountry);
 
         const internalLinkings = await Promise.all([
           this.getLocationBasedLinks(cityStateCountryId, pageType, category),
@@ -1267,10 +1466,11 @@ class FacilityService {
 
         const listingResult = {
           facilities: serializedFacilities,
-          // ratings: {
-          //   average_rating: Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
-          //   rating_count: ratingsCount,
-          // },
+          ratings: {
+            average_rating:
+              Math.round(100 * (ratingsTotal / ratingsCount)) / 100,
+            rating_count: ratingsCount,
+          },
           listing_type: pageType,
           meta: facilities.meta,
           breadcrumbs: this.getBreadcrumbsOfListing(
@@ -1279,7 +1479,7 @@ class FacilityService {
             cityStateCountry
           ),
           faqs: await this.getRelatedFaq(pageType, category),
-          lead_form_source: leadFormSource,
+          lead_form_source: { category_id: category?.id || null },
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
             button_text:

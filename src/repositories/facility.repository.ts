@@ -13,6 +13,7 @@ import {
   Media,
   Question,
   QuestionCategory,
+  Service,
   ServiceProvider,
   Slug,
   Specialization,
@@ -135,45 +136,48 @@ class FacilityRepository {
     }
   }
 
-  // async getFacilityReviews(facilityId: number) {
-  //   try {
-  //     if (facilityId) {
-  //       const cacheResults = await redisClient.get(
-  //         `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-  //       );
-  //       if (cacheResults) {
-  //         return JSON.parse(cacheResults);
-  //       } else {
-  //         let reviews = await getQueryManager()
-  //           .createQueryBuilder(Review, "review")
-  //           .select([
-  //             "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
-  //           ])
-  //           .leftJoin(Service, "service", "service.id = review.service_id")
-  //           .where(
-  //             "review.entity_id = :facilityId AND review.entity_type = :type",
-  //             { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
-  //           )
-  //           .orderBy("review.created_at", "DESC")
-  //           .groupBy("review.entity_id")
-  //           .getRawOne();
+  async getFacilityReviews(facilityId: number) {
+    try {
+      if (facilityId) {
+        const redisKey = `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-  //         if (reviews)
-  //           await redisClient.set(
-  //             `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-  //             JSON.stringify(reviews),
-  //             {
-  //               EX: EXPIRY.ONE_DAY, // 1 day
-  //             }
-  //           );
-  //         return reviews;
-  //       }
-  //     }
-  //     return {};
-  //   } catch (error: any) {
-  //     handleDbException(error.message);
-  //   }
-  // }
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getFacilityReviews.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getFacilityReviews.name);
+          let reviews = await getQueryManager()
+            .createQueryBuilder(Review, "review")
+            .select([
+              "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+            ])
+            .leftJoin(Service, "service", "service.id = review.service_id")
+            .where(
+              "review.entity_id = :facilityId AND review.entity_type = :type",
+              { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
+            )
+            .orderBy("review.created_at", "DESC")
+            .groupBy("review.entity_id")
+            .getRawOne();
+
+          if (reviews)
+            await redisClient.set(
+              `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
+              JSON.stringify(reviews),
+              {
+                EX: EXPIRY.ONE_DAY, // 1 day
+              }
+            );
+          return reviews;
+        }
+      }
+      return [];
+    } catch (error: any) {
+      handleDbException(error.message);
+    }
+  }
 
   async getDoctorsOfFacility(
     facilityId: number | undefined
@@ -395,46 +399,46 @@ class FacilityRepository {
     }
   }
 
-  // async getFacilityRatings(facilityId: number) {
-  //   try {
-  //     if (facilityId) {
-  //       const cacheResults = await redisClient.get(
-  //         `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-  //       );
-  //       if (cacheResults) {
-  //         logCacheHit(ENTITY.FACILITY, this.getFacilityRatings.name);
-  //         return JSON.parse(cacheResults);
-  //       } else {
-  //         logCacheMiss(ENTITY.FACILITY, this.getFacilityRatings.name);
-  //         let ratings = await getQueryManager()
-  //           .createQueryBuilder(Review, "review")
-  //           .select([
-  //             "ROUND(AVG(review.rating),1) AS average_rating",
-  //             "COUNT(review.id) AS rating_count",
-  //           ])
-  //           .where(
-  //             "review.entity_id = :facilityId AND review.entity_type = :type",
-  //             { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
-  //           )
-  //           .getRawOne();
-  //         if (ratings)
-  //           await redisClient.set(
-  //             `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-  //             JSON.stringify(ratings),
-  //             {
-  //               EX: EXPIRY.ONE_DAY, // 1 day
-  //             }
-  //           );
-  //         ratings.average_rating = parseFloat(ratings.average_rating);
-  //         ratings.rating_count = parseInt(ratings.rating_count);
-  //         return ratings;
-  //       }
-  //     }
-  //     return {};
-  //   } catch (error: any) {
-  //     handleDbException(error);
-  //   }
-  // }
+  async getFacilityRatings(facilityId: number) {
+    try {
+      if (facilityId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
+        );
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getFacilityRatings.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getFacilityRatings.name);
+          let ratings = await getQueryManager()
+            .createQueryBuilder(Review, "review")
+            .select([
+              "ROUND(AVG(review.rating),1) AS average_rating",
+              "COUNT(review.id) AS rating_count",
+            ])
+            .where(
+              "review.entity_id = :facilityId AND review.entity_type = :type",
+              { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
+            )
+            .getRawOne();
+          if (ratings)
+            await redisClient.set(
+              `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
+              JSON.stringify(ratings),
+              {
+                EX: EXPIRY.ONE_DAY, // 1 day
+              }
+            );
+          ratings.average_rating = parseFloat(ratings.average_rating);
+          ratings.rating_count = parseInt(ratings.rating_count);
+          return ratings;
+        }
+      }
+      return {};
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 
   async getDoctorsOfFacilityProfile(
     facilityId: number | undefined,
