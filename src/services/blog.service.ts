@@ -625,7 +625,7 @@ class BlogService {
                       ? {
                           url: getImageUrl(
                             question?.media_name,
-                            "display_picture"
+                            "doctor_profile_desktop"
                           ),
                           alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
                         }
