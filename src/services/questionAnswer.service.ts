@@ -1,4 +1,4 @@
-import _ from "lodash";
+import _, { result } from "lodash";
 import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
@@ -17,6 +17,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { getTranslatedText } from "../utils/translationRequest.util";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -45,13 +46,21 @@ export default class QuestionAnswerService {
   async questionPage(
     xPublicUrl: string,
     questionSlug: string,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    lang_code?: string
   ) {
     try {
       const slugObj = await this.slugRepo.getEntityBySlug(questionSlug);
       let QuestionObj: any = await this.questionAnswerRepo.questionPage(
-        slugObj
+        slugObj,
+        lang_code
       );
+
+      if (lang_code) {
+        QuestionObj[0].body = QuestionObj[0].translation.body;
+        QuestionObj[0].title = QuestionObj[0].translation.title;
+      }
+      QuestionObj[0] = _.omit(QuestionObj[0], ["translation"]);
       let result = QuestionObj[0];
 
       result.category = _.uniqBy(
@@ -109,7 +118,9 @@ export default class QuestionAnswerService {
 
       const answersArr = await this.getAnswersOfQuestion(
         result.id,
-        pageOptionsDto
+        pageOptionsDto,
+        //@ts-ignore
+        lang_code
       );
 
       const internalLinkings = await Promise.all([
@@ -638,75 +649,114 @@ export default class QuestionAnswerService {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    lang_code?: string
   ) {
     try {
-      const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
-        questionId,
-        pageOptionsDto
-      );
-      if (answers) {
-        let data = await Promise.all(
-          answers.data.map(async (obj) => {
-            let author: any = {};
-            if (obj.author_type === "Employee") {
-              author = await this.employeeRepo.getEmployeeById(obj.author_id);
-            } else {
-              author = await this.docRepo.getDoctorById(obj.author_id);
-            }
-            const doctorSpecializations =
-              obj.author_type === "Doctor"
-                ? await this.doctorRepo.getDoctorSpecializations(author.id)
-                : null;
-            const specializations = doctorSpecializations?.map(
-              (specialization) => {
-                return specialization?.name;
-              }
-            );
-            return {
-              id: obj.id,
-              body: obj.body,
-              last_update_text: `Answered on ${this.getLastAnsweredAttribute(
-                obj.updated_at
-              )}`,
-              author: {
-                author_type: obj.author_type,
-                full_name:
-                  obj.author_type === "Doctor"
-                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
-                    : `${author?.first_name} ${author?.last_name}`,
-                bio: null,
-                slug: (author?.status_id && author?.slug) || null,
-                url:
-                  author?.status_id && author?.slug
-                    ? `/doctor/${author?.slug}`
-                    : null,
-                phone: author?.phone || null,
-                experience:
-                  this.getDoctorExperience(author?.start_year) || null,
-                display_picture: author?.media
-                  ? {
-                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                    },
-                specializations: specializations,
-              },
-            };
-          })
-        );
-        return {
-          data: data,
-          meta: answers.meta,
-        };
+      let key: string;
+      if (lang_code) {
+        key = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.LANG_CODE}:${lang_code}`;
+      } else {
+        key = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
       }
-      return {
-        data: [],
-        meta: null,
-      };
+      const cacheResults = await redisClient.get(key);
+      if (cacheResults) {
+        logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.QA, this.getAnswersOfQuestion.name);
+        let answers = await this.questionAnswerRepo.getAnswersOfQuestion(
+          questionId,
+          pageOptionsDto,
+          lang_code
+        );
+        let result;
+        if (answers) {
+          let data = await Promise.all(
+            answers.data.map(async (obj) => {
+              if (lang_code) {
+                obj.body = obj.translation.body;
+                obj = _.omit(obj, ["translation"]);
+              }
+              let author: any = {};
+              if (obj.author_type === "Employee") {
+                author = await this.employeeRepo.getEmployeeById(obj.author_id);
+              } else {
+                author = await this.docRepo.getDoctorById(obj.author_id);
+              }
+              const doctorSpecializations =
+                obj.author_type === "Doctor"
+                  ? await this.doctorRepo.getDoctorSpecializations(author.id)
+                  : null;
+              const specializations = doctorSpecializations?.map(
+                (specialization) => {
+                  return specialization?.name;
+                }
+              );
+              let doctorFullName =
+                obj.author_type === "Doctor"
+                  ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                  : `${author?.first_name} ${author?.last_name}`;
+              let experienceText = this.getDoctorExperience(author?.start_year);
+              let lastUpdateText = `Answered on ${this.getLastAnsweredAttribute(
+                obj.updated_at
+              )}`;
+              if (lang_code) {
+                doctorFullName = await getTranslatedText(
+                  doctorFullName,
+                  lang_code
+                );
+                experienceText = await getTranslatedText(
+                  experienceText,
+                  lang_code
+                );
+                lastUpdateText = await getTranslatedText(
+                  lastUpdateText,
+                  lang_code
+                );
+              }
+              return {
+                id: obj.id,
+                body: obj.body,
+                last_update_text: lastUpdateText,
+                author: {
+                  author_type: obj.author_type,
+                  full_name: doctorFullName,
+                  bio: null,
+                  slug: (author?.status_id && author?.slug) || null,
+                  url:
+                    author?.status_id && author?.slug
+                      ? `/doctor/${author?.slug}`
+                      : null,
+                  phone: author?.phone || null,
+                  experience: experienceText || null,
+                  display_picture: author?.media
+                    ? {
+                        url: getImageUrl(
+                          author?.media,
+                          "doctor_profile_desktop"
+                        ),
+                        alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                      }
+                    : {
+                        url: null,
+                        alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                      },
+                  specializations: specializations,
+                },
+              };
+            })
+          );
+          result = {
+            data: data,
+            meta: answers.meta,
+          };
+        }
+        await redisClient.set(key, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
+        return result;
+      }
     } catch (error: any) {
       Logger.log(error?.message);
       throw error;

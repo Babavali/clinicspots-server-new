@@ -8,6 +8,7 @@ import {
   Slug,
   Tag,
   Taggable,
+  Translation,
 } from "../entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -414,125 +415,152 @@ class QuestionAnswerRepository {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    lang_code?: string
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.QA, this.getAnswersOfQuestion.name);
-        const answers = getQueryManager()
-          .createQueryBuilder(Answer, "answer")
-          .select([
-            "answer.id AS id",
-            "answer.body AS body",
-            "answer.author_id AS author_id",
-            "answer.author_type AS author_type",
-            "answer.updated_at AS updated_at",
-          ])
-          .where("answer.question_id = :questionId", { questionId })
-          .andWhere("answer.status_id = 1");
-
-        let result = await answers
-          .orderBy("answer.updated_at", "DESC")
-          .offset(pageOptionsDto?.skip)
-          .limit(pageOptionsDto?.perPage)
-          .getRawMany();
-
-        const total = await answers.getCount();
-        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
-
-        await redisClient.set(
-          `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
-          JSON.stringify(new PageDto(result, pageMetaDto)),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-        return new PageDto(result, pageMetaDto);
+      // let key: string;
+      // if (lang_code) {
+      //   key = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.LANG_CODE}:${lang_code}`;
+      // } else {
+      //   key = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      // }
+      // const cacheResults = await redisClient.get(key);
+      // if (cacheResults) {
+      //   logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
+      //   return JSON.parse(cacheResults);
+      // } else {
+      //   logCacheMiss(ENTITY.QA, this.getAnswersOfQuestion.name);
+      let answers = getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select([
+          "answer.id AS id",
+          "answer.body AS body",
+          "answer.author_id AS author_id",
+          "answer.author_type AS author_type",
+          "answer.updated_at AS updated_at",
+        ]);
+      if (lang_code) {
+        answers = answers
+          .addSelect("translation.translation AS translation")
+          .innerJoin(
+            Translation,
+            "translation",
+            "translation.translatable_id = answer.id AND translation.translatable_type = 'Answer' AND translation.language_code = :lang_code",
+            { lang_code }
+          );
       }
+      const answersArr = answers
+        .where("answer.question_id = :questionId", { questionId })
+        .andWhere("answer.status_id = 1");
+
+      let result = await answersArr
+        .orderBy("answer.updated_at", "DESC")
+        .offset(pageOptionsDto?.skip)
+        .limit(pageOptionsDto?.perPage)
+        .getRawMany();
+
+      const total = await answers.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+
+      // await redisClient.set(
+      //   key,
+      //   JSON.stringify(new PageDto(result, pageMetaDto)),
+      //   {
+      //     EX: EXPIRY.SEVEN_DAYS,
+      //   }
+      // );
+      return new PageDto(result, pageMetaDto);
+      // }
     } catch (error: any) {
       Logger.log(error);
       handleDbException(error);
     }
   }
 
-  async questionPage(slugObj: GetSlugEntity) {
+  async questionPage(slugObj: GetSlugEntity, lang_code?: string) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.QA, this.questionPage.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.QA, this.questionPage.name);
-        const question = await getQueryManager()
-          .createQueryBuilder(Question, "question")
-          .select([
-            "question.id AS id",
-            "question.title AS title",
-            "question.body AS body",
-            "question.anonymity AS anonymity",
-            "question.status_id AS status_id",
-            "question.created_at AS created_at",
-            "question.updated_at AS updated_at",
-            "question.source_url AS source_url",
-            "question.author_id AS author_id",
-            "question.author_type AS author_type",
-            "slug.slug AS slug",
-            "question.patient_age AS patient_age",
-            "question.patient_gender AS patient_gender",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
-            "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-          ])
-          .addSelect(
-            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
-            "answers_count"
-          )
-          .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
-          .leftJoin(Answer, "answer", "answer.question_id = question.id")
-          .leftJoin(
-            QuestionCategory,
-            "quesCategory",
-            "quesCategory.question_id = question.id"
-          )
-          .leftJoin(
-            Category,
-            "category",
-            "category.id = quesCategory.category_id"
-          )
-          .leftJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .leftJoin(
-            Taggable,
-            "taggable",
-            "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
-          )
-          .leftJoin("taggable.tag", "tag")
-          .where("question.id = :questionId", {
-            questionId: slugObj?.sluggable_id,
-          })
-          .andWhere("question.status_id = 1 AND answer.status_id = 1")
-          .groupBy("question.id")
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`,
-          JSON.stringify(question),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
+      // const cacheResults = await redisClient.get(
+      //   `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`
+      // );
+      // if (cacheResults) {
+      //   logCacheHit(ENTITY.QA, this.questionPage.name);
+      //   return JSON.parse(cacheResults);
+      // } else {
+      //   logCacheMiss(ENTITY.QA, this.questionPage.name);
+      let question = getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.anonymity AS anonymity",
+          "question.status_id AS status_id",
+          "question.created_at AS created_at",
+          "question.updated_at AS updated_at",
+          "question.source_url AS source_url",
+          "question.author_id AS author_id",
+          "question.author_type AS author_type",
+          "slug.slug AS slug",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
+          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
+          "answers_count"
         );
-        return question;
+      if (lang_code) {
+        question = question
+          .addSelect("translation.translation AS translation")
+          .innerJoin(
+            Translation,
+            "translation",
+            "translation.translatable_id = question.id AND translation.translatable_type = 'Question' AND translation.language_code = :lang_code",
+            { lang_code }
+          );
       }
+      const result = await question
+        .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
+        .leftJoin(Answer, "answer", "answer.question_id = question.id")
+        .leftJoin(
+          QuestionCategory,
+          "quesCategory",
+          "quesCategory.question_id = question.id"
+        )
+        .leftJoin(
+          Category,
+          "category",
+          "category.id = quesCategory.category_id"
+        )
+        .leftJoin(
+          Slug,
+          "categorySlug",
+          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+        )
+        .leftJoin(
+          Taggable,
+          "taggable",
+          "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
+        )
+        .leftJoin("taggable.tag", "tag")
+        .where("question.id = :questionId", {
+          questionId: slugObj?.sluggable_id,
+        })
+        .andWhere("question.status_id = 1 AND answer.status_id = 1")
+        .groupBy("question.id")
+        .getRawMany();
+      // await redisClient.set(
+      //   `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`,
+      //   JSON.stringify(result),
+      //   {
+      //     EX: EXPIRY.SEVEN_DAYS,
+      //   }
+      // );
+      return result;
+      // }
     } catch (error: any) {
       Logger.log(error?.message);
       handleDbException(error);

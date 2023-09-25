@@ -98,6 +98,8 @@ class QuestionAnswerController {
     res: Response
   ) {
     try {
+      const lang_code: string = req.query?.lang_code as string;
+
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
@@ -106,7 +108,8 @@ class QuestionAnswerController {
       const result = await this.quesAnsService.questionPage(
         req.xPublicUrl,
         questionSlug,
-        pageOptionsDto
+        pageOptionsDto,
+        lang_code
       );
       return sendResponse(
         res,
