@@ -1,4 +1,4 @@
-import _, { result } from "lodash";
+import _ from "lodash";
 import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
