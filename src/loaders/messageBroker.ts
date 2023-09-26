@@ -1,6 +1,7 @@
 import AWS from "aws-sdk";
 import config from "../config";
 import Logger from "./logger";
+import LooseObject from "../types/LooseObject";
 
 class MessageBroker {
   private sqs: AWS.SQS;
@@ -25,6 +26,7 @@ class MessageBroker {
       QueueUrl: config.sqs.queue_url!,
       MessageAttributes: messageAttributes,
     };
+    console.log(sqsOrderData, "sqsOrderData");
 
     return this.sqs
       .sendMessage(sqsOrderData)
