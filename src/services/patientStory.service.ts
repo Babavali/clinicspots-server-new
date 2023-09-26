@@ -205,6 +205,9 @@ class PatientStoryService {
           "Patient Stories": "/patient-stories",
           [patientStory?.title]: xPublicUrl,
         },
+        lead_form_source: {
+          category_id: patientStory.category_ids[0] || null,
+        },
       };
     } catch (error) {
       throw error;

@@ -134,6 +134,9 @@ export default class QuestionAnswerService {
         related_blogs: await this.getRelatedBlogs(result.category[0]),
         related_cost_pages: await this.relatedCostPages(result.category[0]),
         internal_linkings: internalLinkings,
+        lead_form_source: {
+          category_id: result.category[0].id || null,
+        },
       };
     } catch (error: any) {
       throw error;
@@ -868,6 +871,9 @@ export default class QuestionAnswerService {
           Home: "/",
           Questions: "/questions",
         },
+        lead_form_source: {
+          category_id: null,
+        },
         // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
       };
       return result;
@@ -965,9 +971,6 @@ export default class QuestionAnswerService {
         })
       );
 
-      const categorySpecialization =
-        await this.categoryRepo.getSpecializationsByCategoryId(categoryObj?.id);
-
       const result = {
         questions: questionsData,
         meta: questionAnswers.meta,
@@ -992,9 +995,7 @@ export default class QuestionAnswerService {
           categorySlugObj?.sluggable_id
         ),
         lead_form_source: {
-          source: categorySlugObj?.slug,
-          service: null,
-          specialization: categorySpecialization || null,
+          category_id: categorySlugObj?.sluggable_id || null,
         },
         top_facilities: await this.getTopFacilities(),
       };
