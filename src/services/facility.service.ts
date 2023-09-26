@@ -39,6 +39,7 @@ enum facilityTypes {
 }
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
+import { getTranslatedText } from "../utils/translationRequest.util";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -1326,7 +1327,8 @@ class FacilityService {
       cityStateCountryId: number;
       area: GetAreaEntity;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    lang_code: string
   ) {
     try {
       if (area && cityStateCountryId !== area?.city_id) {
@@ -1351,7 +1353,8 @@ class FacilityService {
             cityStateCountryId,
             area,
           },
-          pageOptionsDto
+          pageOptionsDto,
+          lang_code
         );
 
         let serializedFacilities: LooseObject[] = [];
@@ -1370,8 +1373,34 @@ class FacilityService {
                   city_name: string;
                   country_name: string;
                   area: { meta_data: LooseObject };
+                  translation: Facility;
                 }
               ) => {
+                if (lang_code) {
+                  facility.name = facility.translation?.name;
+                  facility.about = facility.translation?.about;
+                  facility.address_line = facility.translation?.address_line;
+                  facility.additional_address_line =
+                    facility.translation?.additional_address_line;
+                  facility.page_meta.text_info = facility.page_meta?.text_info
+                    ? await getTranslatedText(
+                        facility.page_meta?.text_info,
+                        lang_code
+                      )
+                    : null;
+                  facility.city_name = await getTranslatedText(
+                    facility.city_name,
+                    lang_code
+                  );
+                  facility.area.name = await getTranslatedText(
+                    facility.area.name,
+                    lang_code
+                  );
+                  facility.country_name = await getTranslatedText(
+                    facility.country_name,
+                    lang_code
+                  );
+                }
                 const rating = await this.facilityRepo.getFacilityRatings(
                   facility?.id
                 );
@@ -1398,7 +1427,7 @@ class FacilityService {
                     facility?.additional_address_line,
                     facility?.landmark
                   ),
-                  text_info: facility.page_meta?.text_info || null,
+                  text_info: facility.page_meta?.text_info,
                   url:
                     facility.type && facility.slug && facility.status_id == 1
                       ? `/${lowerCase(facility.type)}/${facility.slug}`
@@ -1463,6 +1492,22 @@ class FacilityService {
           ),
           this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
         ]);
+        console.log(
+          await getTranslatedText(
+            customPage.meta_data.bottom_content,
+            lang_code
+          )
+        );
+
+        if (lang_code) {
+          const translatedPage = await this.getTranslatedCustomPage(
+            customPage,
+            lang_code
+          );
+          customPage.meta_data = translatedPage?.meta_data;
+          customPage.title = translatedPage?.title;
+          customPage.description = translatedPage?.description;
+        }
 
         const listingResult = {
           facilities: serializedFacilities,
@@ -1524,6 +1569,24 @@ class FacilityService {
 
         return listingResult;
       }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getTranslatedCustomPage(customPage: Page, lang_code: string) {
+    try {
+      const translatedPage = await this.facilityRepo.getTranslatedCustomPage(
+        customPage,
+        lang_code
+      );
+      return {
+        id: translatedPage.id,
+        url: translatedPage.translation.url,
+        title: translatedPage.translation.title,
+        meta_data: translatedPage.translation.meta_data,
+        description: translatedPage.translation.description,
+      };
     } catch (error) {
       throw error;
     }

@@ -18,6 +18,7 @@ import {
   Slug,
   Specialization,
   SpecializationOwner,
+  Translation,
 } from "../entity";
 import { container } from "../loaders/container";
 import { Page } from "../entity/page.entity";
@@ -846,7 +847,8 @@ class FacilityRepository {
       cityStateCountryId: number;
       area: GetAreaEntity;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    lang_code: string
   ) {
     try {
       let key: string = `${REDIS_KEYS.FACILITY_LISTING}`;
@@ -1078,7 +1080,18 @@ class FacilityRepository {
               "facility.phones",
               "fphone",
               "fphone.facility_id = facility.id"
-            )
+            );
+          if (lang_code) {
+            facilitiesArr = facilitiesArr
+              .addSelect("translation.translation AS translation")
+              .innerJoin(
+                Translation,
+                "translation",
+                "translation.translatable_id = facility.id AND translation.translatable_type = 'Facility' AND translation.language_code = :lang_code",
+                { lang_code }
+              );
+          }
+          facilitiesArr = facilitiesArr
             .leftJoin("facility.area", "area", "area.id = facility.area_id")
             .leftJoin("facility.city", "city", "city.id = facility.city_id")
             .leftJoin(
@@ -1138,6 +1151,27 @@ class FacilityRepository {
       }
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  async getTranslatedCustomPage(customPage: Page, lang_code: string) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(Translation, "translation")
+        .select([
+          "translation.id AS id",
+          "translation.translation AS translation",
+        ])
+        .where(
+          "translation.translatable_id = :id AND translation.language_code = :lang_code AND translation.translatable_type = 'Custompage'",
+          {
+            id: customPage.id,
+            lang_code,
+          }
+        )
+        .getRawOne();
+    } catch (err) {
+      throw handleDbException(err);
     }
   }
 
