@@ -2958,8 +2958,6 @@ class DoctorService {
 
   async getDoctorFacilities(facilitySlugs: string[], docId: number) {
     try {
-      console.log(facilitySlugs, docId);
-
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -2978,109 +2976,114 @@ class DoctorService {
           for (let facilitySlug of facSlugs) {
             let visitingFacility: any = {};
             const facility = await this.facilityRepo.profile(facilitySlug);
+            if (facility && facility.id) {
+              const facilityLogos = _.uniqBy(
+                facility?.media,
+                function (obj: { name: string; purpose: string }) {
+                  return obj.name;
+                }
+              ).filter((obj) => {
+                return obj.purpose === "logo";
+              });
 
-            const facilityLogos = _.uniqBy(
-              facility?.media,
-              function (obj: { name: string; purpose: string }) {
-                return obj.name;
-              }
-            ).filter((obj) => {
-              return obj.purpose === "logo";
-            });
+              visitingFacility.logo =
+                facilityLogos.length > 0
+                  ? {
+                      url: getImageUrl(
+                        facilityLogos?.[0]?.name,
+                        "facility_profile_desktop"
+                      ),
+                      alt_text: `${facility?.name}'s logo`,
+                    }
+                  : {};
 
-            visitingFacility.logo =
-              facilityLogos.length > 0
-                ? {
-                    url: getImageUrl(
-                      facilityLogos?.[0]?.name,
-                      "facility_profile_desktop"
-                    ),
-                    alt_text: `${facility?.name}'s logo`,
-                  }
-                : {};
+              visitingFacility.id = facility?.id;
+              visitingFacility.name = facility?.name;
+              visitingFacility.url =
+                facility?.status_id === 1
+                  ? `/${_.toLower(facility.type)}/${facility?.slug}`
+                  : null;
+              visitingFacility.slug = facility?.slug;
+              let fullAddress = " ";
+              if (facility?.address_line)
+                fullAddress = `${facility?.address_line}`;
 
-            visitingFacility.id = facility?.id;
-            visitingFacility.name = facility?.name;
-            visitingFacility.url =
-              facility?.status_id === 1
-                ? `/${_.toLower(facility.type)}/${facility?.slug}`
-                : null;
-            visitingFacility.slug = facility?.slug;
-            let fullAddress = " ";
-            if (facility?.address_line)
-              fullAddress = `${facility?.address_line}`;
+              if (facility?.additional_address_line && fullAddress.length > 0)
+                fullAddress = `${fullAddress}, ${facility?.additional_address_line}`;
 
-            if (facility?.additional_address_line && fullAddress.length > 0)
-              fullAddress = `${fullAddress}, ${facility?.additional_address_line}`;
+              if (facility?.additional_address_line && fullAddress.length === 0)
+                fullAddress = `${facility?.additional_address_line}`;
 
-            if (facility?.additional_address_line && fullAddress.length === 0)
-              fullAddress = `${facility?.additional_address_line}`;
+              if (facility?.landmark && fullAddress.length > 0)
+                fullAddress = `${fullAddress}, ${facility?.landmark}`;
 
-            if (facility?.landmark && fullAddress.length > 0)
-              fullAddress = `${fullAddress}, ${facility?.landmark}`;
+              if (facility?.landmark && fullAddress.length === 0)
+                fullAddress = `${facility?.landmark}`;
+              visitingFacility.full_address = fullAddress;
+              visitingFacility.calling_number = facility?.phone;
+              visitingFacility.map_link =
+                facility?.latitude && facility?.longitude
+                  ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                  : null;
+              visitingFacility.is_published =
+                facility?.status_id === 1 ? true : false;
 
-            if (facility?.landmark && fullAddress.length === 0)
-              fullAddress = `${facility?.landmark}`;
-            visitingFacility.full_address = fullAddress;
-            visitingFacility.calling_number = facility?.phone;
-            visitingFacility.map_link =
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                : null;
-            visitingFacility.is_published =
-              facility?.status_id === 1 ? true : false;
-
-            visitingFacility.city = {
-              name: facility?.city_name,
-              slug: (await this.cityRepo.getCityById(facility?.city_id))?.slug,
-            };
-            visitingFacility.area = {};
-            visitingFacility.area.name = facility?.area?.name;
-            visitingFacility.area.slug = (
-              await this.areaRepo.getAreaById(facility?.area_id)
-            )?.slug;
-            visitingFacility.area.id = (
-              await this.areaRepo.getAreaById(facility?.area_id)
-            )?.id;
-            visitingFacility.area.city = {};
-            visitingFacility.area.city["name"] = facility?.city_name;
-            visitingFacility.area.meta_data = facility?.area?.meta_data;
-
-            let doctorVisits = await getQueryManager()
-              .createQueryBuilder(DoctorVisit, "dv")
-              .select([
-                "dv.fee AS fee",
-                "dv.on_call AS on_call",
-                "dv.visiting_hours AS visiting_hours",
-                "slug.slug AS slug",
-              ])
-              .innerJoin("dv.doctor", "doctor", "doctor.id = dv.doctor_id")
-              .innerJoin("doctor.slug", "slug", "slug.sluggable_type ='Doctor'")
-              .where("slug.sluggable_id = :docId", { docId })
-              .andWhere("dv.facility_id = :facilityId", {
-                facilityId: facility?.id,
-              })
-              .getRawMany();
-
-            doctorVisits = doctorVisits.map((obj) => {
-              return {
-                on_call: obj.on_call === 1 ? true : false,
-                visiting_hours: obj?.visiting_hours?.display,
-                availability: this.getAvailabilityAttribute(
-                  obj?.visiting_hours
-                ),
-                ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
+              visitingFacility.city = {
+                name: facility?.city_name,
+                slug: (await this.cityRepo.getCityById(facility?.city_id))
+                  ?.slug,
               };
-            });
+              visitingFacility.area = {};
+              visitingFacility.area.name = facility?.area?.name;
+              visitingFacility.area.slug = (
+                await this.areaRepo.getAreaById(facility?.area_id)
+              )?.slug;
+              visitingFacility.area.id = (
+                await this.areaRepo.getAreaById(facility?.area_id)
+              )?.id;
+              visitingFacility.area.city = {};
+              visitingFacility.area.city["name"] = facility?.city_name;
+              visitingFacility.area.meta_data = facility?.area?.meta_data;
 
-            visitingFacility.fee = doctorVisits[0]?.fee;
-            visitingFacility.on_call = doctorVisits[0]?.on_call;
-            visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
-            visitingFacility.availability = doctorVisits[0]?.availability;
+              let doctorVisits = await getQueryManager()
+                .createQueryBuilder(DoctorVisit, "dv")
+                .select([
+                  "dv.fee AS fee",
+                  "dv.on_call AS on_call",
+                  "dv.visiting_hours AS visiting_hours",
+                  "slug.slug AS slug",
+                ])
+                .innerJoin("dv.doctor", "doctor", "doctor.id = dv.doctor_id")
+                .innerJoin(
+                  "doctor.slug",
+                  "slug",
+                  "slug.sluggable_type ='Doctor'"
+                )
+                .where("slug.sluggable_id = :docId", { docId })
+                .andWhere("dv.facility_id = :facilityId", {
+                  facilityId: facility?.id,
+                })
+                .getRawMany();
 
-            result.push(visitingFacility);
+              doctorVisits = doctorVisits.map((obj) => {
+                return {
+                  on_call: obj.on_call === 1 ? true : false,
+                  visiting_hours: obj?.visiting_hours?.display,
+                  availability: this.getAvailabilityAttribute(
+                    obj?.visiting_hours
+                  ),
+                  ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
+                };
+              });
+
+              visitingFacility.fee = doctorVisits[0]?.fee;
+              visitingFacility.on_call = doctorVisits[0]?.on_call;
+              visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
+              visitingFacility.availability = doctorVisits[0]?.availability;
+
+              result.push(visitingFacility);
+            }
           }
-
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
           });
