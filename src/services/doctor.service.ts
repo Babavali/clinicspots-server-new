@@ -2093,6 +2093,20 @@ class DoctorService {
           : null;
       }
 
+      doctor.patientStories = _.uniqBy(
+        doctor?.patient_stories,
+        function (obj: { title: string; url: string; description: string }) {
+          return obj.title;
+        }
+      ).map((stories) => {
+        if (stories.url || stories.title || stories.description)
+          return {
+            url: stories.url,
+            title: stories.title,
+            description: stories.description,
+          };
+      });
+
       doctor.registrations = _.uniqBy(
         doctor?.registrations,
         (obj: {
@@ -2171,6 +2185,9 @@ class DoctorService {
             }
           : {},
         calling_number: doctor?.phones[0] || null,
+        patient_stories: doctor?.patientStories[0]?.url
+          ? doctor?.patientStories
+          : [],
         emails: doctor?.emails[0] || null,
         phones: doctor?.phones[0] || null,
         answers: await this.getAnswersOfDoctor(doctor?.id, 10),
