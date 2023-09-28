@@ -1345,6 +1345,16 @@ class FacilityService {
       } else {
         logCacheMiss(ENTITY.FACILITY, this.listing.name);
 
+        if (lang_code) {
+          const translatedPage = await this.getTranslatedCustomPage(
+            customPage,
+            lang_code
+          );
+          customPage.meta_data = translatedPage?.meta_data;
+          customPage.title = translatedPage?.title;
+          customPage.description = translatedPage?.description;
+        }
+
         const facilities = await this.facilityRepo.listing(
           customPage,
           {
@@ -1373,7 +1383,11 @@ class FacilityService {
                   city_name: string;
                   country_name: string;
                   area: { meta_data: LooseObject };
-                  translation: Facility;
+                  translation: Facility & {
+                    city_name: string;
+                    area_name: string;
+                    country_name: string;
+                  };
                 }
               ) => {
                 if (lang_code) {
@@ -1388,18 +1402,9 @@ class FacilityService {
                         lang_code
                       )
                     : null;
-                  facility.city_name = await getTranslatedText(
-                    facility.city_name,
-                    lang_code
-                  );
-                  facility.area.name = await getTranslatedText(
-                    facility.area.name,
-                    lang_code
-                  );
-                  facility.country_name = await getTranslatedText(
-                    facility.country_name,
-                    lang_code
-                  );
+                  facility.city_name = facility.translation?.city_name;
+                  facility.area.name = facility.translation?.area_name;
+                  facility.country_name = facility.translation?.country_name;
                 }
                 const rating = await this.facilityRepo.getFacilityRatings(
                   facility?.id
@@ -1492,22 +1497,6 @@ class FacilityService {
           ),
           this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
         ]);
-        console.log(
-          await getTranslatedText(
-            customPage.meta_data.bottom_content,
-            lang_code
-          )
-        );
-
-        if (lang_code) {
-          const translatedPage = await this.getTranslatedCustomPage(
-            customPage,
-            lang_code
-          );
-          customPage.meta_data = translatedPage?.meta_data;
-          customPage.title = translatedPage?.title;
-          customPage.description = translatedPage?.description;
-        }
 
         const listingResult = {
           facilities: serializedFacilities,

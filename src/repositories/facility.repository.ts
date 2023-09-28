@@ -38,6 +38,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
+import LooseObject from "../types/LooseObject";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
