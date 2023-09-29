@@ -2292,90 +2292,106 @@ class DoctorService {
         label: "Related Faqs",
         data: [],
       };
-
-      doctorObj?.educations.length > 0
-        ? result.data.push({
-            question: `What are ${doctorObj?.full_name}'s qualifications?`,
-            answer: await this.generateEducationString(
-              doctorObj?.full_name,
-              doctorObj?.educations
-            ),
-          })
-        : null;
-
-      doctorObj?.awards.length > 0
-        ? result.data.push({
-            question: `Has ${doctorObj?.full_name} received any awards?`,
-            answer: await this.generateAwardsData(
-              doctorObj?.full_name,
-              doctorObj?.awards?.slice(0, 3)
-            ),
-          })
-        : null;
-
-      doctorObj?.specializations.length > 0
-        ? result.data.push({
-            question: `What are the areas of expertise of ${doctorObj?.full_name}?`,
-            answer: await this.generateSpecializationData(
-              doctorObj?.full_name,
-              doctorObj?.specializations?.slice(0, 4)
-            ),
-          })
-        : null;
-
-      doctorObj?.services.length > 0
-        ? result.data.push({
-            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
-            answer: await this.generateServicesData(
-              doctorObj?.full_name,
-              doctorObj?.services?.slice(0, 6)
-            ),
-          })
-        : null;
-
-      doctorObj?.experience
-        ? result.data.push({
-            question: `How many years of experience does ${doctorObj?.full_name} have?`,
-            answer: `${doctorObj?.full_name} has more than ${doctorObj?.experience} in this field. With extensive expertise and knowledge gained over the years, the doctor has become a highly regarded and trusted professional in the medical field.`,
-          })
-        : null;
-
-      facilities.length > 0
-        ? result.data.push({
-            question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
-            answer: await this.generateFacilitiesData(
-              doctorObj?.full_name,
-              facilities?.slice(0, 6)
-            ),
-          })
-        : null;
-
-      doctorObj?.memberships.length > 0
-        ? result.data.push({
-            question: `${doctorObj?.full_name} is a member of which organizations?`,
-            answer: await this.generateMembershipsData(
-              doctorObj?.full_name,
-              doctorObj?.memberships?.slice(0, 6)
-            ),
-          })
-        : null;
-      const docCountry = await this.cityRepo.getCountryByCityId(
-        doctorObj?.city?.id
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`
       );
-
-      const feesFaqAnswer =
-        docCountry?.id === 101
-          ? await this.generateFeesData(doctorObj?.full_name, facilities)
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getAutomatedFaqs.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getAutomatedFaqs.name);
+        doctorObj?.educations.length > 0
+          ? result.data.push({
+              question: `What are ${doctorObj?.full_name}'s qualifications?`,
+              answer: await this.generateEducationString(
+                doctorObj?.full_name,
+                doctorObj?.educations
+              ),
+            })
           : null;
 
-      feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
-        ? result.data.push({
-            question: `What are ${doctorObj?.full_name} consultation charges?`,
-            answer: feesFaqAnswer,
-          })
-        : null;
+        doctorObj?.awards.length > 0
+          ? result.data.push({
+              question: `Has ${doctorObj?.full_name} received any awards?`,
+              answer: await this.generateAwardsData(
+                doctorObj?.full_name,
+                doctorObj?.awards?.slice(0, 3)
+              ),
+            })
+          : null;
 
-      return result;
+        doctorObj?.specializations.length > 0
+          ? result.data.push({
+              question: `What are the areas of expertise of ${doctorObj?.full_name}?`,
+              answer: await this.generateSpecializationData(
+                doctorObj?.full_name,
+                doctorObj?.specializations?.slice(0, 4)
+              ),
+            })
+          : null;
+
+        doctorObj?.services.length > 0
+          ? result.data.push({
+              question: `What types of treatment does ${doctorObj?.full_name} provide?`,
+              answer: await this.generateServicesData(
+                doctorObj?.full_name,
+                doctorObj?.services?.slice(0, 6)
+              ),
+            })
+          : null;
+
+        doctorObj?.experience
+          ? result.data.push({
+              question: `How many years of experience does ${doctorObj?.full_name} have?`,
+              answer: `${doctorObj?.full_name} has more than ${doctorObj?.experience} in this field. With extensive expertise and knowledge gained over the years, the doctor has become a highly regarded and trusted professional in the medical field.`,
+            })
+          : null;
+
+        facilities.length > 0
+          ? result.data.push({
+              question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
+              answer: await this.generateFacilitiesData(
+                doctorObj?.full_name,
+                facilities?.slice(0, 6)
+              ),
+            })
+          : null;
+
+        doctorObj?.memberships.length > 0
+          ? result.data.push({
+              question: `${doctorObj?.full_name} is a member of which organizations?`,
+              answer: await this.generateMembershipsData(
+                doctorObj?.full_name,
+                doctorObj?.memberships?.slice(0, 6)
+              ),
+            })
+          : null;
+        const docCountry = await this.cityRepo.getCountryByCityId(
+          doctorObj?.city?.id
+        );
+
+        const feesFaqAnswer =
+          docCountry?.id === 101
+            ? await this.generateFeesData(doctorObj?.full_name, facilities)
+            : null;
+
+        feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
+          ? result.data.push({
+              question: `What are ${doctorObj?.full_name}'s consultation charges?`,
+              answer: feesFaqAnswer,
+            })
+          : null;
+
+        if (result)
+          await redisClient.set(
+            `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS, //7 days
+            }
+          );
+        return result;
+      }
     } catch (error: any) {
       throw error;
     }
