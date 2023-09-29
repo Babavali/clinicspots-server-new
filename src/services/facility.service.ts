@@ -101,6 +101,16 @@ class FacilityService {
         pageOptionsDto
       );
 
+      doctors.data.sort((a, b) => {
+        if (a.info && !b.info) {
+          return -1; // a should come before b
+        } else if (!a.info && b.info) {
+          return 1; // b should come before a
+        }
+        // If both have information or neither has information, maintain the original order
+        return 0;
+      });
+
       doctors.data = doctors.data.map((obj) => {
         return {
           ..._.omit(obj, [
@@ -117,6 +127,7 @@ class FacilityService {
           educations: _.uniq(obj?.educations).join(),
           on_call: obj.on_call === 1 ? true : false,
           visiting_hours: obj?.visiting_hours?.display,
+          experience: this.getDoctorExperience(obj?.start_year),
           availability: this.getAvailabilityAttribute(obj?.visiting_hours),
           full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
           url: `/doctor/${obj?.slug}`,
@@ -141,25 +152,8 @@ class FacilityService {
       doctors?.data.map(async (doctor: any) => {
         return {
           ...doctor,
-          experience: _.uniqBy(
-            doctor?.experience,
-            (obj: {
-              role: string;
-              organization: string;
-              started_at: string;
-              ended_at: string;
-            }) => obj.organization
-          ).map((experience) => {
-            return {
-              role: experience.role,
-              organization: experience.organization,
-              started_at: experience.started_at,
-              ended_at: experience.ended_at,
-            };
-          }),
           specializations: doctor?.specializations?.split(","),
           educations: doctor?.educations?.split(","),
-          // experience: this.getDoctorExperience(doctor?.start_year),
           ratings: await this.doctorRepo.getDoctorRatings(doctor?.id),
         };
       });
