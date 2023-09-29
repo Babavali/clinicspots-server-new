@@ -866,6 +866,10 @@ class FacilityRepository {
         key += `:${ASSISTED_KEYS.AREA_ID}#${area.id}`;
       }
 
+      if (lang_code) {
+        key += `:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+      }
+
       key += `:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
 
       const cacheResults = await redisClient.get(key);

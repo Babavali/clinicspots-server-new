@@ -3,7 +3,8 @@ import axios from "axios";
 export async function getTranslatedText(value, code) {
   try {
     const response = await axios.post(
-      "https://translate.clinicspots.com/api/translate",
+      "http://0.0.0.0:9001/api/translate",
+      // "https://translate.clinicspots.com/api/translate",
       {
         text: value,
         from: "en",

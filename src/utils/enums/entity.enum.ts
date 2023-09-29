@@ -17,4 +17,5 @@ export enum ENTITY {
   SLUG = "SLUG",
   STATE = "STATE",
   QA = "QA",
+  CUSTOM_PAGE = "CUSTOM_PAGE",
 }

@@ -39,7 +39,6 @@ enum facilityTypes {
 }
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
-import { getTranslatedText } from "../utils/translationRequest.util";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -1334,8 +1333,12 @@ class FacilityService {
       if (area && cityStateCountryId !== area?.city_id) {
         throw new NotFound("Area doesn't belong to city!");
       }
-
-      const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      let redisKey;
+      if (lang_code) {
+        redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+      } else {
+        redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      }
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -1396,12 +1399,8 @@ class FacilityService {
                   facility.address_line = facility.translation?.address_line;
                   facility.additional_address_line =
                     facility.translation?.additional_address_line;
-                  facility.page_meta.text_info = facility.page_meta?.text_info
-                    ? await getTranslatedText(
-                        facility.page_meta?.text_info,
-                        lang_code
-                      )
-                    : null;
+                  facility.page_meta.text_info =
+                    facility.page_meta?.text_info || null;
                   facility.city_name = facility.translation?.city_name;
                   facility.area.name = facility.translation?.area_name;
                   facility.country_name = facility.translation?.country_name;
@@ -1565,17 +1564,33 @@ class FacilityService {
 
   async getTranslatedCustomPage(customPage: Page, lang_code: string) {
     try {
-      const translatedPage = await this.facilityRepo.getTranslatedCustomPage(
-        customPage,
-        lang_code
-      );
-      return {
-        id: translatedPage.id,
-        url: translatedPage.translation.url,
-        title: translatedPage.translation.title,
-        meta_data: translatedPage.translation.meta_data,
-        description: translatedPage.translation.description,
-      };
+      const redisKey = `${REDIS_KEYS.CUSTOM_PAGE}:${ASSISTED_KEYS.CUSTOM_PAGE_ID}#${customPage.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CUSTOM_PAGE, this.listing.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CUSTOM_PAGE, this.listing.name);
+
+        const translatedPage = await this.facilityRepo.getTranslatedCustomPage(
+          customPage,
+          lang_code
+        );
+        const result = {
+          id: translatedPage.id,
+          url: translatedPage.translation.url,
+          title: translatedPage.translation.title,
+          meta_data: translatedPage.translation.meta_data,
+          description: translatedPage.translation.description,
+        };
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.ONE_DAY,
+        });
+
+        return result;
+      }
     } catch (error) {
       throw error;
     }
