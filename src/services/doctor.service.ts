@@ -283,10 +283,17 @@ class DoctorService {
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
-            facilities: await this.getFacilitiesVisited(
-              doctor.id,
-              doctor?.facilities
-            ),
+            facilities:
+              pageType.indexOf("city") > -1
+                ? await this.getFacilitiesVisited(
+                    doctor.id,
+                    doctor?.facilities,
+                    countryOrCity
+                  )
+                : await this.getFacilitiesVisited(
+                    doctor.id,
+                    doctor?.facilities
+                  ),
             // ratings: rating,
           };
         })
@@ -2018,7 +2025,8 @@ class DoctorService {
 
   async getFacilitiesVisited(
     docId: number,
-    facilities: { [key: string]: any }[]
+    facilities: { [key: string]: any }[],
+    cityId?: number
   ) {
     try {
       if (docId && facilities) {
@@ -2033,6 +2041,16 @@ class DoctorService {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
         }
+        if (cityId)
+          facilities.sort((a, b) => {
+            if (a.city_id === cityId) {
+              return -1;
+            }
+            if (b.city_id === cityId) {
+              return 1;
+            }
+            return 0;
+          });
 
         const result = facilities.map(async (facility) => {
           const area = await this.areaRepo.getAreaById(facility?.area_id);
