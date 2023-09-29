@@ -287,7 +287,7 @@ class QuestionAnswerRepository {
               "question.created_at",
               "answer.updated_at AS updated_at",
               "answer.created_at AS created_at",
-              "JSON_ARRAYAGG(JSON_OBJECT('body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
+              "JSON_ARRAYAGG(JSON_OBJECT('author_id', answer.author_id, 'body', answer.body, 'author_type', answer.author_type, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'slug', slug.slug, 'title_name', doctor.title_name)) AS top_answer",
               "media.name AS media_name",
             ])
             .innerJoin(
@@ -313,7 +313,9 @@ class QuestionAnswerRepository {
               "qcategory.category_id IN (:...categoryIds)",
               { categoryIds }
             )
-            .where("question.status_id = 1 AND answer.status_id = 1")
+            .where(
+              "question.status_id = 1 AND answer.status_id = 1 AND answer.author_type = 'Doctor'"
+            )
             .groupBy("question.id")
             .orderBy("answer.created_at", "DESC")
             .limit(questionCount)
