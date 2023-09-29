@@ -2362,6 +2362,7 @@ class DoctorService {
       const docCountry = await this.cityRepo.getCountryByCityId(
         doctorObj?.city?.id
       );
+
       const feesFaqAnswer =
         docCountry?.id === 101
           ? await this.generateFeesData(doctorObj?.full_name, facilities)
@@ -2403,11 +2404,10 @@ class DoctorService {
 
   async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
     const fees = facilities.map((facility) => facility?.fee);
+    fees.sort((a, b) => a - b);
 
-    return fees.sort()[0]
-      ? `${full_name} charges Rs. ${
-          fees.sort()[0]
-        } as a one-time consultation fee.`
+    return fees[0]
+      ? `${full_name} charges Rs. ${fees[0]} as a one-time consultation fee.`
       : "";
   }
 
@@ -2416,11 +2416,11 @@ class DoctorService {
 
     if (serviceNames.length > 1) {
       const lastSpecialization = serviceNames.pop();
-      return `${full_name} provides various types of treatment, including ${serviceNames.join(
+      return `${full_name} provides various types of treatments, including ${serviceNames.join(
         ", "
       )}, and ${lastSpecialization}.`;
     } else {
-      return `${full_name} specializes in ${serviceNames[0]}.`;
+      return `${full_name} provides various types of treatments related to ${serviceNames[0]}.`;
     }
   }
 
