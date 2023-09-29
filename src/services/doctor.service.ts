@@ -2093,6 +2093,20 @@ class DoctorService {
           : null;
       }
 
+      doctor.patientStories = _.uniqBy(
+        doctor?.patient_stories,
+        function (obj: { title: string; url: string; description: string }) {
+          return obj.title;
+        }
+      ).map((stories) => {
+        if (stories.url || stories.title || stories.description)
+          return {
+            url: stories.url,
+            title: stories.title,
+            description: stories.description,
+          };
+      });
+
       doctor.registrations = _.uniqBy(
         doctor?.registrations,
         (obj: {
@@ -2171,6 +2185,9 @@ class DoctorService {
             }
           : {},
         calling_number: doctor?.phones[0] || null,
+        patient_stories: doctor?.patientStories[0]?.url
+          ? doctor?.patientStories
+          : [],
         emails: doctor?.emails[0] || null,
         phones: doctor?.phones[0] || null,
         answers: await this.getAnswersOfDoctor(doctor?.id, 10),
@@ -2325,7 +2342,7 @@ class DoctorService {
 
       facilities.length > 0
         ? result.data.push({
-            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
+            question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
             answer: await this.generateFacilitiesData(
               doctorObj?.full_name,
               facilities?.slice(0, 6)
@@ -2340,6 +2357,20 @@ class DoctorService {
               doctorObj?.full_name,
               doctorObj?.memberships?.slice(0, 6)
             ),
+          })
+        : null;
+      const docCountry = await this.cityRepo.getCountryByCityId(
+        doctorObj?.city?.id
+      );
+      const feesFaqAnswer =
+        docCountry?.id === 101
+          ? await this.generateFeesData(doctorObj?.full_name, facilities)
+          : null;
+
+      feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
+        ? result.data.push({
+            question: `What are ${doctorObj?.full_name} consultation charges?`,
+            answer: feesFaqAnswer,
           })
         : null;
 
@@ -2370,6 +2401,16 @@ class DoctorService {
     )} to receive expert medical attention and personalized care.`;
   }
 
+  async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
+    const fees = facilities.map((facility) => facility?.fee);
+
+    return fees.sort()[0]
+      ? `${full_name} charges Rs. ${
+          fees.sort()[0]
+        } as a one-time consultation fee.`
+      : "";
+  }
+
   async generateServicesData(full_name: string, services: Service[]) {
     const serviceNames = services.map((service) => service.name);
 
@@ -2393,7 +2434,7 @@ class DoctorService {
 
     if (specializationNames.length > 1) {
       const lastSpecialization = specializationNames.pop();
-      return `${full_name} specializes in ${specializationNames.join(
+      return `${full_name} specializations include ${specializationNames.join(
         ", "
       )}, and ${lastSpecialization}.`;
     } else {
@@ -2421,7 +2462,7 @@ class DoctorService {
     full_name: string,
     educations: DoctorEducation[]
   ) {
-    let educationString = `${full_name} holds an`;
+    let educationString = `${full_name} holds degrees like`;
     const degrees = educations
       .filter((education) => education.course)
       .map((education) => {
