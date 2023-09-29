@@ -2443,7 +2443,7 @@ class DoctorService {
   }
 
   async generateAwardsData(full_name: string, awards: DoctorAward[]) {
-    let awardsString = `${full_name} was`;
+    let awardsString = `${full_name} was awarded`;
 
     awards.forEach((award, index) => {
       awardsString += ` ${award.name} in ${award.year}`;
