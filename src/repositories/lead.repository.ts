@@ -177,7 +177,7 @@ class LeadRepository {
           })
         )
         .getRawOne();
-    } catch (error) {
+    } catch (error: any) {
       handleDbException(error);
     }
   }
@@ -199,7 +199,7 @@ class LeadRepository {
           })
         )
         .getRawOne();
-    } catch (error) {
+    } catch (error: any) {
       handleDbException(error);
     }
   }

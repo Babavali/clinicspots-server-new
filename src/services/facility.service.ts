@@ -146,7 +146,7 @@ class FacilityService {
       );
 
       if (facilityData?.type !== _.capitalize(facilityType)) {
-        throw new NotFound("Facility type incorrect");
+        throw new NotFound({ message: "Facility type incorrect" });
       }
 
       doctors?.data.map(async (doctor: any) => {
@@ -424,7 +424,7 @@ class FacilityService {
           const facility = await this.facilityRepo.profile(facilitySlug);
 
           if (!facility?.id) {
-            throw new NotFound("Facility not found");
+            throw new NotFound({ message: "Facility not found" });
           }
 
           facility.patient_stories = facility?.patient_stories?.filter(
@@ -1327,7 +1327,7 @@ class FacilityService {
   ) {
     try {
       if (area && cityStateCountryId !== area?.city_id) {
-        throw new NotFound("Area doesn't belong to city!");
+        throw new NotFound({ message: "Area doesn't belong to city!" });
       }
 
       const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;

@@ -643,15 +643,18 @@ export default class QuestionAnswerService {
         questionId,
         pageOptionsDto
       );
+
       if (answers) {
         let data = await Promise.all(
           answers.data.map(async (obj) => {
             let author: any = {};
+
             if (obj.author_type === "Employee") {
               author = await this.employeeRepo.getEmployeeById(obj.author_id);
             } else {
               author = await this.docRepo.getDoctorById(obj.author_id);
             }
+
             const doctorSpecializations =
               obj.author_type === "Doctor"
                 ? await this.doctorRepo.getDoctorSpecializations(author.id)
@@ -661,6 +664,7 @@ export default class QuestionAnswerService {
                 return specialization?.name;
               }
             );
+
             return {
               id: obj.id,
               body: obj.body,
@@ -696,11 +700,13 @@ export default class QuestionAnswerService {
             };
           })
         );
+
         return {
           data: data,
           meta: answers.meta,
         };
       }
+
       return {
         data: [],
         meta: null,
