@@ -4,22 +4,29 @@ import { BaseException } from "./BaseException";
 const exceptionCode = "E_NOT_FOUND";
 
 class NotFound extends BaseException {
-  protected exceptionData: any;
+  protected exceptionStack;
+  protected exceptionMessage;
   public logException = false;
 
-  constructor(exceptionData?: any) {
-    super(exceptionCode, exceptionData);
+  constructor(exceptionData: { message: string; stack?: string | undefined }) {
+    super(exceptionData.message);
+    this.exceptionStack = exceptionData.stack;
+    this.exceptionMessage = exceptionData.message;
   }
 
-  public getResponseData(): { data: any } {
-    return this.exceptionData;
+  public getExceptionStack() {
+    return this.exceptionStack;
   }
 
-  public getExceptionCode(): string {
+  public getResponseData() {
+    return { message: this.exceptionMessage };
+  }
+
+  public getExceptionCode() {
     return exceptionCode;
   }
 
-  public getStatusCode(): number {
+  public getStatusCode() {
     return ResponseStatus.NOT_FOUND;
   }
 }

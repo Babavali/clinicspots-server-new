@@ -628,7 +628,7 @@ class QuestionAnswerRepository {
       }
 
       return result;
-    } catch (error) {
+    } catch (error: any) {
       handleDbException(error);
     }
   }

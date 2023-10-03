@@ -2100,7 +2100,7 @@ class DoctorService {
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
 
       if (!doctor?.id) {
-        throw new NotFound("Doctor not found or published");
+        throw new NotFound({ message: "Doctor not found or published" });
       }
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -2731,7 +2731,7 @@ class DoctorService {
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       if (!doctor?.id) {
-        throw new NotFound("Doctor not found or published");
+        throw new NotFound({ message: "Doctor not found or published" });
       }
 
       doctor.memberships = [...new Set(doctor.memberships)];
