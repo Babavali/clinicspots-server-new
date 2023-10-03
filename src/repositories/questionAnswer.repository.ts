@@ -12,7 +12,6 @@ import {
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
-import Logger from "../loaders/logger";
 import { redisClient } from "../loaders/redis";
 import { GetSlugEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
@@ -86,7 +85,6 @@ class QuestionAnswerRepository {
         return question?.raw?.insertId;
       }
     } catch (error: any) {
-      Logger.log(error);
       handleDbException(error);
     }
   }
@@ -178,7 +176,6 @@ class QuestionAnswerRepository {
         return new PageDto(resultedQuestions, pageMetaDto);
       }
     } catch (error: any) {
-      Logger.log(error);
       handleDbException(error);
     }
   }
@@ -458,7 +455,6 @@ class QuestionAnswerRepository {
         return new PageDto(result, pageMetaDto);
       }
     } catch (error: any) {
-      Logger.log(error);
       handleDbException(error);
     }
   }
@@ -536,7 +532,6 @@ class QuestionAnswerRepository {
         return question;
       }
     } catch (error: any) {
-      Logger.log(error?.message);
       handleDbException(error);
     }
   }

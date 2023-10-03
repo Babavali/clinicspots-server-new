@@ -13,7 +13,6 @@ import { getImageUrl } from "./image.service";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "../utils/canonical.util";
-import Logger from "../loaders/logger";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -392,7 +391,6 @@ class PatientStoryService {
         },
       };
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -447,7 +445,6 @@ class PatientStoryService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
