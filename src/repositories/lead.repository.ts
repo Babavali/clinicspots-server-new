@@ -11,6 +11,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import moment from "moment";
 import { Brackets } from "typeorm";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { STATUSES } from "../utils/enums/leadStatuses.enum";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -120,6 +121,7 @@ class LeadRepository {
           form_position: body?.form_position,
           //@ts-ignore
           sales_emp_id: saleEmpId,
+          current_status: STATUSES.OPEN,
           created_at: new Date(),
           updated_at: new Date(),
         })
