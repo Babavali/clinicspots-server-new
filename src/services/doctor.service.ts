@@ -284,7 +284,7 @@ class DoctorService {
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
             facilities:
-              pageType.indexOf("city") > -1
+              pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
                 ? await this.getFacilitiesVisited(
                     doctor.id,
                     doctor?.facilities,
