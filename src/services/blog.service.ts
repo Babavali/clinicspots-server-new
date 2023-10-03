@@ -609,19 +609,6 @@ class BlogService {
             // relatedQuestions.questions = await Promise.all(questions.map(async (question) => {
             const RelatedQuestions = await Promise.all(
               questions.map(async (question) => {
-                let author;
-
-                if (question.top_answer[0].author_type === "Employee") {
-                  author = await this.employeeRepo.getEmployeeById(
-                    question.top_answer[0].author_id
-                  );
-                } else {
-                  author = await this.docRepo.getDoctorById(
-                    question.top_answer[0].author_id
-                  );
-                }
-                console.log(author);
-
                 return {
                   body: question?.question_body,
                   slug: question?.question_slug,

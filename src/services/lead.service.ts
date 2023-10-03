@@ -57,7 +57,7 @@ class LeadService {
 
       const city = await this.cityRepo.getCityByName(body?.lead_city);
       if (!city?.id) {
-        Logger.warn("City not found ", body?.lead_city);
+        Logger.warn(`City not found: ${body?.lead_city}`);
       }
       const urlsFromWhereToShareLeadsToApollo = {
         "https://www.clinicspots.com/hospitals/navi-mumbai": CITY.NAVI_MUMBAI,
@@ -290,7 +290,7 @@ class LeadService {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
       if (!city?.id) {
-        Logger.warn("City not found ", body?.city);
+        Logger.warn(`City not found: ${body?.city}`);
       }
 
       const lead = await this.leadRepo.addDoctorLead(body, city?.id);
@@ -432,14 +432,18 @@ class LeadService {
         };
       }
       const city = await this.cityRepo.getCityByName(body?.city);
+
       if (!city?.id) {
-        Logger.log("City not found ", body?.city);
+        Logger.warn(`City not found: ${body?.city}`);
       }
+
       let promiseArr: any = [];
       body.city_id = city?.id;
+
       if (!city?.id) {
-        Logger.log("City not found ", body?.city);
+        Logger.warn(`City not found: ${body?.city}`);
       }
+
       await this.leadRepo.addPartnerLead(body);
 
       const emailService1 = new EmailService();

@@ -431,7 +431,6 @@ export default class QuestionAnswerService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -482,7 +481,6 @@ export default class QuestionAnswerService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -515,7 +513,6 @@ export default class QuestionAnswerService {
       });
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -533,7 +530,6 @@ export default class QuestionAnswerService {
       });
       return arr;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -571,7 +567,6 @@ export default class QuestionAnswerService {
         .catch(() => {});
       return [];
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -711,7 +706,6 @@ export default class QuestionAnswerService {
         meta: null,
       };
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -749,7 +743,6 @@ export default class QuestionAnswerService {
 
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -878,7 +871,6 @@ export default class QuestionAnswerService {
       };
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -1056,7 +1048,6 @@ export default class QuestionAnswerService {
 
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
