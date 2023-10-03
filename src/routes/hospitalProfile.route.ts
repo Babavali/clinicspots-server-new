@@ -12,6 +12,9 @@ router.get(
   hospitalController.facilityDoctorsListing
 );
 
+//@ts-ignore
+router.get("/:facility_slug/reviews", hospitalController.getReviews);
+
 router.post("/:facility_slug/review", hospitalController.addReview);
 
 export default router;

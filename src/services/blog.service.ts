@@ -23,6 +23,8 @@ class BlogService {
   protected countryRepo = container.cradle.countryRepository;
   protected specRepo = container.cradle.specializationRepo;
   protected serviceRepo = container.cradle.serviceRepository;
+  protected employeeRepo = container.cradle.employeeRepo;
+  protected docRepo = container.cradle.doctorRepo;
 
   async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
     try {
@@ -268,6 +270,9 @@ class BlogService {
           keywords: customPage?.meta_data["keywords"]?.join() || "",
           isLeadFormDisabled: blog.meta_data?.isLeadFormDisabled,
           leadTemplates: await this.getLeadTemplates(blog),
+          lead_form_source: {
+            category_id: blog?.category_ids?.[0] || null,
+          },
           parent_child_blogs: await this.getParentChildBlogs(blog),
           related_faqs: await this.getRelatedFaqs(blog),
           related_questions: await this.getRelatedQuestions(blog),
@@ -294,7 +299,7 @@ class BlogService {
   async getDoctorLinks(categoryIds: number[]) {
     try {
       let result = {
-        label: "Other Searched Cities",
+        label: "",
         links: {},
       };
 
@@ -340,6 +345,8 @@ class BlogService {
             if (Object.keys(result.links).length >= 10) break;
 
             index++;
+          } else {
+            break;
           }
         }
 
@@ -598,44 +605,60 @@ class BlogService {
                 await this.quesAnsRepo.getQuestionsByTagIds(TagIds, 5);
               questions.push(...TaggedQuestions);
             }
+            // relatedQuestions.questions = await Promise.all(questions.map(async (question) => {
+            const RelatedQuestions = await Promise.all(
+              questions.map(async (question) => {
+                let author;
 
-            relatedQuestions.questions = questions.map((question) => {
-              return {
-                body: question?.question_body,
-                slug: question?.question_slug,
-                meta_text:
-                  question?.patient_age && question.patient_gender
-                    ? `${question?.patient_gender} | ${question?.patient_age}`
-                    : null,
-                updated_at: this.getLastAnsweredAttribute(
-                  new Date(question.updated_at)
-                ),
+                if (question.top_answer[0].author_type === "Employee") {
+                  author = await this.employeeRepo.getEmployeeById(
+                    question.top_answer[0].author_id
+                  );
+                } else {
+                  author = await this.docRepo.getDoctorById(
+                    question.top_answer[0].author_id
+                  );
+                }
+                console.log(author);
 
-                top_answer: {
-                  body: question?.top_answer[0]?.body,
-                  author: {
-                    author_type: question?.top_answer[0]?.author_type,
-                    full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
-                    display_picture: question?.media_name
-                      ? {
-                          url: getImageUrl(
-                            question?.media_name,
-                            "display_picture"
-                          ),
-                          alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                        }
-                      : {
-                          url: null,
-                          alt_text: "Doctor's profile picture",
-                        },
+                return {
+                  body: question?.question_body,
+                  slug: question?.question_slug,
+                  meta_text:
+                    question?.patient_age && question.patient_gender
+                      ? `${question?.patient_gender} | ${question?.patient_age}`
+                      : null,
+                  updated_at: this.getLastAnsweredAttribute(
+                    new Date(question.updated_at)
+                  ),
+
+                  top_answer: {
+                    body: question?.top_answer[0]?.body,
+                    author: {
+                      author_type: question?.top_answer[0]?.author_type,
+                      full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
+                      display_picture: question?.media_name
+                        ? {
+                            url: getImageUrl(
+                              question?.media_name,
+                              "doctor_profile_desktop"
+                            ),
+                            alt_text: `${question?.top_answer[0].title_name} ${question?.top_answer[0].first_name} ${question?.top_answer[0].last_name}'s profile picture`,
+                          }
+                        : {
+                            url: null,
+                            alt_text: "Doctor's profile picture",
+                          },
+                    },
+                    url: `/doctor/${question?.top_answer[0]?.slug}`,
+                    slug: question?.top_answer[0]?.slug,
                   },
-                  url: `/doctor/${question?.top_answer[0]?.slug}`,
-                  slug: question?.top_answer[0]?.slug,
-                },
-              };
-            });
+                };
+              })
+            );
+            //@ts-ignore
+            relatedQuestions.questions = RelatedQuestions;
           }
-
           if (blog.tags?.length > 0) {
             await redisClient.set(
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`,

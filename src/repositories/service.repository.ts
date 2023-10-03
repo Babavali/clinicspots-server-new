@@ -391,8 +391,7 @@ class ServiceRepository {
       let result: GetCostEntity[] = [];
 
       if (serviceIds && serviceIds.length > 0) {
-        let redisKey = `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
-        redisKey += `:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+        let redisKey = `${REDIS_KEYS.COST_BY_SERVICE_IDS}:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
 
         const cacheResults = await redis.get(redisKey);
 

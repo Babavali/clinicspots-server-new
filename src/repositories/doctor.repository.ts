@@ -17,6 +17,9 @@ import {
   Answer,
   DoctorCitation,
   Citation,
+  Blog,
+  PatientStoryOwner,
+  PatientStory,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -472,6 +475,23 @@ class DoctorRepository {
     }
   }
 
+  async getBlogsReviewedByDoctor(doctorId: number) {
+    try {
+      const blogs = await getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "JSON_ARRAYAGG(JSON_OBJECT('title', blog.title, 'description', blog.description, 'url', page.url)) AS blogs",
+        ])
+        .innerJoin(Page, "page", "page.id = blog.page_id")
+        .where("blog.status_id = 1")
+        .andWhere("blog.reviewed_by = :doctorId", { doctorId })
+        .getRawOne();
+      return blogs;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   customSort(area: number, match: number): number {
     if (area === match) {
       return 0;
@@ -545,6 +565,7 @@ class DoctorRepository {
             "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
+            "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
           ])
           .innerJoin("doctor.slug", "slug")
           .leftJoin(
@@ -552,6 +573,18 @@ class DoctorRepository {
             "media",
             "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
           )
+          .leftJoin(
+            PatientStoryOwner,
+            "pStoryOwner",
+            "pStoryOwner.patient_story_owner_type='Doctor' AND pStoryOwner.patient_story_owner_id=doctor.id"
+          )
+          .leftJoin(
+            PatientStory,
+            "pstory",
+            "pstory.id = pStoryOwner.patient_story_id"
+          )
+          .leftJoin(Page, "page", "page.id=pstory.page_id")
+
           .leftJoin("doctor.doctor_email", "docEmail")
           .leftJoin("doctor.doctor_education", "docEducation")
           .leftJoin("doctor.doctor_experience", "doctorExperience")

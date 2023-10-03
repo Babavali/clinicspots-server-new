@@ -16,6 +16,12 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 import Logger from "../loaders/logger";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { redisClient } from "../loaders/redis";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -115,6 +121,16 @@ class PatientStoryService {
       patientStory.category_ids = [
         ...new Set(_.map(patientStory?.CATEGORY, "id")),
       ];
+
+      const internalLinkings = await Promise.all([
+        this.getRelatedPatientStories(
+          patientStory.id,
+          patientStory.category_ids
+        ),
+        this.getHospitalLinks(patientStory.category_ids),
+        this.getDoctorLinks(patientStory.category_ids),
+      ]);
+
       let story = {
         title: patientStory?.title,
         slug: patientStory?.slug || null,
@@ -183,97 +199,147 @@ class PatientStoryService {
         description: patientStory?.description,
         keywords: "",
         canonical_url: getCanonicalUrl(xPublicUrl),
+        internal_linkings: internalLinkings,
         breadcrumbs: {
           Home: "/",
-          "Patient-Stories": "/patient-stories",
-          [patientStory?.title]: `/${xPublicUrl}`,
+          "Patient Stories": "/patient-stories",
+          [patientStory?.title]: xPublicUrl,
         },
-        // related_questions: await this.getRelatedQuestions(
-        //   patientStory?.category_ids,
-        //   patientStory?.tag,
-        //   patientStory?.CATEGORY
-        // ),
-        // related_facility_listing: await this.getRelatedFacilityListing(
-        //   patientStory?.category_ids,
-        //   patientStory?.tag,
-        //   patientStory?.CATEGORY
-        // ),
-        // related_doctor_listing: await this.getRelatedDoctorListing(
-        //   patientStory?.category_ids,
-        //   patientStory?.tag
-        // ),
-        // category_based_links: await this.categoryBasedLinks(
-        //   patientStory?.category_ids[0]
-        // ),
-        // specialization_based_links: await this.getRelatedSpecializationLinks(
-        //   patientStory?.category_ids[0],
-        //   patientStory?.facility?.city
-        // ),
-        // location_based_hospital_links: await this.getLocationBasedHospitalLinks(
-        //   patientStory?.category_ids
-        // ),
-        // related_patient_stories: await this.getRelatedPatientStories(
-        //   patientStory?.id,
-        //   patientStory?.category_ids
-        // ),
+        lead_form_source: {
+          category_id: patientStory.category_ids[0] || null,
+        },
       };
     } catch (error) {
       throw error;
     }
   }
 
-  // async getRelatedSpecializationLinks(categoryId: number, city: string) {
-  //   try {
-  //     const cityObj: { id: number } = await this.cityRepo.getCityByName(city);
-  //     const countryId: { id: number } =
-  //       await this.locationRepo.getCountryByCityId(cityObj?.id);
-  //     const specializations =
-  //       await this.categoryRepo.getSpecializationsByCategoryId(categoryId);
+  async getDoctorLinks(categoryIds: number[]) {
+    try {
+      let result: { label: string; links: LooseObject } = {
+        label: "",
+        links: {},
+      };
 
-  //     let result: LooseObject = {
-  //       label: "Related Specialization Doctors",
-  //       links: {},
-  //     };
-  //     if (countryId?.id === COUNTRY_ID.INDIA) {
-  //       result.links = {
-  //         [`${specialization?.name}'s  in Mumbai`]: `/${specialization?.slug}/mumbai`,
-  //         [`${specialization?.name}'s  in Delhi`]: `/${specialization?.slug}/delhi`,
-  //         [`${specialization?.name}'s  in Bangalore`]: `/${specialization?.slug}/bangalore`,
-  //         [`${specialization?.name}'s  in Chennai`]: `/${specialization?.slug}/chennai`,
-  //         [`${specialization?.name}'s  in Hyderabad`]: `/${specialization?.slug}/hyderabad`,
-  //         [`${specialization?.name}'s  in Kolkata`]: `/${specialization?.slug}/kolkata`,
-  //         [`${specialization?.name}'s  in Pune`]: `/${specialization?.slug}/pune`,
-  //         [`${specialization?.name}'s  in Ahmedabad`]: `/${specialization?.slug}/ahmedabad`,
-  //         [`${specialization?.name}'s  in Noida`]: `/${specialization?.slug}/noida`,
-  //         [`${specialization?.name}'s  in Gurgaon`]: `/${specialization?.slug}/gurgaon`,
-  //       };
-  //     }
-  //     if (countryId?.id === COUNTRY_ID.TURKEY) {
-  //       result.links = {
-  //         [`${specialization?.name} Doctors in Istanbul`]: `/${specialization?.slug}/istanbul`,
-  //         [`${specialization?.name} Doctors in Ankara`]: `/${specialization?.slug}/ankara`,
-  //         [`${specialization?.name} Doctors in Antalya`]: `/${specialization?.slug}/antalya`,
-  //         [`${specialization?.name} Doctors in Bursa`]: `/${specialization?.slug}/bursa`,
-  //         [`${specialization?.name} Doctors in Izmir`]: `/${specialization?.slug}/izmir`,
-  //       };
-  //     }
-  //     if (countryId?.id === COUNTRY_ID.THAILAND) {
-  //       result.links = {
-  //         [`${specialization?.name} Doctors in Bangkok`]: `/${specialization?.slug}/bangkok`,
-  //       };
-  //     }
-  //     if (countryId?.id === COUNTRY_ID.UNITED_ARAB_EMIRATES) {
-  //       result.links = {
-  //         [`${specialization?.name} Doctors in Abu Dhabi`]: `/${specialization?.slug}/abu-dhabi`,
-  //         [`${specialization?.name} Doctors in Dubai`]: `/${specialization?.slug}/dubai`,
-  //       };
-  //     }
+      if (categoryIds.length > 0) {
+        const redisKey = `${REDIS_KEYS.PATIENT_STORIES_INTERNAL_LINKINGS}:${ASSISTED_KEYS.DOCTOR_LINKS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-  //     return result;
-  //   } catch (error) {
-  //     throw error;
-  //   }
-  // }
+        if (cacheResults) {
+          logCacheHit(ENTITY.PATIENT_STORY, this.getDoctorLinks.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.PATIENT_STORY, this.getDoctorLinks.name);
+        }
+
+        const specializations =
+          await this.categoryRepo.getSpecializationsByCategoryId(
+            categoryIds[0]
+          );
+
+        let index = 0;
+
+        while (true) {
+          const spec = specializations?.[index];
+
+          if (spec) {
+            const topCities =
+              await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
+                COUNTRY_ID.INDIA,
+                null,
+                spec.id
+              );
+
+            for (let index = 0; index < topCities.length; index++) {
+              const city = topCities[index];
+              if (city)
+                result.links[
+                  `${spec.name} in ${_.capitalize(city.name)}`
+                ] = `/${spec.slug}/${city.slug}`;
+
+              if (Object.keys(result.links).length >= 10) break;
+            }
+
+            if (Object.keys(result.links).length >= 10) break;
+
+            index++;
+          } else {
+            break;
+          }
+        }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Category Doctors in Cities`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
+      }
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getHospitalLinks(categoryIds: number[]) {
+    try {
+      let result: { label: string; links: LooseObject } = {
+        label: "",
+        links: {},
+      };
+
+      if (categoryIds.length > 0) {
+        const redisKey = `${REDIS_KEYS.PATIENT_STORIES_INTERNAL_LINKINGS}:${ASSISTED_KEYS.HOSPITAL_LINKS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.PATIENT_STORY, this.getHospitalLinks.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.PATIENT_STORY, this.getHospitalLinks.name);
+        }
+
+        const category = await this.categoryRepo.getCategoryById(
+          categoryIds[0]
+        );
+
+        const topCities =
+          await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
+            FACILITY_TYPE.HOSPITAL,
+            COUNTRY_ID.INDIA, // default to India for now
+            category?.id
+          );
+
+        if (topCities.length > 0) {
+          for (let i = 0; i < topCities.length; i++) {
+            const city = topCities[i];
+
+            if (category?.id && city?.id) {
+              result.links[
+                `${category.name} Hospitals in ${_.capitalize(city.name)}`
+              ] = `/hospitals/${category.slug}/${city.slug}`;
+            }
+          }
+        }
+
+        result.label = `Top ${
+          Object.keys(result.links).length
+        } Related Category Hospitals in Cities`;
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.SEVEN_DAYS,
+        });
+      }
+
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
 
   async getRelatedPatientStories(id: number, categoryIds: number[]) {
     try {
@@ -281,22 +347,21 @@ class PatientStoryService {
         label: string;
         links: LooseObject;
       } = {
-        label: "Related Patient Stories",
+        label: "",
         links: {},
       };
-      let patientStories: {
-        id: number;
-        title: string;
-        slug: string;
-      }[] = await this.patientStoryRepository.getRelatedPatientStories(
-        categoryIds
-      );
-      patientStories = patientStories.filter((story) => story.id !== id);
+
+      let patientStories =
+        await this.categoryRepo.getPatientStoriesByCategoryIds(categoryIds);
+
+      patientStories = patientStories.filter((story) => story?.id !== id);
       patientStories.forEach((patientStory) => {
-        result.links[
-          patientStory.title
-        ] = `/patient-story/${patientStory.slug}`;
+        if (patientStory) result.links[patientStory.title] = patientStory.url;
       });
+
+      result.label = `Top ${
+        Object.keys(result.links).length
+      } Related Patient Stories`;
 
       return result;
     } catch (error) {
