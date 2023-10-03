@@ -122,6 +122,7 @@ class LeadRepository {
           form_position: body?.form_position,
           //@ts-ignore
           sales_emp_id: saleEmpId,
+          current_status: STATUSES.OPEN,
           created_at: new Date(),
           updated_at: new Date(),
         })
