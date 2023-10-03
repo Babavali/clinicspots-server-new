@@ -5,6 +5,7 @@ const exceptionCode = "E_BAD_REQUEST";
 
 class BadRequestException extends BaseException {
   protected exceptionData: any;
+  public logException = false;
 
   constructor(exceptionData: any) {
     super(exceptionCode, exceptionData);

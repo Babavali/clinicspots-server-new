@@ -1,13 +1,13 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { container } from "../loaders/container";
-import Logger from "../loaders/logger";
 import {
   ResponseStatus,
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { Page, Slug, State } from "../entity";
+import { Slug, State } from "../entity";
 import { AppDataSource } from "../loaders/dataSource";
+import { CustomRequest } from "../utils/type";
 class CostController {
   protected costService = container.cradle.costService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -56,10 +56,7 @@ class CostController {
     };
   }
 
-  async costCategoryListingPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async costCategoryListingPage(req: CustomRequest, res: Response) {
     try {
       const category = req.params?.category;
       const country = req.params?.country;
@@ -76,6 +73,7 @@ class CostController {
         category,
         country
       );
+
       if (result)
         return sendResponse(
           res,
@@ -89,8 +87,7 @@ class CostController {
           { statusCode: ResponseStatus.NOT_FOUND }
         );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
@@ -107,10 +104,7 @@ class CostController {
     };
   }
 
-  async costListingPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async costListingPage(req: CustomRequest, res: Response) {
     try {
       const result = await this.costService.costCountryListingPage(
         req.page,
@@ -118,6 +112,7 @@ class CostController {
         req.xPublicUrl,
         "india"
       );
+
       if (result)
         return sendResponse(
           res,
@@ -131,15 +126,11 @@ class CostController {
           { statusCode: ResponseStatus.NOT_FOUND }
         );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async costCountryListingPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async costCountryListingPage(req: CustomRequest, res: Response) {
     try {
       const country = req.params?.country;
       const { pageType } = await this.validatePageSlugs.execute(
@@ -154,6 +145,7 @@ class CostController {
         req.xPublicUrl,
         country
       );
+
       if (result)
         return sendResponse(
           res,
@@ -167,15 +159,11 @@ class CostController {
           { statusCode: ResponseStatus.NOT_FOUND }
         );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async cityCostPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async cityCostPage(req: CustomRequest, res: Response) {
     try {
       const service = req.params?.service_slug;
       const country = req.params?.country;
@@ -188,21 +176,18 @@ class CostController {
         country,
         city
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async countryCostPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async countryCostPage(req: CustomRequest, res: Response) {
     try {
       const result = await this.costService.countryCostPage(
         req.page,
@@ -210,14 +195,14 @@ class CostController {
         req.params?.service_slug,
         req.params?.country_slug
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }

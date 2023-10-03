@@ -5,6 +5,7 @@ const exceptionCode = "E_DB";
 
 class DbException extends BaseException {
   protected exceptionData: any;
+  public logException = true;
 
   constructor(exceptionData: any) {
     super(exceptionCode, exceptionData);

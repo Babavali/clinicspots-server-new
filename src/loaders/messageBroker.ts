@@ -1,6 +1,7 @@
 import AWS from "aws-sdk";
 import config from "../config";
 import Logger from "./logger";
+import LooseObject from "../types/LooseObject";
 
 class MessageBroker {
   private sqs: AWS.SQS;
