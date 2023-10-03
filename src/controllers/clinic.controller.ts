@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { container } from "../loaders/container";
 import {
   ResponseStatus,
@@ -6,10 +6,8 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import { PageOptionsDto } from "../dtos";
-import Logger from "../loaders/logger";
-import { Page } from "../entity";
-import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { CustomRequest } from "../utils/type";
 class HospitalController {
   protected facilityService = container.cradle.facilityService;
 
@@ -20,10 +18,7 @@ class HospitalController {
     this.facilityDoctorsListing = this.facilityDoctorsListing.bind(this);
   }
 
-  async getReviews(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async getReviews(req: CustomRequest, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
@@ -31,21 +26,18 @@ class HospitalController {
         req.xPublicUrl,
         facilitySlug
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async facilityDoctorsListing(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async facilityDoctorsListing(req: CustomRequest, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -63,39 +55,36 @@ class HospitalController {
         categorySlug,
         pageOptionsDto
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async addReview(req: Request, res: Response) {
+  async addReview(req: CustomRequest, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.addReview(
         facilitySlug,
         req.body
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async profile(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async profile(req: CustomRequest, res: Response) {
     try {
       const facilitySlug = req.params.facility_slug;
       const result = await this.facilityService.profile(
@@ -104,14 +93,14 @@ class HospitalController {
         facilitySlug,
         3
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }

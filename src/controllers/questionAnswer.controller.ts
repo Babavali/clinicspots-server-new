@@ -1,14 +1,13 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { container } from "../loaders/container";
-import Logger from "../loaders/logger";
 import {
   ResponseStatus,
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { Page } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { QUESTION_LISTING_TYPE } from "../utils/listingType.util";
+import { CustomRequest } from "../utils/type";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -31,26 +30,23 @@ class QuestionAnswerController {
     };
   }
 
-  async submitQuestionWithoutUser(req: Request, res: Response) {
+  async submitQuestionWithoutUser(req: CustomRequest, res: Response) {
     try {
       const result = await this.quesAnsService.submitQuestionWithoutUser(
         req.body
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async questionListing(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async questionListing(req: CustomRequest, res: Response) {
     try {
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
@@ -82,21 +78,18 @@ class QuestionAnswerController {
           categorySlug
         );
       }
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async questionPage(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async questionPage(req: CustomRequest, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -108,14 +101,14 @@ class QuestionAnswerController {
         questionSlug,
         pageOptionsDto
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }

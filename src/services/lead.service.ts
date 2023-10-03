@@ -422,9 +422,8 @@ class LeadService {
     body: PartnerLeadRecord & { form_position: string; city: string }
   ) {
     try {
-      const ifLeadAlreadyPresent = await this.leadRepo.checkDuplicatePartnerLead(
-        body
-      );
+      const ifLeadAlreadyPresent =
+        await this.leadRepo.checkDuplicatePartnerLead(body);
       if (ifLeadAlreadyPresent) {
         return {
           legacy_system: false,
@@ -486,7 +485,7 @@ class LeadService {
     try {
       const city = await this.cityRepo.getCityByName(body?.city);
       if (!city?.id) {
-        Logger.log("City not found ", body?.city);
+        Logger.warn(`City not found: ${body?.city}`);
       }
       body.city_id = city?.id;
 

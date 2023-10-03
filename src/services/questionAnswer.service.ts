@@ -756,7 +756,7 @@ export default class QuestionAnswerService {
 
   async questionListing(
     pageType: string,
-    page: Page,
+    page: Page | undefined,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto
   ) {
@@ -885,7 +885,7 @@ export default class QuestionAnswerService {
 
   async questionCategoryListing(
     pageType: string,
-    page: Page,
+    page: Page | undefined,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto,
     categorySlug: string
@@ -1061,7 +1061,7 @@ export default class QuestionAnswerService {
     }
   }
 
-  robots(customPage: Page, doctors) {
+  robots(customPage: Page | undefined, doctors) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }

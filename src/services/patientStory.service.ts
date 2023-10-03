@@ -22,6 +22,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import LooseObject from "../types/LooseObject";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;

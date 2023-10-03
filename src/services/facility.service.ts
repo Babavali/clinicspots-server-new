@@ -75,7 +75,7 @@ class FacilityService {
 
   async facilityDoctorsListing(
     facilityType: string,
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     facilitySlug: string,
     categorySlug: string,
@@ -290,7 +290,7 @@ class FacilityService {
     }
   }
 
-  getRobotsOfFacilityDoctorListing(customPage: Page) {
+  getRobotsOfFacilityDoctorListing(customPage: Page | undefined) {
     try {
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
@@ -305,7 +305,10 @@ class FacilityService {
     }
   }
 
-  async getProfileForDoctorsListing(page: Page, facilitySlug: string) {
+  async getProfileForDoctorsListing(
+    page: Page | undefined,
+    facilitySlug: string
+  ) {
     try {
       const facility = await this.facilityRepo.getProfileForDoctorsListing(
         page,
@@ -396,7 +399,7 @@ class FacilityService {
   }
 
   async profile(
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     facilitySlug: string,
     review_limit?: number
@@ -1307,7 +1310,7 @@ class FacilityService {
   }
 
   async listing(
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     {
       pageType,
@@ -2233,7 +2236,7 @@ class FacilityService {
     }
   }
 
-  getCustomLinks(customPage: Page) {
+  getCustomLinks(customPage: Page | undefined) {
     try {
       const arr = {
         label: customPage?.meta_data?.side_links?.label || "Relevant Links",
@@ -2347,7 +2350,7 @@ class FacilityService {
   }
 
   robots(
-    customPage: Page,
+    customPage: Page | undefined,
     pageOptionsDto: PageOptionsDto,
     facilities: { data: string | any[] }
   ) {
@@ -2471,7 +2474,7 @@ class FacilityService {
   }
 
   title(
-    customPage: Page,
+    customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
     pageType: string
@@ -2782,7 +2785,7 @@ class FacilityService {
 
   // TODO (Clean up)
   description(
-    customPage: Page,
+    customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
     facilities: { data: { type: string | undefined }[] }
@@ -2816,7 +2819,7 @@ class FacilityService {
   }
 
   pageHeading(
-    customPage: Page,
+    customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
     pageType: string
@@ -3319,7 +3322,7 @@ class FacilityService {
     }
   }
 
-  async leadTemplatesofListing(customPage: Page) {
+  async leadTemplatesofListing(customPage: Page | undefined) {
     try {
       return {
         order: customPage?.meta_data?.lead_forms || [],

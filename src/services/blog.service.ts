@@ -13,6 +13,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { convertYearToNumber, getFaqByTagIds } from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import LooseObject from "../types/LooseObject";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;

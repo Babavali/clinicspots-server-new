@@ -137,7 +137,7 @@ class DoctorRepository {
   }
 
   async getDoctorListing(
-    customPage: Page,
+    customPage: Page | undefined,
     {
       specializationOrService,
       countryOrCity,

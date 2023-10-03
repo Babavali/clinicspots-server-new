@@ -1,15 +1,12 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { PageOptionsDto } from "../dtos";
 import { container } from "../loaders/container";
-import Logger from "../loaders/logger";
-
 import {
   ResponseStatus,
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { Page } from "../entity";
-import { NotFound } from "../exceptions";
+import { CustomRequest } from "../utils/type";
 class BlogController {
   protected blogService = container.cradle.blogService;
   constructor() {
@@ -17,10 +14,7 @@ class BlogController {
     this.blogListing = this.blogListing.bind(this);
   }
 
-  async blogPage(
-    req: Request & { page: Page | undefined; xPublicUrl: string },
-    res: Response
-  ) {
+  async blogPage(req: CustomRequest, res: Response) {
     try {
       const lang_code: string = req.query?.lang_code as string;
 
@@ -30,21 +24,18 @@ class BlogController {
         req.xPublicUrl,
         req.params?.blog_slug
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(`ERROR: ${err}`);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async blogListing(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async blogListing(req: CustomRequest, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -62,8 +53,7 @@ class BlogController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }

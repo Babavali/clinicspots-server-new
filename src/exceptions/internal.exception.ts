@@ -5,6 +5,7 @@ const exceptionCode = "E_INTERNAL_ERROR";
 
 class InternalException extends BaseException {
   protected exceptionData: any;
+  public logException = true;
 
   constructor(exceptionData: any) {
     super(exceptionCode, exceptionData);

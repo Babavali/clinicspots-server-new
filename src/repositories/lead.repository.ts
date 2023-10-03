@@ -12,6 +12,7 @@ import moment from "moment";
 import { Brackets } from "typeorm";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
+import LooseObject from "../types/LooseObject";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -175,7 +176,7 @@ class LeadRepository {
             });
           })
         )
-        .getRawOne()
+        .getRawOne();
     } catch (error) {
       handleDbException(error);
     }
@@ -197,13 +198,11 @@ class LeadRepository {
             });
           })
         )
-        .getRawOne()
+        .getRawOne();
     } catch (error) {
       handleDbException(error);
     }
   }
 }
-
-
 
 export default LeadRepository;

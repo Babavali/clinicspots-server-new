@@ -5,6 +5,7 @@ const exceptionCode = "E_NOT_FOUND";
 
 class NotFound extends BaseException {
   protected exceptionData: any;
+  public logException = false;
 
   constructor(exceptionData?: any) {
     super(exceptionCode, exceptionData);
