@@ -3329,9 +3329,7 @@ class DoctorService {
   }
 
   async getListingPages(doctorId: number) {
-    let result = await this.doctorRepo.getListingPages(doctorId);
-
-    return result;
+    return this.doctorRepo.getListingPages(doctorId);
   }
 }
 
