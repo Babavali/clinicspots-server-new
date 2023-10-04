@@ -1356,9 +1356,11 @@ class FacilityService {
             customPage,
             lang_code
           );
-          customPage.meta_data = translatedPage?.meta_data;
-          customPage.title = translatedPage?.title;
-          customPage.description = translatedPage?.description;
+          if (customPage) {
+            customPage.meta_data = translatedPage?.meta_data;
+            customPage.title = translatedPage?.title;
+            customPage.description = translatedPage?.description;
+          }
         }
 
         const facilities = await this.facilityRepo.listing(
@@ -1565,9 +1567,12 @@ class FacilityService {
     }
   }
 
-  async getTranslatedCustomPage(customPage: Page, lang_code: string) {
+  async getTranslatedCustomPage(
+    customPage: Page | undefined,
+    lang_code: string
+  ) {
     try {
-      const redisKey = `${REDIS_KEYS.CUSTOM_PAGE}:${ASSISTED_KEYS.CUSTOM_PAGE_ID}#${customPage.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+      const redisKey = `${REDIS_KEYS.CUSTOM_PAGE}:${ASSISTED_KEYS.CUSTOM_PAGE_ID}#${customPage?.id}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -1581,6 +1586,7 @@ class FacilityService {
           customPage,
           lang_code
         );
+
         const result = {
           id: translatedPage.id,
           url: translatedPage.translation.url,

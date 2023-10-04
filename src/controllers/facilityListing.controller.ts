@@ -422,7 +422,7 @@ class FacilityController {
           area,
         },
         pageOptionsDto,
-        lang_code
+        (lang_code = "hi")
       );
 
       return sendResponse(

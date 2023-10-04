@@ -1162,7 +1162,10 @@ class FacilityRepository {
     }
   }
 
-  async getTranslatedCustomPage(customPage: Page, lang_code: string) {
+  async getTranslatedCustomPage(
+    customPage: Page | undefined,
+    lang_code: string
+  ) {
     try {
       return getQueryManager()
         .createQueryBuilder(Translation, "translation")
@@ -1173,12 +1176,12 @@ class FacilityRepository {
         .where(
           "translation.translatable_id = :id AND translation.language_code = :lang_code AND translation.translatable_type = 'Custompage'",
           {
-            id: customPage.id,
+            id: customPage?.id,
             lang_code,
           }
         )
         .getRawOne();
-    } catch (err) {
+    } catch (err: any) {
       throw handleDbException(err);
     }
   }
