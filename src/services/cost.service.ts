@@ -384,11 +384,10 @@ class CostService {
         countrySlug
       );
 
-      const category: { id: number; name: string } =
-        customPage?.meta_data?.category;
+      const category = customPage?.meta_data?.category;
 
       const categoryData = await this.categoryRepository.getCategoryById(
-        category.id
+        category?.id
       );
 
       const cost = await this.costRepository.getCountryCostPage(

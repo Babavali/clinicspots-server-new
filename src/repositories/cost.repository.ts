@@ -662,10 +662,17 @@ class CostRepository {
     avg: string;
   } | null> {
     try {
+      let result: {
+        id: number;
+        slug: string;
+        min: string;
+        max: string;
+        avg: string;
+      } | null = null;
+
       if (serviceId && countryId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`
-        );
+        const redisKey = `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.COST, this.getCountryCostPage.name);
@@ -699,18 +706,15 @@ class CostRepository {
             .andWhere("cost.costable_id = :serviceId", { serviceId })
             .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.COUNTRY_COST_PAGE}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
-            JSON.stringify(cost),
-            {
-              EX: EXPIRY.THREE_DAYS,
-            }
-          );
+          if (cost) result = cost;
 
-          return cost;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.THREE_DAYS,
+          });
         }
       }
-      return null;
+
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
