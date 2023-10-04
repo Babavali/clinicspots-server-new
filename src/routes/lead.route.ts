@@ -6,20 +6,24 @@ import validateAddDoctorPartnerContactUsLeadDataMiddleware from "../middlewares/
 const router = Router();
 
 const leadController = container.cradle.leadController;
+//@ts-ignore
 router.post("/add-lead", validateAddLeadDataMiddleware, leadController.addLead);
 router.post(
   "/doctor-lead",
   validateAddDoctorPartnerContactUsLeadDataMiddleware,
+  //@ts-ignore
   leadController.addDoctorLead
 );
 router.post(
   "/partner-lead",
   validateAddDoctorPartnerContactUsLeadDataMiddleware,
+  //@ts-ignore
   leadController.addPartnerLead
 );
 router.post(
   "/contact-us",
   validateAddDoctorPartnerContactUsLeadDataMiddleware,
+  //@ts-ignore
   leadController.addContactUsLead
 );
 

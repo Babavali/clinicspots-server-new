@@ -1,5 +1,7 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import { BaseException } from "../exceptions/BaseException";
+import logger from "../loaders/logger";
+import { InternalException } from "../exceptions";
 
 export function sendResponse(
   res: Response,
@@ -20,18 +22,31 @@ export function isCustomException(exception: Error): Boolean {
   return exception instanceof BaseException;
 }
 
-export async function sendExceptionResponse(res: Response, error: Error) {
+export async function sendExceptionResponse(
+  req: Request & { siteUrl?: string },
+  res: Response,
+  error: Error
+) {
   let data: any;
   let errorCode = "E_INTERNAL_ERROR";
   let responseStatusCode = ResponseStatus.INTERNAL_SERVER_ERROR;
+  let exceptionStack = null;
 
-  if (isCustomException(error)) {
-    data = (error as BaseException).getResponseData();
-    errorCode = (error as BaseException).getExceptionCode();
-    responseStatusCode = (error as BaseException).getStatusCode();
-  } else {
-    data = { message: error?.message };
+  if (!isCustomException(error)) {
+    error = new InternalException({
+      message: error.message,
+      stack: error.stack,
+    });
   }
+
+  data = (error as BaseException).getResponseData();
+  errorCode = (error as BaseException).getExceptionCode();
+  responseStatusCode = (error as BaseException).getStatusCode();
+  exceptionStack = (error as BaseException).getExceptionStack();
+
+  if ((error as BaseException).logException)
+    logger.error(JSON.stringify({ url: req?.siteUrl, data, exceptionStack }));
+
   return res.status(responseStatusCode).json({
     success: false,
     data,

@@ -13,7 +13,6 @@ import { getImageUrl } from "./image.service";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { getCanonicalUrl } from "../utils/canonical.util";
-import Logger from "../loaders/logger";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -22,6 +21,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import LooseObject from "../types/LooseObject";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -204,6 +204,9 @@ class PatientStoryService {
           Home: "/",
           "Patient Stories": "/patient-stories",
           [patientStory?.title]: xPublicUrl,
+        },
+        lead_form_source: {
+          category_id: patientStory.category_ids[0] || null,
         },
       };
     } catch (error) {
@@ -388,7 +391,6 @@ class PatientStoryService {
         },
       };
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -443,7 +445,6 @@ class PatientStoryService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }

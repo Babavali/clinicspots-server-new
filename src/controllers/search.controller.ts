@@ -1,12 +1,11 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { container } from "../loaders/container";
-import Logger from "../loaders/logger";
-
 import {
   ResponseStatus,
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
+import { CustomRequest } from "../utils/type";
 class SearchController {
   protected searchService = container.cradle.searchService;
   constructor() {
@@ -14,7 +13,7 @@ class SearchController {
     this.searchServices = this.searchServices.bind(this);
   }
 
-  async search(req: Request, res: Response) {
+  async search(req: CustomRequest, res: Response) {
     try {
       const keyword = req.query?.keyword;
       const result = await this.searchService.search(keyword as string);
@@ -24,12 +23,11 @@ class SearchController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async searchServices(req: Request, res: Response) {
+  async searchServices(req: CustomRequest, res: Response) {
     try {
       const keyword = req.query?.keyword;
       const result = await this.searchService.searchServices(keyword as string);
@@ -39,8 +37,7 @@ class SearchController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }

@@ -31,6 +31,7 @@ import {
 import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { sendRedisResponse } from "../utils/index.util";
+import LooseObject from "../types/LooseObject";
 
 enum LISTING_TYPE {
   CITY = "CITY",
@@ -54,7 +55,7 @@ class CostService {
   protected stateRepo = container.cradle.stateRepository;
 
   async costCategoryListingPage(
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     pageType: string,
     categorySlug: string,
@@ -318,7 +319,7 @@ class CostService {
   }
 
   async costCountryListingPage(
-    customPage: Page,
+    customPage: Page | undefined,
     pageType: string,
     xPublicUrl: string,
     country: string
@@ -352,12 +353,15 @@ class CostService {
     }
   }
 
-  getListingDescription(customPage: Page) {
+  getListingDescription(customPage: Page | undefined) {
     if (customPage?.description) return customPage.description;
     return "Whichever treatment you would be looking for, you would be interested in learning the treatment cost, isn't it? At Clinicspots, we provide the treatment cost estimates of all cities! Yes, we are a one-stop destination for knowing the cost estimates of all treatments! So, which treatment cost are you looking for?";
   }
 
-  getCostListingTitle(customPage: Page, countryData: { name: string }) {
+  getCostListingTitle(
+    customPage: Page | undefined,
+    countryData: { name: string }
+  ) {
     if (customPage?.title) return customPage.title;
     if (countryData.name) {
       return "Medical treatment & surgery cost in " + countryData.name;
@@ -366,7 +370,7 @@ class CostService {
   }
 
   async countryCostPage(
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     serviceSlug: string,
     countrySlug: string
@@ -380,11 +384,10 @@ class CostService {
         countrySlug
       );
 
-      const category: { id: number; name: string } =
-        customPage?.meta_data?.category;
+      const category = customPage?.meta_data?.category;
 
       const categoryData = await this.categoryRepository.getCategoryById(
-        category.id
+        category?.id
       );
 
       const cost = await this.costRepository.getCountryCostPage(
@@ -423,9 +426,9 @@ class CostService {
       let result = {
         title: await this.getTitle(customPage, country, service),
         description: await this.getDescription(customPage, country, service),
-        url: customPage.url,
+        url: customPage?.url,
         keywords:
-          !customPage.meta_data["keywords"] && service
+          !customPage?.meta_data["keywords"] && service
             ? `${service.name}, Treatment, Cost`
             : customPage?.meta_data["keywords"].join(),
         canonical_url: getCanonicalUrl(xPublicUrl),
@@ -466,14 +469,14 @@ class CostService {
           max: cost?.max ? `$${cost.max}` : null,
           avg: cost?.avg ? `$${cost.avg}` : null,
         },
-        top_content: customPage.meta_data?.top_content,
-        main_content: customPage.meta_data?.main_content,
-        bottom_content: customPage.meta_data?.bottom_content,
+        top_content: customPage?.meta_data?.top_content,
+        main_content: customPage?.meta_data?.main_content,
+        bottom_content: customPage?.meta_data?.bottom_content,
         leadTemplates:
           customPage?.meta_data?.main_content?.match(
             /%##LEAD_FORM=([1-9][0-9]*)##%/g
           ) || [],
-        cost_blocks: customPage.meta_data?.cost_blocks,
+        cost_blocks: customPage?.meta_data?.cost_blocks,
         side_links: this.sideLinks(customPage),
         doctors_section: await this.getDoctorsSection(
           customPage,
@@ -486,7 +489,7 @@ class CostService {
           country
         ),
         faqs: await this.serviceRepository.getServiceRelatedFaqs(
-          customPage.meta_data?.path_params?.service_id
+          customPage?.meta_data?.path_params?.service_id
         ),
         related_questions:
           await this.categoryRepository.getCategoryRelatedQuestions(
@@ -884,7 +887,7 @@ class CostService {
     }
   }
 
-  async getRelatedFaqs(cityCostSlug: string, faqs: LooseObject) {
+  async getRelatedFaqs(cityCostSlug: string | undefined, faqs: LooseObject) {
     try {
       let result: {
         label: string;
@@ -942,13 +945,13 @@ class CostService {
     }
   }
 
-  sideLinks(customPage: Page) {
+  sideLinks(customPage: Page | undefined) {
     const sideLinks = {
-      label: customPage.meta_data?.side_links?.label ?? "Relevant Searches",
+      label: customPage?.meta_data?.side_links?.label ?? "Relevant Searches",
       links: {},
     };
 
-    if (customPage.meta_data?.side_links) {
+    if (customPage?.meta_data?.side_links) {
       for (const [link, label] of Object.entries(
         customPage?.meta_data.side_links.links
       )) {
@@ -959,7 +962,7 @@ class CostService {
   }
 
   async cityCostPage(
-    customPage: Page,
+    customPage: Page | undefined,
     xPublicUrl: string,
     serviceSlug: string,
     countrySlug: string,
@@ -1108,7 +1111,7 @@ class CostService {
   }
 
   async getFacilitySection(
-    customPage: Page,
+    customPage: Page | undefined,
     category: GetCategoryEntity,
     country: GetCountryEntity,
     city?: GetCityEntity
@@ -1326,7 +1329,7 @@ class CostService {
   }
 
   async getDoctorsSection(
-    customPage: Page,
+    customPage: Page | undefined,
     service: GetServiceEntity,
     country: GetCountryEntity,
     city?: GetCityEntity
@@ -1565,7 +1568,7 @@ class CostService {
   }
 
   async getBreadcrumbs(
-    customPage: Page,
+    customPage: Page | undefined,
     service: GetServiceEntity,
     category: GetCategoryEntity,
     country: GetCountryEntity
@@ -1588,7 +1591,7 @@ class CostService {
   }
 
   async getTitle(
-    customPage: Page,
+    customPage: Page | undefined,
     country: GetCountryEntity,
     service: GetServiceEntity,
     city?: GetCityEntity
@@ -1612,7 +1615,7 @@ class CostService {
   }
 
   async getDescription(
-    customPage: Page,
+    customPage: Page | undefined,
     country: GetCountryEntity,
     service: GetServiceEntity,
     city?: GetCityEntity
@@ -1632,7 +1635,7 @@ class CostService {
   }
 
   async getPageHeading(
-    customPage: Page,
+    customPage: Page | undefined,
     country: GetCountryEntity,
     service: GetServiceEntity,
     city?: GetCityEntity

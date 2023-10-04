@@ -4,14 +4,22 @@ import { BaseException } from "./BaseException";
 const exceptionCode = "E_INTERNAL_ERROR";
 
 class InternalException extends BaseException {
-  protected exceptionData: any;
+  protected exceptionStack;
+  protected exceptionMessage;
+  public logException = true;
 
-  constructor(exceptionData: any) {
-    super(exceptionCode, exceptionData);
+  constructor(exceptionData: { message: string; stack?: string | undefined }) {
+    super(exceptionData.message);
+    this.exceptionStack = exceptionData.stack;
+    this.exceptionMessage = exceptionData.message;
   }
 
-  public getResponseData(): { data: any } {
-    return this.exceptionData;
+  public getExceptionStack(): string | undefined {
+    return this.exceptionStack;
+  }
+
+  public getResponseData(): { message: string } {
+    return { message: this.exceptionMessage };
   }
 
   public getExceptionCode(): string {

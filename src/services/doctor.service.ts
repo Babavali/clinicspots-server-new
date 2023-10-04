@@ -95,7 +95,10 @@ class DoctorService {
       area: GetAreaEntity;
       pageType: string;
     },
-    { customPage, xPublicUrl }: { customPage: Page; xPublicUrl: string },
+    {
+      customPage,
+      xPublicUrl,
+    }: { customPage: Page | undefined; xPublicUrl: string },
     pageOptionsDto: PageOptionsDto
   ) {
     try {
@@ -283,10 +286,17 @@ class DoctorService {
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: await this.fetchDoctorServices(doctor.id),
-            facilities: await this.getFacilitiesVisited(
-              doctor.id,
-              doctor?.facilities
-            ),
+            facilities:
+              pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
+                ? await this.getFacilitiesVisited(
+                    doctor.id,
+                    doctor?.facilities,
+                    countryOrCity
+                  )
+                : await this.getFacilitiesVisited(
+                    doctor.id,
+                    doctor?.facilities
+                  ),
             // ratings: rating,
           };
         })
@@ -1301,7 +1311,7 @@ class DoctorService {
   }
 
   async getCustomListingLinks(
-    customPage: Page
+    customPage: Page | undefined
   ): Promise<{ label: string; links: LooseObject }> {
     try {
       let result: { label: string; links: LooseObject } = {
@@ -1411,7 +1421,7 @@ class DoctorService {
   }
 
   async getListingLeadTemplates(
-    customPage: Page
+    customPage: Page | undefined
   ): Promise<{ order: number[]; data: {}[] } | null> {
     try {
       let result: { order: number[]; data: {}[] } | null = null;
@@ -1453,7 +1463,7 @@ class DoctorService {
     }
   }
 
-  getPageHeading(customPage: Page, metaData: MetaData): string {
+  getPageHeading(customPage: Page | undefined, metaData: MetaData): string {
     try {
       if (customPage?.meta_data?.page_heading) {
         return customPage?.meta_data?.page_heading;
@@ -1471,7 +1481,7 @@ class DoctorService {
 
   robots(
     pageOptionsDto: PageOptionsDto,
-    customPage: Page,
+    customPage: Page | undefined,
     doctors: { data: {}[] }
   ): string {
     if (config.env.node_env !== "production") {
@@ -1488,7 +1498,7 @@ class DoctorService {
   }
 
   getListingPageDescription(
-    customPage: Page,
+    customPage: Page | undefined,
     metaData: MetaData,
     pageType: string
   ): string {
@@ -1514,7 +1524,7 @@ class DoctorService {
     }
   }
 
-  getListingPageTitle(customPage: Page, metaData: MetaData) {
+  getListingPageTitle(customPage: Page | undefined, metaData: MetaData) {
     if (customPage && customPage.title) {
       return customPage.title;
     }
@@ -2018,7 +2028,8 @@ class DoctorService {
 
   async getFacilitiesVisited(
     docId: number,
-    facilities: { [key: string]: any }[]
+    facilities: { [key: string]: any }[],
+    cityId?: number
   ) {
     try {
       if (docId && facilities) {
@@ -2033,6 +2044,16 @@ class DoctorService {
         } else {
           logCacheMiss(ENTITY.DOCTOR, this.getFacilitiesVisited.name);
         }
+        if (cityId)
+          facilities.sort((a, b) => {
+            if (a.city_id === cityId) {
+              return -1;
+            }
+            if (b.city_id === cityId) {
+              return 1;
+            }
+            return 0;
+          });
 
         const result = facilities.map(async (facility) => {
           const area = await this.areaRepo.getAreaById(facility?.area_id);
@@ -2069,13 +2090,17 @@ class DoctorService {
     }
   }
 
-  async getDoctorBySlug(page: Page, xPublicUrl: string, doctorSlug: string) {
+  async getDoctorBySlug(
+    page: Page | undefined,
+    xPublicUrl: string,
+    doctorSlug: string
+  ) {
     try {
-      let customPage: Page = page;
+      let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
 
       if (!doctor?.id) {
-        throw new NotFound("Doctor not found or published");
+        throw new NotFound({ message: "Doctor not found or published" });
       }
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -2092,6 +2117,20 @@ class DoctorService {
           ? await this.convertYearToNumber(award?.year)
           : null;
       }
+
+      doctor.patientStories = _.uniqBy(
+        doctor?.patient_stories,
+        function (obj: { title: string; url: string; description: string }) {
+          return obj.title;
+        }
+      ).map((stories) => {
+        if (stories.url || stories.title || stories.description)
+          return {
+            url: stories.url,
+            title: stories.title,
+            description: stories.description,
+          };
+      });
 
       doctor.registrations = _.uniqBy(
         doctor?.registrations,
@@ -2171,6 +2210,9 @@ class DoctorService {
             }
           : {},
         calling_number: doctor?.phones[0] || null,
+        patient_stories: doctor?.patientStories[0]?.url
+          ? doctor?.patientStories
+          : [],
         emails: doctor?.emails[0] || null,
         phones: doctor?.phones[0] || null,
         answers: await this.getAnswersOfDoctor(doctor?.id, 10),
@@ -2275,75 +2317,106 @@ class DoctorService {
         label: "Related Faqs",
         data: [],
       };
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`
+      );
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getAutomatedFaqs.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getAutomatedFaqs.name);
+        doctorObj?.educations.length > 0
+          ? result.data.push({
+              question: `What are ${doctorObj?.full_name}'s qualifications?`,
+              answer: await this.generateEducationString(
+                doctorObj?.full_name,
+                doctorObj?.educations
+              ),
+            })
+          : null;
 
-      doctorObj?.educations.length > 0
-        ? result.data.push({
-            question: `What are ${doctorObj?.full_name}'s qualifications?`,
-            answer: await this.generateEducationString(
-              doctorObj?.full_name,
-              doctorObj?.educations
-            ),
-          })
-        : null;
+        doctorObj?.awards.length > 0
+          ? result.data.push({
+              question: `Has ${doctorObj?.full_name} received any awards?`,
+              answer: await this.generateAwardsData(
+                doctorObj?.full_name,
+                doctorObj?.awards?.slice(0, 3)
+              ),
+            })
+          : null;
 
-      doctorObj?.awards.length > 0
-        ? result.data.push({
-            question: `Has ${doctorObj?.full_name} received any awards?`,
-            answer: await this.generateAwardsData(
-              doctorObj?.full_name,
-              doctorObj?.awards?.slice(0, 3)
-            ),
-          })
-        : null;
+        doctorObj?.specializations.length > 0
+          ? result.data.push({
+              question: `What are the areas of expertise of ${doctorObj?.full_name}?`,
+              answer: await this.generateSpecializationData(
+                doctorObj?.full_name,
+                doctorObj?.specializations?.slice(0, 4)
+              ),
+            })
+          : null;
 
-      doctorObj?.specializations.length > 0
-        ? result.data.push({
-            question: `What are the areas of expertise of ${doctorObj?.full_name}?`,
-            answer: await this.generateSpecializationData(
-              doctorObj?.full_name,
-              doctorObj?.specializations?.slice(0, 4)
-            ),
-          })
-        : null;
+        doctorObj?.services.length > 0
+          ? result.data.push({
+              question: `What types of treatment does ${doctorObj?.full_name} provide?`,
+              answer: await this.generateServicesData(
+                doctorObj?.full_name,
+                doctorObj?.services?.slice(0, 6)
+              ),
+            })
+          : null;
 
-      doctorObj?.services.length > 0
-        ? result.data.push({
-            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
-            answer: await this.generateServicesData(
-              doctorObj?.full_name,
-              doctorObj?.services?.slice(0, 6)
-            ),
-          })
-        : null;
+        doctorObj?.experience
+          ? result.data.push({
+              question: `How many years of experience does ${doctorObj?.full_name} have?`,
+              answer: `${doctorObj?.full_name} has more than ${doctorObj?.experience} in this field. With extensive expertise and knowledge gained over the years, the doctor has become a highly regarded and trusted professional in the medical field.`,
+            })
+          : null;
 
-      doctorObj?.experience
-        ? result.data.push({
-            question: `How many years of experience does ${doctorObj?.full_name} have?`,
-            answer: `${doctorObj?.full_name} has more than ${doctorObj?.experience} in this field. With extensive expertise and knowledge gained over the years, the doctor has become a highly regarded and trusted professional in the medical field.`,
-          })
-        : null;
+        facilities.length > 0
+          ? result.data.push({
+              question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
+              answer: await this.generateFacilitiesData(
+                doctorObj?.full_name,
+                facilities?.slice(0, 6)
+              ),
+            })
+          : null;
 
-      facilities.length > 0
-        ? result.data.push({
-            question: `What types of treatment does ${doctorObj?.full_name} provide?`,
-            answer: await this.generateFacilitiesData(
-              doctorObj?.full_name,
-              facilities?.slice(0, 6)
-            ),
-          })
-        : null;
+        doctorObj?.memberships.length > 0
+          ? result.data.push({
+              question: `${doctorObj?.full_name} is a member of which organizations?`,
+              answer: await this.generateMembershipsData(
+                doctorObj?.full_name,
+                doctorObj?.memberships?.slice(0, 6)
+              ),
+            })
+          : null;
+        const docCountry = await this.cityRepo.getCountryByCityId(
+          doctorObj?.city?.id
+        );
 
-      doctorObj?.memberships.length > 0
-        ? result.data.push({
-            question: `${doctorObj?.full_name} is a member of which organizations?`,
-            answer: await this.generateMembershipsData(
-              doctorObj?.full_name,
-              doctorObj?.memberships?.slice(0, 6)
-            ),
-          })
-        : null;
+        const feesFaqAnswer =
+          docCountry?.id === 101
+            ? await this.generateFeesData(doctorObj?.full_name, facilities)
+            : null;
 
-      return result;
+        feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
+          ? result.data.push({
+              question: `What are ${doctorObj?.full_name}'s consultation charges?`,
+              answer: feesFaqAnswer,
+            })
+          : null;
+
+        if (result)
+          await redisClient.set(
+            `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS, //7 days
+            }
+          );
+        return result;
+      }
     } catch (error: any) {
       throw error;
     }
@@ -2370,16 +2443,25 @@ class DoctorService {
     )} to receive expert medical attention and personalized care.`;
   }
 
+  async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
+    const fees = facilities.map((facility) => facility?.fee);
+    fees.sort((a, b) => a - b);
+
+    return fees[0]
+      ? `${full_name} charges Rs. ${fees[0]} as a one-time consultation fee.`
+      : "";
+  }
+
   async generateServicesData(full_name: string, services: Service[]) {
     const serviceNames = services.map((service) => service.name);
 
     if (serviceNames.length > 1) {
       const lastSpecialization = serviceNames.pop();
-      return `${full_name} provides various types of treatment, including ${serviceNames.join(
+      return `${full_name} provides various types of treatments, including ${serviceNames.join(
         ", "
       )}, and ${lastSpecialization}.`;
     } else {
-      return `${full_name} specializes in ${serviceNames[0]}.`;
+      return `${full_name} provides various types of treatments related to ${serviceNames[0]}.`;
     }
   }
 
@@ -2393,7 +2475,7 @@ class DoctorService {
 
     if (specializationNames.length > 1) {
       const lastSpecialization = specializationNames.pop();
-      return `${full_name} specializes in ${specializationNames.join(
+      return `${full_name} specializations include ${specializationNames.join(
         ", "
       )}, and ${lastSpecialization}.`;
     } else {
@@ -2402,7 +2484,7 @@ class DoctorService {
   }
 
   async generateAwardsData(full_name: string, awards: DoctorAward[]) {
-    let awardsString = `${full_name} was`;
+    let awardsString = `${full_name} was awarded`;
 
     awards.forEach((award, index) => {
       awardsString += ` ${award.name} in ${award.year}`;
@@ -2421,7 +2503,7 @@ class DoctorService {
     full_name: string,
     educations: DoctorEducation[]
   ) {
-    let educationString = `${full_name} holds an`;
+    let educationString = `${full_name} holds degrees like`;
     const degrees = educations
       .filter((education) => education.course)
       .map((education) => {
@@ -2442,7 +2524,7 @@ class DoctorService {
     return educationString;
   }
 
-  getProfileTitle(customPage: Page, serializedDoctor: LooseObject) {
+  getProfileTitle(customPage: Page | undefined, serializedDoctor: LooseObject) {
     return customPage?.title
       ? customPage.title
       : serializedDoctor?.specializations?.length > 0
@@ -2640,12 +2722,16 @@ class DoctorService {
     }
   }
 
-  async getDoctorAnswers(page: Page, xPublicUrl: string, doctorSlug: string) {
+  async getDoctorAnswers(
+    page: Page | undefined,
+    xPublicUrl: string,
+    doctorSlug: string
+  ) {
     try {
-      let customPage: Page = page;
+      let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       if (!doctor?.id) {
-        throw new NotFound("Doctor not found or published");
+        throw new NotFound({ message: "Doctor not found or published" });
       }
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -2928,7 +3014,7 @@ class DoctorService {
   }
 
   getPageDescription(
-    customPage: Page,
+    customPage: Page | undefined,
     doctor: LooseObject,
     facilityName: string
   ) {
@@ -2958,8 +3044,6 @@ class DoctorService {
 
   async getDoctorFacilities(facilitySlugs: string[], docId: number) {
     try {
-      console.log(facilitySlugs, docId);
-
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -2978,109 +3062,114 @@ class DoctorService {
           for (let facilitySlug of facSlugs) {
             let visitingFacility: any = {};
             const facility = await this.facilityRepo.profile(facilitySlug);
+            if (facility && facility.id) {
+              const facilityLogos = _.uniqBy(
+                facility?.media,
+                function (obj: { name: string; purpose: string }) {
+                  return obj.name;
+                }
+              ).filter((obj) => {
+                return obj.purpose === "logo";
+              });
 
-            const facilityLogos = _.uniqBy(
-              facility?.media,
-              function (obj: { name: string; purpose: string }) {
-                return obj.name;
-              }
-            ).filter((obj) => {
-              return obj.purpose === "logo";
-            });
+              visitingFacility.logo =
+                facilityLogos.length > 0
+                  ? {
+                      url: getImageUrl(
+                        facilityLogos?.[0]?.name,
+                        "facility_profile_desktop"
+                      ),
+                      alt_text: `${facility?.name}'s logo`,
+                    }
+                  : {};
 
-            visitingFacility.logo =
-              facilityLogos.length > 0
-                ? {
-                    url: getImageUrl(
-                      facilityLogos?.[0]?.name,
-                      "facility_profile_desktop"
-                    ),
-                    alt_text: `${facility?.name}'s logo`,
-                  }
-                : {};
+              visitingFacility.id = facility?.id;
+              visitingFacility.name = facility?.name;
+              visitingFacility.url =
+                facility?.status_id === 1
+                  ? `/${_.toLower(facility.type)}/${facility?.slug}`
+                  : null;
+              visitingFacility.slug = facility?.slug;
+              let fullAddress = " ";
+              if (facility?.address_line)
+                fullAddress = `${facility?.address_line}`;
 
-            visitingFacility.id = facility?.id;
-            visitingFacility.name = facility?.name;
-            visitingFacility.url =
-              facility?.status_id === 1
-                ? `/${_.toLower(facility.type)}/${facility?.slug}`
-                : null;
-            visitingFacility.slug = facility?.slug;
-            let fullAddress = " ";
-            if (facility?.address_line)
-              fullAddress = `${facility?.address_line}`;
+              if (facility?.additional_address_line && fullAddress.length > 0)
+                fullAddress = `${fullAddress}, ${facility?.additional_address_line}`;
 
-            if (facility?.additional_address_line && fullAddress.length > 0)
-              fullAddress = `${fullAddress}, ${facility?.additional_address_line}`;
+              if (facility?.additional_address_line && fullAddress.length === 0)
+                fullAddress = `${facility?.additional_address_line}`;
 
-            if (facility?.additional_address_line && fullAddress.length === 0)
-              fullAddress = `${facility?.additional_address_line}`;
+              if (facility?.landmark && fullAddress.length > 0)
+                fullAddress = `${fullAddress}, ${facility?.landmark}`;
 
-            if (facility?.landmark && fullAddress.length > 0)
-              fullAddress = `${fullAddress}, ${facility?.landmark}`;
+              if (facility?.landmark && fullAddress.length === 0)
+                fullAddress = `${facility?.landmark}`;
+              visitingFacility.full_address = fullAddress;
+              visitingFacility.calling_number = facility?.phone;
+              visitingFacility.map_link =
+                facility?.latitude && facility?.longitude
+                  ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                  : null;
+              visitingFacility.is_published =
+                facility?.status_id === 1 ? true : false;
 
-            if (facility?.landmark && fullAddress.length === 0)
-              fullAddress = `${facility?.landmark}`;
-            visitingFacility.full_address = fullAddress;
-            visitingFacility.calling_number = facility?.phone;
-            visitingFacility.map_link =
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                : null;
-            visitingFacility.is_published =
-              facility?.status_id === 1 ? true : false;
-
-            visitingFacility.city = {
-              name: facility?.city_name,
-              slug: (await this.cityRepo.getCityById(facility?.city_id))?.slug,
-            };
-            visitingFacility.area = {};
-            visitingFacility.area.name = facility?.area?.name;
-            visitingFacility.area.slug = (
-              await this.areaRepo.getAreaById(facility?.area_id)
-            )?.slug;
-            visitingFacility.area.id = (
-              await this.areaRepo.getAreaById(facility?.area_id)
-            )?.id;
-            visitingFacility.area.city = {};
-            visitingFacility.area.city["name"] = facility?.city_name;
-            visitingFacility.area.meta_data = facility?.area?.meta_data;
-
-            let doctorVisits = await getQueryManager()
-              .createQueryBuilder(DoctorVisit, "dv")
-              .select([
-                "dv.fee AS fee",
-                "dv.on_call AS on_call",
-                "dv.visiting_hours AS visiting_hours",
-                "slug.slug AS slug",
-              ])
-              .innerJoin("dv.doctor", "doctor", "doctor.id = dv.doctor_id")
-              .innerJoin("doctor.slug", "slug", "slug.sluggable_type ='Doctor'")
-              .where("slug.sluggable_id = :docId", { docId })
-              .andWhere("dv.facility_id = :facilityId", {
-                facilityId: facility?.id,
-              })
-              .getRawMany();
-
-            doctorVisits = doctorVisits.map((obj) => {
-              return {
-                on_call: obj.on_call === 1 ? true : false,
-                visiting_hours: obj?.visiting_hours?.display,
-                availability: this.getAvailabilityAttribute(
-                  obj?.visiting_hours
-                ),
-                ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
+              visitingFacility.city = {
+                name: facility?.city_name,
+                slug: (await this.cityRepo.getCityById(facility?.city_id))
+                  ?.slug,
               };
-            });
+              visitingFacility.area = {};
+              visitingFacility.area.name = facility?.area?.name;
+              visitingFacility.area.slug = (
+                await this.areaRepo.getAreaById(facility?.area_id)
+              )?.slug;
+              visitingFacility.area.id = (
+                await this.areaRepo.getAreaById(facility?.area_id)
+              )?.id;
+              visitingFacility.area.city = {};
+              visitingFacility.area.city["name"] = facility?.city_name;
+              visitingFacility.area.meta_data = facility?.area?.meta_data;
 
-            visitingFacility.fee = doctorVisits[0]?.fee;
-            visitingFacility.on_call = doctorVisits[0]?.on_call;
-            visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
-            visitingFacility.availability = doctorVisits[0]?.availability;
+              let doctorVisits = await getQueryManager()
+                .createQueryBuilder(DoctorVisit, "dv")
+                .select([
+                  "dv.fee AS fee",
+                  "dv.on_call AS on_call",
+                  "dv.visiting_hours AS visiting_hours",
+                  "slug.slug AS slug",
+                ])
+                .innerJoin("dv.doctor", "doctor", "doctor.id = dv.doctor_id")
+                .innerJoin(
+                  "doctor.slug",
+                  "slug",
+                  "slug.sluggable_type ='Doctor'"
+                )
+                .where("slug.sluggable_id = :docId", { docId })
+                .andWhere("dv.facility_id = :facilityId", {
+                  facilityId: facility?.id,
+                })
+                .getRawMany();
 
-            result.push(visitingFacility);
+              doctorVisits = doctorVisits.map((obj) => {
+                return {
+                  on_call: obj.on_call === 1 ? true : false,
+                  visiting_hours: obj?.visiting_hours?.display,
+                  availability: this.getAvailabilityAttribute(
+                    obj?.visiting_hours
+                  ),
+                  ..._.omit(obj, ["on_call", "visiting_hours", "availability"]),
+                };
+              });
+
+              visitingFacility.fee = doctorVisits[0]?.fee;
+              visitingFacility.on_call = doctorVisits[0]?.on_call;
+              visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
+              visitingFacility.availability = doctorVisits[0]?.availability;
+
+              result.push(visitingFacility);
+            }
           }
-
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.FOURTEEN_DAYS,
           });
@@ -3240,9 +3329,7 @@ class DoctorService {
   }
 
   async getListingPages(doctorId: number) {
-    let result = await this.doctorRepo.getListingPages(doctorId);
-
-    return result;
+    return this.doctorRepo.getListingPages(doctorId);
   }
 }
 

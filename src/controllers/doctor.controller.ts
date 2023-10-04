@@ -7,11 +7,10 @@ import {
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import Logger from "../loaders/logger";
-import { Area, Page, Service } from "../entity";
+import { Area, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
-import { NotFound } from "../exceptions";
+import { CustomRequest } from "../utils/type";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -174,27 +173,24 @@ class DoctorController {
     };
   }
 
-  async addReview(req: Request, res: Response) {
+  async addReview(req: CustomRequest, res: Response) {
     try {
       const result = await this.doctorService.addReview(
         req.params.doctor_slug,
         req.body
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async getDoctorAnswers(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async getDoctorAnswers(req: CustomRequest, res: Response) {
     try {
       const result = await this.doctorService.getDoctorAnswers(
         req.page,
@@ -208,15 +204,11 @@ class DoctorController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async listing(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async listing(req: CustomRequest, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -241,35 +233,32 @@ class DoctorController {
         { customPage: req.page, xPublicUrl: req.xPublicUrl },
         pageOptionsDto
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 
-  async getDoctorBySlug(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async getDoctorBySlug(req: CustomRequest, res: Response) {
     try {
       const result = await this.doctorService.getDoctorBySlug(
         req.page,
         req.xPublicUrl,
         req?.params?.doctor_slug
       );
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 

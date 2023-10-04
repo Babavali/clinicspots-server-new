@@ -65,7 +65,10 @@ class FacilityRepository {
     }
   }
 
-  async getProfileForDoctorsListing(_customPage: Page, facilitySlug: string) {
+  async getProfileForDoctorsListing(
+    _customPage: Page | undefined,
+    facilitySlug: string
+  ) {
     try {
       if (facilitySlug) {
         const cacheResults = await redisClient.get(
@@ -836,7 +839,7 @@ class FacilityRepository {
   }
 
   async listing(
-    customPage: Page,
+    customPage: Page | undefined,
     {
       pageType,
       category,
@@ -1413,7 +1416,7 @@ class FacilityRepository {
   }
 
   protected async addServicesSpecializationsQuery(
-    customPage: Page,
+    customPage: Page | undefined,
     category: GetCategoryEntity
   ) {
     try {

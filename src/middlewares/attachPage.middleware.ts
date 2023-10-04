@@ -1,13 +1,18 @@
+import { NextFunction, Request, Response } from "express";
 import { Page } from "../entity/page.entity";
 import { AppDataSource } from "../loaders/dataSource";
 import Logger from "../loaders/logger";
 
-export default async function (req: any, _res: any, next: any) {
+export default async function (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) {
   try {
     if (req.header("X-PUBLIC-URL")) {
-      Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
-      const urlComponents = new URL(req.header("X-PUBLIC-URL"));
+      const urlComponents = new URL(req.header("X-PUBLIC-URL")!);
       /** Fetching only page query parameter */
+      //@ts-ignore
       req.xPublicUrl = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
           ? `?page=${urlComponents.searchParams.get("page")}`
@@ -43,12 +48,15 @@ export default async function (req: any, _res: any, next: any) {
 
         //@ts-ignore
         req.page = page;
+        //@ts-ignore
+        req.siteUrl = req.header("X-PUBLIC-URL");
       }
     } else {
       Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
     }
+
     next();
   } catch (error) {
-    Logger.error("[ERROR IN ATTACHPAGE.MIDDLEWARE] => ", error);
+    next(error);
   }
 }

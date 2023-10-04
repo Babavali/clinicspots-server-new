@@ -42,7 +42,7 @@ class ValidatePageTypeAndSlugs {
     if (validatedResult) {
       return validatedResult;
     } else {
-      throw new NotFound();
+      throw new NotFound({ message: "Not Found" });
     }
   }
 
@@ -80,7 +80,7 @@ class ValidatePageTypeAndSlugs {
         break;
       }
       if (!isValid && pageRulesObj.length === 0) {
-        throw new NotFound();
+        throw new NotFound({ message: "Not Found" });
       }
     }
 

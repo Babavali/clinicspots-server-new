@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { container } from "../loaders/container";
 import {
   ResponseStatus,
@@ -6,10 +6,8 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import { PageOptionsDto } from "../dtos";
-import Logger from "../loaders/logger";
-import { Page } from "../entity";
-import { NotFound } from "../exceptions";
 import { GetCategoryEntity } from "../types/GetEntity.type";
+import { CustomRequest } from "../utils/type";
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -399,10 +397,7 @@ class FacilityController {
     };
   }
 
-  async listing(
-    req: Request & { page: Page; xPublicUrl: string },
-    res: Response
-  ) {
+  async listing(req: CustomRequest, res: Response) {
     try {
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -436,8 +431,7 @@ class FacilityController {
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
-      if (!(err instanceof NotFound)) Logger.error(err);
-      return sendExceptionResponse(res, err);
+      return sendExceptionResponse(req, res, err);
     }
   }
 }
