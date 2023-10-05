@@ -434,12 +434,9 @@ class DoctorRepository {
               [
                 DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
                 DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-              ].includes(pageType) &&
-              firstLevelAreaIds.length > 0
+              ].includes(pageType)
             )
-              doctorsArr = doctorsArr.orderBy(
-                `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
-              );
+              doctorsArr = doctorsArr.orderBy("doctor.points", "DESC");
             else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
           }
 
