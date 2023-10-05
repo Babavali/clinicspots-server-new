@@ -38,6 +38,7 @@ import {
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import config from "../config";
+import { COUNTRY_ID } from "../utils/enums/location.enum";
 
 type MetaData = {
   service?: string;
@@ -2342,7 +2343,7 @@ class DoctorService {
 
       facilities.length > 0
         ? result.data.push({
-            question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
+            question: `Which hospitals/clinics does ${doctorObj?.full_name} visit?`,
             answer: await this.generateFacilitiesData(
               doctorObj?.full_name,
               facilities?.slice(0, 6)
@@ -2363,7 +2364,7 @@ class DoctorService {
         doctorObj?.city?.id
       );
       const feesFaqAnswer =
-        docCountry?.id === 101
+        docCountry?.id === COUNTRY_ID.INDIA
           ? await this.generateFeesData(doctorObj?.full_name, facilities)
           : null;
 
@@ -2404,7 +2405,7 @@ class DoctorService {
   async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
     const fees = facilities.map((facility) => facility?.fee);
 
-    return fees.sort()[0]
+    return fees.length > 0
       ? `${full_name} charges Rs. ${
           fees.sort()[0]
         } as a one-time consultation fee.`

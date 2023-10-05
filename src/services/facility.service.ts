@@ -127,7 +127,9 @@ class FacilityService {
           educations: _.uniq(obj?.educations).join(),
           on_call: obj.on_call === 1 ? true : false,
           visiting_hours: obj?.visiting_hours?.display,
-          experience: this.getDoctorExperience(obj?.start_year),
+          experience: obj?.start_year
+            ? this.getDoctorExperience(obj.start_year)
+            : null,
           availability: this.getAvailabilityAttribute(obj?.visiting_hours),
           full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
           url: `/doctor/${obj?.slug}`,
