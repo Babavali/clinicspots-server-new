@@ -2375,16 +2375,6 @@ class DoctorService {
 
         facilities.length > 0
           ? result.data.push({
-              question: `Which facilities/clinics does ${doctorObj?.full_name} visit?`,
-              answer: await this.generateFacilitiesData(
-                doctorObj?.full_name,
-                facilities?.slice(0, 6)
-              ),
-            })
-          : null;
-
-        facilities.length > 0
-          ? result.data.push({
               question: `Which hospitals/clinics does ${doctorObj?.full_name} visit?`,
               answer: await this.generateFacilitiesData(
                 doctorObj?.full_name,
@@ -2410,19 +2400,16 @@ class DoctorService {
             ? await this.generateFeesData(doctorObj?.full_name, facilities)
             : null;
 
-        feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
+        feesFaqAnswer &&
+        feesFaqAnswer.length > 0 &&
+        docCountry?.id === COUNTRY_ID.INDIA
           ? result.data.push({
               question: `What are ${doctorObj?.full_name} consultation charges?`,
               answer: feesFaqAnswer,
             })
           : null;
 
-        feesFaqAnswer && feesFaqAnswer.length > 0 && docCountry?.id === 101
-          ? result.data.push({
-              question: `What are ${doctorObj?.full_name}'s consultation charges?`,
-              answer: feesFaqAnswer,
-            })
-          : null;
+        console.log(result);
 
         if (result)
           await redisClient.set(
@@ -2449,15 +2436,21 @@ class DoctorService {
         ", "
       )}, and ${lastOrganization}.`;
     } else {
-      return `${full_name} is an active member of organizations like ${memberships[0]}.`;
+      return `${full_name} is an active member of ${memberships[0]}.`;
     }
   }
 
   async generateFacilitiesData(full_name: string, facilities: Facility[]) {
-    const facilityNames = facilities.map((facility) => facility.name);
-    return `Patients seeking consultations and treatments ${full_name} can conveniently visit either ${facilityNames.join(
-      " or "
-    )} to receive expert medical attention and personalized care.`;
+    if (facilities.length === 1) {
+      return `Patients seeking consultations and treatments from ${full_name} can conveniently visit ${facilities[0].name} to receive expert medical attention and personalized care.`;
+    } else {
+      const facilityNames = facilities.map((facility) => facility.name);
+      const lastFacilityName = facilityNames.pop(); // Remove the last facility name
+
+      return `Patients seeking consultations and treatments from ${full_name} can conveniently visit either ${facilityNames.join(
+        ", "
+      )} or ${lastFacilityName} to receive expert medical attention and personalized care.`;
+    }
   }
 
   async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
@@ -2502,19 +2495,24 @@ class DoctorService {
   }
 
   async generateAwardsData(full_name: string, awards: DoctorAward[]) {
-    let awardsString = `${full_name} was awarded`;
+    if (awards.length === 1) {
+      const award = awards[0];
+      return `${full_name} was awarded ${award.name} in ${award.year}.`;
+    } else {
+      let awardsString = `${full_name} was awarded`;
 
-    awards.forEach((award, index) => {
-      awardsString += ` ${award.name} in ${award.year}`;
+      awards.forEach((award, index) => {
+        awardsString += ` ${award.name} in ${award.year}`;
 
-      if (index !== awards.length - 1) {
-        awardsString += ",";
-      } else {
-        awardsString += ".";
-      }
-    });
+        if (index !== awards.length - 1) {
+          awardsString += ",";
+        } else {
+          awardsString += ".";
+        }
+      });
 
-    return awardsString;
+      return awardsString;
+    }
   }
 
   async generateEducationString(
