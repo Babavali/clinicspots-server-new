@@ -1,12 +1,10 @@
 import DbException from "../exceptions/Db.exception";
-import logger from "../loaders/logger";
 import { isCustomException } from "../utils/responses.util";
 
-export function handleDbException(error: any) {
+export function handleDbException(error: Error) {
   if (isCustomException(error)) {
     throw error;
   }
-  logger.error(error);
 
-  throw new DbException({ message: error?.message, error });
+  throw new DbException({ message: error?.message, stack: error?.stack });
 }

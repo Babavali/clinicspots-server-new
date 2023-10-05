@@ -36,6 +36,8 @@ const devLogger = createLogger({
     colorize(),
     timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
     errors({ stack: true }),
+    format.splat(),
+    format.json(),
     logFormat
   ),
   transports: [

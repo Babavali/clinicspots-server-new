@@ -284,7 +284,7 @@ class CategoryRepository {
       }
 
       return result;
-    } catch (error) {
+    } catch (error: any) {
       throw handleDbException(error);
     }
   }
@@ -353,7 +353,7 @@ class CategoryRepository {
       }
 
       return result;
-    } catch (error) {
+    } catch (error: any) {
       throw handleDbException(error);
     }
   }
@@ -574,7 +574,7 @@ class CategoryRepository {
       }
 
       return result;
-    } catch (error) {
+    } catch (error: any) {
       throw handleDbException(error);
     }
   }

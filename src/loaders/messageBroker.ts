@@ -1,6 +1,7 @@
 import AWS from "aws-sdk";
 import config from "../config";
 import Logger from "./logger";
+import LooseObject from "../types/LooseObject";
 
 class MessageBroker {
   private sqs: AWS.SQS;
@@ -29,8 +30,8 @@ class MessageBroker {
     return this.sqs
       .sendMessage(sqsOrderData)
       .promise()
-      .then((data) => {
-        Logger.info(`Message sent to SQS | ID: ${data.MessageId}`);
+      .then((_data) => {
+        // Logger.info(`Message sent to SQS | ID: ${data.MessageId}`);
       })
       .catch((err) => {
         Logger.alert(`Message not sent to SQS | ERROR: ${err}`);

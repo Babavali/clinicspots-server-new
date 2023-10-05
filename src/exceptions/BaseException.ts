@@ -1,15 +1,21 @@
 export abstract class BaseException extends Error {
-  constructor(message: string, exceptionData = null) {
-    super(message);
-    this.exceptionData = exceptionData;
+  constructor(exceptionMessage: any) {
+    super(exceptionMessage);
   }
 
-  protected exceptionData: any;
+  public abstract logException: boolean;
+  protected abstract exceptionStack: string;
+  protected abstract exceptionMessage: string;
 
   /**
    * Data to be sent in reponse
    */
-  public abstract getResponseData(): any;
+  public abstract getResponseData(): { message: string };
+
+  /**
+   * Exception Stack
+   */
+  public abstract getExceptionStack(): any;
 
   /**
    * return exception code/name

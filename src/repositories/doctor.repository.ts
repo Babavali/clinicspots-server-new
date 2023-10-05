@@ -137,7 +137,7 @@ class DoctorRepository {
   }
 
   async getDoctorListing(
-    customPage: Page,
+    customPage: Page | undefined,
     {
       specializationOrService,
       countryOrCity,
@@ -914,12 +914,19 @@ class DoctorRepository {
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
     try {
       const areaIds = await this.areaRepo.getNearByAreaIds(areaId);
+      const getDoctorPoints = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctor.id AS doctorId", "doctor.points AS points"])
+        .where("doctor.id = :doctorId", {
+          doctorId,
+        })
+        .getRawOne();
 
       let doctorIdsObj: {
         doctorId: number;
       }[] = await getQueryManager()
         .createQueryBuilder(DoctorVisit, "doctor_visits")
-        .select(["doctor.id AS doctorId"])
+        .select(["doctor.id AS doctorId", "doctor.points AS points"])
         .innerJoin(
           "doctor_visits.facility",
           "facility",
@@ -940,15 +947,22 @@ class DoctorRepository {
         })
         .groupBy("doctor.id")
         .orderBy("doctor.points", "DESC")
-        .getRawMany<{
-          doctorId: number;
-        }>();
+        .getRawMany();
+      doctorIdsObj = [...doctorIdsObj, getDoctorPoints];
+
+      doctorIdsObj = _.uniqBy(doctorIdsObj, "doctorId");
+      doctorIdsObj = _.orderBy(doctorIdsObj, ["points"], ["desc"]);
+
       let doctorIds: number[] = doctorIdsObj.map(
         (obj: { doctorId: number }) => {
           return obj.doctorId;
         }
       );
-      const MyPosition = doctorIds.indexOf(doctorId) + 1;
+
+      const MyPosition =
+        doctorIds.indexOf(doctorId) === -1
+          ? 1
+          : doctorIds.indexOf(doctorId) + 1;
       return { doctorIds, myPosition: MyPosition };
     } catch (error: any) {
       handleDbException(error);
@@ -975,13 +989,16 @@ class DoctorRepository {
         )
         .innerJoin(Service, "service", "service.id = sp.service_id")
         .getRawMany();
-      result = result.map(async (page) => {
-        const myrank = (
-          await this.getAreaDoctorIds(page.area_id, page.service_id, doctorId)
-        )?.myPosition;
-        return { ...page, myrank };
-      });
-      return Promise.all(result);
+
+      result = await Promise.all(
+        result.map(async (page) => {
+          const myrank = (
+            await this.getAreaDoctorIds(page.area_id, page.service_id, doctorId)
+          )?.myPosition;
+          return { ...page, myrank };
+        })
+      );
+      return result;
     } catch (error: any) {
       handleDbException(error);
     }

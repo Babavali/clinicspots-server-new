@@ -1,9 +1,9 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Response } from "express";
 import { NotFound } from "../exceptions";
-import { Page } from "../entity";
+import { CustomRequest } from "../utils/type";
 
 export default async function (
-  req: Request & { page: Page },
+  req: CustomRequest,
   res: Response,
   next: NextFunction
 ) {
@@ -23,6 +23,7 @@ export default async function (
       const UrlComponents = new URL(
         "https://clinicspots.com" + Page.redirect_url
       );
+
       res.status(200).json({
         redirect: true,
         redirect_url_path: UrlComponents.pathname,
@@ -30,6 +31,7 @@ export default async function (
         redirect_status_code: Page.redirect_status || 301,
       });
     }
+
     next();
   } catch (error) {
     next(error);

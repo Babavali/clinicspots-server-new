@@ -431,7 +431,6 @@ export default class QuestionAnswerService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -482,7 +481,6 @@ export default class QuestionAnswerService {
       }
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -515,7 +513,6 @@ export default class QuestionAnswerService {
       });
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -533,7 +530,6 @@ export default class QuestionAnswerService {
       });
       return arr;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -571,7 +567,6 @@ export default class QuestionAnswerService {
         .catch(() => {});
       return [];
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -648,24 +643,28 @@ export default class QuestionAnswerService {
         questionId,
         pageOptionsDto
       );
+
       if (answers) {
         let data = await Promise.all(
           answers.data.map(async (obj) => {
             let author: any = {};
+
             if (obj.author_type === "Employee") {
               author = await this.employeeRepo.getEmployeeById(obj.author_id);
             } else {
               author = await this.docRepo.getDoctorById(obj.author_id);
             }
+
             const doctorSpecializations =
               obj.author_type === "Doctor"
-                ? await this.doctorRepo.getDoctorSpecializations(author.id)
+                ? await this.doctorRepo.getDoctorSpecializations(author?.id)
                 : null;
             const specializations = doctorSpecializations?.map(
               (specialization) => {
                 return specialization?.name;
               }
             );
+
             return {
               id: obj.id,
               body: obj.body,
@@ -701,17 +700,18 @@ export default class QuestionAnswerService {
             };
           })
         );
+
         return {
           data: data,
           meta: answers.meta,
         };
       }
+
       return {
         data: [],
         meta: null,
       };
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
@@ -749,14 +749,13 @@ export default class QuestionAnswerService {
 
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
 
   async questionListing(
     pageType: string,
-    page: Page,
+    page: Page | undefined,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto
   ) {
@@ -878,14 +877,13 @@ export default class QuestionAnswerService {
       };
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
 
   async questionCategoryListing(
     pageType: string,
-    page: Page,
+    page: Page | undefined,
     xPublicUrl: string,
     pageOptionsDto: PageOptionsDto,
     categorySlug: string
@@ -1056,12 +1054,11 @@ export default class QuestionAnswerService {
 
       return result;
     } catch (error: any) {
-      Logger.log(error?.message);
       throw error;
     }
   }
 
-  robots(customPage: Page, doctors) {
+  robots(customPage: Page | undefined, doctors) {
     if (process.env.NODE_ENV !== "production") {
       return "nofollow, noindex";
     }
