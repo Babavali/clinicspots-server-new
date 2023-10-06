@@ -555,7 +555,7 @@ class CostRepository {
                     .getRawOne();
 
                   section.services.push({
-                    name: service.name,
+                    name: service?.name,
                     url: costPages[j].url,
                   });
                 }

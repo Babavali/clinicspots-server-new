@@ -2,7 +2,7 @@ export enum COUNTRY_ID {
   INDIA = 101,
   TURKEY = 223,
   THAILAND = 217,
-  UNITED_ARAB_EMIRATES = 223,
+  UNITED_ARAB_EMIRATES = 229,
 }
 
 export enum COUNTRY_NAME {
