@@ -38,17 +38,18 @@ class CountryRepository {
 
   async getCountryBySlug(slug: string): Promise<GetCountryEntity> {
     try {
+      let result: GetCountryEntity = null;
+
       if (slug) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`
-        );
+        const redisKey = `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.COUNTRY, this.getCountryBySlug.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.COUNTRY, "getCountryBySlug");
+          logCacheMiss(ENTITY.COUNTRY, this.getCountryBySlug.name);
 
           const country = await getQueryManager()
             .createQueryBuilder(Slug, "slug")
@@ -62,19 +63,15 @@ class CountryRepository {
             .andWhere("slug.sluggable_type = 'Country'")
             .getRawOne();
 
-          await redisClient.set(
-            `${REDIS_KEYS.COUNTRY_BY_SLUG}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slug}`,
-            JSON.stringify(country),
-            {
-              EX: EXPIRY.SIXTY_DAYS,
-            }
-          );
+          if (country) result = country;
 
-          return country;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SIXTY_DAYS,
+          });
         }
       }
 
-      return null;
+      return result;
     } catch (error: any) {
       throw handleDbException(error);
     }
