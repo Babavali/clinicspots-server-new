@@ -925,7 +925,7 @@ class DoctorService {
             );
 
             questionsLength = questions?.length || 0;
-            questions = questions ? questions?.slice(0, 5) : [];
+            questions = questionsLength > 0 ? questions?.slice(0, 5) : [];
 
             let questionsArray: any = [];
 
@@ -2314,9 +2314,9 @@ class DoctorService {
         label: "Related Faqs",
         data: [],
       };
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`
-      );
+      const redisKey = `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`;
+      const cacheResults = await redisClient.get(redisKey);
+
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getAutomatedFaqs.name);
         return JSON.parse(cacheResults);
@@ -2405,16 +2405,10 @@ class DoctorService {
             })
           : null;
 
-        console.log(result);
-
         if (result)
-          await redisClient.set(
-            `${REDIS_KEYS.AUTOMATED_FAQS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorObj?.id}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS, //7 days
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         return result;
       }
     } catch (error: any) {
