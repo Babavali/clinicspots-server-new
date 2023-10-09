@@ -459,80 +459,88 @@ class QuestionAnswerRepository {
     }
   }
 
-  async questionPage(slugObj: GetSlugEntity) {
+  async questionPage(sluggable: GetSlugEntity) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`
-      );
-      if (cacheResults) {
-        logCacheHit(ENTITY.QA, this.questionPage.name);
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.QA, this.questionPage.name);
-        const question = await getQueryManager()
-          .createQueryBuilder(Question, "question")
-          .select([
-            "question.id AS id",
-            "question.title AS title",
-            "question.body AS body",
-            "question.anonymity AS anonymity",
-            "question.status_id AS status_id",
-            "question.created_at AS created_at",
-            "question.updated_at AS updated_at",
-            "question.source_url AS source_url",
-            "question.author_id AS author_id",
-            "question.author_type AS author_type",
-            "slug.slug AS slug",
-            "question.patient_age AS patient_age",
-            "question.patient_gender AS patient_gender",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
-            "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
-          ])
-          .addSelect(
-            "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
-            "answers_count"
-          )
-          .innerJoin(Slug, "slug", "slug.slug = :slug", { slug: slugObj?.slug })
-          .leftJoin(Answer, "answer", "answer.question_id = question.id")
-          .leftJoin(
-            QuestionCategory,
-            "quesCategory",
-            "quesCategory.question_id = question.id"
-          )
-          .leftJoin(
-            Category,
-            "category",
-            "category.id = quesCategory.category_id"
-          )
-          .leftJoin(
-            Slug,
-            "categorySlug",
-            "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
-          )
-          .leftJoin(
-            Taggable,
-            "taggable",
-            "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
-          )
-          .leftJoin("taggable.tag", "tag")
-          .where("question.id = :questionId", {
-            questionId: slugObj?.sluggable_id,
-          })
-          .andWhere("question.status_id = 1 AND answer.status_id = 1")
-          .groupBy("question.id")
-          .getRawMany();
-        await redisClient.set(
-          `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${slugObj?.sluggable_id}`,
-          JSON.stringify(question),
-          {
+      let result = null;
+
+      if (sluggable?.sluggable_id) {
+        const redisKey = `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${sluggable.sluggable_id}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.questionPage.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.questionPage.name);
+
+          const question = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS body",
+              "question.anonymity AS anonymity",
+              "question.status_id AS status_id",
+              "question.created_at AS created_at",
+              "question.updated_at AS updated_at",
+              "question.source_url AS source_url",
+              "question.author_id AS author_id",
+              "question.author_type AS author_type",
+              "slug.slug AS slug",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
+              "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+            ])
+            .addSelect(
+              "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.status_id = 1)",
+              "answers_count"
+            )
+            .innerJoin(Slug, "slug", "slug.slug = :slug", {
+              slug: sluggable?.slug,
+            })
+            .leftJoin(Answer, "answer", "answer.question_id = question.id")
+            .leftJoin(
+              QuestionCategory,
+              "quesCategory",
+              "quesCategory.question_id = question.id"
+            )
+            .leftJoin(
+              Category,
+              "category",
+              "category.id = quesCategory.category_id"
+            )
+            .leftJoin(
+              Slug,
+              "categorySlug",
+              "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+            )
+            .leftJoin(
+              Taggable,
+              "taggable",
+              "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
+            )
+            .leftJoin("taggable.tag", "tag")
+            .where("question.id = :questionId", {
+              questionId: sluggable.sluggable_id,
+            })
+            .andWhere("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .getRawOne();
+
+          if (question) result = question;
+
+          await redisClient.set(redisKey, JSON.stringify(question), {
             EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
-        return question;
+          });
+        }
       }
+
+      return result;
     } catch (error: any) {
-      handleDbException(error);
+      throw handleDbException(error);
     }
   }
 
