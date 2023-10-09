@@ -892,9 +892,9 @@ class DoctorService {
       };
 
       if (specializationOrService?.sluggable_id) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`
-        );
+        const redisKey = `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`;
+
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getRelatedQuestions.name);
@@ -925,7 +925,7 @@ class DoctorService {
             );
 
             questionsLength = questions?.length || 0;
-            questions = questions?.slice(0, 5);
+            questions = questions ? questions?.slice(0, 5) : [];
 
             let questionsArray: any = [];
 
@@ -992,13 +992,9 @@ class DoctorService {
             result.hub_page_link = `/questions/${categories?.[0]?.slug || ""}`;
             result.hub_page_links = hubPageLinks;
 
-            await redisClient.set(
-              `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`,
-              JSON.stringify(result),
-              {
-                EX: EXPIRY.SEVEN_DAYS,
-              }
-            );
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS,
+            });
           }
         }
       }
