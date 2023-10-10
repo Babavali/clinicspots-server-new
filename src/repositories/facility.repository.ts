@@ -57,6 +57,8 @@ class FacilityRepository {
           service_id: body.service_id,
           anonymity: body.anonymity,
           rating: body.rating,
+          created_at: new Date(),
+          updated_at: new Date(),
         })
         .execute();
     } catch (error: any) {
@@ -155,7 +157,12 @@ class FacilityRepository {
           let reviews = await getQueryManager()
             .createQueryBuilder(Review, "review")
             .select([
-              "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating , 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+              "review.full_name AS full_name",
+              "review.review AS review",
+              "review.anonymity AS anonymity",
+              "review.rating AS rating",
+              "DATE_FORMAT(review.created_at, '%d/%m/%Y') AS created_at",
+              "service.name AS service_name",
             ])
             .leftJoin(Service, "service", "service.id = review.service_id")
             .where(
@@ -163,17 +170,12 @@ class FacilityRepository {
               { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
             )
             .orderBy("review.created_at", "DESC")
-            .groupBy("review.entity_id")
-            .getRawOne();
+            .getRawMany();
 
-          if (reviews)
-            await redisClient.set(
-              `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-              JSON.stringify(reviews),
-              {
-                EX: EXPIRY.ONE_DAY, // 1 day
-              }
-            );
+          if (reviews && reviews.length > 0)
+            await redisClient.set(redisKey, JSON.stringify(reviews), {
+              EX: EXPIRY.ONE_DAY, // 1 day
+            });
           return reviews;
         }
       }

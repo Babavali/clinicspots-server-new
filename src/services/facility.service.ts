@@ -406,14 +406,11 @@ class FacilityService {
   ) {
     try {
       if (facilitySlug) {
-        const cacheResults = review_limit
-          ? await redisClient.get(
-              `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-            )
-          : await redisClient.get(
-              `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`
-            );
+        const redisKey = review_limit
+          ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}`
+          : `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`;
 
+        const cacheResults = await redisClient.get(redisKey);
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.profile.name);
 
@@ -516,8 +513,6 @@ class FacilityService {
             facility?.id
           );
 
-          reviews = reviews?.reviews?.map((item) => item);
-
           const result = {
             id: facility?.id,
             name: facility?.name,
@@ -580,9 +575,9 @@ class FacilityService {
             doctors: await this.getDoctorsOfFacility(facility.id),
             ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
             reviews:
-              reviews?.length > 0 && review_limit
+              reviews && reviews?.length > 0 && review_limit
                 ? reviews.slice(0, review_limit)
-                : reviews?.length > 0
+                : reviews && reviews?.length > 0
                 ? reviews
                 : null,
           };
@@ -661,21 +656,9 @@ class FacilityService {
             lead_form_source: { category_id: null },
           };
 
-          review_limit
-            ? await redisClient.set(
-                `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-                JSON.stringify(facilityResult),
-                {
-                  EX: EXPIRY.TWO_DAYS,
-                }
-              )
-            : await redisClient.set(
-                `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`,
-                JSON.stringify(facilityResult),
-                {
-                  EX: EXPIRY.TWO_DAYS,
-                }
-              );
+          await redisClient.set(redisKey, JSON.stringify(facilityResult), {
+            EX: EXPIRY.TWO_DAYS,
+          });
 
           return facilityResult;
         }
