@@ -501,7 +501,7 @@ class FacilityService {
             })
             .map((media) => {
               return {
-                url: getImageUrl(media?.name, "facility_images"),
+                url: getImageUrl(media?.name, "facility_profile_desktop"),
                 alt_text: `${facility?.name}'s Images`,
               };
             });
