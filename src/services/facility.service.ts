@@ -127,7 +127,9 @@ class FacilityService {
           educations: _.uniq(obj?.educations).join(),
           on_call: obj.on_call === 1 ? true : false,
           visiting_hours: obj?.visiting_hours?.display,
-          experience: this.getDoctorExperience(obj?.start_year),
+          experience: obj?.start_year
+            ? this.getDoctorExperience(obj.start_year)
+            : null,
           availability: this.getAvailabilityAttribute(obj?.visiting_hours),
           full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
           url: `/doctor/${obj?.slug}`,
@@ -1256,7 +1258,7 @@ class FacilityService {
         Home: "/",
       };
       if (facilityType === FACILITY_TYPE.CLINIC) {
-        breadcrumbs[FACILITY_TYPE.CLINIC] =
+        breadcrumbs[_.startCase(FACILITY_TYPE.CLINIC.toLowerCase())] =
           countryName === "India"
             ? "/clinics"
             : `/clinics/${toLower(countryName)}`;
@@ -1271,7 +1273,7 @@ class FacilityService {
           null;
         }
       } else {
-        breadcrumbs[FACILITY_TYPE.HOSPITAL] =
+        breadcrumbs[_.startCase(FACILITY_TYPE.HOSPITAL.toLowerCase())] =
           countryName === "India"
             ? "/hospitals"
             : `/hospitals/${toLower(countryName)}`;
