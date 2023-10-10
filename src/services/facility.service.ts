@@ -1258,7 +1258,7 @@ class FacilityService {
         Home: "/",
       };
       if (facilityType === FACILITY_TYPE.CLINIC) {
-        breadcrumbs[FACILITY_TYPE.CLINIC] =
+        breadcrumbs[_.startCase(FACILITY_TYPE.CLINIC.toLowerCase())] =
           countryName === "India"
             ? "/clinics"
             : `/clinics/${toLower(countryName)}`;
@@ -1273,7 +1273,7 @@ class FacilityService {
           null;
         }
       } else {
-        breadcrumbs[FACILITY_TYPE.HOSPITAL] =
+        breadcrumbs[_.startCase(FACILITY_TYPE.HOSPITAL.toLowerCase())] =
           countryName === "India"
             ? "/hospitals"
             : `/hospitals/${toLower(countryName)}`;
