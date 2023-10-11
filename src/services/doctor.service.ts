@@ -488,9 +488,7 @@ class DoctorService {
         });
       }
 
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Other Specializations in ${_.capitalize(locationType)}`;
+      result.label = `Top doctors in ${country?.name} by speciality`;
 
       return result;
     } catch (error) {
@@ -669,13 +667,7 @@ class DoctorService {
       };
 
       let categories: GetCategoryEntity[] = [];
-
-      enum location {
-        CITY = "CITY",
-        COUNTRY = "COUNTRY",
-      }
-
-      let locationType: location = location.CITY;
+      let country;
 
       if (
         [
@@ -686,7 +678,7 @@ class DoctorService {
           "DOCTOR_PROFILE",
         ].includes(pageType)
       ) {
-        locationType = location.CITY;
+        country = await this.cityRepo.getCountryByCityId(countryOrCityId);
         categories = specialization?.id
           ? await this.specializationRepo.getSpecializationOnlyParentCategories(
               specialization.id
@@ -728,8 +720,7 @@ class DoctorService {
           DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
         ].includes(pageType)
       ) {
-        locationType = location.COUNTRY;
-        const country = await this.countryRepo.getCountryById(countryOrCityId);
+        country = await this.countryRepo.getCountryById(countryOrCityId);
 
         categories = specialization?.id
           ? await this.specializationRepo.getSpecializationOnlyParentCategories(
@@ -770,9 +761,7 @@ class DoctorService {
         });
       }
 
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Related Service in ${_.capitalize(locationType)}`;
+      result.label = `Top Doctors Specializing in Related Services in ${country?.name}`;
 
       return result;
     } catch (error: any) {
@@ -1217,6 +1206,7 @@ class DoctorService {
         }
 
         const cacheResults = await redisClient.get(redisKey);
+        let country;
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getListingLocationBasedLinks.name);
@@ -1232,6 +1222,7 @@ class DoctorService {
               pageType
             )
           ) {
+            country = await this.countryRepo.getCountryById(cityOrCountryId);
             topCities =
               await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
                 cityOrCountryId,
@@ -1241,6 +1232,7 @@ class DoctorService {
           } else if (
             [DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf()].includes(pageType)
           ) {
+            country = await this.countryRepo.getCountryById(cityOrCountryId);
             topCities =
               await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
                 cityOrCountryId,
@@ -1252,9 +1244,7 @@ class DoctorService {
               DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
             ].includes(pageType)
           ) {
-            const country = await this.cityRepo.getCountryByCityId(
-              cityOrCountryId
-            );
+            country = await this.cityRepo.getCountryByCityId(cityOrCountryId);
 
             topCities =
               await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
@@ -1268,9 +1258,7 @@ class DoctorService {
               DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
             ].includes(pageType)
           ) {
-            const country = await this.cityRepo.getCountryByCityId(
-              cityOrCountryId
-            );
+            country = await this.cityRepo.getCountryByCityId(cityOrCountryId);
 
             topCities =
               await this.countryRepo.getTopCitiesHavingDoctorsByCountryId(
@@ -1293,7 +1281,7 @@ class DoctorService {
             }
           });
 
-          result.label = `Top ${Object.keys(result.links).length} Other Cities`;
+          result.label = `Doctors in other top cities of ${country?.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
