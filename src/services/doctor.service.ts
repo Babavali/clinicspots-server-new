@@ -172,8 +172,6 @@ class DoctorService {
         pageOptionsDto
       );
 
-      // let ratingsTotal: number = 0;
-      // let ratingsCount: number = 0;
       const result: any = await Promise.all(
         doctors.data.map(async (doctor) => {
           doctor.memberships = [...new Set(doctor.memberships)];
@@ -243,18 +241,13 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility: { id: number }) => facility.id != null
           );
-          // const rating: {
-          //   average_rating: number;
-          //   rating_count: number;
-          // } = await this.getDoctorRatings(
-          //   doctor?.id,
-          //   Boolean(doctor?.promotion)
-          // );
-
-          // if (rating?.average_rating) {
-          //   ratingsTotal += rating?.average_rating * rating?.rating_count;
-          //   ratingsCount += rating?.rating_count;
-          // }
+          const rating: {
+            average_rating: number;
+            rating_count: number;
+          } = await this.getDoctorRatings(
+            doctor?.id,
+            Boolean(doctor?.promotion)
+          );
 
           return {
             id: doctor.id,
@@ -298,7 +291,7 @@ class DoctorService {
                     doctor.id,
                     doctor?.facilities
                   ),
-            // ratings: rating,
+            ratings: rating,
           };
         })
       );
