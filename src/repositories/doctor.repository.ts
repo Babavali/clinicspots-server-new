@@ -110,18 +110,22 @@ class DoctorRepository {
         let reviews = await getQueryManager()
           .createQueryBuilder(Review, "review")
           .select([
-            "JSON_ARRAYAGG(JSON_OBJECT('full_name', review.full_name, 'review', review.review, 'anonymity', review.anonymity, 'service_name', service.name, 'rating', review.rating, 'created_at', DATE_FORMAT(review.created_at, '%d/%m/%Y'))) AS reviews",
+            "review.full_name AS full_name",
+            "review.review AS review",
+            "review.anonymity AS anonymity",
+            "review.rating AS rating",
+            "DATE_FORMAT(review.created_at, '%d/%m/%Y') AS created_at",
+            "service.name AS service_name",
           ])
           .leftJoin(Service, "service", "service.id = review.service_id")
-          .where("review.entity_id = :doctorId AND review.entity_type =:type", {
-            doctorId,
-            type: REVIEW_ENTITY_TYPE.DOCTOR,
-          })
-          .groupBy("review.doctor_id") // Group by doctor_id
+          .where(
+            "review.entity_id = :doctorId AND review.entity_type = :type",
+            { doctorId, type: REVIEW_ENTITY_TYPE.DOCTOR }
+          )
           .orderBy("review.created_at", "DESC")
-          .getRawOne();
+          .getRawMany();
 
-        if (reviews)
+        if (reviews && reviews.length > 0)
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_REVIEWS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
             JSON.stringify(reviews),
@@ -511,6 +515,8 @@ class DoctorRepository {
           anonymity: body.anonymity,
           service_id: body.service_id,
           rating: body?.rating,
+          created_at: new Date(),
+          updated_at: new Date(),
         })
         .execute();
     } catch (error: any) {

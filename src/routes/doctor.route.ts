@@ -10,5 +10,7 @@ router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
 router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 //@ts-ignore
 router.post("/:doctor_slug/review", docController.addReview);
+//@ts-ignore
+router.get("/:doctor_slug/reviews", docController.getReviews);
 
 export default router;
