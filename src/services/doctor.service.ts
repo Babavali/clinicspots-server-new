@@ -2090,7 +2090,8 @@ class DoctorService {
   async getDoctorBySlug(
     page: Page | undefined,
     xPublicUrl: string,
-    doctorSlug: string
+    doctorSlug: string,
+    review_limit?: number
   ) {
     try {
       let customPage = page;
@@ -2184,6 +2185,7 @@ class DoctorService {
       );
 
       const services = await this.doctorRepo.getDoctorServices(doctor?.id);
+      let reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
 
       const serializedDoctor: any = {
         id: doctor?.id,
@@ -2231,6 +2233,12 @@ class DoctorService {
         services,
         blogs_reviewed: await this.getBlogsReviewedByDoctor(doctor?.id),
         ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
+        reviews:
+          reviews && reviews?.length > 0 && review_limit
+            ? reviews.slice(0, review_limit)
+            : reviews && reviews?.length > 0
+            ? reviews
+            : null,
       };
 
       const docFacilities = await this.getDoctorFacilities(
