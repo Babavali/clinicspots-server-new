@@ -14,7 +14,7 @@ class QuestionAnswerController {
   constructor() {
     this.questionListing = this.questionListing.bind(this);
     this.questionPage = this.questionPage.bind(this);
-    this.submitQuestionWithoutUser = this.submitQuestionWithoutUser.bind(this);
+    this.submitQuestion = this.submitQuestion.bind(this);
   }
 
   protected validationRules() {
@@ -30,11 +30,9 @@ class QuestionAnswerController {
     };
   }
 
-  async submitQuestionWithoutUser(req: CustomRequest, res: Response) {
+  async submitQuestion(req: CustomRequest, res: Response) {
     try {
-      const result = await this.quesAnsService.submitQuestionWithoutUser(
-        req.body
-      );
+      const result = await this.quesAnsService.submitQuestion(req.body);
 
       return sendResponse(
         res,
