@@ -22,9 +22,7 @@ class QuestionAnswerRepository {
   protected specRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
 
-  async submitQuestionWithoutUser(
-    body: Question & User & { question_id: number }
-  ) {
+  async submitQuestion(body: Question & User & { question_id: number }) {
     try {
       if (body?.question_id) {
         let userId = 0;
