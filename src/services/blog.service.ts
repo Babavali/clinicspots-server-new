@@ -80,7 +80,7 @@ class BlogService {
             },
             categories: _.map(blog.category, "name"),
             created_at: this.getLastAnsweredAttribute(
-              new Date(blog.created_at)
+              new Date(blog.updated_at)
             ),
           };
         })
@@ -156,12 +156,12 @@ class BlogService {
             slug: category.slug,
           };
         });
-        blog.categories = blog.categories.filter(
+        blog.categories = blog.categories?.filter(
           (category: { id: number }) => category.id !== null
         );
         blog.category_ids = _.map(blog.categories, "id");
 
-        blog.tag = blog?.tag.filter((tag) => tag.tag_id != null);
+        blog.tag = blog.tag?.filter((tag) => tag.tag_id != null);
         blog.tag = _.uniqBy(
           blog?.tag,
           (obj: { tag_id: number; tag: string; type: string; id: number }) =>
@@ -776,6 +776,10 @@ class BlogService {
         }
 
         if (parentBlog.length > 0) blogs = [...blogs, ...parentBlog];
+        blogs = Array.from(
+          new Map(blogs.map((blog) => [blog.id, blog])).values()
+        );
+
         blogs = blogs.slice(0, 8);
 
         for (let i = 0; i < blogs.length; i++) {

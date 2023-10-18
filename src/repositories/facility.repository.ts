@@ -242,6 +242,7 @@ class FacilityRepository {
             )
             .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
             .where("docVisit.facility_id = :facilityId", { facilityId })
+            .andWhere("doctor.status_id = 1")
             .groupBy("doctor.id")
             .limit(10)
             .getRawMany();
@@ -529,6 +530,7 @@ class FacilityRepository {
         doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
 
         let result = await doctors
+          .andWhere("doctor.status_id = 1")
           .groupBy("doctor.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
