@@ -259,7 +259,7 @@ export default class QuestionAnswerService {
       let questions = await this.categoryRepo.getCategoryRelatedQuestions(
         category?.id
       );
-
+      const count = questions.length;
       if (questions?.length > 0) {
         questions = questions.slice(0, 5);
 
@@ -328,10 +328,12 @@ export default class QuestionAnswerService {
 
         result.label = `Questions & Answers ${
           category?.id ? 'on "' + category.name + '"' : ""
-        } (${questionsArray.length})`;
-        result.questions_count = questionsArray.length;
+        } (${count})`;
+        result.questions_count = count;
         result.hub_page_link = `/questions/${category?.slug || ""}`;
-        result.hub_page_links = hub_page_links;
+        result.hub_page_links = Object.fromEntries(
+          Object.entries(hub_page_links).slice(0, 4)
+        );
         result.questions = questionsArray;
       }
 
