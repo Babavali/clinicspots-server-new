@@ -925,7 +925,7 @@ class FacilityService {
         data: [],
       };
 
-      if (faqs) {
+      if (faqs && faqs.length > 0) {
         const mappedFaqs: {
           question: string;
           answer: string;
