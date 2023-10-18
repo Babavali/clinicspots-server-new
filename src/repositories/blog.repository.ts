@@ -326,15 +326,14 @@ class BlogRepository {
               langCode: lang_code,
             })
             .getRawOne();
-          console.log(translatedBlog);
-
-          await redisClient.set(
-            `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
-            JSON.stringify(translatedBlog),
-            {
-              EX: EXPIRY.ONE_DAY,
-            }
-          );
+          if (translatedBlog)
+            await redisClient.set(
+              `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
+              JSON.stringify(translatedBlog),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
 
           return translatedBlog;
         }
