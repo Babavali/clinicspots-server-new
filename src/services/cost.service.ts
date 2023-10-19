@@ -552,9 +552,7 @@ class CostService {
           }
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Category Hospitals in Cities`;
+        result.label = `${category.name} Hospitals In Other Cities of ${country.name}`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -612,9 +610,7 @@ class CostService {
               ] = `/${specialization.slug}/${country.slug}`;
           });
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Specilizations Doctors in Country`;
+          result.label = `Top Related Speciality Doctors In ${country.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -707,9 +703,7 @@ class CostService {
             }
           }
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Specialization Doctors in ${_.capitalize(listingType)}`;
+          result.label = `Top Related Speciality Doctors In ${country.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -803,9 +797,9 @@ class CostService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Other Related Services Cost in ${_.capitalize(listingType)}`;
+          result.label = `Cost Of Related Treatments In ${
+            city?.name || country.name
+          }`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -871,9 +865,7 @@ class CostService {
               }
           });
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Same Service Cost in Other Cities`;
+          result.label = `${service?.name} Cost In Other Top Cities.`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,

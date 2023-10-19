@@ -173,9 +173,7 @@ export default class QuestionAnswerService {
         if (Object.keys(result.links).length >= 10) break;
       }
 
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Specialization Doctors in India`;
+      result.label = `Top Doctors In Country By Specialty`;
 
       await redisClient.set(redisKey, JSON.stringify(result), {
         EX: EXPIRY.SEVEN_DAYS,
@@ -223,9 +221,7 @@ export default class QuestionAnswerService {
           if (Object.keys(result.links).length >= 10) break;
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Category Hospitals in Country`;
+        result.label = `Top Different Category Hospitals In Country`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -620,9 +616,7 @@ export default class QuestionAnswerService {
             }
           }
 
-          result.label = `Top 10 Top ${
-            Object.keys(result.links).length
-          } Related Category Cost in Country`;
+          result.label = `Cost Of Related Treatments In Country`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
