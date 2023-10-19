@@ -925,7 +925,7 @@ class FacilityService {
         data: [],
       };
 
-      if (faqs) {
+      if (faqs && faqs.length > 0) {
         const mappedFaqs: {
           question: string;
           answer: string;
@@ -1257,7 +1257,7 @@ class FacilityService {
       const breadcrumbs: LooseObject = {
         Home: "/",
       };
-      if (facilityType === FACILITY_TYPE.CLINIC) {
+      if (facilityType === _.startCase(FACILITY_TYPE.CLINIC.toLowerCase())) {
         breadcrumbs[_.startCase(FACILITY_TYPE.CLINIC.toLowerCase())] =
           countryName === "India"
             ? "/clinics"
@@ -1417,7 +1417,8 @@ class FacilityService {
                   country: {
                     name: facility.country_name,
                   },
-                  amenities: await this.getFacilityAmenity(facility.id),
+                  // amenities: await this.getFacilityAmenity(facility.id),
+                  amenities: [],
                   ratings: rating,
                 };
               }
@@ -1455,7 +1456,7 @@ class FacilityService {
           },
           listing_type: pageType,
           meta: facilities.meta,
-          breadcrumbs: this.getBreadcrumbsOfListing(
+          breadcrumbs: await this.getBreadcrumbsOfListing(
             pageType,
             category,
             cityStateCountry
@@ -2832,9 +2833,9 @@ class FacilityService {
         facilityType = FACILITY_TYPE.CLINIC.valueOf();
       }
 
-      return `Best ${category?.name ? category.name : ""} ${facilityType}s ${
-        cityStateCountry?.name ? `in ${cityStateCountry.name}` : ""
-      }`;
+      return `Best ${category?.name ? category.name : ""} ${_.startCase(
+        facilityType.toLowerCase()
+      )}s ${cityStateCountry?.name ? `in ${cityStateCountry.name}` : ""}`;
     } catch (error) {
       throw error;
     }
@@ -3320,7 +3321,7 @@ class FacilityService {
     }
   }
 
-  getBreadcrumbsOfListing(
+  async getBreadcrumbsOfListing(
     pageType: string,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null
@@ -3362,7 +3363,6 @@ class FacilityService {
         [
           FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
           FACILITY_LISTING_TYPE.HOSPITAL_CITY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
         ].includes(pageType) &&
         cityStateCountry?.name
       ) {
@@ -3372,10 +3372,21 @@ class FacilityService {
           `Hospitals in ${cityStateCountry.name}`
         ] = `/hospitals/${cityStateCountry.slug}`;
       } else if (
+        [FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf()].includes(
+          pageType
+        ) &&
+        cityStateCountry?.name
+      ) {
+        breadcrumbs["Hospitals"] = "/hospitals";
+        const city = await this.cityRepo.getCityByAreaId(cityStateCountry?.id);
+
+        breadcrumbs[
+          `Hospitals in ${cityStateCountry.name}`
+        ] = `/hospitals/${city?.slug}/${cityStateCountry.slug}`;
+      } else if (
         [
           FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
           FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf(),
         ].includes(pageType) &&
         cityStateCountry?.slug
       ) {
@@ -3384,6 +3395,17 @@ class FacilityService {
         breadcrumbs[
           `Clinics in ${cityStateCountry.name}`
         ] = `/clinics/${cityStateCountry.slug}`;
+      } else if (
+        [FACILITY_LISTING_TYPE.CLINIC_AREA_LISTING.valueOf()].includes(
+          pageType
+        ) &&
+        cityStateCountry?.slug
+      ) {
+        breadcrumbs["Clinics"] = "/clinics";
+        const city = await this.cityRepo.getCityByAreaId(cityStateCountry?.id);
+        breadcrumbs[
+          `Clinics in ${cityStateCountry.name}`
+        ] = `/clinics/${city?.slug}/${cityStateCountry.slug}`;
       } else if (
         pageType ===
         FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_INDIA_LISTING.valueOf()
