@@ -158,7 +158,7 @@ class PatientStoryRepository {
           .leftJoin(
             "patient_story.media",
             "banner",
-            "banner.entity_type = 'Patient Story' AND banner.purpose = 'patient_story_banner'"
+            "banner.entity_type = 'PatientStory' AND banner.purpose = 'patient_story_banner'"
           )
           .leftJoin(
             "doctor.media",
