@@ -488,7 +488,9 @@ class DoctorService {
         });
       }
 
-      result.label = `Top doctors in ${country?.name} by speciality`;
+      result.label = country?.name
+        ? `Top doctors in ${country.name} by speciality`
+        : `Top related speciality doctors in ${city?.name}`;
 
       return result;
     } catch (error) {
