@@ -242,7 +242,7 @@ class BlogRepository {
               { categoryIds }
             )
             .andWhere("blog.parent_id IS NULL and blog.status_id = 1")
-            .limit(8)
+            .limit(15)
             .getRawMany();
 
           await redisClient.set(
@@ -325,15 +325,15 @@ class BlogRepository {
             .andWhere("translation.language_code = :langCode", {
               langCode: lang_code,
             })
-            .getOne();
-
-          await redisClient.set(
-            `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
-            JSON.stringify(translatedBlog),
-            {
-              EX: EXPIRY.ONE_DAY,
-            }
-          );
+            .getRawOne();
+          if (translatedBlog)
+            await redisClient.set(
+              `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
+              JSON.stringify(translatedBlog),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
 
           return translatedBlog;
         }
