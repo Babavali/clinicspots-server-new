@@ -242,7 +242,7 @@ class BlogRepository {
               { categoryIds }
             )
             .andWhere("blog.parent_id IS NULL and blog.status_id = 1")
-            .limit(8)
+            .limit(15)
             .getRawMany();
 
           await redisClient.set(
@@ -325,15 +325,15 @@ class BlogRepository {
             .andWhere("translation.language_code = :langCode", {
               langCode: lang_code,
             })
-            .getOne();
-
-          await redisClient.set(
-            `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
-            JSON.stringify(translatedBlog),
-            {
-              EX: EXPIRY.ONE_DAY,
-            }
-          );
+            .getRawOne();
+          if (translatedBlog)
+            await redisClient.set(
+              `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
+              JSON.stringify(translatedBlog),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
 
           return translatedBlog;
         }
@@ -416,6 +416,7 @@ class BlogRepository {
             "banner.name AS banner_name",
             "blog.type AS type",
             "blog.created_at AS created_at",
+            "blog.updated_at AS updated_at",
             "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
             "JSON_OBJECT('slug',docSlug.slug,'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
             "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",

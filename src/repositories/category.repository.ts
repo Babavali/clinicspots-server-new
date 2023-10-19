@@ -179,8 +179,7 @@ class CategoryRepository {
             )
             .where("question.status_id = 1 AND answer.status_id = 1")
             .groupBy("question.id")
-            .orderBy("question.created_at", "DESC")
-            .limit(10);
+            .orderBy("question.created_at", "DESC");
 
           if (catId) {
             questionQuery = questionQuery.innerJoin(
