@@ -269,9 +269,7 @@ class PatientStoryService {
           }
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Category Doctors in Cities`;
+        result.label = `Top Related Speciality Doctors In Other Cities`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -326,9 +324,7 @@ class PatientStoryService {
           }
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Category Hospitals in Cities`;
+        result.label = `${category?.name} Hospitals In Other Cities`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
