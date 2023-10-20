@@ -57,7 +57,7 @@ class AreaRepository {
           }
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -273,7 +273,7 @@ class AreaRepository {
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
 
             await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             });
           }
         }
@@ -360,7 +360,7 @@ class AreaRepository {
           if (areas.length > 0) result = areas;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -401,7 +401,7 @@ class AreaRepository {
               `${REDIS_KEYS.AREA_BY_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
               JSON.stringify(area),
               {
-                EX: EXPIRY.THIRTY_DAYS, //30 days
+                EX: EXPIRY.FOURTEEN_DAYS, //30 days
               }
             );
 

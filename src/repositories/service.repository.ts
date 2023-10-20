@@ -61,7 +61,7 @@ class ServiceRepository {
             `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`,
             JSON.stringify(slug),
             {
-              EX: EXPIRY.SIXTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
           return slug;
@@ -113,7 +113,7 @@ class ServiceRepository {
           `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
           JSON.stringify(faqs),
           {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
       }
@@ -196,7 +196,7 @@ class ServiceRepository {
           if (category.length > 0) result = category;
 
           await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -297,7 +297,7 @@ class ServiceRepository {
               `${REDIS_KEYS.SERVICE_BY_ID}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
               JSON.stringify(service),
               {
-                EX: EXPIRY.THIRTY_DAYS,
+                EX: EXPIRY.FOURTEEN_DAYS,
               }
             );
 

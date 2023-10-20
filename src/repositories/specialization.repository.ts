@@ -67,7 +67,7 @@ class SpecializationRepository {
               `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specId}`,
               JSON.stringify(specialization),
               {
-                EX: EXPIRY.THIRTY_DAYS,
+                EX: EXPIRY.FOURTEEN_DAYS,
               }
             );
 
@@ -197,7 +197,7 @@ class SpecializationRepository {
           `${REDIS_KEYS.SPECIALIZATION_BASED_LINKS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(specializationsList),
           {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
 
@@ -241,7 +241,7 @@ class SpecializationRepository {
                 `${REDIS_KEYS.SPECIALIZATION_BY_ID}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${element}`,
                 JSON.stringify(specialization),
                 {
-                  EX: EXPIRY.THIRTY_DAYS, //30 days
+                  EX: EXPIRY.FOURTEEN_DAYS, //30 days
                 }
               );
             specializations = [...specializations, specialization];
@@ -497,7 +497,7 @@ class SpecializationRepository {
           if (category.length > 0) result = category;
 
           await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }

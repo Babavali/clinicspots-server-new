@@ -37,7 +37,7 @@ class SlugRepository {
           if (entity) result = entity;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -66,7 +66,7 @@ class SlugRepository {
           `${REDIS_KEYS.CATEGORY_SLUG}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
           JSON.stringify(SLUG),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return SLUG;
@@ -94,7 +94,7 @@ class SlugRepository {
           `${REDIS_KEYS.CITY_SLUG}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
           JSON.stringify(SLUG),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return SLUG;
@@ -122,7 +122,7 @@ class SlugRepository {
           `${REDIS_KEYS.STATE_SLUG}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(SLUG),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return SLUG;
@@ -150,7 +150,7 @@ class SlugRepository {
           `${REDIS_KEYS.COUNTRY_SLUG}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
           JSON.stringify(SLUG),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return SLUG;

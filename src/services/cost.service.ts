@@ -190,7 +190,7 @@ class CostService {
           `${REDIS_KEYS.COST_CATEGORY_COUNTRIES}:${countries}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.FIVE_DAYS,
+            EX: EXPIRY.TWO_DAYS,
           }
         );
         return result;
@@ -265,7 +265,7 @@ class CostService {
           `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.FIVE_DAYS,
+            EX: EXPIRY.TWO_DAYS,
           }
         );
         return result;
@@ -308,7 +308,7 @@ class CostService {
           `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryData?.id}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.FIVE_DAYS,
+            EX: EXPIRY.TWO_DAYS,
           }
         );
         return result;
