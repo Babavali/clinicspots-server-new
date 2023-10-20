@@ -22,6 +22,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import LooseObject from "../types/LooseObject";
+import { NotFound } from "../exceptions";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -117,6 +118,10 @@ class PatientStoryService {
         await this.patientStoryRepository.getPatientStoryBySlug(
           patientStorySlug
         );
+
+      if (!patientStory.id) {
+        throw new NotFound({ message: "Patient Story not found" });
+      }
 
       patientStory.category_ids = [
         ...new Set(_.map(patientStory?.CATEGORY, "id")),
