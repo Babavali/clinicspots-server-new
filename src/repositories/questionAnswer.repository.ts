@@ -524,15 +524,17 @@ class QuestionAnswerRepository {
             .where("question.id = :questionId", {
               questionId: sluggable.sluggable_id,
             })
-            .andWhere("question.status_id = 1 AND answer.status_id = 1")
+            .andWhere("question.status_id = 1")
             .groupBy("question.id")
             .getRawOne();
 
-          if (question) result = question;
+          if (question) {
+            result = question;
 
-          await redisClient.set(redisKey, JSON.stringify(question), {
-            EX: EXPIRY.SEVEN_DAYS,
-          });
+            await redisClient.set(redisKey, JSON.stringify(question), {
+              EX: EXPIRY.SEVEN_DAYS,
+            });
+          }
         }
       }
 
