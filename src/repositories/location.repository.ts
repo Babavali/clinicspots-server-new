@@ -63,7 +63,7 @@ class LocationRepository {
           `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(country),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return country;
@@ -110,7 +110,7 @@ class LocationRepository {
             `${REDIS_KEYS.CITY}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
             JSON.stringify(city),
             {
-              EX: EXPIRY.SIXTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
 

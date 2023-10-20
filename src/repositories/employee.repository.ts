@@ -28,7 +28,7 @@ class EmployeeRepository {
           `${REDIS_KEYS.EMPLOYEE_OBJ}:${ASSISTED_KEYS.EMP_ID}#${empId}`,
           JSON.stringify(employee),
           {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
         return employee;

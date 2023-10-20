@@ -44,7 +44,7 @@ class StateRepository {
           if (state) result = state;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -98,7 +98,7 @@ class StateRepository {
           `${REDIS_KEYS.COUNTRY_BY_STATE_ID}:${ASSISTED_KEYS.STATE_ID}#${stateId}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           }
         );
       }

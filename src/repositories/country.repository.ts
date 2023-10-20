@@ -66,7 +66,7 @@ class CountryRepository {
           if (country) result = country;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -103,7 +103,7 @@ class CountryRepository {
           `${REDIS_KEYS.COUNTRY_BY_PHONE_CODE}:${ASSISTED_KEYS.PHONE_CODE}#${code}`,
           JSON.stringify(result),
           {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
+            EX: EXPIRY.FOURTEEN_DAYS, //30 days
           }
         );
         return result;
@@ -570,7 +570,7 @@ class CountryRepository {
           if (facilities.length > 0) result = facilities;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -959,7 +959,7 @@ class CountryRepository {
               `${REDIS_KEYS.COUNTRY_BY_ID}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
               JSON.stringify(country),
               {
-                EX: EXPIRY.SIXTY_DAYS,
+                EX: EXPIRY.FOURTEEN_DAYS,
               }
             );
 

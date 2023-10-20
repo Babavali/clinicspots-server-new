@@ -652,7 +652,7 @@ class BlogService {
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`,
               JSON.stringify(relatedQuestions),
               {
-                EX: EXPIRY.FIVE_DAYS,
+                EX: EXPIRY.TWO_DAYS,
               }
             );
           } else {
@@ -660,7 +660,7 @@ class BlogService {
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}`,
               JSON.stringify(relatedQuestions),
               {
-                EX: EXPIRY.FIVE_DAYS,
+                EX: EXPIRY.TWO_DAYS,
               }
             );
           }

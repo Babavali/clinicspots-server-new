@@ -244,7 +244,7 @@ class QuestionAnswerRepository {
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(Questions),
             {
-              EX: EXPIRY.FIVE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
           return Questions;
