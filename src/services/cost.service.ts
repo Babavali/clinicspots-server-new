@@ -1367,7 +1367,7 @@ class CostService {
 
           const customDoctors =
             customPage?.meta_data["doctors_section"]["doctors"]?.map(
-              (doctor: { id: number }) => doctor.id
+              (doctor) => doctor?.id || doctor
             ) || [];
 
           const customDoctorListing = await getQueryManager()
@@ -1385,7 +1385,7 @@ class CostService {
           if (customDoctorListing) {
             custom_doctor_listing_ids =
               customDoctorListing?.meta_data?.ordered_doctors?.map(
-                (doctor: { id: number }) => doctor.id
+                (doctor) => doctor?.id || doctor
               );
           }
 
