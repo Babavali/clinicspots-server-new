@@ -62,6 +62,8 @@ class QuestionAnswerRepository {
           return question?.raw?.insertId;
         }
       } else {
+        // If no question id is present then create a new question and add author id as guest user id
+
         const question = await getQueryManager()
           .createQueryBuilder()
           .insert()
@@ -86,6 +88,7 @@ class QuestionAnswerRepository {
       handleDbException(error);
     }
   }
+
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: GetSlugEntity
