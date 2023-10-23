@@ -364,7 +364,7 @@ class DoctorService {
           area,
           pageType
         ),
-        custom_links: await this.getCustomListingLinks(customPage),
+        // custom_links: await this.getCustomListingLinks(customPage),
         related_faqs: await this.getListingFaqs(specializationOrService),
         related_questions: await this.getRelatedQuestions(
           specialization,
