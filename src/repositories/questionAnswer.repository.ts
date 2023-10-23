@@ -62,6 +62,8 @@ class QuestionAnswerRepository {
           return question?.raw?.insertId;
         }
       } else {
+        // If no question id is present then create a new question and add author id as guest user id
+
         const question = await getQueryManager()
           .createQueryBuilder()
           .insert()
@@ -86,6 +88,7 @@ class QuestionAnswerRepository {
       handleDbException(error);
     }
   }
+
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: GetSlugEntity
@@ -242,7 +245,7 @@ class QuestionAnswerRepository {
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(Questions),
             {
-              EX: EXPIRY.FIVE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
           return Questions;
@@ -524,15 +527,17 @@ class QuestionAnswerRepository {
             .where("question.id = :questionId", {
               questionId: sluggable.sluggable_id,
             })
-            .andWhere("question.status_id = 1 AND answer.status_id = 1")
+            .andWhere("question.status_id = 1")
             .groupBy("question.id")
             .getRawOne();
 
-          if (question) result = question;
+          if (question) {
+            result = question;
 
-          await redisClient.set(redisKey, JSON.stringify(question), {
-            EX: EXPIRY.SEVEN_DAYS,
-          });
+            await redisClient.set(redisKey, JSON.stringify(question), {
+              EX: EXPIRY.SEVEN_DAYS,
+            });
+          }
         }
       }
 
