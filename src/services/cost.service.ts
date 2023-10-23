@@ -1129,13 +1129,7 @@ class CostService {
           let title: string = "";
           let viewMoreLink: string = "";
           let cityLinks: { [key: string]: string } = {};
-          let facilities: {
-            name: string;
-            area_name: string;
-            city_name: string;
-            fac_slug: string;
-            media: string;
-          }[] = [];
+          let facilities: any = [];
 
           if (city) {
             title = `Top ${category.name} Hospitals in ${country.name}, ${city.name}`;
@@ -1152,6 +1146,30 @@ class CostService {
           const cityIds =
             customPage?.meta_data["facilities_section"]["city_ids"];
 
+          const customFacilities =
+            customPage?.meta_data["facilities_section"]["facilities"]?.map(
+              (facility) => facility?.id || facility
+            ) || [];
+
+          const customFacilityListing = await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select("page.meta_data")
+            .where({
+              url: viewMoreLink,
+              type: "custom_facility_listing",
+              is_active: 1,
+            })
+            .getRawOne();
+
+          let custom_facility_listing_ids = [];
+
+          if (customFacilityListing) {
+            custom_facility_listing_ids =
+              customFacilityListing?.meta_data?.ordered_facilities?.map(
+                (facility) => facility?.id || facility
+              );
+          }
+
           const cities = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select(["city.id AS id, city.name AS name, slug.slug AS slug "])
@@ -1167,48 +1185,83 @@ class CostService {
           cities.forEach((city) => {
             cityLinks[city.name] = `/hospitals/${category.slug}/${city.slug}`;
           });
-          if (specializationIds.length > 0)
-            facilities = await getQueryManager()
-              .createQueryBuilder(Facility, "facility")
-              .select([
-                "facility.name AS name",
-                "facility.area_id AS area_id",
-                "area.name AS area_name",
-                "facility.city_id AS city_id",
-                "slug.slug AS fac_slug",
-                "city.name AS city_name",
-                "media.name AS media",
-              ])
-              .leftJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
-              )
-              .leftJoinAndSelect("facility.area", "area")
-              .leftJoin(
-                "facility.media",
-                "media",
-                "media.entity_id = facility.id AND media.entity_type = 'Facility'"
-              )
-              .leftJoinAndSelect("facility.city", "city")
-              .innerJoin(
-                SpecializationOwner,
-                "specOwner",
-                "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
-              )
-              .where(
-                "facility.status_id = :statusId AND facility.type = 'Hospital'",
-                { statusId: 1 }
-              )
-              .andWhere("specOwner.specialization_id IN (:...specIds)", {
+
+          let queryBuilder: any = getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "facility.id AS id",
+              "facility.name AS name",
+              "facility.area_id AS area_id",
+              "area.name AS area_name",
+              "facility.city_id AS city_id",
+              "slug.slug AS fac_slug",
+              "city.name AS city_name",
+              "media.name AS media",
+            ])
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Facility' AND slug.sluggable_id = facility.id"
+            )
+            .leftJoinAndSelect("facility.area", "area")
+            .leftJoin(
+              "facility.media",
+              "media",
+              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+            )
+            .leftJoinAndSelect("facility.city", "city")
+            .innerJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = facility.id AND specOwner.specialization_owners_type = 'Facility'"
+            )
+            .where(
+              "facility.status_id = :statusId AND facility.type = 'Hospital'",
+              { statusId: 1 }
+            );
+          if (specializationIds.length > 0) {
+            queryBuilder.andWhere(
+              "specOwner.specialization_id IN (:...specIds)",
+              {
                 specIds: specializationIds,
-              })
-              .limit(3)
-              .getRawMany();
-          else {
-            facilities = await getQueryManager()
+              }
+            );
+          }
+          if (
+            custom_facility_listing_ids &&
+            custom_facility_listing_ids?.length > 0
+          ) {
+            queryBuilder.orWhere("facility.id IN (:...ids)", {
+              ids: custom_facility_listing_ids,
+            });
+          } else if (customFacilities && customFacilities?.length > 0) {
+            queryBuilder
+              .orderBy(`field(facility.id, ${customFacilities})`)
+              .andWhere("facility.id IN (:...ids)", {
+                ids: customFacilities,
+              });
+          }
+          queryBuilder = await queryBuilder.limit(3).getRawMany();
+
+          const uniqueIds = new Set<number>();
+
+          queryBuilder = queryBuilder.filter((obj) => {
+            if (!uniqueIds.has(obj.id)) {
+              uniqueIds.add(obj.id);
+              return true;
+            }
+            return false;
+          });
+
+          if (
+            !queryBuilder ||
+            queryBuilder.length == 0 ||
+            queryBuilder.length <= 2
+          ) {
+            facilities = getQueryManager()
               .createQueryBuilder(Facility, "facility")
               .select([
+                "facility.id AS id",
                 "facility.name AS name",
                 "facility.area_id AS area_id",
                 "area.name AS area_name",
@@ -1237,11 +1290,33 @@ class CostService {
               .where(
                 "facility.status_id = :statusId AND facility.type = 'Hospital'",
                 { statusId: 1 }
-              )
-              .limit(3)
-              .getRawMany();
+              );
+            if (specializationIds.length > 0) {
+              facilities.andWhere(
+                "specOwner.specialization_id IN (:...specIds)",
+                {
+                  specIds: specializationIds,
+                }
+              );
+            }
+            facilities = await facilities.limit(6).getRawMany();
+
+            const uniqueIds = new Set<number>();
+
+            facilities = facilities.filter((obj) => {
+              if (!uniqueIds.has(obj.id)) {
+                uniqueIds.add(obj.id);
+                return true;
+              }
+              return false;
+            });
           }
 
+          facilities = [
+            ...queryBuilder,
+            ...facilities?.filter((item) => !queryBuilder.includes(item)),
+          ];
+          facilities = facilities.slice(0, 3);
           let result: any = [];
           facilities.forEach((facility) => {
             result.push({
