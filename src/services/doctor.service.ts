@@ -2992,6 +2992,7 @@ class DoctorService {
                 meta_text: "",
               },
             };
+
             result.body = answer?.answer;
             result.answered_on = this.getLastEditAttribute(answer?.updated_at);
             result.question.body = answer?.question;
