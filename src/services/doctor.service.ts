@@ -2476,11 +2476,9 @@ class DoctorService {
 
   async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
     const fees = facilities.map((facility) => facility?.fee);
-
-    return fees.length > 0
-      ? `${full_name} charges Rs. ${
-          fees.sort()[0]
-        } as a one-time consultation fee.`
+    const doctorFees = fees.sort()[0];
+    return doctorFees
+      ? `${full_name} charges Rs. ${doctorFees} as a one-time consultation fee.`
       : "";
   }
 
