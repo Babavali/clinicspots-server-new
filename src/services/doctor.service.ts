@@ -1101,7 +1101,9 @@ class DoctorService {
               specializationOrService.sluggable_id
             );
           }
-
+          if (result.data.length > 10) {
+            result.data = result.data.slice(0, 10);
+          }
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
           });
