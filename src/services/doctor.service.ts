@@ -2334,8 +2334,7 @@ class DoctorService {
 
   async getBlogsReviewedByDoctor(doctorId: number) {
     try {
-      const blogs = await this.doctorRepo.getBlogsReviewedByDoctor(doctorId);
-      return blogs?.blogs?.length > 0 ? blogs?.blogs : [];
+      return await this.doctorRepo.getBlogsReviewedByDoctor(doctorId);
     } catch (error: any) {
       throw error;
     }
