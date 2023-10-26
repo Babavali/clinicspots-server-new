@@ -766,7 +766,7 @@ class BlogService {
         blogs = Array.from(
           new Map(blogs.map((blog) => [blog.id, blog])).values()
         );
-
+        blogs = blogs.filter((obj) => obj.id !== blog.id);
         blogs = blogs.slice(0, 8);
 
         for (let i = 0; i < blogs.length; i++) {
