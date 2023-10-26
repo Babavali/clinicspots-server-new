@@ -674,6 +674,7 @@ export default class QuestionAnswerService {
                     : `${author?.first_name} ${author?.last_name}`,
                 bio: null,
                 slug: (author?.status_id && author?.slug) || null,
+                status_id: author?.status_id || null,
                 url:
                   author?.status_id && author?.slug
                     ? `/doctor/${author?.slug}`
@@ -818,6 +819,7 @@ export default class QuestionAnswerService {
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
                     : `${author?.first_name} ${author?.last_name}`,
                 bio: null,
+                status_id: author?.status_id || null,
                 slug: (author?.status_id && author?.slug) || null,
                 url:
                   author?.status_id && author?.slug
