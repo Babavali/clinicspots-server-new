@@ -64,7 +64,7 @@ class CityRepository {
           if (city) result = city;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -251,7 +251,7 @@ class CityRepository {
             `${REDIS_KEYS.CITY_BY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`,
             JSON.stringify(city),
             {
-              EX: EXPIRY.SIXTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
 
@@ -298,7 +298,7 @@ class CityRepository {
             `${REDIS_KEYS.CITY_BY_AREA_ID}:${ASSISTED_KEYS.AREA_ID}#${areaId}`,
             JSON.stringify(city),
             {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
 
@@ -383,7 +383,7 @@ class CityRepository {
           if (facilities.length > 0) result = facilities;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -424,7 +424,7 @@ class CityRepository {
           if (areas.length > 0) result = areas;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -472,7 +472,7 @@ class CityRepository {
             `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}#${cityId}`,
             JSON.stringify(country),
             {
-              EX: EXPIRY.SIXTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
 
@@ -761,7 +761,7 @@ class CityRepository {
               `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${name}`,
               JSON.stringify(city),
               {
-                EX: EXPIRY.THIRTY_DAYS,
+                EX: EXPIRY.FOURTEEN_DAYS,
               }
             );
 
@@ -803,7 +803,7 @@ class CityRepository {
             `${REDIS_KEYS.CITIES_BY_CITY_IDS}:${ASSISTED_KEYS.CITY_IDS}#${cityIds}`,
             JSON.stringify(citiesArr),
             {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
           return citiesArr;

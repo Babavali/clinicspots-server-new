@@ -22,7 +22,7 @@ import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { Review } from "../entity/review.entity";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
-import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { COUNTRY_ID, COUNTRY_NAME } from "../utils/enums/location.enum";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
@@ -896,9 +896,7 @@ class FacilityService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Category ${_.capitalize(facilityType)} in same city`;
+          result.label = `Top Different Category Hospitals In ${city?.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -1528,12 +1526,7 @@ class FacilityService {
         links: {},
       };
 
-      enum location {
-        COUNTRY = "COUNTRY",
-        CITY = "CITY",
-      }
-      let locationType: location = location.COUNTRY;
-
+      let locationEntity;
       if (category?.id) {
         const redisKey = `${REDIS_KEYS.CHILD_CATEGORY_LINKS}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${cityStateCountryId}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -1619,23 +1612,21 @@ class FacilityService {
                 FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
               ].includes(pageType)
             ) {
-              locationType = location.CITY;
-
               const childCategories =
                 await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
                   category.id,
                   FACILITY_TYPE.HOSPITAL
                 );
-              const city = await this.locationRepo.getCityById(
+              locationEntity = await this.locationRepo.getCityById(
                 cityStateCountryId
               );
 
-              if (city) {
+              if (locationEntity) {
                 childCategories.forEach((category) => {
                   if (category)
                     result.links[
-                      `${category.name} Hospitals in ${city.name}`
-                    ] = `/hospitals/${category.slug}/${city.slug}`;
+                      `${category.name} Hospitals in ${locationEntity.name}`
+                    ] = `/hospitals/${category.slug}/${locationEntity.slug}`;
                 });
               }
             } else if (
@@ -1647,31 +1638,27 @@ class FacilityService {
                 FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
               ].includes(pageType)
             ) {
-              locationType = location.COUNTRY;
-
               const childCategories =
                 await this.categoryRepo.getChildCategoriesHavingFacilitiesByCategoryId(
                   category.id,
                   FACILITY_TYPE.HOSPITAL
                 );
-              const country = await this.countryRepo.getCountryById(
+              locationEntity = await this.countryRepo.getCountryById(
                 cityStateCountryId
               );
 
-              if (country?.id) {
+              if (locationEntity?.id) {
                 childCategories.forEach((category) => {
                   if (category)
                     result.links[
-                      `${category.name} Hospitals in ${country.name}`
-                    ] = `/hospitals/${category.slug}/${country.slug}`;
+                      `${category.name} Hospitals in ${locationEntity.name}`
+                    ] = `/hospitals/${category.slug}/${locationEntity.slug}`;
                 });
               }
             }
           }
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Child Category in ${_.capitalize(locationType)}`;
+          result.label = `Top Related Category Hospitals In ${locationEntity?.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -1733,12 +1720,6 @@ class FacilityService {
     category: GetCategoryEntity
   ) {
     try {
-      enum location {
-        COUNTRY = "COUNTRY",
-        CITY = "CITY",
-      }
-
-      let locationType: location = location.COUNTRY;
       let facilityType: FACILITY_TYPE = FACILITY_TYPE.HOSPITAL;
 
       let result: { label: string; links: LooseObject } = {
@@ -1763,7 +1744,6 @@ class FacilityService {
           FACILITY_LISTING_TYPE.HOSPITAL_INDIA.valueOf(),
         ].includes(pageType)
       ) {
-        locationType = location.COUNTRY;
         locationEntity = await this.countryRepo.getCountryById(
           cityStateCountryId || COUNTRY_ID.INDIA
         );
@@ -1782,7 +1762,6 @@ class FacilityService {
           FACILITY_LISTING_TYPE.HOSPITAL_AREA_LISTING.valueOf(),
         ].includes(pageType)
       ) {
-        locationType = location.CITY;
         locationEntity = await this.cityRepo.getCityById(cityStateCountryId);
         parentCategories =
           await this.cityRepo.getParentCategoriesHavingFacilitiesByCityId(
@@ -1813,11 +1792,9 @@ class FacilityService {
         }
       }
 
-      result.label = `Top ${
-        Object.keys(result.links).length
-      } Category ${_.capitalize(facilityType)}s in ${_.capitalize(
-        locationType
-      )}`;
+      result.label = `Top Different Category ${_.capitalize(
+        facilityType
+      )}s In ${_.capitalize(locationEntity?.name)}`;
 
       return result;
     } catch (error) {
@@ -2324,9 +2301,9 @@ class FacilityService {
           });
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Specialization Doctors in ${_.capitalize(locationType)}`;
+        result.label = `Top Doctors In ${
+          country?.name || city?.name
+        } By Specialty`;
       }
 
       return result;
@@ -2853,6 +2830,7 @@ class FacilityService {
       };
 
       let currentCity: number | undefined = 0;
+      let country;
 
       let listingType: FACILITY_TYPE = FACILITY_TYPE.HOSPITAL;
 
@@ -2868,6 +2846,7 @@ class FacilityService {
             FACILITY_LISTING_TYPE.CLINIC_INDIA.valueOf(),
           ].includes(pageType)
         ) {
+          country = await this.cityRepo.getCountryByCityId(cityStateCountryId);
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.CLINIC,
@@ -2884,9 +2863,7 @@ class FacilityService {
         ) {
           currentCity = cityStateCountryId;
 
-          const country = await this.cityRepo.getCountryByCityId(
-            cityStateCountryId
-          );
+          country = await this.cityRepo.getCountryByCityId(cityStateCountryId);
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.CLINIC,
@@ -2899,7 +2876,7 @@ class FacilityService {
             FACILITY_LISTING_TYPE.CLINIC_STATE_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          const country = await this.stateRepo.getCountryByStateId(
+          country = await this.stateRepo.getCountryByStateId(
             cityStateCountryId
           );
 
@@ -2942,6 +2919,8 @@ class FacilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_INDIA.valueOf(),
           ].includes(pageType)
         ) {
+          country = await this.countryRepo.getCountryById(cityStateCountryId);
+
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
               FACILITY_TYPE.HOSPITAL,
@@ -2958,9 +2937,7 @@ class FacilityService {
         ) {
           currentCity = cityStateCountryId;
 
-          const country = await this.cityRepo.getCountryByCityId(
-            cityStateCountryId
-          );
+          country = await this.cityRepo.getCountryByCityId(cityStateCountryId);
 
           topCities =
             await this.countryRepo.getTopCitiesHavingFacilitiesByCountryId(
@@ -2974,7 +2951,7 @@ class FacilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_STATE_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          const country = await this.stateRepo.getCountryByStateId(
+          country = await this.stateRepo.getCountryByStateId(
             cityStateCountryId
           );
 
@@ -3005,9 +2982,9 @@ class FacilityService {
         }
       }
 
-      result.label = `Top ${Object.keys(result.links).length} ${_.capitalize(
-        listingType
-      )}s in other cities`;
+      result.label = `${_.capitalize(listingType)}s In Other Top Cities Of ${
+        country?.name || _.capitalize(COUNTRY_NAME.INDIA)
+      }`;
 
       return result;
     } catch (error) {

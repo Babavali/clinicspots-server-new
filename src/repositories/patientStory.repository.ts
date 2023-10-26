@@ -171,13 +171,14 @@ class PatientStoryRepository {
           )
           .getRawOne();
 
-        await redisClient.set(
-          `${REDIS_KEYS.PATIENT_STORY_PAGE}:${ASSISTED_KEYS.PATIENT_STORY_SLUG}#${patientStorySlug}`,
-          JSON.stringify(patientStory),
-          {
-            EX: EXPIRY.SEVEN_DAYS,
-          }
-        );
+        if (patientStory)
+          await redisClient.set(
+            `${REDIS_KEYS.PATIENT_STORY_PAGE}:${ASSISTED_KEYS.PATIENT_STORY_SLUG}#${patientStorySlug}`,
+            JSON.stringify(patientStory),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
         return patientStory;
       }
     } catch (error: any) {

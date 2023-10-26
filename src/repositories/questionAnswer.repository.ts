@@ -22,9 +22,7 @@ class QuestionAnswerRepository {
   protected specRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
 
-  async submitQuestionWithoutUser(
-    body: Question & User & { question_id: number }
-  ) {
+  async submitQuestion(body: Question & User & { question_id: number }) {
     try {
       if (body?.question_id) {
         let userId = 0;
@@ -64,6 +62,8 @@ class QuestionAnswerRepository {
           return question?.raw?.insertId;
         }
       } else {
+        // If no question id is present then create a new question and add author id as guest user id
+
         const question = await getQueryManager()
           .createQueryBuilder()
           .insert()
@@ -88,6 +88,7 @@ class QuestionAnswerRepository {
       handleDbException(error);
     }
   }
+
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: GetSlugEntity
@@ -244,7 +245,7 @@ class QuestionAnswerRepository {
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(Questions),
             {
-              EX: EXPIRY.FIVE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
           return Questions;

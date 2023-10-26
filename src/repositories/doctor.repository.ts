@@ -889,7 +889,7 @@ class DoctorRepository {
           "quesSlug.sluggable_type = 'Question'"
         )
         .where(
-          "answer.author_id = :doctorId AND answer.author_type = 'Doctor' AND answer.status_id = 1 ",
+          "answer.author_id = :doctorId AND answer.author_type = 'Doctor' AND answer.status_id = 1 AND question.status_id = 1",
           {
             doctorId: doctorId,
           }

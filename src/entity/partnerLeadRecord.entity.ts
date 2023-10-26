@@ -35,6 +35,9 @@ export class PartnerLeadRecord {
   @Column()
   sales_emp_id: number;
 
+  @Column()
+  current_status: string;
+
   @CreateDateColumn()
   created_at: Date;
 

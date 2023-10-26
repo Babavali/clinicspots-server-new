@@ -69,7 +69,7 @@ class CategoryRepository {
             `${REDIS_KEYS.CATEGORY}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}`,
             JSON.stringify(result),
             {
-              EX: EXPIRY.SIXTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
 
@@ -396,7 +396,7 @@ class CategoryRepository {
           if (category) result = category;
 
           await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -618,7 +618,7 @@ class CategoryRepository {
             `${REDIS_KEYS.CATEGORY_SPECIALIZATION_IDS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(result),
             {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
         }
@@ -737,7 +737,7 @@ class CategoryRepository {
             `${REDIS_KEYS.PARENT_CATEGORY_ID}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`,
             JSON.stringify(result),
             {
-              EX: EXPIRY.THIRTY_DAYS,
+              EX: EXPIRY.FOURTEEN_DAYS,
             }
           );
         }
@@ -795,7 +795,7 @@ class CategoryRepository {
           if (parentCat) result = parentCat;
 
           await redis.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.SIXTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -842,7 +842,7 @@ class CategoryRepository {
           .getRawMany();
 
         await redis.set(redisKey, JSON.stringify(result), {
-          EX: EXPIRY.THIRTY_DAYS,
+          EX: EXPIRY.FOURTEEN_DAYS,
         });
       }
 
@@ -974,7 +974,7 @@ class CategoryRepository {
           }
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.THIRTY_DAYS,
+            EX: EXPIRY.FOURTEEN_DAYS,
           });
         }
       }
@@ -1017,7 +1017,7 @@ class CategoryRepository {
               `${REDIS_KEYS.CATEGORIES_BY_CATEGORY_IDS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
               JSON.stringify(categories),
               {
-                EX: EXPIRY.THIRTY_DAYS,
+                EX: EXPIRY.FOURTEEN_DAYS,
               }
             );
 

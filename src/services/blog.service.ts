@@ -351,9 +351,7 @@ class BlogService {
           }
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Category Doctors in Cities`;
+        result.label = `Top Related Speciality Doctors In Other Cities`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -408,9 +406,7 @@ class BlogService {
           }
         }
 
-        result.label = `Top ${
-          Object.keys(result.links).length
-        } Related Category Hospitals in Cities`;
+        result.label = `${category?.name} Hospitals In Other Cities`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -652,7 +648,7 @@ class BlogService {
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}:${ASSISTED_KEYS.TAGS}#${blog.tags}`,
               JSON.stringify(relatedQuestions),
               {
-                EX: EXPIRY.FIVE_DAYS,
+                EX: EXPIRY.TWO_DAYS,
               }
             );
           } else {
@@ -660,7 +656,7 @@ class BlogService {
               `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${blog.category_ids}`,
               JSON.stringify(relatedQuestions),
               {
-                EX: EXPIRY.FIVE_DAYS,
+                EX: EXPIRY.TWO_DAYS,
               }
             );
           }
@@ -704,9 +700,7 @@ class BlogService {
                 costPage.slug;
           });
 
-          result.label = `Top ${
-            Object.keys(result.links).length
-          } Related Category Cost in country`;
+          result.label = `Cost Of Related Treatments In Country`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,

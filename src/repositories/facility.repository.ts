@@ -334,7 +334,7 @@ class FacilityRepository {
             `${REDIS_KEYS.NEARBY_FACILITIES}:${ASSISTED_KEYS.CITY_ID}#${cityId}:${ASSISTED_KEYS.FACILITY_TYPE}:${type}`,
             JSON.stringify(nearbyFacilities),
             {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
+              EX: EXPIRY.FOURTEEN_DAYS, //30 days
             }
           );
 

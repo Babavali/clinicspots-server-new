@@ -281,7 +281,7 @@ class CostRepository {
             `${REDIS_KEYS.SERVICE_CITIES}:${ASSISTED_KEYS.SERVICE_ID}#${service.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country.id}`,
             JSON.stringify(serviceCities),
             {
-              EX: EXPIRY.THREE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
 
@@ -333,7 +333,7 @@ class CostRepository {
             `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
             JSON.stringify(costPages),
             {
-              EX: EXPIRY.THREE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
 
@@ -426,7 +426,7 @@ class CostRepository {
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
             JSON.stringify(questions),
             {
-              EX: EXPIRY.FIVE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
           return questions;
@@ -587,7 +587,7 @@ class CostRepository {
             `${REDIS_KEYS.COST_COUNTRY_LISTING_PAGE}:${ASSISTED_KEYS.COUNTRY_SLUG}#${slugs?.slug}`,
             JSON.stringify(result),
             {
-              EX: EXPIRY.THREE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             }
           );
 
@@ -709,7 +709,7 @@ class CostRepository {
           if (cost) result = cost;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.THREE_DAYS,
+            EX: EXPIRY.TWO_DAYS,
           });
         }
       }
@@ -844,7 +844,7 @@ class CostRepository {
               .getRawOne();
 
             await redisClient.set(redisKey, JSON.stringify(cost), {
-              EX: EXPIRY.THREE_DAYS,
+              EX: EXPIRY.TWO_DAYS,
             });
 
             return cost;

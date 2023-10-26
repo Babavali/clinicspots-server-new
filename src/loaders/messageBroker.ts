@@ -26,6 +26,7 @@ class MessageBroker {
       QueueUrl: config.sqs.queue_url!,
       MessageAttributes: messageAttributes,
     };
+    console.log(sqsOrderData, "sqsOrderData");
 
     return this.sqs
       .sendMessage(sqsOrderData)
