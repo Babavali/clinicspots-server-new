@@ -232,7 +232,8 @@ class DoctorController {
           pageType,
         },
         { customPage: req.page, xPublicUrl: req.xPublicUrl },
-        pageOptionsDto
+        pageOptionsDto,
+        req.query?.lang_code as string
       );
 
       return sendResponse(
