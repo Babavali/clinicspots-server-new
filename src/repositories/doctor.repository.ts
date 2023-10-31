@@ -153,15 +153,16 @@ class DoctorRepository {
       area: GetAreaEntity;
       pageType: string;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    langCode: string = "en"
   ) {
     try {
       let key: string = "";
 
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}:${specializationOrService?.sluggable_type}:${specializationOrService?.slug}:${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       }
 
       const cacheResults = await redisClient.get(key);

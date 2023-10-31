@@ -165,7 +165,8 @@ class DoctorService {
         doctors = await this.doctorRepo.getDoctorListing(
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto
+          pageOptionsDto,
+          langCode
         );
 
         const result: any = await Promise.all(
@@ -417,11 +418,11 @@ class DoctorService {
       )
       .andWhere("translation.language_code = :langCode", { langCode })
       .getRawOne();
-    console.log({ doc });
 
     if (doc?.translation) return doc;
     else return null;
   }
+
   async getSpecializationLinksByLocation(
     _service: GetServiceEntity,
     specialization: GetSpecEntity,
