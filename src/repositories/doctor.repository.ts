@@ -125,6 +125,7 @@ class DoctorRepository {
             "review.entity_id = :doctorId AND review.entity_type = :type",
             { doctorId, type: REVIEW_ENTITY_TYPE.DOCTOR }
           )
+          .andWhere("review.status_id = 1")
           .orderBy("review.created_at", "DESC")
           .getRawMany();
 
