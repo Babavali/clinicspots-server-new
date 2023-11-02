@@ -302,12 +302,13 @@ class BlogRepository {
   async getTranslatedBlogById(
     blogId: number,
     lang_code: string
-  ): Promise<Translation | null | undefined> {
+  ): Promise<Translation | null> {
     try {
+      let result: Translation | null = null;
+
       if (blogId && lang_code) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`
-        );
+        const redisKey = `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.getTranslatedBlogById.name);
@@ -318,6 +319,10 @@ class BlogRepository {
 
           const translatedBlog = await getQueryManager()
             .createQueryBuilder(Translation, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
             .where(
               "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
               { blogId }
@@ -326,22 +331,17 @@ class BlogRepository {
               langCode: lang_code,
             })
             .getRawOne();
-          if (translatedBlog)
-            await redisClient.set(
-              `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`,
-              JSON.stringify(translatedBlog),
-              {
-                EX: EXPIRY.ONE_DAY,
-              }
-            );
 
-          return translatedBlog;
+          if (translatedBlog?.id) result = translatedBlog;
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.ONE_DAY,
+          });
         }
       }
 
-      return null;
+      return result;
     } catch (err: any) {
-      handleDbException(err);
+      throw handleDbException(err);
     }
   }
 

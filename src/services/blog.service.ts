@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
-import { Page, Blog, Translation } from "../entity";
+import { Page, Blog } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
@@ -190,25 +190,13 @@ class BlogService {
           }
         }
 
-        let blogTitle: string = blog?.title;
-        let blogDescription: string = blog?.description;
-        let blogBody: string = blog?.body;
-
-        const translatedBlog: Translation | null | undefined =
-          await this.blogRepo.getTranslatedBlogById(blog.id, lang_code);
-
-        if (translatedBlog?.translation) {
-          blogTitle = translatedBlog.translation.title;
-          blogDescription = translatedBlog.translation.description;
-          blogBody = translatedBlog.translation.body;
-        }
-
         const blogPage = {
           name: blog.name,
           url: `/blog/${blog.slug}`,
-          title: blogTitle,
+          title: blog.title,
           category_id: blog.categories?.[0]?.id || null,
-          description: blogDescription,
+          body: blog.body,
+          description: blog.description,
           banner: {
             url: getImageUrl(blog?.banner_name),
             alt_text: `Blog Banner Image`,
@@ -244,9 +232,21 @@ class BlogService {
           },
           last_edit: this.formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
-          body: blogBody,
           views_count: blog?.view_count,
         };
+
+        if (lang_code !== "en") {
+          const translatedBlog = await this.blogRepo.getTranslatedBlogById(
+            blog.id,
+            lang_code
+          );
+
+          if (translatedBlog?.translation) {
+            blogPage.title = translatedBlog.translation.title;
+            blogPage.description = translatedBlog.translation.description;
+            blogPage.body = translatedBlog.translation.body;
+          }
+        }
 
         const internalLinkings = await Promise.all([
           this.getHospitalLinks(blog?.category_ids),
@@ -255,8 +255,12 @@ class BlogService {
 
         result = {
           blog: blogPage,
-          title: blog?.title,
-          description: blog?.description,
+          title: customPage?.meta_data?.title
+            ? customPage.meta_data.title
+            : customPage?.title,
+          description: customPage?.meta_data?.description
+            ? customPage.meta_data.description
+            : customPage?.description,
           breadcrumbs: {
             Home: "/",
             Blogs: "/blogs",
