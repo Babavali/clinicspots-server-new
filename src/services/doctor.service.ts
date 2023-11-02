@@ -106,6 +106,8 @@ class DoctorService {
     langCode: string = "en"
   ) {
     try {
+      console.log(langCode);
+
       let specialization: GetSpecEntity = null;
       let service: GetServiceEntity = null;
       let doctors: any = [];
