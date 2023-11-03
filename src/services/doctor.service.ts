@@ -106,6 +106,8 @@ class DoctorService {
     langCode: string = "en"
   ) {
     try {
+      console.log(langCode);
+
       let specialization: GetSpecEntity = null;
       let service: GetServiceEntity = null;
       let doctors: any = [];
@@ -246,6 +248,18 @@ class DoctorService {
               Boolean(doctor?.promotion)
             );
 
+            const answers = await this.getAnswersOfDoctor(doctor?.id);
+            const answer: {
+              answer_count: number;
+              answer_url: string | null;
+            } = {
+              answer_count: answers.length,
+              answer_url:
+                answers.length > 4
+                  ? `/doctor/${doctor?.doctorSlug}/questions`
+                  : null,
+            };
+
             return {
               id: doctor.id,
               full_name:
@@ -304,6 +318,7 @@ class DoctorService {
                       doctor?.facilities
                     ),
               ratings: rating,
+              answers: answer,
             };
           })
         );
