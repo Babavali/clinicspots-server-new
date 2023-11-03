@@ -1459,7 +1459,7 @@ class FacilityService {
             category,
             cityStateCountry
           ),
-          faqs: await this.getRelatedFaq(pageType, category),
+          faqs: await this.getRelatedFaq(category),
           lead_form_source: { category_id: category?.id || null },
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
@@ -3047,7 +3047,6 @@ class FacilityService {
   }
 
   async getRelatedFaq(
-    pageType: string,
     category: GetCategoryEntity
   ): Promise<{ label: string; data: LooseObject[] }> {
     try {
@@ -3075,7 +3074,7 @@ class FacilityService {
           if (faqs?.length > 0) result.data = faqs;
 
           await redisClient.set(
-            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.PAGE_TYPE}:${pageType}`,
+            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
             JSON.stringify(result),
             {
               EX: EXPIRY.SEVEN_DAYS,
