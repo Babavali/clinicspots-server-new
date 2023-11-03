@@ -169,6 +169,7 @@ class FacilityRepository {
               "review.entity_id = :facilityId AND review.entity_type = :type",
               { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
             )
+            .andWhere("review.status_id = 1")
             .orderBy("review.created_at", "DESC")
             .getRawMany();
 

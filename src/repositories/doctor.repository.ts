@@ -34,10 +34,13 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
 import {
   GetAreaEntity,
+  GetBlogEntity,
   GetServiceEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
+import { getImageUrl } from "../services/image.service";
+import redis from "../plugins/redis";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -122,6 +125,7 @@ class DoctorRepository {
             "review.entity_id = :doctorId AND review.entity_type = :type",
             { doctorId, type: REVIEW_ENTITY_TYPE.DOCTOR }
           )
+          .andWhere("review.status_id = 1")
           .orderBy("review.created_at", "DESC")
           .getRawMany();
 
@@ -479,16 +483,72 @@ class DoctorRepository {
 
   async getBlogsReviewedByDoctor(doctorId: number) {
     try {
-      const blogs = await getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "JSON_ARRAYAGG(JSON_OBJECT('title', blog.title, 'description', blog.description, 'url', page.url)) AS blogs",
-        ])
-        .innerJoin(Page, "page", "page.id = blog.page_id")
-        .where("blog.status_id = 1")
-        .andWhere("blog.reviewed_by = :doctorId", { doctorId })
-        .getRawOne();
-      return blogs;
+      let result: GetBlogEntity[] = [];
+
+      if (doctorId) {
+        const redisKey = `${REDIS_KEYS.DOCTOR_REVIEWED_BLOGS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getBlogsReviewedByDoctor.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getBlogsReviewedByDoctor.name);
+
+          const blogPages = await getQueryManager()
+            .createQueryBuilder(Blog, "blog")
+            .select([
+              "blog.id AS id",
+              "blog.title AS title",
+              "blog.description AS description",
+              "page.url AS url",
+              "media.name AS media_name",
+            ])
+            .innerJoin(Page, "page", "page.id = blog.page_id")
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+            )
+            .where("page.is_active = 1")
+            .andWhere("blog.status_id = 1")
+            .andWhere("blog.reviewed_by = :doctorId", { doctorId })
+            .groupBy("blog.id")
+            .limit(5)
+            .getRawMany();
+
+          blogPages.forEach((blog) => {
+            result.push({
+              id: blog.id,
+              title: blog.title,
+              description: blog.description,
+              url: blog.url,
+              banner: {
+                url: blog?.media_name ? getImageUrl(blog.media_name) : null,
+                alt_text: "Blog Banner Image",
+              },
+            });
+          });
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+      // const blogs = await getQueryManager()
+      //   .createQueryBuilder(Blog, "blog")
+      //   .select([
+      //     "JSON_ARRAYAGG(JSON_OBJECT('title', blog.title, 'description', blog.description, 'url', page.url)) AS blogs",
+      //   ])
+      //   .innerJoin(Page, "page", "page.id = blog.page_id")
+
+      //   .where("blog.status_id = 1")
+      //   .andWhere("blog.reviewed_by = :doctorId", { doctorId })
+      //   .getRawOne();
+      // return blogs;
     } catch (error: any) {
       handleDbException(error);
     }

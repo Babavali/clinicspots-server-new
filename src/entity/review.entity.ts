@@ -4,6 +4,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   PrimaryGeneratedColumn,
+  DeleteDateColumn,
 } from "typeorm";
 
 @Entity({ name: "reviews" })
@@ -32,11 +33,17 @@ export class Review {
   @Column()
   rating!: number;
 
+  @Column()
+  status_id!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 
   @UpdateDateColumn()
   updated_at!: Date;
+
+  @DeleteDateColumn()
+  deleted_at!: Date;
 
   /**
    * Relationships

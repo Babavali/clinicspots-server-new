@@ -1147,9 +1147,9 @@ class CostService {
             customPage?.meta_data["facilities_section"]["city_ids"];
 
           const customFacilities =
-            customPage?.meta_data["facilities_section"]["facilities"]?.map(
-              (facility) => facility?.id || facility
-            ) || [];
+            customPage?.meta_data["facilities_section"]["facilities"]
+              ?.map((facility) => facility?.id || facility)
+              .filter((id) => id !== null) || [];
 
           const customFacilityListing = await getQueryManager()
             .createQueryBuilder(Page, "page")
@@ -1165,9 +1165,9 @@ class CostService {
 
           if (customFacilityListing) {
             custom_facility_listing_ids =
-              customFacilityListing?.meta_data?.ordered_facilities?.map(
-                (facility) => facility?.id || facility
-              );
+              customFacilityListing?.meta_data?.ordered_facilities
+                ?.map((facility) => facility?.id || facility)
+                .filter((id) => id !== null);
           }
 
           const cities = await getQueryManager()
@@ -1440,10 +1440,12 @@ class CostService {
             });
           }
 
-          const customDoctors =
-            customPage?.meta_data["doctors_section"]["doctors"]?.map(
-              (doctor) => doctor?.id || doctor
-            ) || [];
+          let customDoctors;
+          customDoctors =
+            customPage?.meta_data["doctors_section"]["doctors"]
+              ?.map((doctor) => doctor?.id || doctor)
+              .filter((id) => id !== null) || [];
+          customDoctors = customDoctors.filter((doctor) => doctor !== null);
 
           const customDoctorListing = await getQueryManager()
             .createQueryBuilder(Page, "page")
@@ -1459,9 +1461,9 @@ class CostService {
 
           if (customDoctorListing) {
             custom_doctor_listing_ids =
-              customDoctorListing?.meta_data?.ordered_doctors?.map(
-                (doctor) => doctor?.id || doctor
-              );
+              customDoctorListing?.meta_data?.ordered_doctors
+                .map((doctor) => doctor?.id || doctor) // Replace null values with doctor if id is null
+                .filter((id) => id !== null); // Filter out null values
           }
 
           let queryBuilder: any;

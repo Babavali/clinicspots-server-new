@@ -1113,7 +1113,9 @@ class DoctorService {
               specializationOrService.sluggable_id
             );
           }
-
+          if (result.data.length > 10) {
+            result.data = result.data.slice(0, 10);
+          }
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
           });
@@ -2351,8 +2353,7 @@ class DoctorService {
 
   async getBlogsReviewedByDoctor(doctorId: number) {
     try {
-      const blogs = await this.doctorRepo.getBlogsReviewedByDoctor(doctorId);
-      return blogs?.blogs?.length > 0 ? blogs?.blogs : [];
+      return await this.doctorRepo.getBlogsReviewedByDoctor(doctorId);
     } catch (error: any) {
       throw error;
     }
@@ -2494,11 +2495,9 @@ class DoctorService {
 
   async generateFeesData(full_name: string, facilities: DoctorVisit[]) {
     const fees = facilities.map((facility) => facility?.fee);
-
-    return fees.length > 0
-      ? `${full_name} charges Rs. ${
-          fees.sort()[0]
-        } as a one-time consultation fee.`
+    const doctorFees = fees.sort()[0];
+    return doctorFees
+      ? `${full_name} charges Rs. ${doctorFees} as a one-time consultation fee.`
       : "";
   }
 

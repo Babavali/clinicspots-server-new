@@ -79,9 +79,7 @@ class BlogService {
                   },
             },
             categories: _.map(blog.category, "name"),
-            created_at: this.getLastAnsweredAttribute(
-              new Date(blog.updated_at)
-            ),
+            created_at: this.formatDate(new Date(blog.created_at)),
           };
         })
       );
@@ -232,10 +230,7 @@ class BlogService {
                 },
             bio: await this.docService.getDoctorBioById(blog?.doctor_id),
           },
-          last_edit: this.getLastEditAttribute(
-            new Date(blog.updated_at),
-            new Date(blog.created_at)
-          ),
+          last_edit: this.formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
           views_count: blog?.view_count,
         };
@@ -616,9 +611,7 @@ class BlogService {
                     question?.patient_age && question.patient_gender
                       ? `${question?.patient_gender} | ${question?.patient_age}`
                       : null,
-                  updated_at: this.getLastAnsweredAttribute(
-                    new Date(question.updated_at)
-                  ),
+                  updated_at: this.formatDate(new Date(question.updated_at)),
 
                   top_answer: {
                     body: question?.top_answer[0]?.body,
@@ -777,7 +770,7 @@ class BlogService {
         blogs = Array.from(
           new Map(blogs.map((blog) => [blog.id, blog])).values()
         );
-
+        blogs = blogs.filter((obj) => obj.id !== blog.id);
         blogs = blogs.slice(0, 8);
 
         for (let i = 0; i < blogs.length; i++) {
@@ -808,7 +801,7 @@ class BlogService {
     }
   }
 
-  getLastAnsweredAttribute(updated_at: Date) {
+  formatDate(updated_at: Date) {
     try {
       const monthNames: string[] = [
         "Jan",
