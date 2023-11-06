@@ -2467,7 +2467,7 @@ class FacilityService {
         title += category?.name ? `${category.name} ` : "";
         title +=
           facilityType === "Both "
-            ? `${FACILITY_TYPE.HOSPITAL.valueOf()}s `
+            ? `${_.startCase(FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase())}s `
             : `${facilityType}s `;
         title += cityStateCountry?.name ? `in ${cityStateCountry.name} ` : "";
       }
