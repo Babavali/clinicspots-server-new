@@ -8,7 +8,14 @@ router.get(
   "/", //@ts-ignore
   searchController.search
 );
+
 //@ts-ignore
 router.get("/services", searchController.searchServices);
+
+//@ts-ignore
+router.get("/specialities", searchController.searchSpecialities);
+
+//@ts-ignore
+router.get("/locations", searchController.searchLocations);
 
 export default router;

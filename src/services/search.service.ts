@@ -1,10 +1,15 @@
 const algoliasearch = require("algoliasearch");
+import _ from "lodash";
 import config from "../config";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 export default class SearchService {
   protected serviceRepo = container.cradle.serviceRepository;
+  protected specializationRepo = container.cradle.specializationRepo;
+  protected areaRepo = container.cradle.areaRepo;
+  protected cityRepo = container.cradle.cityRepository;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -47,6 +52,70 @@ export default class SearchService {
   async searchServices(keyword: string) {
     try {
       return this.serviceRepo.searchServices(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchSpecialities(keyword: string) {
+    try {
+      const services = await this.serviceRepo.searchServices(keyword);
+      const specializations =
+        await this.specializationRepo.searchSpecializations(keyword);
+
+      const servicesArr = services?.map((service: any) => {
+        return {
+          id: service.id,
+          name: service.name,
+          slug: service.slug,
+          type: _.startCase(ENTITY.SERVICE.toLowerCase()),
+        };
+      });
+      const specializationsArr = specializations?.map((specialization: any) => {
+        return {
+          id: specialization.id,
+          name: specialization.name,
+          slug: specialization.slug,
+          type: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
+        };
+      });
+
+      //@ts-ignore
+      return [...specializationsArr, ...servicesArr];
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchLocations(keyword: string) {
+    try {
+      const areas = await this.areaRepo.searchAreas(keyword);
+      const cities = await this.cityRepo.searchCities(keyword);
+
+      const areasArr = areas?.map((service: any) => {
+        return {
+          id: service.id,
+          name: service.name,
+          slug: service.slug,
+          city_name: service.city_name,
+          state_name: service.state_name,
+          type: _.startCase(ENTITY.AREA.toLowerCase()),
+        };
+      });
+      const citiesArr = cities?.map((specialization: any) => {
+        return {
+          id: specialization.id,
+          name: specialization.name,
+          slug: specialization.slug,
+          state_name: specialization.state_name,
+          type: _.startCase(ENTITY.CITY.toLowerCase()),
+        };
+      });
+
+      //@ts-ignore
+      return [...citiesArr, ...areasArr];
     } catch (err: any) {
       Logger.error(err);
       throw err;

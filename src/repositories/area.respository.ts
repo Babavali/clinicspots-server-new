@@ -7,6 +7,7 @@ import {
   ServiceProvider,
   Specialization,
   SpecializationOwner,
+  State,
 } from "../entity";
 import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
@@ -412,6 +413,33 @@ class AreaRepository {
       return null;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  async searchAreas(keyword: string) {
+    try {
+      const area = await getQueryManager()
+        .createQueryBuilder(Area, "area")
+        .select([
+          "area.id AS id",
+          "area.name AS name",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "state.name AS state_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+        )
+        .innerJoin(City, "city", "city.id = area.city_id")
+        .innerJoin(State, "state", "state.id = city.state_id")
+        .where("area.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .getRawMany();
+
+      return area;
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

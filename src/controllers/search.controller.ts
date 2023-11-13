@@ -11,6 +11,8 @@ class SearchController {
   constructor() {
     this.search = this.search.bind(this);
     this.searchServices = this.searchServices.bind(this);
+    this.searchSpecialities = this.searchSpecialities.bind(this);
+    this.searchLocations = this.searchLocations.bind(this);
   }
 
   async search(req: CustomRequest, res: Response) {
@@ -31,6 +33,38 @@ class SearchController {
     try {
       const keyword = req.query?.keyword;
       const result = await this.searchService.searchServices(keyword as string);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchSpecialities(req: CustomRequest, res: Response) {
+    try {
+      const keyword = req.query?.keyword;
+      const result = await this.searchService.searchSpecialities(
+        keyword as string
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchLocations(req: CustomRequest, res: Response) {
+    try {
+      const keyword = req.query?.keyword;
+      const result = await this.searchService.searchLocations(
+        keyword as string
+      );
       return sendResponse(
         res,
         { success: true, data: result },
