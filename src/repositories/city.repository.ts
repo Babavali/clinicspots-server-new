@@ -814,5 +814,30 @@ class CityRepository {
       handleDbException(error);
     }
   }
+
+  async searchCities(keyword: string) {
+    try {
+      const city = await getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select([
+          "city.id AS id",
+          "city.name AS name",
+          "slug.slug AS slug",
+          "state.name AS state_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+        )
+        .innerJoin(State, "state", "state.id = city.state_id")
+        .where("city.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .getRawMany();
+
+      return city;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 export default CityRepository;

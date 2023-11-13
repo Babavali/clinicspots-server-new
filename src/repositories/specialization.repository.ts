@@ -578,6 +578,29 @@ class SpecializationRepository {
       throw handleDbException(error);
     }
   }
+
+  async searchSpecializations(keyword: string) {
+    try {
+      const specializations = await getQueryManager()
+        .createQueryBuilder(Specialization, "specialization")
+        .select([
+          "specialization.id AS id",
+          "specialization.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+        )
+        .where("specialization.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .getRawMany();
+
+      return specializations;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default SpecializationRepository;

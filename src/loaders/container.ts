@@ -37,6 +37,7 @@ import MessageBroker from "./messageBroker";
 import FacilityRepository from "../repositories/facility.repository";
 import DoctorService from "../services/doctor.service";
 import StateRepository from "../repositories/state.repository";
+import SearchRepository from "../repositories/search.repository";
 
 const registrations = {
   /**
@@ -54,6 +55,7 @@ const registrations = {
   patientStoryRepository: asClass(PatientStoryRepository).classic().singleton(),
   costRepository: asClass(CostRepository).classic().singleton(),
   serviceRepository: asClass(ServiceRepository).classic().singleton(),
+  searchRepository: asClass(SearchRepository).classic().singleton(),
   cityRepository: asClass(CityRepository).classic().singleton(),
   countryRepository: asClass(CountryRepository).classic().singleton(),
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),

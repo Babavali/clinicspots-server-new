@@ -315,7 +315,16 @@ class ServiceRepository {
     try {
       const service = await getQueryManager()
         .createQueryBuilder(Service, "service")
-        .select(["service.id AS id", "service.name AS name"])
+        .select([
+          "service.id AS id",
+          "service.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+        )
         .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
         .getRawMany();
 

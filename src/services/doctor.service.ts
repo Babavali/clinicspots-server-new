@@ -2927,7 +2927,7 @@ class DoctorService {
         title: customPage?.title
           ? customPage.title
           : result?.specializations?.length > 0
-          ? `${result?.full_name} - ${result?.specializations[0].adjective} in ${doctor?.city_name} | ClinicSpots`
+          ? `${result?.full_name} - ${result?.specializations[0].name} in ${doctor?.city_name} | ClinicSpots`
           : `${result?.full_name} - ${doctor?.city_name} | ClinicSpots`,
         description: this.getPageDescription(
           customPage,
