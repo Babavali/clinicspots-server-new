@@ -577,6 +577,7 @@ class CategoryRepository {
       throw handleDbException(error);
     }
   }
+
   async getSpecializationIdsByCategoryId(
     categoryId: number | undefined
   ): Promise<number[]> {
@@ -627,6 +628,29 @@ class CategoryRepository {
       return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  async searchCategories(keyword: string) {
+    try {
+      const specializations = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .where("category.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .getRawMany();
+
+      return specializations;
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 

@@ -8,6 +8,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 export default class SearchService {
   protected serviceRepo = container.cradle.serviceRepository;
   protected specializationRepo = container.cradle.specializationRepo;
+  protected categoryRepo = container.cradle.categoryRepo;
   protected areaRepo = container.cradle.areaRepo;
   protected cityRepo = container.cradle.cityRepository;
 
@@ -63,6 +64,7 @@ export default class SearchService {
       const services = await this.serviceRepo.searchServices(keyword);
       const specializations =
         await this.specializationRepo.searchSpecializations(keyword);
+      const categories = await this.categoryRepo.searchCategories(keyword);
 
       const servicesArr = services?.map((service: any) => {
         return {
@@ -80,9 +82,17 @@ export default class SearchService {
           type: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
         };
       });
+      const categoriesArr = categories?.map((category: any) => {
+        return {
+          id: category.id,
+          name: category.name,
+          slug: category.slug,
+          type: _.startCase(ENTITY.CATEGORY.toLowerCase()),
+        };
+      });
 
       //@ts-ignore
-      return [...specializationsArr, ...servicesArr];
+      return [...categoriesArr, ...specializationsArr, ...servicesArr];
     } catch (err: any) {
       Logger.error(err);
       throw err;
