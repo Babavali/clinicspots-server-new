@@ -425,6 +425,7 @@ class AreaRepository {
           "area.name AS name",
           "slug.slug AS slug",
           "city.name AS city_name",
+          "city_slug.slug AS city_slug",
           "state.name AS state_name",
         ])
         .innerJoin(
@@ -433,6 +434,11 @@ class AreaRepository {
           "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
         )
         .innerJoin(City, "city", "city.id = area.city_id")
+        .innerJoin(
+          Slug,
+          "city_slug",
+          "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+        )
         .innerJoin(State, "state", "state.id = city.state_id")
         .where("area.name LIKE :keyword", { keyword: `%${keyword}%` })
         .getRawMany();

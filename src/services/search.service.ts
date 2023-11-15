@@ -104,22 +104,23 @@ export default class SearchService {
       const areas = await this.areaRepo.searchAreas(keyword);
       const cities = await this.cityRepo.searchCities(keyword);
 
-      const areasArr = areas?.map((service: any) => {
+      const areasArr = areas?.map((area: any) => {
         return {
-          id: service.id,
-          name: service.name,
-          slug: service.slug,
-          city_name: service.city_name,
-          state_name: service.state_name,
+          id: area.id,
+          name: area.name,
+          slug: area.slug,
+          city_name: area.city_name,
+          city_slug: area.city_slug,
+          state_name: area.state_name,
           type: _.startCase(ENTITY.AREA.toLowerCase()),
         };
       });
-      const citiesArr = cities?.map((specialization: any) => {
+      const citiesArr = cities?.map((city: any) => {
         return {
-          id: specialization.id,
-          name: specialization.name,
-          slug: specialization.slug,
-          state_name: specialization.state_name,
+          id: city.id,
+          name: city.name,
+          slug: city.slug,
+          state_name: city.state_name,
           type: _.startCase(ENTITY.CITY.toLowerCase()),
         };
       });
