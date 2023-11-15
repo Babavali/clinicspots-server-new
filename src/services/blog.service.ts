@@ -26,6 +26,7 @@ class BlogService {
   protected serviceRepo = container.cradle.serviceRepository;
   protected employeeRepo = container.cradle.employeeRepo;
   protected docRepo = container.cradle.doctorRepo;
+  protected slugRepo = container.cradle.slugRepo;
 
   async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
     try {
@@ -43,6 +44,7 @@ class BlogService {
               id: category.id,
             };
           });
+          const viewCount = await this.blogRepo.getBlogViewCount(blog.id);
 
           return {
             url: `/blog/${blog.slug}`,
@@ -80,6 +82,7 @@ class BlogService {
             },
             categories: _.map(blog.category, "name"),
             created_at: this.formatDate(new Date(blog.created_at)),
+            views_count: viewCount || 0,
           };
         })
       );
@@ -113,6 +116,11 @@ class BlogService {
   ) {
     try {
       let result;
+      const blog = await this.slugRepo.getEntityBySlug(blogSlug);
+
+      if (blog) {
+        await this.blogRepo.incrementBlogViewCount(blog?.sluggable_id);
+      }
 
       const cacheResults = await redisClient.get(
         `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`
