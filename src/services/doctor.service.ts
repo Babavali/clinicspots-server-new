@@ -1361,7 +1361,8 @@ class DoctorService {
   ): Promise<{ label: string; links: LooseObject }> {
     try {
       let result: { label: string; links: LooseObject } = {
-        label: customPage?.meta_data["side_links"]["label"] || "Relevant Links",
+        label:
+          customPage?.meta_data["side_links"]?.["label"] || "Relevant Links",
         links: {},
       };
 
