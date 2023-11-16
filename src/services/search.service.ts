@@ -91,8 +91,48 @@ export default class SearchService {
         };
       });
 
-      //@ts-ignore
-      return [...categoriesArr, ...specializationsArr, ...servicesArr];
+      // Algolia client
+      // const client = algoliasearch(
+      //   config.algolia.appId,
+      //   config.algolia.searchKey
+      // );
+
+      // const index = client.initIndex("search_all_entities");
+      // let algoliaSearchObj;
+      // await index
+      //   .search(keyword, {
+      //     attributesToRetrieve: [
+      //       "name",
+      //       "city",
+      //       "country",
+      //       "url",
+      //       "type",
+      //       "mysql_id",
+      //     ],
+      //     hitsPerPage: 10,
+      //   })
+      //   .then(({ hits }) => {
+      //     algoliaSearchObj = hits.map((hit) => {
+      //       return {
+      //         name: hit.name,
+      //         city: hit.city,
+      //         country: hit.country,
+      //         url: hit.url,
+      //         type: hit.type,
+      //         mysql_id: hit.mysql_id,
+      //       };
+      //     });
+      //   });
+
+      return [
+        //@ts-ignore
+        ...categoriesArr,
+        //@ts-ignore
+        ...specializationsArr,
+        //@ts-ignore
+        ...servicesArr,
+        // ...algoliaSearchObj,
+      ];
     } catch (err: any) {
       Logger.error(err);
       throw err;
@@ -108,7 +148,7 @@ export default class SearchService {
         return {
           id: area.id,
           name: area.name,
-          slug: area.slug,
+          slug: `${area.city_slug}/${area.slug}`,
           city_name: area.city_name,
           city_slug: area.city_slug,
           state_name: area.state_name,
