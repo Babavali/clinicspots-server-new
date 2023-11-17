@@ -920,6 +920,35 @@ class DoctorRepository {
     }
   }
 
+  async searchDoctors(keyword: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+          "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+        )
+        .where(
+          "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) LIKE :keyword",
+          { keyword: `${keyword}%` }
+        )
+        .andWhere("doctor.status_id = 1")
+        .limit(5)
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
       if (!doctorId) return [];

@@ -11,6 +11,8 @@ export default class SearchService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected areaRepo = container.cradle.areaRepo;
   protected cityRepo = container.cradle.cityRepository;
+  protected docrepo = container.cradle.doctorRepo;
+  protected facilityRepo = container.cradle.facilityRepo;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -59,12 +61,36 @@ export default class SearchService {
     }
   }
 
+  async searchDoctors(keyword: string) {
+    try {
+      return this.docrepo.searchDoctors(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchFacilities(keyword: string) {
+    try {
+      return this.facilityRepo.searchFacilities(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
   async searchSpecialities(keyword: string) {
     try {
       const services = await this.serviceRepo.searchServices(keyword);
+
       const specializations =
         await this.specializationRepo.searchSpecializations(keyword);
+
       const categories = await this.categoryRepo.searchCategories(keyword);
+
+      const doctors = await this.searchDoctors(keyword);
+
+      const facilities = await this.searchFacilities(keyword);
 
       const servicesArr = services?.map((service: any) => {
         return {
@@ -74,6 +100,7 @@ export default class SearchService {
           type: _.startCase(ENTITY.SERVICE.toLowerCase()),
         };
       });
+
       const specializationsArr = specializations?.map((specialization: any) => {
         return {
           id: specialization.id,
@@ -82,6 +109,7 @@ export default class SearchService {
           type: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
         };
       });
+
       const categoriesArr = categories?.map((category: any) => {
         return {
           id: category.id,
@@ -91,47 +119,30 @@ export default class SearchService {
         };
       });
 
-      // Algolia client
-      // const client = algoliasearch(
-      //   config.algolia.appId,
-      //   config.algolia.searchKey
-      // );
+      const doctorsArr = doctors?.map((doctor: any) => {
+        return {
+          id: doctor.id,
+          name: `${doctor.first_name} ${doctor.last_name}`,
+          slug: doctor.slug,
+          type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
+        };
+      });
 
-      // const index = client.initIndex("search_all_entities");
-      // let algoliaSearchObj;
-      // await index
-      //   .search(keyword, {
-      //     attributesToRetrieve: [
-      //       "name",
-      //       "city",
-      //       "country",
-      //       "url",
-      //       "type",
-      //       "mysql_id",
-      //     ],
-      //     hitsPerPage: 10,
-      //   })
-      //   .then(({ hits }) => {
-      //     algoliaSearchObj = hits.map((hit) => {
-      //       return {
-      //         name: hit.name,
-      //         city: hit.city,
-      //         country: hit.country,
-      //         url: hit.url,
-      //         type: hit.type,
-      //         mysql_id: hit.mysql_id,
-      //       };
-      //     });
-      //   });
+      const facilitiesArr = facilities?.map((facility: any) => {
+        return {
+          id: facility.id,
+          name: facility.name,
+          slug: facility.slug,
+          type: _.startCase(ENTITY.FACILITY.toLowerCase()),
+        };
+      });
 
       return [
-        //@ts-ignore
-        ...categoriesArr,
-        //@ts-ignore
-        ...specializationsArr,
-        //@ts-ignore
-        ...servicesArr,
-        // ...algoliaSearchObj,
+        ...(categoriesArr?.slice(0, 5) || []),
+        ...(specializationsArr?.slice(0, 5) || []),
+        ...(servicesArr?.slice(0, 5) || []),
+        ...(doctorsArr?.slice(0, 5) || []),
+        ...(facilitiesArr?.slice(0, 5) || []),
       ];
     } catch (err: any) {
       Logger.error(err);
