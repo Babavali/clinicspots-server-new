@@ -124,6 +124,7 @@ export default class SearchService {
           id: doctor.id,
           name: `${doctor.first_name} ${doctor.last_name}`,
           slug: doctor.slug,
+          city_name: doctor.city_name,
           type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
         };
       });
@@ -133,6 +134,7 @@ export default class SearchService {
           id: facility.id,
           name: facility.name,
           slug: `/${facility.type.toLowerCase()}/${facility.slug}`,
+          city_name: facility.city_name,
           type: _.startCase(ENTITY.FACILITY.toLowerCase()),
         };
       });
