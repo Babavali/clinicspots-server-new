@@ -842,6 +842,30 @@ class FacilityRepository {
     }
   }
 
+  async searchFacilities(keyword: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facility.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+        )
+        .where("facility.name LIKE :keyword AND facility.status_id = 1", {
+          keyword: `${keyword}%`,
+        })
+        .limit(5)
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async listing(
     customPage: Page | undefined,
     {
