@@ -850,6 +850,7 @@ class FacilityRepository {
           "facility.id AS id",
           "facility.name AS name",
           "facility.type AS type",
+          "city.name AS city_name",
           "slug.slug AS slug",
         ])
         .innerJoin(
@@ -857,6 +858,7 @@ class FacilityRepository {
           "slug",
           "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
         )
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
         .where("facility.name LIKE :keyword AND facility.status_id = 1", {
           keyword: `${keyword}%`,
         })

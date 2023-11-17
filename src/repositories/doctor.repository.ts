@@ -929,6 +929,7 @@ class DoctorRepository {
           "doctor.first_name AS first_name",
           "doctor.middle_name AS middle_name",
           "doctor.last_name AS last_name",
+          "city.name AS city_name",
           "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
           "slug.slug AS slug",
         ])
@@ -937,6 +938,7 @@ class DoctorRepository {
           "slug",
           "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
         )
+        .leftJoin("doctor.city", "city", "city.id = doctor.city_id")
         .where(
           "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) LIKE :keyword",
           { keyword: `${keyword}%` }
