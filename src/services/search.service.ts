@@ -132,7 +132,7 @@ export default class SearchService {
         return {
           id: facility.id,
           name: facility.name,
-          slug: facility.slug,
+          slug: `/${facility.type.toLowerCase()}/${facility.slug}`,
           type: _.startCase(ENTITY.FACILITY.toLowerCase()),
         };
       });

@@ -849,6 +849,7 @@ class FacilityRepository {
         .select([
           "facility.id AS id",
           "facility.name AS name",
+          "facility.type AS type",
           "slug.slug AS slug",
         ])
         .innerJoin(
