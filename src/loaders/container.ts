@@ -38,6 +38,9 @@ import FacilityRepository from "../repositories/facility.repository";
 import DoctorService from "../services/doctor.service";
 import StateRepository from "../repositories/state.repository";
 import SearchRepository from "../repositories/search.repository";
+import HomeRepository from "../repositories/home.repository";
+import HomeService from "../services/home.service";
+import HomeController from "../controllers/home.controller";
 
 const registrations = {
   /**
@@ -61,6 +64,7 @@ const registrations = {
   specializationRepo: asClass(SpecializationRepository).classic().singleton(),
   quesAnsRepository: asClass(QuestionAnswerRepository).classic().singleton(),
   stateRepository: asClass(StateRepository).classic().singleton(),
+  homeRepository: asClass(HomeRepository).classic().singleton(),
 
   /**
    * Services
@@ -74,6 +78,7 @@ const registrations = {
   leadService: asClass(LeadService).classic().singleton(),
   emailService: asClass(EmailService).classic().singleton(),
   searchService: asClass(SearchService).classic().singleton(),
+  homeService: asClass(HomeService).classic().singleton(),
 
   /**
    * Controllers
@@ -88,6 +93,7 @@ const registrations = {
   costController: asClass(CostController).classic().singleton(),
   leadController: asClass(LeadController).classic().singleton(),
   searchController: asClass(SearchController).classic().singleton(),
+  homeController: asClass(HomeController).classic().singleton(),
 
   /**
    * Helpers
