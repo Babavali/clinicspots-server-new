@@ -15,6 +15,7 @@ import blogListing from "./blog.route";
 import leads from "./lead.route";
 import search from "./search.route";
 import questionPage from "./questionPage.route";
+import homePage from "./homePage.route";
 
 router.use("/doctor", doctorProfile);
 router.use("/doctors", doctorLisitng);
@@ -32,5 +33,6 @@ router.use("/lead", leads);
 router.use("/search", search);
 router.use("/questions", questionListing);
 router.use("/question", questionPage);
+router.use("/home", homePage);
 
 export default router;
