@@ -842,6 +842,23 @@ class FacilityRepository {
     }
   }
 
+  async getFacilityType(slug: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select(["facility.type AS type"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+        )
+        .where("slug.slug = :slug", { slug })
+        .getRawOne();
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async searchFacilities(keyword: string) {
     try {
       return await getQueryManager()
