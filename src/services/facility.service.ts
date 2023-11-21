@@ -408,6 +408,16 @@ class FacilityService {
   ) {
     try {
       if (facilitySlug) {
+        const facilityType = await this.facilityRepo.getFacilityType(
+          facilitySlug
+        );
+
+        const match = xPublicUrl.match(/^\/(clinic|hospital)/);
+        const extractedType = match ? match[0] : null;
+
+        if (!extractedType?.includes(facilityType.type.toLowerCase())) {
+          throw new NotFound({ message: "Facility type incorrect" });
+        }
         const redisKey = review_limit
           ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}`
           : `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`;
