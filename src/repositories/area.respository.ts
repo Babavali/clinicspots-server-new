@@ -440,7 +440,7 @@ class AreaRepository {
           "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
         )
         .innerJoin(State, "state", "state.id = city.state_id")
-        .where("area.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .where("area.name LIKE :keyword", { keyword: `${keyword}%` })
         .getRawMany();
 
       return area;

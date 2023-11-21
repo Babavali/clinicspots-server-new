@@ -831,7 +831,7 @@ class CityRepository {
           "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
         )
         .innerJoin(State, "state", "state.id = city.state_id")
-        .where("city.name LIKE :keyword", { keyword: `%${keyword}%` })
+        .where("city.name LIKE :keyword", { keyword: `${keyword}%` })
         .getRawMany();
 
       return city;
