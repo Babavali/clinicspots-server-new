@@ -453,6 +453,7 @@ class BlogRepository {
         let blogListing = getQueryManager()
           .createQueryBuilder(Blog, "blog")
           .select([
+            "blog.id AS id",
             "blog.title AS title",
             "blog.description AS description",
             "slug.slug AS slug",
