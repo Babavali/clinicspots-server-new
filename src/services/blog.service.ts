@@ -44,6 +44,7 @@ class BlogService {
               id: category.id,
             };
           });
+
           const viewCount = await this.blogRepo.getBlogViewCount(blog.id);
 
           return {
@@ -82,7 +83,7 @@ class BlogService {
             },
             categories: _.map(blog.category, "name"),
             created_at: this.formatDate(new Date(blog.created_at)),
-            views_count: viewCount || 0,
+            views_count: viewCount?.view_count || 0,
           };
         })
       );
