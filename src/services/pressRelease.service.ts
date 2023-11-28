@@ -33,7 +33,7 @@ class PressReleaseService {
         })
       );
       return {
-        blogs: resultedPressReleases,
+        press_release: resultedPressReleases,
         meta_data: pressReleases.meta,
       };
     } catch (error) {
