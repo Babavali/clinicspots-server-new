@@ -36,7 +36,7 @@ class PressReleaseRepository {
           .leftJoin(
             Media,
             "banner",
-            "banner.entity_id = pressRelease.id AND banner.entity_type = 'PressRelease' AND banner.purpose = 'press_banner'"
+            "banner.entity_type = 'PressRelease' AND banner.purpose = 'press_banner'"
           );
 
         const pressReleases = await pressReleaseListing
