@@ -41,6 +41,7 @@ import LooseObject from "../types/LooseObject";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import logger from "../loaders/logger";
+import { FilteringObj } from "../utils/type";
 
 type MetaData = {
   service?: string;
@@ -103,7 +104,8 @@ class DoctorService {
       xPublicUrl,
     }: { customPage: Page | undefined; xPublicUrl: string },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en"
+    langCode: string = "en",
+    filteringObj: FilteringObj
   ) {
     try {
       let specialization: GetSpecEntity = null;
@@ -120,7 +122,8 @@ class DoctorService {
         geo_text: "",
       };
 
-      const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
+      // const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
+      const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -166,7 +169,8 @@ class DoctorService {
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
-          langCode
+          langCode,
+          filteringObj
         );
 
         const result: any = await Promise.all(

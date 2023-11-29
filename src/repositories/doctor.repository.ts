@@ -41,6 +41,7 @@ import {
 import { sendRedisResponse } from "../utils/index.util";
 import { getImageUrl } from "../services/image.service";
 import redis from "../plugins/redis";
+import { FilteringObj } from "../utils/type";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -158,7 +159,8 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en"
+    langCode: string = "en",
+    filteringObj: FilteringObj
   ) {
     try {
       let key: string = "";
