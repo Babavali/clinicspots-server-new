@@ -42,6 +42,7 @@ import { sendRedisResponse } from "../utils/index.util";
 import { getImageUrl } from "../services/image.service";
 import redis from "../plugins/redis";
 import { FilteringObj } from "../utils/type";
+import { SelectQueryBuilder } from "typeorm";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -368,6 +369,8 @@ class DoctorRepository {
             });
         }
 
+        doctors = await this.attachFilter(filteringObj, doctors);
+
         const ResultedDoctors = await doctors
           .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
@@ -435,6 +438,8 @@ class DoctorRepository {
               ResultedDoctorIds,
             })
             .andWhere("doctor.status_id = 1");
+
+          doctorsArr = await this.attachFilter(filteringObj, doctorsArr);
 
           if (orderedDoctorIds.length > 0) {
             doctorsArr = doctorsArr.orderBy(
@@ -1099,6 +1104,33 @@ class DoctorRepository {
     } catch (error: any) {
       handleDbException(error);
     }
+  }
+
+  async attachFilter<T extends SelectQueryBuilder<Doctor>>(
+    filteringObj: FilteringObj,
+    doctorQueryBuilder: T
+  ): Promise<T> {
+    if (
+      !_.isEmpty(
+        _.omitBy(
+          filteringObj,
+          _.overSome([_.isNil, _.isNaN, _.isUndefined, _.isNull])
+        )
+      )
+    ) {
+      console.log(
+        "filteringObj",
+        filteringObj,
+        _.startCase(filteringObj.gender.toLowerCase())
+      );
+
+      if (filteringObj?.gender) {
+        doctorQueryBuilder.andWhere("doctor.gender = :gender", {
+          gender: _.startCase(filteringObj.gender.toLowerCase()),
+        });
+      }
+    }
+    return doctorQueryBuilder;
   }
 }
 

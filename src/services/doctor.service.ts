@@ -122,7 +122,6 @@ class DoctorService {
         geo_text: "",
       };
 
-      // const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
       const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
       const cacheResults = await redisClient.get(redisKey);
 
