@@ -44,6 +44,9 @@ import HomeController from "../controllers/home.controller";
 import PressReleaseController from "../controllers/pressRelease.controller";
 import PressReleaseService from "../services/pressRelease.service";
 import PressReleaseRepository from "../repositories/pressRelease.repository";
+import UtilityRepository from "../repositories/utility.repository";
+import UtilityService from "../services/utility.service";
+import UtilityController from "../controllers/utility.controller";
 
 const registrations = {
   /**
@@ -69,6 +72,7 @@ const registrations = {
   stateRepository: asClass(StateRepository).classic().singleton(),
   homeRepository: asClass(HomeRepository).classic().singleton(),
   pressReleaseRepository: asClass(PressReleaseRepository).classic().singleton(),
+  utilityRepository: asClass(UtilityRepository).classic().singleton(),
 
   /**
    * Services
@@ -84,6 +88,7 @@ const registrations = {
   searchService: asClass(SearchService).classic().singleton(),
   homeService: asClass(HomeService).classic().singleton(),
   pressReleaseService: asClass(PressReleaseService).classic().singleton(),
+  utilityService: asClass(UtilityService).classic().singleton(),
 
   /**
    * Controllers
@@ -100,6 +105,7 @@ const registrations = {
   searchController: asClass(SearchController).classic().singleton(),
   homeController: asClass(HomeController).classic().singleton(),
   pressReleaseController: asClass(PressReleaseController).classic().singleton(),
+  utilityController: asClass(UtilityController).classic().singleton(),
 
   /**
    * Helpers

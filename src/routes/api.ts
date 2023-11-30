@@ -17,6 +17,7 @@ import search from "./search.route";
 import questionPage from "./questionPage.route";
 import homePage from "./homePage.route";
 import pressRelease from "./pressRelease.route";
+import utility from "./utility.route";
 
 router.use("/doctor", doctorProfile);
 router.use("/doctors", doctorLisitng);
@@ -36,5 +37,6 @@ router.use("/questions", questionListing);
 router.use("/question", questionPage);
 router.use("/home", homePage);
 router.use("/press-release", pressRelease);
+router.use("/utilities", utility);
 
 export default router;
