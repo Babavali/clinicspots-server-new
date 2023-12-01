@@ -1371,6 +1371,7 @@ class FacilityService {
                   ratingsCount += rating?.rating_count;
                 }
                 return {
+                  id: facility.id,
                   type: facility.type,
                   name: facility.name,
                   established_in: facility.established_in,
