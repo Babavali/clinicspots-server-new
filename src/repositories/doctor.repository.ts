@@ -43,6 +43,7 @@ import { getImageUrl } from "../services/image.service";
 import redis from "../plugins/redis";
 import { FilteringObj } from "../utils/type";
 import { SelectQueryBuilder } from "typeorm";
+import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -171,7 +172,7 @@ class DoctorRepository {
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       }
-
+      key = await attchFilteringObjToRedisKey(key, filteringObj);
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
@@ -1118,16 +1119,42 @@ class DoctorRepository {
         )
       )
     ) {
-      console.log(
-        "filteringObj",
-        filteringObj,
-        _.startCase(filteringObj.gender.toLowerCase())
-      );
-
       if (filteringObj?.gender) {
         doctorQueryBuilder.andWhere("doctor.gender = :gender", {
           gender: _.startCase(filteringObj.gender.toLowerCase()),
         });
+      }
+
+      if (
+        filteringObj?.experience &&
+        ["5", "10", "15", "20"].includes(filteringObj.experience)
+      ) {
+        const years = parseInt(filteringObj.experience, 10);
+        const calculatedExperience = new Date().getFullYear() - years;
+
+        doctorQueryBuilder.andWhere("doctor.start_year <= :experience", {
+          experience: calculatedExperience,
+        });
+      }
+
+      if (filteringObj?.review_count) {
+        const subqueryAlias = "rating_count";
+
+        const subquery = getQueryManager()
+          .createQueryBuilder(Review, "review")
+          .select("COUNT(review.id)")
+          .where(
+            "review.entity_id = doctor.id AND review.entity_type = 'Doctor'"
+          )
+          .getQuery();
+
+        console.log(subquery);
+
+        doctorQueryBuilder
+          .addSelect(`(${subquery})`, subqueryAlias)
+          .andHaving(`(${subquery}) >= :review_count`, {
+            review_count: filteringObj.review_count,
+          });
       }
     }
     return doctorQueryBuilder;

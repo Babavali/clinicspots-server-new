@@ -42,6 +42,7 @@ import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
+import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 
 type MetaData = {
   service?: string;
@@ -122,7 +123,9 @@ class DoctorService {
         geo_text: "",
       };
 
-      const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
+      redisKey = await attchFilteringObjToRedisKey(redisKey, filteringObj);
+
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
