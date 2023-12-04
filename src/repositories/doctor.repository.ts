@@ -1120,9 +1120,12 @@ class DoctorRepository {
       )
     ) {
       if (filteringObj?.gender) {
-        doctorQueryBuilder.andWhere("doctor.gender = :gender", {
-          gender: _.startCase(filteringObj.gender.toLowerCase()),
-        });
+        doctorQueryBuilder = doctorQueryBuilder.andWhere(
+          "doctor.gender = :gender",
+          {
+            gender: _.startCase(filteringObj.gender.toLowerCase()),
+          }
+        );
       }
 
       if (
@@ -1132,29 +1135,30 @@ class DoctorRepository {
         const years = parseInt(filteringObj.experience, 10);
         const calculatedExperience = new Date().getFullYear() - years;
 
-        doctorQueryBuilder.andWhere("doctor.start_year <= :experience", {
-          experience: calculatedExperience,
-        });
+        doctorQueryBuilder = doctorQueryBuilder.andWhere(
+          "doctor.start_year <= :experience",
+          {
+            experience: calculatedExperience,
+          }
+        );
       }
 
-      if (filteringObj?.review_count) {
-        const subqueryAlias = "rating_count";
+      if (filteringObj?.answer_count) {
+        doctorQueryBuilder = doctorQueryBuilder.andWhere(
+          `(SELECT COUNT(DISTINCT answer.id) FROM answers answer WHERE answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.status_id = 1) > :answer_count`,
+          {
+            answer_count: filteringObj.answer_count,
+          }
+        );
+      }
 
-        const subquery = getQueryManager()
-          .createQueryBuilder(Review, "review")
-          .select("COUNT(review.id)")
-          .where(
-            "review.entity_id = doctor.id AND review.entity_type = 'Doctor'"
-          )
-          .getQuery();
-
-        console.log(subquery);
-
-        doctorQueryBuilder
-          .addSelect(`(${subquery})`, subqueryAlias)
-          .andHaving(`(${subquery}) >= :review_count`, {
-            review_count: filteringObj.review_count,
-          });
+      if (filteringObj?.rating) {
+        return doctorQueryBuilder.andWhere(
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
+          {
+            average_rating: filteringObj.rating,
+          }
+        );
       }
     }
     return doctorQueryBuilder;

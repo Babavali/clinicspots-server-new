@@ -10,7 +10,7 @@ export async function attchFilteringObjToRedisKey(
     filteringObjKeys.forEach((key) => {
       if (key)
         redisKey += `:${key.toUpperCase()}#${_.startCase(
-          filteringObj[key].toLowerCase()
+          filteringObj[key]?.toLowerCase()
         )}`;
     });
   }

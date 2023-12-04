@@ -14,5 +14,6 @@ export type CustomRequest = Request & {
 export type FilteringObj = {
   gender?: string;
   experience?: string;
-  review_count?: string;
+  rating?: string;
+  answer_count?: string;
 };
