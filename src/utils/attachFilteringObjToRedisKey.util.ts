@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { FilteringObj } from "./type";
 
-export async function attchFilteringObjToRedisKey(
+export function attchFilteringObjToRedisKey(
   redisKey: string,
   filteringObj: FilteringObj
 ) {
@@ -9,9 +9,9 @@ export async function attchFilteringObjToRedisKey(
     const filteringObjKeys = Object.keys(filteringObj);
     filteringObjKeys.forEach((key) => {
       if (key)
-        redisKey += `:${key.toUpperCase()}#${_.startCase(
-          filteringObj[key]?.toLowerCase()
-        )}`;
+        redisKey += filteringObj[key]
+          ? `:${key.toUpperCase()}#${filteringObj[key]?.toUpperCase()}`
+          : "";
     });
   }
   return redisKey;

@@ -44,6 +44,7 @@ import redis from "../plugins/redis";
 import { FilteringObj } from "../utils/type";
 import { SelectQueryBuilder } from "typeorm";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
+import { SORTING } from "../utils/enums/sorting.enum";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -172,7 +173,8 @@ class DoctorRepository {
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       }
-      key = await attchFilteringObjToRedisKey(key, filteringObj);
+      key = attchFilteringObjToRedisKey(key, filteringObj);
+
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
@@ -1120,12 +1122,9 @@ class DoctorRepository {
       )
     ) {
       if (filteringObj?.gender) {
-        doctorQueryBuilder = doctorQueryBuilder.andWhere(
-          "doctor.gender = :gender",
-          {
-            gender: _.startCase(filteringObj.gender.toLowerCase()),
-          }
-        );
+        doctorQueryBuilder.andWhere("doctor.gender = :gender", {
+          gender: _.startCase(filteringObj.gender.toLowerCase()),
+        });
       }
 
       if (
@@ -1135,16 +1134,13 @@ class DoctorRepository {
         const years = parseInt(filteringObj.experience, 10);
         const calculatedExperience = new Date().getFullYear() - years;
 
-        doctorQueryBuilder = doctorQueryBuilder.andWhere(
-          "doctor.start_year <= :experience",
-          {
-            experience: calculatedExperience,
-          }
-        );
+        doctorQueryBuilder.andWhere("doctor.start_year <= :experience", {
+          experience: calculatedExperience,
+        });
       }
 
       if (filteringObj?.answer_count) {
-        doctorQueryBuilder = doctorQueryBuilder.andWhere(
+        doctorQueryBuilder.andWhere(
           `(SELECT COUNT(DISTINCT answer.id) FROM answers answer WHERE answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.status_id = 1) > :answer_count`,
           {
             answer_count: filteringObj.answer_count,
@@ -1153,12 +1149,29 @@ class DoctorRepository {
       }
 
       if (filteringObj?.rating) {
-        return doctorQueryBuilder.andWhere(
+        doctorQueryBuilder.andWhere(
           `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
           {
             average_rating: filteringObj.rating,
           }
         );
+      }
+
+      if (
+        filteringObj?.sort &&
+        filteringObj?.sort === SORTING.RATNG_HIGH_TO_LOW
+      ) {
+        doctorQueryBuilder.orderBy(
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
+          "DESC"
+        );
+      }
+
+      if (
+        filteringObj?.sort &&
+        filteringObj?.sort === SORTING.EXPERIENCE_HIGH_TO_LOW
+      ) {
+        doctorQueryBuilder.orderBy("doctor.start_year", "ASC");
       }
     }
     return doctorQueryBuilder;

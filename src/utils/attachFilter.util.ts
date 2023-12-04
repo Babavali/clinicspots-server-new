@@ -7,5 +7,6 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.EXPERIENCE]: queryParams?.experience as string,
     [FILTERING_OBJECT.RATING]: queryParams?.rating as string,
     [FILTERING_OBJECT.ANSWERS_COUNT]: queryParams?.answer_count as string,
+    [FILTERING_OBJECT.SORT]: queryParams?.sort as string,
   };
 }

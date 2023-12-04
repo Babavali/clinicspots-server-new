@@ -16,4 +16,5 @@ export type FilteringObj = {
   experience?: string;
   rating?: string;
   answer_count?: string;
+  sort?: string;
 };
