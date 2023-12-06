@@ -1150,9 +1150,16 @@ class DoctorRepository {
 
       if (filteringObj?.rating) {
         doctorQueryBuilder.andWhere(
-          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) >= :lower_limit`,
           {
-            average_rating: filteringObj.rating,
+            lower_limit: filteringObj.rating,
+          }
+        );
+
+        doctorQueryBuilder.andWhere(
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) <= :upper_limit`,
+          {
+            upper_limit: filteringObj.rating + 1,
           }
         );
       }
