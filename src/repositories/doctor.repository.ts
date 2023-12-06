@@ -1149,17 +1149,14 @@ class DoctorRepository {
       }
 
       if (filteringObj?.rating) {
-        doctorQueryBuilder.andWhere(
-          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) >= :lower_limit`,
-          {
-            lower_limit: filteringObj.rating,
-          }
-        );
+        const ratingLowerLimit = filteringObj.rating;
+        const ratingUpperLimit = parseInt(filteringObj.rating, 10) + 1;
 
         doctorQueryBuilder.andWhere(
-          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) <= :upper_limit`,
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) BETWEEN :lower_limit AND :upper_limit`,
           {
-            upper_limit: filteringObj.rating + 1,
+            lower_limit: ratingLowerLimit,
+            upper_limit: ratingUpperLimit,
           }
         );
       }
