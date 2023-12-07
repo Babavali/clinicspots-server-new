@@ -10,7 +10,8 @@ import {
 import { Area, Service } from "../entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
-import { CustomRequest } from "../utils/type";
+import { CustomRequest, FilteringObj } from "../utils/type";
+import attachFilter from "../utils/attachFilter.util";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -209,8 +210,14 @@ class DoctorController {
     }
   }
 
-  async listing(req: CustomRequest, res: Response) {
+  async listing(
+    req: CustomRequest & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
     try {
+      const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
@@ -233,7 +240,8 @@ class DoctorController {
         },
         { customPage: req.page, xPublicUrl: req.xPublicUrl },
         pageOptionsDto,
-        req.query?.lang_code as string
+        req.query?.lang_code as string,
+        filteringObj
       );
 
       return sendResponse(

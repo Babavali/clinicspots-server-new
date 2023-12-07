@@ -10,3 +10,11 @@ export type CustomRequest = Request & {
   page: Page | undefined;
   xPublicUrl: string;
 };
+
+export type FilteringObj = {
+  gender?: string;
+  experience?: string;
+  rating?: string;
+  answer_count?: string;
+  sort?: string;
+};

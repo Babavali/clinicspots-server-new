@@ -41,6 +41,10 @@ import {
 import { sendRedisResponse } from "../utils/index.util";
 import { getImageUrl } from "../services/image.service";
 import redis from "../plugins/redis";
+import { FilteringObj } from "../utils/type";
+import { SelectQueryBuilder } from "typeorm";
+import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
+import { SORTING } from "../utils/enums/sorting.enum";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -158,7 +162,8 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en"
+    langCode: string = "en",
+    filteringObj: FilteringObj
   ) {
     try {
       let key: string = "";
@@ -168,6 +173,7 @@ class DoctorRepository {
       } else {
         key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       }
+      key = attchFilteringObjToRedisKey(key, filteringObj);
 
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
@@ -366,6 +372,8 @@ class DoctorRepository {
             });
         }
 
+        doctors = await this.attachFilter(filteringObj, doctors);
+
         const ResultedDoctors = await doctors
           .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
@@ -433,6 +441,8 @@ class DoctorRepository {
               ResultedDoctorIds,
             })
             .andWhere("doctor.status_id = 1");
+
+          doctorsArr = await this.attachFilter(filteringObj, doctorsArr);
 
           if (orderedDoctorIds.length > 0) {
             doctorsArr = doctorsArr.orderBy(
@@ -1097,6 +1107,78 @@ class DoctorRepository {
     } catch (error: any) {
       handleDbException(error);
     }
+  }
+
+  async attachFilter<T extends SelectQueryBuilder<Doctor>>(
+    filteringObj: FilteringObj,
+    doctorQueryBuilder: T
+  ): Promise<T> {
+    if (
+      !_.isEmpty(
+        _.omitBy(
+          filteringObj,
+          _.overSome([_.isNil, _.isNaN, _.isUndefined, _.isNull])
+        )
+      )
+    ) {
+      if (filteringObj?.gender) {
+        doctorQueryBuilder.andWhere("doctor.gender = :gender", {
+          gender: _.startCase(filteringObj.gender.toLowerCase()),
+        });
+      }
+
+      if (
+        filteringObj?.experience &&
+        ["5", "10", "15", "20"].includes(filteringObj.experience)
+      ) {
+        const years = parseInt(filteringObj.experience, 10);
+        const calculatedExperience = new Date().getFullYear() - years;
+
+        doctorQueryBuilder.andWhere("doctor.start_year <= :experience", {
+          experience: calculatedExperience,
+        });
+      }
+
+      if (filteringObj?.answer_count) {
+        doctorQueryBuilder.andWhere(
+          `(SELECT COUNT(DISTINCT answer.id) FROM answers answer WHERE answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.status_id = 1) > :answer_count`,
+          {
+            answer_count: filteringObj.answer_count,
+          }
+        );
+      }
+
+      if (filteringObj?.rating) {
+        const ratingLowerLimit = filteringObj.rating;
+        const ratingUpperLimit = parseInt(filteringObj.rating, 10) + 1;
+
+        doctorQueryBuilder.andWhere(
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) BETWEEN :lower_limit AND :upper_limit`,
+          {
+            lower_limit: ratingLowerLimit,
+            upper_limit: ratingUpperLimit,
+          }
+        );
+      }
+
+      if (
+        filteringObj?.sort &&
+        filteringObj?.sort === SORTING.RATNG_HIGH_TO_LOW
+      ) {
+        doctorQueryBuilder.orderBy(
+          `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
+          "DESC"
+        );
+      }
+
+      if (
+        filteringObj?.sort &&
+        filteringObj?.sort === SORTING.EXPERIENCE_HIGH_TO_LOW
+      ) {
+        doctorQueryBuilder.orderBy("doctor.start_year", "ASC");
+      }
+    }
+    return doctorQueryBuilder;
   }
 }
 
