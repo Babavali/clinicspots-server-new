@@ -400,7 +400,11 @@ class DoctorService {
             service
           ),
           custom_links: await this.getCustomListingLinks(customPage),
-          related_faqs: await this.getListingFaqs(specializationOrService),
+          related_faqs: await this.getListingFaqs(
+            specializationOrService,
+            pageType,
+            countryOrCity
+          ),
           related_questions: await this.getRelatedQuestions(
             specialization,
             service,
@@ -1099,15 +1103,18 @@ class DoctorService {
     }
   }
 
-  async getListingFaqs(specializationOrService: Slug) {
+  async getListingFaqs(
+    specializationOrService: Slug,
+    pageType: string,
+    countryOrCity: number
+  ) {
     try {
       let result: { label: string; data: {}[] } = {
         label: "Frequently Asked Questions",
         data: [],
       };
-
       if (specializationOrService?.sluggable_type) {
-        const redisKey = `${REDIS_KEYS.DOCTOR_LISTING_FAQ}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}`;
+        const redisKey = `${REDIS_KEYS.DOCTOR_LISTING_FAQ}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService.sluggable_type}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE_ID}#${specializationOrService.sluggable_id}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}:${countryOrCity}`;
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -1121,8 +1128,10 @@ class DoctorService {
             _.capitalize(ENTITY.SPECIALIZATION)
           ) {
             result.data =
-              await this.specializationRepo.getFaqsBySpecilizationId(
-                specializationOrService.sluggable_id
+              await this.specializationRepo.getFaqsBySpecilizationIdAndLocationId(
+                specializationOrService.sluggable_id,
+                pageType,
+                countryOrCity
               );
           } else if (
             specializationOrService?.sluggable_type ===

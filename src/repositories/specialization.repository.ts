@@ -508,7 +508,11 @@ class SpecializationRepository {
     }
   }
 
-  async getFaqsBySpecilizationId(specializationId: number): Promise<
+  async getFaqsBySpecilizationIdAndLocationId(
+    specializationId: number,
+    pageType: string,
+    countryOrCity: number
+  ): Promise<
     {
       id: number;
       question: string;
@@ -524,20 +528,20 @@ class SpecializationRepository {
 
       if (specializationId) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:`
         );
 
         if (cacheResults) {
           logCacheHit(
             ENTITY.SPECIALIZATION,
-            this.getFaqsBySpecilizationId.name
+            this.getFaqsBySpecilizationIdAndLocationId.name
           );
 
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(
             ENTITY.SPECIALIZATION,
-            this.getFaqsBySpecilizationId.name
+            this.getFaqsBySpecilizationIdAndLocationId.name
           );
 
           faqs = await getQueryManager()

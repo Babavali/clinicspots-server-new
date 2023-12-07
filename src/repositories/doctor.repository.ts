@@ -1163,7 +1163,7 @@ class DoctorRepository {
 
       if (
         filteringObj?.sort &&
-        filteringObj?.sort === SORTING.RATNG_HIGH_TO_LOW
+        filteringObj?.sort === SORTING.RATING_HIGH_TO_LOW
       ) {
         doctorQueryBuilder.orderBy(
           `(SELECT AVG(review.rating) FROM reviews review WHERE review.entity_id = doctor.id AND review.entity_type = 'Doctor' AND review.status_id = 1) > :average_rating`,
