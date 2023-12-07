@@ -123,7 +123,7 @@ class DoctorService {
         geo_text: "",
       };
 
-      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
       redisKey = attchFilteringObjToRedisKey(redisKey, filteringObj);
 
       const cacheResults = await redisClient.get(redisKey);
