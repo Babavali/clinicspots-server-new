@@ -1067,7 +1067,6 @@ class FacilityService {
                 doctor.visiting_hours
               ),
               ..._.omit(doctor, [
-                "id",
                 "first_name",
                 "last_name",
                 "specializations",
