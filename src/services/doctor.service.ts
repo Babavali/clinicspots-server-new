@@ -1139,7 +1139,9 @@ class DoctorService {
           ) {
             result.data =
               await this.serviceRepo.getFaqsByServiceIdAndLocationId(
-                specializationOrService.sluggable_id
+                specializationOrService.sluggable_id,
+                pageType,
+                countryOrCity
               );
           }
           if (result.data.length > 10) {

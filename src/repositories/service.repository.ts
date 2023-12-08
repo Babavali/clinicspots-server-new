@@ -29,7 +29,13 @@ import {
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
+import { FaqSpeciality } from "../entity/faqSpeciality.entity";
+import _ from "lodash";
+import { container } from "../loaders/container";
 class ServiceRepository {
+  protected cityRepo = container.cradle.cityRepository;
+  protected categoryRepo = container.cradle.categoryRepo;
+
   async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
       if (serviceSlug) {
@@ -512,7 +518,11 @@ class ServiceRepository {
     }
   }
 
-  async getFaqsByServiceIdAndLocationId(serviceId: number): Promise<
+  async getFaqsByServiceIdAndLocationId(
+    serviceId: number,
+    pageType: string,
+    countryOrCity: number
+  ): Promise<
     {
       id: number;
       question: string;
@@ -525,11 +535,10 @@ class ServiceRepository {
         question: string;
         answer: string;
       }[] = [];
-
+      let redisKey = "";
       if (serviceId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`
-        );
+        redisKey = `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -544,33 +553,99 @@ class ServiceRepository {
             this.getFaqsByServiceIdAndLocationId.name
           );
 
-          faqs = await getQueryManager()
-            .createQueryBuilder(Tag, "tag")
-            .select([
-              "faq.id AS id",
-              "faq.question AS question",
-              "faq.answer AS answer",
-            ])
-            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-            .innerJoin(
-              Faq,
-              "faq",
-              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-            )
-            .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
-              serviceId,
-            })
-            .andWhere("faq.status_id = 1")
-            .orderBy("faq.updated_at", "DESC")
-            .getRawMany();
+          // faqs = await getQueryManager()
+          //   .createQueryBuilder(Tag, "tag")
+          //   .select([
+          //     "faq.id AS id",
+          //     "faq.question AS question",
+          //     "faq.answer AS answer",
+          //   ])
+          //   .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+          //   .innerJoin(
+          //     Faq,
+          //     "faq",
+          //     "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+          //   )
+          //   .where("tag.owner_id = :serviceId AND tag.owner_type = 'Service'", {
+          //     serviceId,
+          //   })
+          //   .andWhere("faq.status_id = 1")
+          //   .orderBy("faq.updated_at", "DESC")
+          //   .getRawMany();
 
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SERVICE_ID}#${serviceId}`,
-            JSON.stringify(faqs),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          if (pageType.indexOf(ENTITY.COUNTRY.toLowerCase()) === -1) {
+            faqs = await getQueryManager()
+              .createQueryBuilder(Faq, "faq")
+              .select([
+                "faq.id AS id",
+                "faq.question AS question",
+                "faq.answer AS answer",
+              ])
+              .leftJoin(
+                FaqSpeciality,
+                "speciality",
+                "speciality.faq_id = faq.id"
+              )
+              .where(
+                "speciality.speciality_id = :specId AND speciality.speciality_type = :specType AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
+                {
+                  specId: serviceId,
+                  specType: _.startCase(ENTITY.SERVICE.toLowerCase()),
+                  locationId: countryOrCity,
+                  locationType: _.startCase(ENTITY.CITY.toLowerCase()),
+                }
+              )
+              .andWhere("faq.on_doctor_listing = 1")
+              .limit(8)
+              .getRawMany();
+          }
+
+          const country = await this.cityRepo.getCountryByCityId(countryOrCity);
+
+          if (faqs.length < 8) {
+            const newFaqs = await getQueryManager()
+              .createQueryBuilder(Faq, "faq")
+              .select([
+                "faq.id AS id",
+                "faq.question AS question",
+                "faq.answer AS answer",
+              ])
+              .leftJoin(
+                FaqSpeciality,
+                "speciality",
+                "speciality.faq_id = faq.id"
+              )
+              .where(
+                "speciality.speciality_id = :specId AND speciality.speciality_type = :specType AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
+                {
+                  specId: serviceId,
+                  specType: _.startCase(ENTITY.SERVICE.toLowerCase()),
+                  locationId: country?.id,
+                  locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
+                }
+              )
+              .andWhere("faq.on_doctor_listing = 1")
+              .limit(8)
+              .getRawMany();
+            faqs.push(...newFaqs);
+            faqs = [...new Set(faqs)];
+          }
+
+          if (faqs.length < 8) {
+            const categories = await this.getServiceOnlyParentCategories(
+              serviceId
+            );
+
+            const newFaqs = await this.categoryRepo.getFaqsByCategoryId(
+              categories[0]?.id
+            );
+            faqs.push(...newFaqs);
+            faqs = [...new Set(faqs)];
+          }
+
+          await redisClient.set(redisKey, JSON.stringify(faqs), {
+            EX: EXPIRY.TWO_DAYS,
+          });
         }
       }
 

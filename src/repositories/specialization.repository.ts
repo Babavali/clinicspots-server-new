@@ -567,25 +567,32 @@ class SpecializationRepository {
           //   .orderBy("faq.updated_at", "DESC")
           //   .getRawMany();
 
-          faqs = await getQueryManager()
-            .createQueryBuilder(Faq, "faq")
-            .select([
-              "faq.id AS id",
-              "faq.question AS question",
-              "faq.answer AS answer",
-            ])
-            .leftJoin(FaqSpeciality, "speciality", "speciality.faq_id = faq.id")
-            .where(
-              "speciality.speciality_id = :specId AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
-              {
-                specId: specializationId,
-                locationId: countryOrCity,
-                locationType: _.startCase(ENTITY.CITY.toLowerCase()),
-              }
-            )
-            .andWhere("faq.on_doctor_listing = 1")
-            .limit(8)
-            .getRawMany();
+          if (pageType.indexOf(ENTITY.COUNTRY.toLowerCase()) === -1) {
+            faqs = await getQueryManager()
+              .createQueryBuilder(Faq, "faq")
+              .select([
+                "faq.id AS id",
+                "faq.question AS question",
+                "faq.answer AS answer",
+              ])
+              .leftJoin(
+                FaqSpeciality,
+                "speciality",
+                "speciality.faq_id = faq.id"
+              )
+              .where(
+                "speciality.speciality_id = :specId AND speciality.speciality_type = :specType AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
+                {
+                  specId: specializationId,
+                  specType: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
+                  locationId: countryOrCity,
+                  locationType: _.startCase(ENTITY.CITY.toLowerCase()),
+                }
+              )
+              .andWhere("faq.on_doctor_listing = 1")
+              .limit(8)
+              .getRawMany();
+          }
 
           const country = await this.cityRepo.getCountryByCityId(countryOrCity);
 
@@ -603,9 +610,10 @@ class SpecializationRepository {
                 "speciality.faq_id = faq.id"
               )
               .where(
-                "speciality.speciality_id = :specId AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
+                "speciality.speciality_id = :specId AND speciality.speciality_type = :specType AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
                 {
                   specId: specializationId,
+                  specType: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
                   locationId: country?.id,
                   locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
                 }
@@ -630,7 +638,7 @@ class SpecializationRepository {
           }
 
           await redisClient.set(redisKey, JSON.stringify(faqs), {
-            EX: EXPIRY.FOURTEEN_DAYS,
+            EX: EXPIRY.TWO_DAYS,
           });
         }
       }
