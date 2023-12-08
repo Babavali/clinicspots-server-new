@@ -1137,9 +1137,10 @@ class DoctorService {
             specializationOrService?.sluggable_type ===
             _.capitalize(ENTITY.SERVICE)
           ) {
-            result.data = await this.serviceRepo.getFaqsByServiceId(
-              specializationOrService.sluggable_id
-            );
+            result.data =
+              await this.serviceRepo.getFaqsByServiceIdAndLocationId(
+                specializationOrService.sluggable_id
+              );
           }
           if (result.data.length > 10) {
             result.data = result.data.slice(0, 10);

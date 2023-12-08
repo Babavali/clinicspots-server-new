@@ -512,7 +512,7 @@ class ServiceRepository {
     }
   }
 
-  async getFaqsByServiceId(serviceId: number): Promise<
+  async getFaqsByServiceIdAndLocationId(serviceId: number): Promise<
     {
       id: number;
       question: string;
@@ -532,11 +532,17 @@ class ServiceRepository {
         );
 
         if (cacheResults) {
-          logCacheHit(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+          logCacheHit(
+            ENTITY.SERVICE,
+            this.getFaqsByServiceIdAndLocationId.name
+          );
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.SERVICE, this.getFaqsByServiceId.name);
+          logCacheMiss(
+            ENTITY.SERVICE,
+            this.getFaqsByServiceIdAndLocationId.name
+          );
 
           faqs = await getQueryManager()
             .createQueryBuilder(Tag, "tag")

@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Categorizable,
@@ -10,9 +11,8 @@ import {
   Specialization,
   SpecializationOwner,
   State,
-  Tag,
-  Taggable,
 } from "../entity";
+import { FaqSpeciality } from "../entity/faqSpeciality.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
@@ -32,6 +32,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class SpecializationRepository {
   protected countryRepo = container.cradle.countryRepository;
   protected cityRepo = container.cradle.cityRepository;
+  protected categoryRepo = container.cradle.categoryRepo;
 
   async getSpecializationById(specId: number): Promise<GetSpecEntity> {
     try {
@@ -525,11 +526,10 @@ class SpecializationRepository {
         question: string;
         answer: string;
       }[] = [];
-
+      let redisKey = "";
       if (specializationId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:`
-        );
+        redisKey = `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(
@@ -544,36 +544,94 @@ class SpecializationRepository {
             this.getFaqsBySpecilizationIdAndLocationId.name
           );
 
+          // faqs = await getQueryManager()
+          //   .createQueryBuilder(Tag, "tag")
+          //   .select([
+          //     "faq.id AS id",
+          //     "faq.question AS question",
+          //     "faq.answer AS answer",
+          //   ])
+          //   .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
+          //   .innerJoin(
+          //     Faq,
+          //     "faq",
+          //     "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
+          //   )
+          //   .where(
+          //     "tag.owner_id = :specializationId AND tag.owner_type = 'Specialization'",
+          //     {
+          //       specializationId,
+          //     }
+          //   )
+          //   .andWhere("faq.status_id = 1")
+          //   .orderBy("faq.updated_at", "DESC")
+          //   .getRawMany();
+
           faqs = await getQueryManager()
-            .createQueryBuilder(Tag, "tag")
+            .createQueryBuilder(Faq, "faq")
             .select([
               "faq.id AS id",
               "faq.question AS question",
               "faq.answer AS answer",
             ])
-            .innerJoin(Taggable, "taggable", "taggable.tag_id = tag.id")
-            .innerJoin(
-              Faq,
-              "faq",
-              "faq.id = taggable.taggable_id AND taggable.taggable_type = 'Faq'"
-            )
+            .leftJoin(FaqSpeciality, "speciality", "speciality.faq_id = faq.id")
             .where(
-              "tag.owner_id = :specializationId AND tag.owner_type = 'Specialization'",
+              "speciality.speciality_id = :specId AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
               {
-                specializationId,
+                specId: specializationId,
+                locationId: countryOrCity,
+                locationType: _.startCase(ENTITY.CITY.toLowerCase()),
               }
             )
-            .andWhere("faq.status_id = 1")
-            .orderBy("faq.updated_at", "DESC")
+            .andWhere("faq.on_doctor_listing = 1")
+            .limit(8)
             .getRawMany();
 
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.SPECIALIZATION_ID}#${specializationId}`,
-            JSON.stringify(faqs),
-            {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            }
-          );
+          const country = await this.cityRepo.getCountryByCityId(countryOrCity);
+
+          if (faqs.length < 8) {
+            const newFaqs = await getQueryManager()
+              .createQueryBuilder(Faq, "faq")
+              .select([
+                "faq.id AS id",
+                "faq.question AS question",
+                "faq.answer AS answer",
+              ])
+              .leftJoin(
+                FaqSpeciality,
+                "speciality",
+                "speciality.faq_id = faq.id"
+              )
+              .where(
+                "speciality.speciality_id = :specId AND (speciality.location_id = :locationId AND speciality.location_type = :locationType)",
+                {
+                  specId: specializationId,
+                  locationId: country?.id,
+                  locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
+                }
+              )
+              .andWhere("faq.on_doctor_listing = 1")
+              .limit(8)
+              .getRawMany();
+            faqs.push(...newFaqs);
+            faqs = [...new Set(faqs)];
+          }
+
+          if (faqs.length < 8) {
+            const categories = await this.getSpecializationOnlyParentCategories(
+              specializationId
+            );
+
+            const newFaqs = await this.categoryRepo.getFaqsByCategoryId(
+              categories[0]?.id
+            );
+            faqs.push(...newFaqs);
+            faqs = [...new Set(faqs)];
+          }
+
+          await redisClient.set(redisKey, JSON.stringify(faqs), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
         }
       }
 

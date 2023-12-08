@@ -21,6 +21,12 @@ export class Faq {
   @Column()
   status_id!: number;
 
+  @Column()
+  on_facility_listing!: number;
+
+  @Column()
+  on_doctor_listing!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 
