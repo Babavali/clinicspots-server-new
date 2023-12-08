@@ -114,7 +114,6 @@ class FacilityService {
       doctors.data = doctors.data.map((obj) => {
         return {
           ..._.omit(obj, [
-            "id",
             "first_name",
             "last_name",
             "specializations",
