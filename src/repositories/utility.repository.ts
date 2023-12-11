@@ -24,7 +24,7 @@ class UtilityRepository {
         .into(Actionables)
         .values({
           entity_id: body?.entity_id,
-          entity_type: _.startCase(body?.entity_type.toLowerCase()),
+          entity_type: _.startCase(body?.entity_type?.toLowerCase()),
           location_id: body?.city_id,
           location_type: _.startCase(ENTITY.CITY.toLowerCase()),
           url: body?.url,
