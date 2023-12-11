@@ -1470,7 +1470,7 @@ class FacilityService {
             category,
             cityStateCountry
           ),
-          faqs: await this.getRelatedFaq(category),
+          faqs: await this.getRelatedFaq(category, pageType, cityStateCountry),
           lead_form_source: { category_id: category?.id || null },
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
@@ -3058,7 +3058,9 @@ class FacilityService {
   }
 
   async getRelatedFaq(
-    category: GetCategoryEntity
+    category: GetCategoryEntity,
+    pageType: string,
+    cityStateCountry: { id: number; name: string; slug: string } | null
   ): Promise<{ label: string; data: LooseObject[] }> {
     try {
       let result: { label: string; data: LooseObject[] } = {
@@ -3067,11 +3069,10 @@ class FacilityService {
       };
 
       let faqs;
-
+      let redisKey = "";
       if (category?.id) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
-        );
+        redisKey = `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${cityStateCountry?.id}`;
+        const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getRelatedFaq.name);
@@ -3080,17 +3081,18 @@ class FacilityService {
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getRelatedFaq.name);
 
-          faqs = await this.categoryRepo.getFaqsByCategoryId(category.id);
+          faqs = await this.categoryRepo.getFaqsByCategoryId(
+            category.id,
+            ENTITY.FACILITY,
+            pageType,
+            cityStateCountry?.id || 101
+          );
 
           if (faqs?.length > 0) result.data = faqs;
 
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
-            JSON.stringify(result),
-            {
-              EX: EXPIRY.SEVEN_DAYS,
-            }
-          );
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.SEVEN_DAYS,
+          });
         }
       }
 
@@ -3365,7 +3367,7 @@ class FacilityService {
         cityStateCountry?.name
       ) {
         breadcrumbs["Hospitals"] = "/hospitals";
-        const city = await this.cityRepo.getCityByAreaId(cityStateCountry?.id);
+        const city = await this.areaRepo.getCityByAreaId(cityStateCountry?.id);
 
         breadcrumbs[
           `Hospitals in ${cityStateCountry.name}`
@@ -3389,7 +3391,7 @@ class FacilityService {
         cityStateCountry?.slug
       ) {
         breadcrumbs["Clinics"] = "/clinics";
-        const city = await this.cityRepo.getCityByAreaId(cityStateCountry?.id);
+        const city = await this.areaRepo.getCityByAreaId(cityStateCountry?.id);
         breadcrumbs[
           `Clinics in ${cityStateCountry.name}`
         ] = `/clinics/${city?.slug}/${cityStateCountry.slug}`;

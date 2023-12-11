@@ -631,7 +631,10 @@ class SpecializationRepository {
             );
 
             const newFaqs = await this.categoryRepo.getFaqsByCategoryId(
-              categories[0]?.id
+              categories[0]?.id,
+              ENTITY.DOCTOR,
+              pageType,
+              countryOrCity || 101
             );
             faqs.push(...newFaqs);
             faqs = [...new Set(faqs)];

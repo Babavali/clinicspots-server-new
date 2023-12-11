@@ -35,8 +35,12 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { FaqSpeciality } from "../entity/faqSpeciality.entity";
+import { container } from "../loaders/container";
 
 class CategoryRepository {
+  protected cityRepo = container.cradle.cityRepository;
+  protected areaRepo = container.cradle.areaRepo;
   async getCategoryBySlug(categorySlug: string): Promise<GetCategoryEntity> {
     try {
       if (categorySlug) {
@@ -527,7 +531,12 @@ class CategoryRepository {
     }
   }
 
-  async getFaqsByCategoryId(categoryId: number | undefined): Promise<
+  async getFaqsByCategoryId(
+    categoryId: number | undefined,
+    entityType: string,
+    pageType: string,
+    locationId: number
+  ): Promise<
     {
       id: number;
       question: string;
@@ -542,7 +551,7 @@ class CategoryRepository {
       }[] = [];
 
       if (categoryId) {
-        const redisKey = `${REDIS_KEYS.CATEGORY_FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const redisKey = `${REDIS_KEYS.CATEGORY_FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.CITY_STATE_OR_COUNTRY}#${locationId}`;
         const cacheResults = await redis.get(redisKey);
 
         if (cacheResults) {
@@ -552,17 +561,84 @@ class CategoryRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getFaqsByCategoryId.name);
 
-          const faqs = await getQueryManager()
+          let queryBuilder = getQueryManager()
             .createQueryBuilder(CategoryFaq, "catFaq")
             .select([
               "faq.id AS id",
               "faq.question AS question",
               "faq.answer AS answer",
             ])
-            .where("catFaq.category_id = :categoryId", { categoryId })
             .innerJoin(Faq, "faq", "faq.id = catFaq.faq_id")
-            .limit(8)
-            .getRawMany();
+            .leftJoin(
+              FaqSpeciality,
+              "faqSpeciality",
+              "faqSpeciality.faq_id = faq.id"
+            )
+            .where("catFaq.category_id = :categoryId", { categoryId });
+
+          if ([ENTITY.FACILITY.valueOf()].includes(entityType)) {
+            queryBuilder = queryBuilder.andWhere("faq.on_facility_listing = 1");
+          }
+
+          if ([ENTITY.DOCTOR.valueOf()].includes(entityType)) {
+            queryBuilder = queryBuilder.andWhere("faq.on_doctor_listing = 1");
+          }
+
+          if (
+            pageType.toLowerCase().indexOf("country") > -1 ||
+            pageType.toLowerCase().indexOf("india") > -1
+          ) {
+            queryBuilder = queryBuilder.andWhere(
+              "faqSpeciality.location_id = :locationId AND faqSpeciality.location_type = :locationType",
+              {
+                locationId,
+                locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
+              }
+            );
+          } else if (pageType.toLowerCase().indexOf("city") > -1) {
+            queryBuilder = queryBuilder.andWhere(
+              "faqSpeciality.location_id = :locationId AND faqSpeciality.location_type = :locationType",
+              {
+                locationId,
+                locationType: _.startCase(ENTITY.CITY.toLowerCase()),
+              }
+            );
+            if ((await queryBuilder.getCount()) < 8) {
+              const countryId = await this.cityRepo.getCountryByCityId(
+                locationId
+              );
+              queryBuilder = queryBuilder.orWhere(
+                "faqSpeciality.location_id = :locationId AND faqSpeciality.location_type = :locationType",
+                {
+                  locationId: countryId?.id,
+                  locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
+                }
+              );
+            }
+          } else if (pageType.toLowerCase().indexOf("area") > -1) {
+            const city = await this.areaRepo.getCityByAreaId(locationId);
+            queryBuilder = queryBuilder.andWhere(
+              "faqSpeciality.location_id = :locationId AND faqSpeciality.location_type = :locationType",
+              {
+                locationId: city?.id,
+                locationType: _.startCase(ENTITY.CITY.toLowerCase()),
+              }
+            );
+            if ((await queryBuilder.getCount()) < 8) {
+              const countryId = await this.cityRepo.getCountryByCityId(
+                city?.id
+              );
+              queryBuilder = queryBuilder.orWhere(
+                "faqSpeciality.location_id = :locationId AND faqSpeciality.location_type = :locationType",
+                {
+                  locationId: countryId?.id,
+                  locationType: _.startCase(ENTITY.COUNTRY.toLowerCase()),
+                }
+              );
+            }
+          }
+
+          const faqs = await queryBuilder.limit(8).getRawMany();
 
           if (faqs.length > 0) result = faqs;
 
