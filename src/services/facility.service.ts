@@ -1358,6 +1358,8 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
+                await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY);
+
                 const rating = await this.facilityRepo.getFacilityRatings(
                   facility?.id
                 );

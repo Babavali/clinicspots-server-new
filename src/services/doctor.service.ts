@@ -182,6 +182,7 @@ class DoctorService {
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
+            await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR);
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
 
