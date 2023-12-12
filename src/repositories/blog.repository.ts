@@ -54,10 +54,6 @@ class BlogRepository {
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS categories",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
-            .addSelect(
-              "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-              "view_count"
-            )
             .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", {
               blogSlug,
             })
@@ -155,10 +151,6 @@ class BlogRepository {
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS CATEGORY",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
-            .addSelect(
-              "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-              "view_count"
-            )
             .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
             .leftJoin("blog.employee", "employee")
             .leftJoin("blog.doctor", "doctor")

@@ -242,7 +242,7 @@ class BlogService {
           },
           last_edit: this.formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
-          views_count: blog?.view_count,
+          views_count: (await this.blogRepo.getBlogViewCount(blog.id)).view_count || 0,
         };
 
         if (lang_code !== "en") {

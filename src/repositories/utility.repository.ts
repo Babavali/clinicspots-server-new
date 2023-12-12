@@ -44,20 +44,37 @@ class UtilityRepository {
   async incrementViewCount(entityId: number, entityType: String) {
     try {
       if (entityId) {
-        await getQueryManager()
-          .createQueryBuilder()
-          .insert()
-          .into(View)
-          .values({
-            viewable_id: entityId,
-            viewable_type: _.startCase(entityType.toLowerCase()),
-            count: 1,
-            viewed_at: new Date(),
-            created_at: new Date(),
-            updated_at: new Date(),
-          })
-          .updateEntity(false)
-          .execute();
+        const checkIfAlreadyPresent = await getQueryManager()
+          .createQueryBuilder(View, "view")
+          .where("view.viewable_id = :entityId AND view.viewable_type = :entityType", { entityId, entityType })
+          .getRawOne()
+
+        if (checkIfAlreadyPresent) {
+          await getQueryManager()
+            .createQueryBuilder()
+            .update(View)
+            .set({
+              count: checkIfAlreadyPresent.view_count + 1,
+              updated_at: new Date(),
+            })
+            .where("id = :viewId", { viewId: checkIfAlreadyPresent.view_id })
+            .execute();
+        } else {
+          await getQueryManager()
+            .createQueryBuilder()
+            .insert()
+            .into(View)
+            .values({
+              viewable_id: entityId,
+              viewable_type: _.startCase(entityType.toLowerCase()),
+              count: 1,
+              viewed_at: new Date(),
+              created_at: new Date(),
+              updated_at: new Date(),
+            })
+            .updateEntity(false)
+            .execute();
+        }
       }
     } catch (err: any) {
       handleDbException(err);
