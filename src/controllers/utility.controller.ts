@@ -10,11 +10,25 @@ class UtilityController {
   protected utilityService = container.cradle.utilityService;
   constructor() {
     this.addClick = this.addClick.bind(this);
+    this.gpt = this.gpt.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.addClick(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async gpt(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.gpt(req.body);
       return sendResponse(
         res,
         { success: true, data: result },

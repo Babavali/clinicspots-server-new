@@ -20,4 +20,14 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async gpt(body) {
+    try {
+      const result = await this.utilityRepository.gpt(body);
+      return result;
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
 }

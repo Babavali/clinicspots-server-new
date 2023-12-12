@@ -6,5 +6,7 @@ const utilityController = container.cradle.utilityController;
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
+//@ts-ignore
+router.post("/gpt", utilityController.gpt);
 
 export default router;

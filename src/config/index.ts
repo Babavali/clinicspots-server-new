@@ -74,4 +74,9 @@ export default {
   sqs: {
     queue_url: process.env.SQS_QUEUE_URL,
   },
+
+  open_ai: {
+    api_key: process.env.OPENAI_API_KEY,
+    organization_id: process.env.OPENAI_ORGANIZATION_ID,
+  },
 };
