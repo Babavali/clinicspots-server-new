@@ -846,7 +846,10 @@ class FacilityRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
-        .select(["facility.type AS type"])
+        .select([
+          "facility.type AS type",
+          "facility.id AS id"
+        ])
         .innerJoin(
           Slug,
           "slug",
@@ -1445,7 +1448,7 @@ class FacilityRepository {
         serviceIds =
           serviceIds?.concat(
             parseInt(customPage?.meta_data?.query_parameters?.services, 10) ||
-              []
+            []
           ) || [];
         specializationIds =
           specializationIds?.concat(

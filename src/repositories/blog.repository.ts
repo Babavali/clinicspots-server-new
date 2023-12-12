@@ -19,29 +19,6 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
 class BlogRepository {
-  async incrementBlogViewCount(blogId: number) {
-    try {
-      if (blogId) {
-        await getQueryManager()
-          .createQueryBuilder()
-          .insert()
-          .into(View)
-          .values({
-            viewable_id: blogId,
-            viewable_type: _.startCase(ENTITY.BLOG.toLowerCase()),
-            count: 1,
-            viewed_at: new Date(),
-            created_at: new Date(),
-            updated_at: new Date(),
-          })
-          .updateEntity(false)
-          .execute();
-      }
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
   async getBlogBySlug(blogSlug: string) {
     try {
       if (blogSlug) {

@@ -4,6 +4,8 @@ import { Actionables } from "../entity/actionables.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { String } from "aws-sdk/clients/batch";
+import { View } from "../entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -38,6 +40,30 @@ class UtilityRepository {
       throw handleDbException(error);
     }
   }
+
+  async incrementViewCount(entityId: number, entityType: String) {
+    try {
+      if (entityId) {
+        await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(View)
+          .values({
+            viewable_id: entityId,
+            viewable_type: _.startCase(entityType.toLowerCase()),
+            count: 1,
+            viewed_at: new Date(),
+            created_at: new Date(),
+            updated_at: new Date(),
+          })
+          .updateEntity(false)
+          .execute();
+      }
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
 }
 
 export default UtilityRepository;
