@@ -3265,7 +3265,10 @@ class DoctorService {
           }
         })
         )
-        return analytics;
+        return {
+          urls: analytics,
+          view_count: (await this.utilityRepo.getViewCount(doctorId.doctor_id, ENTITY.DOCTOR)).view_count || 0
+        };
       }
 
     } catch (error: any) {
