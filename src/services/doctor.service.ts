@@ -3251,6 +3251,31 @@ class DoctorService {
     }
   }
 
+  async getDoctorAnalytics(doctorKey: string) {
+    try {
+      const doctorId = await this.doctorRepo.getDoctorId(doctorKey);
+      const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(doctorId.doctor_id);
+      if (doctorListedUrls.url.length > 0) {
+        const analytics = await Promise.all(doctorListedUrls.url.map(async (url) => {
+          return {
+            url,
+            call_now_clicks: (await this.doctorRepo.getDoctorActionables(doctorId.doctor_id, url, "CALL_NOW"))?.length,
+            enquire_now_clicks: (await this.doctorRepo.getDoctorActionables(doctorId.doctor_id, url, "ENQUIRE_NOW"))?.length,
+            submit_button_clicks: (await this.doctorRepo.getDoctorActionables(doctorId.doctor_id, url, "SUBMIT"))?.length
+          }
+        })
+        )
+        return {
+          urls: analytics,
+          view_count: (await this.utilityRepo.getViewCount(doctorId.doctor_id, ENTITY.DOCTOR)).view_count || 0
+        };
+      }
+
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   convertTime12to24(time12h: any) {
     try {
       if (time12h) {
