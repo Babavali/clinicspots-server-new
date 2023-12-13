@@ -44,37 +44,20 @@ class UtilityRepository {
   async incrementViewCount(entityId: number, entityType: String) {
     try {
       if (entityId) {
-        const checkIfAlreadyPresent = await getQueryManager()
-          .createQueryBuilder(View, "view")
-          .where("view.viewable_id = :entityId AND view.viewable_type = :entityType", { entityId, entityType })
-          .getRawOne()
-
-        if (checkIfAlreadyPresent) {
-          await getQueryManager()
-            .createQueryBuilder()
-            .update(View)
-            .set({
-              count: checkIfAlreadyPresent.view_count + 1,
-              updated_at: new Date(),
-            })
-            .where("id = :viewId", { viewId: checkIfAlreadyPresent.view_id })
-            .execute();
-        } else {
-          await getQueryManager()
-            .createQueryBuilder()
-            .insert()
-            .into(View)
-            .values({
-              viewable_id: entityId,
-              viewable_type: _.startCase(entityType.toLowerCase()),
-              count: 1,
-              viewed_at: new Date(),
-              created_at: new Date(),
-              updated_at: new Date(),
-            })
-            .updateEntity(false)
-            .execute();
-        }
+        await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(View)
+          .values({
+            viewable_id: entityId,
+            viewable_type: _.startCase(entityType.toLowerCase()),
+            count: 1,
+            viewed_at: new Date(),
+            created_at: new Date(),
+            updated_at: new Date(),
+          })
+          .updateEntity(false)
+          .execute();
       }
     } catch (err: any) {
       handleDbException(err);
@@ -85,8 +68,8 @@ class UtilityRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(View, "view")
-        .select("view.count AS view_count")
-        .where("view.viewable_id = :blogId", { entityId })
+        .select(["SUM(view.count) AS view_count"])
+        .where("view.viewable_id = :entityId", { entityId })
         .andWhere("view.viewable_type = :entityType", { entityType })
         .getRawOne();
     } catch (err: any) {
