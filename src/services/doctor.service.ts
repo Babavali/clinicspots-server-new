@@ -67,6 +67,7 @@ class DoctorService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -131,6 +132,10 @@ class DoctorService {
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
 
+        JSON.parse(cacheResults).doctors.data.map(async (doctor) => {
+          await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR);
+        })
+
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorListing.name);
@@ -177,6 +182,7 @@ class DoctorService {
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
+            await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR);
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
 
@@ -2150,6 +2156,8 @@ class DoctorService {
       if (!doctor?.id) {
         throw new NotFound({ message: "Doctor not found or published" });
       }
+
+      await this.utilityRepo.incrementViewCount(doctor?.id, ENTITY.DOCTOR);
 
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];

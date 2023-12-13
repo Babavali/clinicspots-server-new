@@ -365,11 +365,15 @@ class DoctorRepository {
 
         const OrderedDoctors = customPage?.meta_data?.ordered_doctors;
 
+        orderedDoctorIds = _.map(OrderedDoctors, "id").reverse();
+
         if (OrderedDoctors?.length > 0) {
-          orderedDoctorIds = _.map(OrderedDoctors, "id").reverse();
-          doctors = doctors
-            .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
-            .orWhere("doctor.id IN (:...orderedDoctorIds)", {
+          doctors = doctors.orderBy(
+            `field(doctor.id, ${orderedDoctorIds})`,
+            "DESC"
+          );
+          if (pageOptionsDto?.page === 1)
+            doctors = doctors.orWhere("doctor.id IN (:...orderedDoctorIds)", {
               orderedDoctorIds,
             });
         }

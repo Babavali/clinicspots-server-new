@@ -27,6 +27,7 @@ class BlogService {
   protected employeeRepo = container.cradle.employeeRepo;
   protected docRepo = container.cradle.doctorRepo;
   protected slugRepo = container.cradle.slugRepo;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
     try {
@@ -45,7 +46,7 @@ class BlogService {
             };
           });
 
-          const viewCount = await this.blogRepo.getBlogViewCount(blog.id);
+          const viewCount = await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG);
 
           return {
             url: `/blog/${blog.slug}`,
@@ -53,13 +54,13 @@ class BlogService {
             description: blog.description,
             banner: blog?.banner_name
               ? {
-                  url: getImageUrl(blog?.banner_name) || null,
-                  alt_text: `Blog Banner Image`,
-                }
+                url: getImageUrl(blog?.banner_name) || null,
+                alt_text: `Blog Banner Image`,
+              }
               : {
-                  url: null,
-                  alt_text: `Blog Banner Image`,
-                },
+                url: null,
+                alt_text: `Blog Banner Image`,
+              },
             author: {
               full_name: `${blog?.author.first_name} ${blog?.author.last_name}`,
               title: blog?.author.title,
@@ -73,13 +74,13 @@ class BlogService {
               gender: blog?.doctor.gender,
               display_picture: blog?.doctor.doctor_image
                 ? {
-                    url: getImageUrl(blog.doctor.doctor_image),
-                    alt_text: `${blog?.doctor?.first_name}'s image`,
-                  }
+                  url: getImageUrl(blog.doctor.doctor_image),
+                  alt_text: `${blog?.doctor?.first_name}'s image`,
+                }
                 : {
-                    url: null,
-                    alt_text: `Medical Reviewer's Display Picture`,
-                  },
+                  url: null,
+                  alt_text: `Medical Reviewer's Display Picture`,
+                },
             },
             categories: _.map(blog.category, "name"),
             created_at: this.formatDate(new Date(blog.created_at)),
@@ -120,7 +121,7 @@ class BlogService {
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
 
       if (blog) {
-        await this.blogRepo.incrementBlogViewCount(blog?.sluggable_id);
+        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG);
       }
 
       const cacheResults = await redisClient.get(
@@ -221,27 +222,27 @@ class BlogService {
             url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
             educations:
               blog?.doctor?.educations[0]?.course ||
-              blog?.doctor?.educations[0]?.college ||
-              blog?.doctor?.educations[0]?.year
+                blog?.doctor?.educations[0]?.college ||
+                blog?.doctor?.educations[0]?.year
                 ? blog?.doctor?.educations
                 : [],
             display_picture: blog?.doctor?.doctor_image
               ? {
-                  url: getImageUrl(
-                    blog.doctor.doctor_image,
-                    "doctor_profile_desktop"
-                  ),
-                  alt_text: `${blog?.doctor?.first_name}'s image`,
-                }
+                url: getImageUrl(
+                  blog.doctor.doctor_image,
+                  "doctor_profile_desktop"
+                ),
+                alt_text: `${blog?.doctor?.first_name}'s image`,
+              }
               : {
-                  url: null,
-                  alt_text: `Medical Reviewer's Display Picture`,
-                },
+                url: null,
+                alt_text: `Medical Reviewer's Display Picture`,
+              },
             bio: await this.docService.getDoctorBioById(blog?.doctor_id),
           },
           last_edit: this.formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
-          views_count: blog?.view_count,
+          views_count: (await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG)).view_count || 0,
         };
 
         if (lang_code !== "en") {
@@ -590,9 +591,8 @@ class BlogService {
                 `${blog?.categories[i].name}`
               ] = `/questions/${blog?.categories[i].slug}`;
             }
-            relatedQuestions.hub_page_link = `/questions/${
-              blog?.categories[categoryLength - 1]?.slug
-            }`;
+            relatedQuestions.hub_page_link = `/questions/${blog?.categories[categoryLength - 1]?.slug
+              }`;
 
             let questions = await this.quesAnsRepo.getQuestionsByCategoryIds(
               blog?.category_ids,
@@ -629,16 +629,16 @@ class BlogService {
                       full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
                       display_picture: question?.media_name
                         ? {
-                            url: getImageUrl(
-                              question?.media_name,
-                              "doctor_profile_desktop"
-                            ),
-                            alt_text: `${question?.top_answer[0].title_name} ${question?.top_answer[0].first_name} ${question?.top_answer[0].last_name}'s profile picture`,
-                          }
+                          url: getImageUrl(
+                            question?.media_name,
+                            "doctor_profile_desktop"
+                          ),
+                          alt_text: `${question?.top_answer[0].title_name} ${question?.top_answer[0].first_name} ${question?.top_answer[0].last_name}'s profile picture`,
+                        }
                         : {
-                            url: null,
-                            alt_text: "Doctor's profile picture",
-                          },
+                          url: null,
+                          alt_text: "Doctor's profile picture",
+                        },
                     },
                     url: `/doctor/${question?.top_answer[0]?.slug}`,
                     slug: question?.top_answer[0]?.slug,
@@ -743,17 +743,17 @@ class BlogService {
           };
           slug: string;
         }[] = [
-          {
-            label: "",
-            description: "",
-            url: "",
-            banner: {
+            {
+              label: "",
+              description: "",
               url: "",
-              alt_text: "",
+              banner: {
+                url: "",
+                alt_text: "",
+              },
+              slug: "",
             },
-            slug: "",
-          },
-        ];
+          ];
 
         let blogs: any = [];
         const parentBlog: {
@@ -828,21 +828,17 @@ class BlogService {
       ];
 
       if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
       else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
       else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
       else
-        return `${updated_at?.getDate()}th ${
-          monthNames[updated_at?.getMonth()]
-        }'${updated_at?.getFullYear() % 100}`;
+        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
+          }'${updated_at?.getFullYear() % 100}`;
     } catch (error) {
       throw error;
     }
@@ -867,38 +863,30 @@ class BlogService {
 
       if (updated_at?.valueOf() > created_at?.valueOf()) {
         if (updated_at?.getDate() === 1)
-          return `Updated on ${updated_at?.getDate()}st, ${
-            monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+          return `Updated on ${updated_at?.getDate()}st, ${monthNames[updated_at?.getMonth()]
+            }'${updated_at?.getFullYear() % 100}`;
         else if (updated_at?.getDate() === 2)
-          return `Updated on ${updated_at?.getDate()}nd, ${
-            monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+          return `Updated on ${updated_at?.getDate()}nd, ${monthNames[updated_at?.getMonth()]
+            }'${updated_at?.getFullYear() % 100}`;
         else if (updated_at?.getDate() === 3)
-          return `Updated on ${updated_at?.getDate()}rd, ${
-            monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+          return `Updated on ${updated_at?.getDate()}rd, ${monthNames[updated_at?.getMonth()]
+            }'${updated_at?.getFullYear() % 100}`;
         else
-          return `Updated on ${updated_at?.getDate()}th, ${
-            monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
+          return `Updated on ${updated_at?.getDate()}th, ${monthNames[updated_at?.getMonth()]
+            }'${updated_at?.getFullYear() % 100}`;
       } else {
         if (created_at?.getDate() === 1)
-          return `Created on ${created_at?.getDate()}st, ${
-            monthNames[created_at?.getMonth()]
-          }'${created_at?.getFullYear() % 100}`;
+          return `Created on ${created_at?.getDate()}st, ${monthNames[created_at?.getMonth()]
+            }'${created_at?.getFullYear() % 100}`;
         else if (created_at?.getDate() === 2)
-          return `Created on ${created_at?.getDate()}nd, ${
-            monthNames[created_at?.getMonth()]
-          }'${created_at?.getFullYear() % 100}`;
+          return `Created on ${created_at?.getDate()}nd, ${monthNames[created_at?.getMonth()]
+            }'${created_at?.getFullYear() % 100}`;
         else if (created_at?.getDate() === 3)
-          return `Created on ${created_at?.getDate()}rd, ${
-            monthNames[created_at?.getMonth()]
-          }'${created_at?.getFullYear() % 100}`;
+          return `Created on ${created_at?.getDate()}rd, ${monthNames[created_at?.getMonth()]
+            }'${created_at?.getFullYear() % 100}`;
         else
-          return `Created on ${created_at?.getDate()}th, ${
-            monthNames[created_at?.getMonth()]
-          }'${created_at?.getFullYear() % 100}`;
+          return `Created on ${created_at?.getDate()}th, ${monthNames[created_at?.getMonth()]
+            }'${created_at?.getFullYear() % 100}`;
       }
     } catch (error) {
       throw error;

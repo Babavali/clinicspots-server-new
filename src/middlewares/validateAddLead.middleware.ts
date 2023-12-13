@@ -23,6 +23,9 @@ const bodySchema = Joi.object().keys({
   service_id: Joi.allow(null),
   specialization_id: Joi.allow(null),
   page_title: Joi.string().max(20000).trim().allow(null),
+  submitted_from: Joi.allow(null),
+  submit_time: Joi.string().allow(null),
+  User_IP: Joi.string().allow(null)
 });
 
 export default celebrate({ [Segments.BODY]: bodySchema });

@@ -6,7 +6,6 @@ import {
   Faq,
   Slug,
   Translation,
-  View,
 } from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
@@ -19,29 +18,6 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
 class BlogRepository {
-  async incrementBlogViewCount(blogId: number) {
-    try {
-      if (blogId) {
-        await getQueryManager()
-          .createQueryBuilder()
-          .insert()
-          .into(View)
-          .values({
-            viewable_id: blogId,
-            viewable_type: _.startCase(ENTITY.BLOG.toLowerCase()),
-            count: 1,
-            viewed_at: new Date(),
-            created_at: new Date(),
-            updated_at: new Date(),
-          })
-          .updateEntity(false)
-          .execute();
-      }
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
   async getBlogBySlug(blogSlug: string) {
     try {
       if (blogSlug) {
@@ -77,10 +53,6 @@ class BlogRepository {
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS categories",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
-            .addSelect(
-              "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-              "view_count"
-            )
             .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", {
               blogSlug,
             })
@@ -178,10 +150,6 @@ class BlogRepository {
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS CATEGORY",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
-            .addSelect(
-              "(select Count((view.id)) from views view where view.viewable_id=blog.id and viewable_type='Blog')",
-              "view_count"
-            )
             .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
             .leftJoin("blog.employee", "employee")
             .leftJoin("blog.doctor", "doctor")
@@ -419,19 +387,6 @@ class BlogRepository {
         }
       }
       throw new InternalException({ message: "Blog id not provided" });
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
-  async getBlogViewCount(blogId: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder(View, "view")
-        .select(["SUM(view.count) AS view_count"])
-        .where("view.viewable_id = :blogId", { blogId })
-        .andWhere("view.viewable_type = 'Blog'")
-        .getRawOne();
     } catch (err: any) {
       handleDbException(err);
     }
