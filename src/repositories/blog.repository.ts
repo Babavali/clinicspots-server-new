@@ -6,7 +6,6 @@ import {
   Faq,
   Slug,
   Translation,
-  View,
 } from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
@@ -388,19 +387,6 @@ class BlogRepository {
         }
       }
       throw new InternalException({ message: "Blog id not provided" });
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
-  async getBlogViewCount(blogId: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder(View, "view")
-        .select(["SUM(view.count) AS view_count"])
-        .where("view.viewable_id = :blogId", { blogId })
-        .andWhere("view.viewable_type = 'Blog'")
-        .getRawOne();
     } catch (err: any) {
       handleDbException(err);
     }

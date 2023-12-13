@@ -46,7 +46,7 @@ class BlogService {
             };
           });
 
-          const viewCount = await this.blogRepo.getBlogViewCount(blog.id);
+          const viewCount = await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG);
 
           return {
             url: `/blog/${blog.slug}`,
@@ -242,7 +242,7 @@ class BlogService {
           },
           last_edit: this.formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
-          views_count: (await this.blogRepo.getBlogViewCount(blog.id)).view_count || 0,
+          views_count: (await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG)).view_count || 0,
         };
 
         if (lang_code !== "en") {

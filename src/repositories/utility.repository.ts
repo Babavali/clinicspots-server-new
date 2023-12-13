@@ -81,6 +81,19 @@ class UtilityRepository {
     }
   }
 
+  async getViewCount(entityId: number, entityType: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(View, "view")
+        .select("view.count AS view_count")
+        .where("view.viewable_id = :blogId", { entityId })
+        .andWhere("view.viewable_type = :entityType", { entityType })
+        .getRawOne();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
 }
 
 export default UtilityRepository;
