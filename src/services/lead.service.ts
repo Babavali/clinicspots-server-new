@@ -252,7 +252,7 @@ class LeadService {
       const MessageAttributes = {
         leadSource: {
           DataType: "String",
-          StringValue: "WEB_SEO",
+          StringValue: body?.lead_source || "WEB_SEO",
         },
         creation_date: {
           DataType: "String",
