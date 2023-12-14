@@ -1,0 +1,4 @@
+export enum SEARCH_TYPE {
+    LOCATION = "LOCATION",
+    SPECIALITY = "SPECIALITY",
+}

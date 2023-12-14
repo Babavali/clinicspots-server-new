@@ -4,6 +4,7 @@ import config from "../config";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { SEARCH_TYPE } from "../utils/enums/searchType.enum";
 
 export default class SearchService {
   protected serviceRepo = container.cradle.serviceRepository;
@@ -13,6 +14,7 @@ export default class SearchService {
   protected cityRepo = container.cradle.cityRepository;
   protected docrepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -81,6 +83,8 @@ export default class SearchService {
 
   async searchSpecialities(keyword: string) {
     try {
+      await this.utilityRepo.storeSearchLog(keyword, SEARCH_TYPE.SPECIALITY);
+
       const services = await this.serviceRepo.searchServices(keyword);
 
       const specializations =
@@ -154,6 +158,7 @@ export default class SearchService {
 
   async searchLocations(keyword: string) {
     try {
+      await this.utilityRepo.storeSearchLog(keyword, SEARCH_TYPE.LOCATION);
       const areas = await this.areaRepo.searchAreas(keyword);
       const cities = await this.cityRepo.searchCities(keyword);
 
