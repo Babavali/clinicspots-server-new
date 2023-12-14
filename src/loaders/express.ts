@@ -63,7 +63,7 @@ export default ({ app }: { app: Application }) => {
   app.use(
     cors({
       credentials: true,
-      origin: true,
+      origin: "*",
     })
   );
 
