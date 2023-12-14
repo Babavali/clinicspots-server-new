@@ -158,7 +158,7 @@ export default class SearchService {
 
   async searchLocations(keyword: string) {
     try {
-      await this.utilityRepo.storeSearchLog(keyword, SEARCH_TYPE.LOCATION);
+      //await this.utilityRepo.storeSearchLog(keyword, SEARCH_TYPE.LOCATION);
       const areas = await this.areaRepo.searchAreas(keyword);
       const cities = await this.cityRepo.searchCities(keyword);
 
