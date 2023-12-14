@@ -6,6 +6,7 @@ import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import { View } from "../entity";
+import { SearchLogs } from "../entity/searchLog.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -72,6 +73,25 @@ class UtilityRepository {
         .where("view.viewable_id = :entityId", { entityId })
         .andWhere("view.viewable_type = :entityType", { entityType })
         .getRawOne();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async storeSearchLog(searchString: string, searchType: string) {
+    try {
+      await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(SearchLogs)
+        .values({
+          search_string: searchString,
+          search_type: _.startCase(searchType.toLowerCase()),
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .updateEntity(false)
+        .execute();
     } catch (err: any) {
       handleDbException(err);
     }
