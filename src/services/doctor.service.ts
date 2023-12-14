@@ -1531,7 +1531,7 @@ class DoctorService {
 
         return `10 Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
-        } - Near Me ${new Date().getFullYear()}`;
+        } - Updated ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
       throw error;
@@ -1596,7 +1596,7 @@ class DoctorService {
 
     return `10 Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } - Near Me ${new Date().getFullYear()} | ClinicSpots`;
+    } - Updated ${new Date().getFullYear()} | ClinicSpots`;
   }
 
   async setMetaData({
