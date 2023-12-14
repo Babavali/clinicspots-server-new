@@ -45,6 +45,8 @@ import { FilteringObj } from "../utils/type";
 import { SelectQueryBuilder } from "typeorm";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 import { SORTING } from "../utils/enums/sorting.enum";
+import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
+import { Actionables } from "../entity/actionables.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -1014,6 +1016,57 @@ class DoctorRepository {
       );
 
       return answers;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorIdByKey(doctorKey: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
+        .select(["doctorWidgetKeys.doctor_id AS doctor_id", "doctor"])
+        .innerJoin(Doctor, "doctor", "doctor.id = doctorWidgetKeys.doctor_id")
+        .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorListedUrls(doctorId: number) {
+    try {
+      const stringifiedDoctorId = JSON.stringify(doctorId);
+      // Now use the doctorId in the SQL query for pages
+      return await getQueryManager()
+        .createQueryBuilder(Page, "pages")
+        .select("JSON_ARRAYAGG(pages.url) as url")
+        .where(
+          "JSON_CONTAINS(json_extract(meta_data, '$.ordered_doctors[*].id'), :doctorId)",
+          { doctorId: stringifiedDoctorId }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorActionables(
+    doctorId: number,
+    url: string,
+    buttonType: string
+  ) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Actionables, "actionables")
+        .select("actionables.id")
+        .where(
+          "actionables.entity_id = :doctorId AND actionables.entity_type = :type",
+          { doctorId, type: _.startCase(ENTITY.DOCTOR.toLowerCase()) }
+        )
+        .andWhere(`actionables.url = 'https://www.clinicspots.com${url}'`)
+        .andWhere("actionables.button_type = :buttonType", { buttonType })
+        .getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }

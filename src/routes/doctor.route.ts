@@ -13,4 +13,6 @@ router.post("/:doctor_slug/review", docController.addReview);
 //@ts-ignore
 router.get("/:doctor_slug/reviews", docController.getReviews);
 
+router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
+
 export default router;

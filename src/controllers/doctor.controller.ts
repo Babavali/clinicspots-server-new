@@ -25,6 +25,7 @@ class DoctorController {
     this.addReview = this.addReview.bind(this);
     this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
     this.getReviews = this.getReviews.bind(this);
+    this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
   }
 
   protected validationRules() {
@@ -279,6 +280,22 @@ class DoctorController {
         req.page,
         req.xPublicUrl,
         req?.params?.doctor_slug
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorAnalytics(req: Request, res: Response) {
+    try {
+      const result = await this.doctorService.getDoctorAnalytics(
+        req?.params?.key
       );
 
       return sendResponse(
