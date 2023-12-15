@@ -3316,6 +3316,14 @@ class DoctorService {
     }
   }
 
+  async bookAppointment(doctorId: number, body) {
+    try {
+      return await this.doctorRepo.bookAppointment(doctorId, body);
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   convertTime12to24(time12h: any) {
     try {
       if (time12h) {

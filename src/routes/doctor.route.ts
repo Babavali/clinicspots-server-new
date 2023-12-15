@@ -15,4 +15,6 @@ router.get("/:doctor_slug/reviews", docController.getReviews);
 
 router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
 
+router.post("/appointment/:id", docController.bookAppointment);
+
 export default router;
