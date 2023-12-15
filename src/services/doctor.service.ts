@@ -171,14 +171,26 @@ class DoctorService {
           area,
           pageType,
         });
+        const filters = Object.values(filteringObj).filter(
+          (value) => value !== undefined
+        ).length;
 
-        doctors = await this.doctorRepo.getDoctorListing(
-          customPage,
-          { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto,
-          langCode,
-          filteringObj
-        );
+        if (filters > 0)
+          doctors = await this.doctorRepo.getDoctorListing(
+            customPage,
+            { specializationOrService, countryOrCity, area, pageType },
+            pageOptionsDto,
+            langCode,
+            filteringObj
+          );
+        else {
+          doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
+            customPage,
+            { specializationOrService, countryOrCity, area, pageType },
+            pageOptionsDto,
+            langCode
+          );
+        }
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
@@ -272,6 +284,7 @@ class DoctorService {
 
             return {
               id: doctor.id,
+              filteredDoctor: doctor.filteredDoctor,
               full_name:
                 langCode === "en"
                   ? doctor?.middle_name
