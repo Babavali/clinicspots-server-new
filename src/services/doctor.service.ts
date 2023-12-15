@@ -3076,7 +3076,11 @@ class DoctorService {
         )?.[0]?.id;
       }
 
-      return { category_id: categoryId || null };
+      return {
+        category_id: categoryId || null,
+        specialization_id: spec?.id || null,
+        service_id: service?.id || null
+      };
     } catch (error: any) {
       throw error;
     }
