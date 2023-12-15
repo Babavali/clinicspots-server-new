@@ -171,14 +171,26 @@ class DoctorService {
           area,
           pageType,
         });
+        const filters = Object.values(filteringObj).filter(
+          (value) => value !== undefined
+        ).length;
 
-        doctors = await this.doctorRepo.getDoctorListing(
-          customPage,
-          { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto,
-          langCode,
-          filteringObj
-        );
+        if (filters > 0)
+          doctors = await this.doctorRepo.getDoctorListing(
+            customPage,
+            { specializationOrService, countryOrCity, area, pageType },
+            pageOptionsDto,
+            langCode,
+            filteringObj
+          );
+        else {
+          doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
+            customPage,
+            { specializationOrService, countryOrCity, area, pageType },
+            pageOptionsDto,
+            langCode
+          );
+        }
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
@@ -272,6 +284,7 @@ class DoctorService {
 
             return {
               id: doctor.id,
+              filteredDoctor: doctor.filteredDoctor,
               full_name:
                 langCode === "en"
                   ? doctor?.middle_name
@@ -1531,7 +1544,7 @@ class DoctorService {
 
         return `10 Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
-        } - Near Me ${new Date().getFullYear()}`;
+        } - Updated ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
       throw error;
@@ -1596,7 +1609,7 @@ class DoctorService {
 
     return `10 Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } - Near Me ${new Date().getFullYear()} | ClinicSpots`;
+    } - Updated ${new Date().getFullYear()} | ClinicSpots`;
   }
 
   async setMetaData({
