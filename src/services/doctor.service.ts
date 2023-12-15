@@ -284,7 +284,7 @@ class DoctorService {
 
             return {
               id: doctor.id,
-              filteredDoctor: doctor.filteredDoctor,
+              filtered_doctor: doctor.filteredDoctor,
               full_name:
                 langCode === "en"
                   ? doctor?.middle_name

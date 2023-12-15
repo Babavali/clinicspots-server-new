@@ -494,14 +494,10 @@ class DoctorRepository {
           const unfilteredDoctors = await this.getDoctorListingWithoutFilter(
             customPage,
             { specializationOrService, countryOrCity, area, pageType },
-            //@ts-ignore
-            {
-              order: pageOptionsDto.order,
-              page: pageOptionsDto.page,
-              perPage: pageOptionsDto.perPage - total,
-            },
+            pageOptionsDto,
             langCode,
-            doctorIds
+            doctorIds,
+            total
           );
           result = {
             data: [...result.data, ...unfilteredDoctors.data],
@@ -551,15 +547,19 @@ class DoctorRepository {
     },
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
-    doctorIds?: number[]
+    doctorIds?: number[],
+    total?: number
   ) {
     try {
       let key: string = "";
-
+      let count = total || 0;
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      }
+      if (doctorIds && doctorIds.length > 0) {
+        key += `:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
       }
 
       const cacheResults = await redisClient.get(key);
@@ -853,7 +853,9 @@ class DoctorRepository {
           doctorsArr = await doctorsArr
             .groupBy("doctor.id")
             .offset(pageOptionsDto?.skip)
-            .limit(pageOptionsDto?.perPage)
+            .limit(
+              count ? pageOptionsDto?.perPage - count : pageOptionsDto?.perPage
+            )
             .execute();
 
           doctorsArr = doctorsArr.map((doctor: Doctor) => {
