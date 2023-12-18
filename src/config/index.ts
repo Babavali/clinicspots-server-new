@@ -74,4 +74,8 @@ export default {
   sqs: {
     queue_url: process.env.SQS_QUEUE_URL,
   },
+
+  msg91: {
+    authKey: process.env.MSG91_AUTH_KEY,
+  },
 };

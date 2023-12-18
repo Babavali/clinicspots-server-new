@@ -18,7 +18,9 @@ import questionPage from "./questionPage.route";
 import homePage from "./homePage.route";
 import pressRelease from "./pressRelease.route";
 import utility from "./utility.route";
+import auth from "./auth.route";
 
+router.use("/auth", auth);
 router.use("/doctor", doctorProfile);
 router.use("/doctors", doctorLisitng);
 router.use("/hospitals", facilityListing);
