@@ -49,13 +49,13 @@ export default class HomeService {
                     : null,
                 display_picture: author?.media
                   ? {
-                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                    }
+                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                  }
                   : {
-                      url: null,
-                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                    },
+                    url: null,
+                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                  },
                 specializations: specializations || null,
               },
             },
@@ -71,9 +71,9 @@ export default class HomeService {
         recent_questions: questionsData,
         lead_form_source: {
           source: "home-page",
-          service: null,
-          specialization: null,
-          category: null,
+          service_id: null,
+          specialization_id: null,
+          category_id: null,
         },
       };
     } catch (error: any) {

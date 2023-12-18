@@ -282,6 +282,8 @@ class BlogService {
           leadTemplates: await this.getLeadTemplates(blog),
           lead_form_source: {
             category_id: blog?.category_ids?.[0] || null,
+            specialization_id: null,
+            service_id: null
           },
           parent_child_blogs: await this.getParentChildBlogs(blog),
           related_faqs: await this.getRelatedFaqs(blog),

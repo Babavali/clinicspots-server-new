@@ -216,7 +216,11 @@ class FacilityService {
         ),
         categories: await this.getCategoriesOfFacility(facilityData),
         internal_linkings: internalLinkings,
-        lead_form_source: { category_id: category?.id || null },
+        lead_form_source: {
+          category_id: category?.id || null,
+          specialization_id: null,
+          service_id: null
+        },
       };
     } catch (error) {
       throw error;
@@ -662,7 +666,11 @@ class FacilityService {
             faqs: this.getRelatedFaqs(automatedFaqs, facility?.meta_data?.faqs),
             breadcrumbs,
             internal_linkings: internalLinkings,
-            lead_form_source: { category_id: null },
+            lead_form_source: {
+              category_id: null,
+              specialization_id: null,
+              service_id: null
+            },
           };
 
           await redisClient.set(redisKey, JSON.stringify(facilityResult), {
@@ -1469,7 +1477,11 @@ class FacilityService {
             cityStateCountry
           ),
           faqs: await this.getRelatedFaq(category),
-          lead_form_source: { category_id: category?.id || null },
+          lead_form_source: {
+            category_id: category?.id || null,
+            specialization_id: null,
+            service_id: null
+          },
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
             button_text:
