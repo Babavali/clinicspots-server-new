@@ -753,10 +753,11 @@ class DoctorRepository {
         orderedDoctorIds = _.map(OrderedDoctors, "id").reverse();
 
         if (OrderedDoctors?.length > 0) {
-          doctors = doctors.orderBy(
-            `field(doctor.id, ${orderedDoctorIds})`,
-            "DESC"
-          );
+          doctors = doctors
+            .orderBy(`field(doctor.id, ${orderedDoctorIds})`, "DESC")
+            .orWhere("doctor.id IN (:...orderedDoctorIds)", {
+              orderedDoctorIds,
+            });
           // if (pageOptionsDto?.page === 1)
           //   doctors = doctors.orWhere("doctor.id IN (:...orderedDoctorIds)", {
           //     orderedDoctorIds,
@@ -775,6 +776,7 @@ class DoctorRepository {
           .getRawMany();
 
         const ResultedDoctorIds = _.map(ResultedDoctors, "id");
+        console.log(ResultedDoctorIds);
 
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
