@@ -50,6 +50,7 @@ import UtilityController from "../controllers/utility.controller";
 import AuthRepository from "../repositories/auth.repository";
 import AuthService from "../services/auth.service";
 import AuthController from "../controllers/auth.controller";
+import UserRepository from "../repositories/user.repository";
 
 const registrations = {
   /**
@@ -77,6 +78,7 @@ const registrations = {
   pressReleaseRepository: asClass(PressReleaseRepository).classic().singleton(),
   utilityRepository: asClass(UtilityRepository).classic().singleton(),
   authRepository: asClass(AuthRepository).classic().singleton(),
+  userRepository: asClass(UserRepository).classic().singleton(),
 
   /**
    * Services

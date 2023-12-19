@@ -68,6 +68,7 @@ class DoctorService {
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected userRepo = container.cradle.userRepository;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -3318,6 +3319,7 @@ class DoctorService {
 
   async bookAppointment(doctorId: number, body) {
     try {
+      await this.userRepo.updateUser(body);
       return await this.doctorRepo.bookAppointment(doctorId, body);
     } catch (error: any) {
       throw error;

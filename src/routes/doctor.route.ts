@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { container } from "../loaders/container";
+import authMiddleware from "../middlewares/auth.middleware";
 const router = Router();
 
 const docController = container.cradle.doctorController;
@@ -15,6 +16,6 @@ router.get("/:doctor_slug/reviews", docController.getReviews);
 
 router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
 
-router.post("/appointment/:id", docController.bookAppointment);
+router.post("/appointment/:id", authMiddleware, docController.bookAppointment);
 
 export default router;
