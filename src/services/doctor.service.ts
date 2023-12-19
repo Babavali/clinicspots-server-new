@@ -3356,13 +3356,14 @@ class DoctorService {
         })
         )
 
+        const specializations = (await this.doctorRepo.getDoctorSpecializations(doctorId.doctor_id)).map((specialization) => {
+          return specialization?.name;
+        })
+
         return {
           full_name: `${doctorId.doctor_first_name} ${doctorId.doctor_last_name}`.trim(),
-          city: {
-            id: doctorId.city_id,
-            name: doctorId.city_name
-          },
-          specializations: await this.doctorRepo.getDoctorSpecializations(doctorId.doctor_id),
+          city_name: doctorId.city_name,
+          specializations: specializations.filter(value => value !== null),
           total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
           impressions: parseInt(doctorViewCount as string, 10),
           calls,
