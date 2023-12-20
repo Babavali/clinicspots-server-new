@@ -14,6 +14,7 @@ import { convertYearToNumber, getFaqByTagIds } from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -121,7 +122,7 @@ class BlogService {
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
 
       if (blog) {
-        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG);
+        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG, VIEWS_TYPE.VIEW);
       }
 
       const cacheResults = await redisClient.get(
