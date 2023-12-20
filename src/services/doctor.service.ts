@@ -2113,8 +2113,6 @@ class DoctorService {
     area?
   ) {
     try {
-      console.log(area, facilities);
-
       if (docId && facilities) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.DOCTOR_FACILITES_VISITS}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
