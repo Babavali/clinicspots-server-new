@@ -776,7 +776,6 @@ class DoctorRepository {
           .getRawMany();
 
         const ResultedDoctorIds = _.map(ResultedDoctors, "id");
-        console.log(ResultedDoctorIds);
 
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
