@@ -334,7 +334,8 @@ class DoctorService {
                   ? await this.getFacilitiesVisited(
                       doctor.id,
                       doctor?.facilities,
-                      countryOrCity
+                      countryOrCity,
+                      area
                     )
                   : await this.getFacilitiesVisited(
                       doctor.id,
@@ -2108,9 +2109,12 @@ class DoctorService {
   async getFacilitiesVisited(
     docId: number,
     facilities: { [key: string]: any }[],
-    cityId?: number
+    cityId?: number,
+    area?
   ) {
     try {
+      console.log(area, facilities);
+
       if (docId && facilities) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.DOCTOR_FACILITES_VISITS}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}`
@@ -2133,6 +2137,17 @@ class DoctorService {
             }
             return 0;
           });
+        if (area) {
+          facilities.sort((a, b) => {
+            if (a.area_id === area.id) {
+              return -1;
+            }
+            if (b.area_id === area.id) {
+              return 1;
+            }
+            return 0;
+          });
+        }
 
         const result = facilities.map(async (facility) => {
           const area = await this.areaRepo.getAreaById(facility?.area_id);
@@ -3105,7 +3120,7 @@ class DoctorService {
       return {
         category_id: categoryId || null,
         specialization_id: spec?.id || null,
-        service_id: service?.id || null
+        service_id: service?.id || null,
       };
     } catch (error: any) {
       throw error;
