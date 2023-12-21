@@ -3105,7 +3105,7 @@ class DoctorService {
       return {
         category_id: categoryId || null,
         specialization_id: spec?.id || null,
-        service_id: service?.id || null
+        service_id: service?.id || null,
       };
     } catch (error: any) {
       throw error;
@@ -3283,9 +3283,9 @@ class DoctorService {
 
   async getDoctorAnalytics(doctorKey: string) {
     try {
-      const doctorId = await this.doctorRepo.getDoctorIdByKey(doctorKey);
+      const doctorObj = await this.doctorRepo.getDoctorIdByKey(doctorKey);
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
-        doctorId.doctor_id
+        doctorObj.doctor_id
       );
       if (doctorListedUrls.url.length > 0) {
         const analytics = await Promise.all(
@@ -3294,21 +3294,21 @@ class DoctorService {
               url,
               call_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctorObj.doctor_id,
                   url,
                   "CALL_NOW"
                 )
               )?.length,
               enquire_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctorObj.doctor_id,
                   url,
                   "ENQUIRE_NOW"
                 )
               )?.length,
               submit_button_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctorObj.doctor_id,
                   url,
                   "SUBMIT"
                 )
@@ -3317,12 +3317,12 @@ class DoctorService {
           })
         );
         return {
-          doctor_details: doctorId,
+          doctor_details: doctorObj,
           urls: analytics,
           view_count:
             (
               await this.utilityRepo.getViewCount(
-                doctorId.doctor_id,
+                doctorObj.doctor_id,
                 ENTITY.DOCTOR
               )
             ).view_count || 0,
