@@ -38,6 +38,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
+import { Actionables } from "../entity/actionables.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1529,6 +1530,25 @@ class FacilityRepository {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async getFacilityActionables(
+    facilityId: number,
+    buttonType: string
+  ) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Actionables, "actionables")
+        .select("actionables.id")
+        .where(
+          "actionables.entity_id = :facilityId AND actionables.entity_type = :type",
+          { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
+        )
+        .andWhere("actionables.button_type = :buttonType", { buttonType })
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

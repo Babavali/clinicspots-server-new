@@ -1450,6 +1450,19 @@ class DoctorRepository {
     }
   }
 
+  // async getDoctorSpecializations(doctorId: number) {
+  //   try {
+  //     return await getQueryManager()
+  //       .createQueryBuilder(SpecializationOwner, "spec_owner")
+  //       .select(["specialization"])
+  //       .innerJoin(Specialization, "specialization", "specialization.id = spec_owner.specialization_id")
+  //       .where("spec_owner.specialization_owners_id = :doctorId AND spec_owner.specialization_owners_type = 'Doctor'", { doctorId })
+  //       .getRawMany()
+  //   } catch (error: any) {
+  //     handleDbException(error);
+  //   }
+  // }
+
   async getDoctorListedUrls(doctorId: number) {
     try {
       const stringifiedDoctorId = JSON.stringify(doctorId);

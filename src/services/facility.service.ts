@@ -39,6 +39,7 @@ enum facilityTypes {
 }
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -422,7 +423,7 @@ class FacilityService {
           throw new NotFound({ message: "Facility type incorrect" });
         }
 
-        await this.utilityRepo.incrementViewCount(facilityType?.id, ENTITY.FACILITY);
+        await this.utilityRepo.incrementViewCount(facilityType?.id, ENTITY.FACILITY, VIEWS_TYPE.VIEW);
 
         const redisKey = review_limit
           ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}`
@@ -1330,7 +1331,7 @@ class FacilityService {
         logCacheHit(ENTITY.FACILITY, this.listing.name);
 
         JSON.parse(cacheResults).facilities.map(async (facility) => {
-          await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY);
+          await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION);
         })
 
         return JSON.parse(cacheResults);
@@ -1366,7 +1367,7 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
-                await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY);
+                await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION);
 
                 const rating = await this.facilityRepo.getFacilityRatings(
                   facility?.id

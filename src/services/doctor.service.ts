@@ -43,6 +43,7 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 
 type MetaData = {
   service?: string;
@@ -133,7 +134,11 @@ class DoctorService {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
 
         JSON.parse(cacheResults).doctors.data.map(async (doctor) => {
-          await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR);
+          await this.utilityRepo.incrementViewCount(
+            doctor.id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.IMPRESSION
+          );
         });
 
         return JSON.parse(cacheResults);
@@ -194,7 +199,11 @@ class DoctorService {
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
-            await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR);
+            await this.utilityRepo.incrementViewCount(
+              doctor.id,
+              ENTITY.DOCTOR,
+              VIEWS_TYPE.IMPRESSION
+            );
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
 
@@ -2196,7 +2205,11 @@ class DoctorService {
         throw new NotFound({ message: "Doctor not found or published" });
       }
 
-      await this.utilityRepo.incrementViewCount(doctor?.id, ENTITY.DOCTOR);
+      await this.utilityRepo.incrementViewCount(
+        doctor?.id,
+        ENTITY.DOCTOR,
+        VIEWS_TYPE.VIEW
+      );
 
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];

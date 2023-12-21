@@ -42,7 +42,7 @@ class UtilityRepository {
     }
   }
 
-  async incrementViewCount(entityId: number, entityType: String) {
+  async incrementViewCount(entityId: number, entityType: String, type: string) {
     try {
       if (entityId) {
         await getQueryManager()
@@ -53,6 +53,7 @@ class UtilityRepository {
             viewable_id: entityId,
             viewable_type: _.startCase(entityType.toLowerCase()),
             count: 1,
+            type: type,
             viewed_at: new Date(),
             created_at: new Date(),
             updated_at: new Date(),
