@@ -32,13 +32,13 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  if (process.env.NODE_ENV === "production")
-    cron.schedule("0 0 1 * *", () => {
-      // Execute a cron job every 1 month
-      Logger.info("Updated views table");
-      updateAnswerViews();
-      updateBlogViews();
-      updateDoctorViews();
-      updateFacilityViews();
-    });
+  //if (process.env.NODE_ENV === "production")
+  cron.schedule("*/4 * * * *", () => {
+    // Execute a cron job every 1 month
+    Logger.info("Updated views table");
+    updateAnswerViews();
+    updateBlogViews();
+    updateDoctorViews();
+    updateFacilityViews();
+  });
 };
