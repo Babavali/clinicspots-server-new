@@ -1,14 +1,12 @@
-import { Knex } from "knex";
 import { startOfMonth, format, endOfMonth, addDays } from 'date-fns';
 
-const Connection: Knex = require("./connection");
+import Connection = require("../../connection");
 
 async function updateDoctorViews() {
     try {
-        // let limit: number = 10;
-        // let offset: number = 0;
+        let counter: number = 0;
 
-        while (true) {
+        while (counter == 0) {
             const views = await Connection
                 .select("*")
                 .from("views")
@@ -23,6 +21,8 @@ async function updateDoctorViews() {
                         viewable_id: view.viewable_id,
                         viewable_type: "Doctor",
                     })
+                    .andWhere("views.created_at", ">=", format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'))
+                    .andWhere("views.created_at", "<=", format(endOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'))
                     .groupBy("viewable_id", "viewable_type", "created_at");
 
                 const totalCounts: number[] = specificViews.map((row) => row.total_count);
@@ -32,7 +32,9 @@ async function updateDoctorViews() {
                 await Connection("views").del().where({
                     viewable_id: view.viewable_id,
                     viewable_type: "Doctor",
-                });
+                })
+                    .andWhere("views.created_at", ">=", format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'))
+                    .andWhere("views.created_at", "<=", format(endOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'));
 
                 await Connection("views")
                     .insert({
@@ -51,13 +53,7 @@ async function updateDoctorViews() {
                         process.exit(0);
                     });
             }
-
-            // if (views.length < limit) {
-            //     console.log("DONE!!!!!!!!!!!!!!!");
-            //     process.exit(0);
-            // }
-
-            // offset += limit;
+            counter += 1;
         }
     } catch (error) {
         console.error("ERROR => ", (error as Error).message);
