@@ -13,6 +13,7 @@ import { Brackets } from "typeorm";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
 import LooseObject from "../types/LooseObject";
+import { Lead } from "../entity/lead.entity";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -178,6 +179,21 @@ class LeadRepository {
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getLeadsByUrl(url: string) {
+    try {
+      console.log(url);
+
+      const leads = await getQueryManager()
+        .createQueryBuilder(Lead, "lead")
+        .select(["lead.id AS id", "lead"])
+        .where("lead.source_url LIKE :url", { url: `%${url}%` })
+        .getRawMany();
+      console.log(leads);
+    } catch (err: any) {
+      handleDbException(err);
     }
   }
 

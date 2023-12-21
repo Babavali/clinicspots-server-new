@@ -50,6 +50,7 @@ import { Actionables } from "../entity/actionables.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
+  protected leadRepo = container.cradle.leadRepository;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
@@ -1409,12 +1410,39 @@ class DoctorRepository {
     }
   }
 
+  async getDoctorLeads(doctorId: number, specializations, urls) {
+    try {
+      const url = urls[0]?.url;
+      const services = await this.getDoctorServices(doctorId);
+      const leads = await this.leadRepo.getLeadsByUrl(url);
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getDoctorIdByKey(doctorKey: string) {
     try {
       return await getQueryManager()
         .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
-        .select(["doctorWidgetKeys.doctor_id AS doctor_id", "doctor"])
+        .select([
+          "doctorWidgetKeys.doctor_id AS doctor_id",
+          "doctor",
+          "city",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+          "facility_city",
+          "facility_area",
+        ])
         .innerJoin(Doctor, "doctor", "doctor.id = doctorWidgetKeys.doctor_id")
+        .innerJoin(City, "city", "city.id = doctor.city_id")
+        .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+        .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+        .leftJoin(
+          "facility.slug",
+          "facilitySlug",
+          "facilitySlug.sluggable_type = 'Facility'"
+        )
+        .leftJoin(City, "facility_city", "facility_city.id = facility.city_id")
+        .leftJoin(Area, "facility_area", "facility_area.id = facility.area_id")
         .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
         .getRawOne();
     } catch (error: any) {
