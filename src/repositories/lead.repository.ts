@@ -14,6 +14,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
 import LooseObject from "../types/LooseObject";
 import { Lead } from "../entity/lead.entity";
+import { Category } from "../entity";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -182,16 +183,32 @@ class LeadRepository {
     }
   }
 
-  async getLeadsByUrl(url: string) {
+  async getLeadsByUrl(url: string, isUrlTypeArea: number) {
     try {
-      console.log(url);
-
-      const leads = await getQueryManager()
+      let leads = getQueryManager()
         .createQueryBuilder(Lead, "lead")
-        .select(["lead.id AS id", "lead"])
-        .where("lead.source_url LIKE :url", { url: `%${url}%` })
+        .select([
+          "lead.id AS id",
+          "lead.enquirer_name AS name",
+          "lead.enquirer_phone AS phone",
+          "lead.message AS message",
+          "lead.source_url AS source_url",
+          "category.name AS category",
+          `'${url}' AS url`,
+        ])
+        .leftJoin(Category, "category", "category.id = lead.category_id");
+      if (isUrlTypeArea) {
+        leads = leads.where("lead.source_url LIKE :url", { url: `%${url}` });
+      } else {
+        leads = leads.where("lead.source_url LIKE :url", { url: `%${url}%` });
+      }
+      const result = await leads
+        .andWhere("lead.created_at > :created_at", {
+          created_at: moment().startOf("month").toDate(),
+        })
+        .andWhere("lead.enquirer_country_id = 101")
         .getRawMany();
-      console.log(leads);
+      return await result;
     } catch (err: any) {
       handleDbException(err);
     }

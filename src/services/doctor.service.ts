@@ -3317,7 +3317,7 @@ class DoctorService {
       let calls = 0;
       let enquiries = 0;
       if (doctorListedUrls.url.length > 0) {
-        const analytics = await Promise.all(
+        const urls = await Promise.all(
           doctorListedUrls.url.map(async (url) => {
             return {
               url,
@@ -3346,7 +3346,7 @@ class DoctorService {
           })
         );
 
-        analytics.forEach((data) => {
+        urls.forEach((data) => {
           totalClicks +=
             data.call_now_clicks +
             data.enquire_now_clicks +
@@ -3415,11 +3415,17 @@ class DoctorService {
         const specializations = doctorSpecializations.map((specialization) => {
           return specialization?.name;
         });
+        const doctorUrls = urls.map((url) => {
+          return url.url;
+        });
+        // const services = await this.doctorRepo.getDoctorServices(
+        //   doctorObj?.dotor_id
+        // );
 
         const leads = await this.doctorRepo.getDoctorLeads(
-          doctorObj?.doctor_id,
-          doctorSpecializations,
-          analytics
+          // doctorObj?.doctor_id,
+          // doctorSpecializations,
+          doctorUrls
         );
 
         return {
@@ -3431,8 +3437,9 @@ class DoctorService {
           impressions: parseInt(doctorViewCount as string, 10),
           calls,
           enquiries,
-          url: analytics,
+          url: urls,
           facilities,
+          leads,
         };
       }
     } catch (error: any) {

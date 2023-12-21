@@ -36,6 +36,7 @@ import {
   GetAreaEntity,
   GetBlogEntity,
   GetServiceEntity,
+  GetSlugEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
@@ -50,6 +51,7 @@ import { Actionables } from "../entity/actionables.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
+  protected slugrepo = container.cradle.slugRepo;
   protected leadRepo = container.cradle.leadRepository;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
@@ -1410,13 +1412,48 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorLeads(doctorId: number, specializations, urls) {
+  async getDoctorLeads(urls) {
     try {
-      const url = urls[0]?.url;
-      const services = await this.getDoctorServices(doctorId);
-      const leads = await this.leadRepo.getLeadsByUrl(url);
+      let leads: any = [];
+      for (const url of urls) {
+        const urlRegex = /^(?:[^\/]*\/){3,}/;
+        let isUrlAreaType = 0;
+        if (urlRegex.test(url)) {
+          isUrlAreaType = 1;
+        }
+        const parseUrl = await this.parseUrl(url);
+        const areaSlugObject = parseUrl?.find(
+          (segment) => segment?.sluggable_type === "Area"
+        );
+
+        const nearByAreas = await this.areaRepo.getNearByAreaIds(
+          areaSlugObject?.sluggable_id
+        );
+        console.log(nearByAreas);
+
+        const urlLeads: any = await this.leadRepo.getLeadsByUrl(
+          url,
+          isUrlAreaType
+        );
+        leads.push(...urlLeads);
+      }
+
+      return leads;
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async parseUrl(url: string) {
+    try {
+      const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+      let slug: GetSlugEntity[] = [];
+      for (const segment of segments) {
+        slug.push(await this.slugrepo.getEntityBySlug(segment));
+      }
+      return slug;
+    } catch (err: any) {
+      handleDbException(err);
     }
   }
 
