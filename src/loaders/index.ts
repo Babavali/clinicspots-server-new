@@ -37,8 +37,14 @@ export default async ({ app }: { app: Application }) => {
       // Execute a cron job every 1 month
       Logger.info("Updated views table");
       updateAnswerViews();
-      updateBlogViews();
-      updateDoctorViews();
-      updateFacilityViews();
+      setTimeout(() => {
+        updateBlogViews();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
+        updateDoctorViews();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
+        updateFacilityViews();
+      }, 60 * 1000 * 60);
     });
 };
