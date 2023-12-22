@@ -3416,7 +3416,7 @@ class DoctorService {
           impressions: parseInt(doctorViewCount as string, 10),
           calls,
           enquiries,
-          url: analytics,
+          urls: analytics,
           facilities,
         };
       }
