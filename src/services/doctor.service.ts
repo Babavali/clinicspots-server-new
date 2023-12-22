@@ -3296,35 +3296,37 @@ class DoctorService {
 
   async getDoctorAnalytics(doctorKey: string) {
     try {
-      const doctorObj = await this.doctorRepo.getDoctorIdByKey(doctorKey);
+      const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
+
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
-        doctorObj.doctor_id
+        doctor.doctor_id
       );
       let totalClicks = 0;
       let calls = 0;
       let enquiries = 0;
+
       if (doctorListedUrls.url.length > 0) {
         const analytics = await Promise.all(
-          doctorListedUrls.url.map(async (url) => {
+          doctorListedUrls?.url?.map(async (url) => {
             return {
               url,
               call_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorObj.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "CALL_NOW"
                 )
               )?.length,
               enquire_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorObj.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "ENQUIRE_NOW"
                 )
               )?.length,
               submit_button_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorObj.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "SUBMIT"
                 )
@@ -3343,15 +3345,11 @@ class DoctorService {
         });
 
         const doctorViewCount =
-          (
-            await this.utilityRepo.getViewCount(
-              doctorObj.doctor_id,
-              ENTITY.DOCTOR
-            )
-          ).view_count || 0;
+          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR))
+            .view_count || 0;
 
         const facilities = await Promise.all(
-          doctorObj.facilities.map(async (facility) => {
+          doctor.facilities.map(async (facility) => {
             const facilityViewCount =
               (
                 await this.utilityRepo.getViewCount(
@@ -3399,15 +3397,21 @@ class DoctorService {
         );
 
         const specializations = (
-          await this.doctorRepo.getDoctorSpecializations(doctorObj.doctor_id)
+          await this.doctorRepo.getDoctorSpecializations(doctor.doctor_id)
         ).map((specialization) => {
           return specialization?.name;
         });
 
         return {
           full_name:
-            `${doctorObj.doctor_first_name} ${doctorObj.doctor_last_name}`.trim(),
-          city_name: doctorObj.city_name,
+            `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
+          display_picture: doctor?.media
+            ? {
+                url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+                alt_text: `${doctor.doctor_first_name}'s logo`,
+              }
+            : {},
+          city_name: doctor.city_name,
           specializations: specializations.filter((value) => value !== null),
           total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
           impressions: parseInt(doctorViewCount as string, 10),
