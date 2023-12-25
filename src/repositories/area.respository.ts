@@ -286,6 +286,70 @@ class AreaRepository {
     }
   }
 
+  async getNearByAreas(
+    areaId: number | undefined | null
+  ): Promise<GetAreaEntity[]> {
+    try {
+      let areaArray: GetAreaEntity[] = [];
+
+      if (areaId) {
+        const redisKey = `${REDIS_KEYS.NEARBY_AREA}:${ASSISTED_KEYS.AREA_ID}#${areaId}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getNearByAreaIds.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getNearByAreaIds.name);
+
+          const area = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select(["area.metadata AS metadata"])
+
+            .where("area.id = :areaId", { areaId })
+            .getRawOne();
+
+          if (area?.metadata) {
+            let nearByAreaIds: number[] = [];
+
+            nearByAreaIds = area.metadata?.nearby_localities?.map(
+              (obj: { id: number }) => {
+                return obj.id;
+              }
+            );
+
+            nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
+            //@ts-ignore
+            areaArray = await getQueryManager()
+              .createQueryBuilder(Area, "area")
+              .select([
+                "area.id AS id",
+                "area.name AS name",
+                "slug.slug AS slug",
+              ])
+              .innerJoin(
+                Slug,
+                "slug",
+                "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
+              )
+              .where("area.id IN (:...areaIds)", { areaIds: nearByAreaIds })
+              .groupBy("area.id")
+              .getRawMany();
+
+            await redisClient.set(redisKey, JSON.stringify(areaArray), {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            });
+          }
+        }
+      }
+
+      return areaArray;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async getNearByAreasHavingDoctorsByAreaId(
     areaId: number | undefined,
     serviceId?: number | undefined | null,

@@ -1426,10 +1426,27 @@ class DoctorRepository {
           (segment) => segment?.sluggable_type === "Area"
         );
 
-        const nearByAreas = await this.areaRepo.getNearByAreaIds(
+        const nearByAreas = await this.areaRepo.getNearByAreas(
           areaSlugObject?.sluggable_id
         );
-        console.log(nearByAreas);
+
+        // // Function to construct a URL from the given segments
+        const constructUrl = (
+          segments: Array<{ sluggable_type: string; slug: string }>
+        ): string => {
+          return "/" + segments.map((segment) => segment.slug).join("/");
+        };
+
+        // Create new URLs with different area slugs
+        const newUrls = nearByAreas.map((areaObject) => {
+          const updatedSegments = [
+            //@ts-ignore
+            ...parseUrl?.filter((segment) => segment.sluggable_type !== "Area"),
+            areaObject,
+          ];
+          return constructUrl(updatedSegments);
+        });
+        console.log(newUrls);
 
         const urlLeads: any = await this.leadRepo.getLeadsByUrl(
           url,
