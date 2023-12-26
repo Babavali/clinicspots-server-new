@@ -10,7 +10,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
-import { convertYearToNumber, getFaqByTagIds } from "../utils/index.util";
+import { convertYearToNumber, formatDate, getFaqByTagIds } from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
@@ -84,7 +84,7 @@ class BlogService {
                 },
             },
             categories: _.map(blog.category, "name"),
-            created_at: this.formatDate(new Date(blog.created_at)),
+            created_at: formatDate(new Date(blog.created_at)),
             views_count: viewCount?.view_count || 0,
           };
         })
@@ -241,7 +241,7 @@ class BlogService {
               },
             bio: await this.docService.getDoctorBioById(blog?.doctor_id),
           },
-          last_edit: this.formatDate(new Date(blog.created_at)),
+          last_edit: formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
           views_count: (await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG)).view_count || 0,
         };
@@ -623,7 +623,7 @@ class BlogService {
                     question?.patient_age && question.patient_gender
                       ? `${question?.patient_gender} | ${question?.patient_age}`
                       : null,
-                  updated_at: this.formatDate(new Date(question.updated_at)),
+                  updated_at: formatDate(new Date(question.updated_at)),
 
                   top_answer: {
                     body: question?.top_answer[0]?.body,
@@ -810,89 +810,6 @@ class BlogService {
       }
     } catch (err: any) {
       throw err;
-    }
-  }
-
-  formatDate(updated_at: Date) {
-    try {
-      const monthNames: string[] = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-
-      if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else
-        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  getLastEditAttribute(updated_at: Date, created_at: Date) {
-    try {
-      const monthNames: string[] = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-
-      if (updated_at?.valueOf() > created_at?.valueOf()) {
-        if (updated_at?.getDate() === 1)
-          return `Updated on ${updated_at?.getDate()}st, ${monthNames[updated_at?.getMonth()]
-            }'${updated_at?.getFullYear() % 100}`;
-        else if (updated_at?.getDate() === 2)
-          return `Updated on ${updated_at?.getDate()}nd, ${monthNames[updated_at?.getMonth()]
-            }'${updated_at?.getFullYear() % 100}`;
-        else if (updated_at?.getDate() === 3)
-          return `Updated on ${updated_at?.getDate()}rd, ${monthNames[updated_at?.getMonth()]
-            }'${updated_at?.getFullYear() % 100}`;
-        else
-          return `Updated on ${updated_at?.getDate()}th, ${monthNames[updated_at?.getMonth()]
-            }'${updated_at?.getFullYear() % 100}`;
-      } else {
-        if (created_at?.getDate() === 1)
-          return `Created on ${created_at?.getDate()}st, ${monthNames[created_at?.getMonth()]
-            }'${created_at?.getFullYear() % 100}`;
-        else if (created_at?.getDate() === 2)
-          return `Created on ${created_at?.getDate()}nd, ${monthNames[created_at?.getMonth()]
-            }'${created_at?.getFullYear() % 100}`;
-        else if (created_at?.getDate() === 3)
-          return `Created on ${created_at?.getDate()}rd, ${monthNames[created_at?.getMonth()]
-            }'${created_at?.getFullYear() % 100}`;
-        else
-          return `Created on ${created_at?.getDate()}th, ${monthNames[created_at?.getMonth()]
-            }'${created_at?.getFullYear() % 100}`;
-      }
-    } catch (error) {
-      throw error;
     }
   }
 }
