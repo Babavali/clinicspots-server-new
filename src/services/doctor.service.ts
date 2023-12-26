@@ -1873,8 +1873,8 @@ class DoctorService {
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
             total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-                ? "year"
-                : "years"
+              ? "year"
+              : "years"
               }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
@@ -2003,7 +2003,7 @@ class DoctorService {
                 `${value?.facility_name
                   .charAt(0)
                   .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
-                value?.area_name?.slice(1)
+                  value?.area_name?.slice(1)
                 }(${value?.city_name?.charAt(0).toUpperCase() +
                 value?.city_name?.slice(1)
                 })`
@@ -2059,7 +2059,8 @@ class DoctorService {
   async getFacilitiesVisited(
     docId: number,
     facilities: { [key: string]: any }[],
-    cityId?: number
+    cityId?: number,
+    area?
   ) {
     try {
       if (docId && facilities) {
@@ -2084,6 +2085,17 @@ class DoctorService {
             }
             return 0;
           });
+        if (area) {
+          facilities.sort((a, b) => {
+            if (a.area_id === area.id) {
+              return -1;
+            }
+            if (b.area_id === area.id) {
+              return 1;
+            }
+            return 0;
+          });
+        }
 
         const result = facilities.map(async (facility) => {
           const area = await this.areaRepo.getAreaById(facility?.area_id);
@@ -3056,7 +3068,7 @@ class DoctorService {
       return {
         category_id: categoryId || null,
         specialization_id: spec?.id || null,
-        service_id: service?.id || null
+        service_id: service?.id || null,
       };
     } catch (error: any) {
       throw error;
