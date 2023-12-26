@@ -134,7 +134,11 @@ class DoctorService {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
 
         JSON.parse(cacheResults).doctors.data.map(async (doctor) => {
-          await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION);
+          await this.utilityRepo.incrementViewCount(
+            doctor.id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.IMPRESSION
+          );
         });
 
         return JSON.parse(cacheResults);
@@ -195,7 +199,11 @@ class DoctorService {
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
-            await this.utilityRepo.incrementViewCount(doctor.id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION);
+            await this.utilityRepo.incrementViewCount(
+              doctor.id,
+              ENTITY.DOCTOR,
+              VIEWS_TYPE.IMPRESSION
+            );
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
 
@@ -1874,8 +1882,8 @@ class DoctorService {
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
             total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-              ? "year"
-              : "years"
+                ? "year"
+                : "years"
               }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
@@ -2004,7 +2012,7 @@ class DoctorService {
                 `${value?.facility_name
                   .charAt(0)
                   .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
-                  value?.area_name?.slice(1)
+                value?.area_name?.slice(1)
                 }(${value?.city_name?.charAt(0).toUpperCase() +
                 value?.city_name?.slice(1)
                 })`
@@ -2135,7 +2143,11 @@ class DoctorService {
         throw new NotFound({ message: "Doctor not found or published" });
       }
 
-      await this.utilityRepo.incrementViewCount(doctor?.id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW);
+      await this.utilityRepo.incrementViewCount(
+        doctor?.id,
+        ENTITY.DOCTOR,
+        VIEWS_TYPE.VIEW
+      );
 
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];
@@ -3057,7 +3069,7 @@ class DoctorService {
       return {
         category_id: categoryId || null,
         specialization_id: spec?.id || null,
-        service_id: service?.id || null
+        service_id: service?.id || null,
       };
     } catch (error: any) {
       throw error;
@@ -3235,35 +3247,36 @@ class DoctorService {
 
   async getDoctorAnalytics(doctorKey: string) {
     try {
-      const doctorId = await this.doctorRepo.getDoctorIdByKey(doctorKey);
+      const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
-        doctorId.doctor_id
+        doctor.doctor_id
       );
       let totalClicks = 0;
       let calls = 0;
       let enquiries = 0;
+
       if (doctorListedUrls.url.length > 0) {
         const analytics = await Promise.all(
-          doctorListedUrls.url.map(async (url) => {
+          doctorListedUrls?.url?.map(async (url) => {
             return {
               url,
               call_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "CALL_NOW"
                 )
               )?.length,
               enquire_now_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "ENQUIRE_NOW"
                 )
               )?.length,
               submit_button_clicks: (
                 await this.doctorRepo.getDoctorActionables(
-                  doctorId.doctor_id,
+                  doctor.doctor_id,
                   url,
                   "SUBMIT"
                 )
@@ -3273,68 +3286,89 @@ class DoctorService {
         );
 
         analytics.forEach((data) => {
-          totalClicks += data.call_now_clicks + data.enquire_now_clicks + data.submit_button_clicks;
+          totalClicks +=
+            data.call_now_clicks +
+            data.enquire_now_clicks +
+            data.submit_button_clicks;
           calls += data.call_now_clicks;
           enquiries += data.enquire_now_clicks + data.submit_button_clicks;
-        })
+        });
 
-        const doctorViewCount = (
-          await this.utilityRepo.getViewCount(
-            doctorId.doctor_id,
-            ENTITY.DOCTOR
-          )
-        ).view_count || 0
+        const doctorViewCount =
+          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR))
+            .view_count || 0;
 
-        const facilities = await Promise.all(doctorId.facilities.map(async (facility) => {
-          const facilityViewCount = (
-            await this.utilityRepo.getViewCount(
-              facility.id,
-              ENTITY.FACILITY
-            )
-          ).view_count || 0;
+        const facilities = await Promise.all(
+          doctor.facilities.map(async (facility) => {
+            const facilityViewCount =
+              (
+                await this.utilityRepo.getViewCount(
+                  facility.id,
+                  ENTITY.FACILITY
+                )
+              ).view_count || 0;
 
-          const call_now_clicks = (await this.facilityRepo.getFacilityActionables(
-            facility.id,
-            "CALL_NOW"
-          )
-          )?.length || 0;
+            const call_now_clicks =
+              (
+                await this.facilityRepo.getFacilityActionables(
+                  facility.id,
+                  "CALL_NOW"
+                )
+              )?.length || 0;
 
-          const enquire_now_clicks = (await this.facilityRepo.getFacilityActionables(
-            facility.id,
-            "ENQUIRE_NOW"
-          )
-          )?.length || 0;
+            const enquire_now_clicks =
+              (
+                await this.facilityRepo.getFacilityActionables(
+                  facility.id,
+                  "ENQUIRE_NOW"
+                )
+              )?.length || 0;
 
-          const submit_button_clicks = (await this.facilityRepo.getFacilityActionables(
-            facility.id,
-            "SUBMIT"
-          )
-          )?.length || 0;
+            const submit_button_clicks =
+              (
+                await this.facilityRepo.getFacilityActionables(
+                  facility.id,
+                  "SUBMIT"
+                )
+              )?.length || 0;
 
-          return {
-            ...facility,
-            total_clicks: parseInt(facilityViewCount as string, 10) + call_now_clicks + enquire_now_clicks + submit_button_clicks,
-            impressions: parseInt(facilityViewCount as string, 10),
-            calls: call_now_clicks,
-            enquiries: enquire_now_clicks + submit_button_clicks
-          }
-        })
-        )
+            return {
+              ...facility,
+              total_clicks:
+                parseInt(facilityViewCount as string, 10) +
+                call_now_clicks +
+                enquire_now_clicks +
+                submit_button_clicks,
+              impressions: parseInt(facilityViewCount as string, 10),
+              calls: call_now_clicks,
+              enquiries: enquire_now_clicks + submit_button_clicks,
+            };
+          })
+        );
 
-        const specializations = (await this.doctorRepo.getDoctorSpecializations(doctorId.doctor_id)).map((specialization) => {
+        const specializations = (
+          await this.doctorRepo.getDoctorSpecializations(doctor.doctor_id)
+        ).map((specialization) => {
           return specialization?.name;
-        })
+        });
 
         return {
-          full_name: `${doctorId.doctor_first_name} ${doctorId.doctor_last_name}`.trim(),
-          city_name: doctorId.city_name,
-          specializations: specializations.filter(value => value !== null),
+          full_name:
+            `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
+          display_picture: doctor?.media
+            ? {
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              alt_text: `${doctor.first_name}'s logo`,
+            }
+            : {},
+          city_name: doctor.city_name,
+          specializations: specializations.filter((value) => value !== null),
           total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
           impressions: parseInt(doctorViewCount as string, 10),
           calls,
           enquiries,
-          url: analytics,
-          facilities
+          urls: analytics,
+          facilities,
         };
       }
     } catch (error: any) {
