@@ -1596,7 +1596,7 @@ class DoctorRepository {
           return result;
         }, {});
 
-        const { pageType, cityStateCountryId, specialization, service, area } =
+        const { pageType, specialization, service } =
           await this.validatePageSlugs.execute(
             url,
             resultObject,
