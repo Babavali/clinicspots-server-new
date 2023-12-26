@@ -33,7 +33,7 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
   if (process.env.NODE_ENV === "production")
-    cron.schedule("0 0 L * *", () => {
+    cron.schedule("0 0 1 * *", () => {
       // Execute a cron job every 1 month
       Logger.info("Updating views table");
       updateAnswerViews();
