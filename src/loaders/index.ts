@@ -2,9 +2,9 @@ import { Application } from "express";
 import expressLoader from "./express";
 import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
-import cron from "node-cron";
-import updateAnswerViews from "../utils/scripts/updateAnswerViews";
-import updateBlogViews from "../utils/scripts/updateBlogViews";
+// import cron from "node-cron";
+// import updateAnswerViews from "../utils/scripts/updateAnswerViews";
+// import updateBlogViews from "../utils/scripts/updateBlogViews";
 import updateDoctorViews from "../utils/scripts/updateDoctorViews";
 import updateFacilityViews from "../utils/scripts/updateFacilityViews";
 
