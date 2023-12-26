@@ -1566,7 +1566,7 @@ class DoctorRepository {
 
   async getDoctorLeads(urls) {
     try {
-      let leads: any = [];
+      const leads: any = [];
       let newUrls: string[] = [];
       let categoryIds: (number | undefined)[] = [];
       let isAreaPage: number = 0;
@@ -1635,11 +1635,11 @@ class DoctorRepository {
           const constructNearbyAreaUrls = (
             segments: Array<{ sluggable_type: string; slug: string }>
           ): string => {
-            return "/" + segments.map((segment) => segment.slug).join("/");
+            return `/${segments.map((segment) => segment.slug).join("/")}`;
           };
 
           // Create new URLs with nearby area slugs
-          let nearByAreaUrls = nearByAreas.map((areaObject) => {
+          const nearByAreaUrls = nearByAreas.map((areaObject) => {
             const Areas = [
               //@ts-ignore
               ...parseUrl?.filter(
@@ -1664,12 +1664,9 @@ class DoctorRepository {
             );
 
             // Ensure both City and Area segments are present
-            if (citySegment && areaSegment) {
-              return `/${citySegment.slug}/${areaSegment.slug}`;
-            } else {
-              // Handle the case where either City or Area segment is missing
-              return "";
-            }
+            return citySegment && areaSegment
+              ? `/${citySegment.slug}/${areaSegment.slug}`
+              : "";
           };
           const constructNearbyAreaUrl = (parentUrl, areaObject) => {
             return `/${parentUrl}/${areaObject?.slug}`;
@@ -1677,9 +1674,9 @@ class DoctorRepository {
 
           const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
             constructNearbyAreaUrl(
-              parseUrl?.filter((url) => {
+              parseUrl?.find((url) => {
                 return url?.sluggable_type === "City";
-              })[0]?.slug,
+              })?.slug,
               areaObject
             )
           );
@@ -1696,6 +1693,33 @@ class DoctorRepository {
             //@ts-ignore
             leads.push(...categoryIdsAndAreaOrCityUrlLeads);
           }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const cityUrl = `/${
+              parseUrl?.filter((url) => {
+                return url?.sluggable_type === "City";
+              })[0]?.slug
+            }`;
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
         }
       }
 
@@ -1707,11 +1731,10 @@ class DoctorRepository {
       );
       leads.push(...urlLeads);
       const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
-      const uniqueLeads = Array.from(uniqueLeadsSet).map((id) =>
-        leads.find((lead) => lead.id === id)
-      );
 
-      return uniqueLeads;
+      return Array.from(uniqueLeadsSet).map((id) =>
+        leads.find((lead: { id: number }) => lead.id === id)
+      );
     } catch (error: any) {
       handleDbException(error);
     }

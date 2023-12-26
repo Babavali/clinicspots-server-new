@@ -230,8 +230,6 @@ class LeadRepository {
     categoryIds: (number | undefined)[]
   ) {
     try {
-      console.log(categoryIds, urls);
-
       const leadsPromises = urls.map(async (url) => {
         const leads = getQueryManager()
           .createQueryBuilder(Lead, "lead")
