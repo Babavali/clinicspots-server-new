@@ -2,9 +2,9 @@ import { Application } from "express";
 import expressLoader from "./express";
 import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
-// import cron from "node-cron";
-// import updateAnswerViews from "../utils/scripts/updateAnswerViews";
-// import updateBlogViews from "../utils/scripts/updateBlogViews";
+import cron from "node-cron";
+import updateAnswerViews from "../utils/scripts/updateAnswerViews";
+import updateBlogViews from "../utils/scripts/updateBlogViews";
 import updateDoctorViews from "../utils/scripts/updateDoctorViews";
 import updateFacilityViews from "../utils/scripts/updateFacilityViews";
 
@@ -32,19 +32,19 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  // if (process.env.NODE_ENV === "production")
-  //   cron.schedule("0 0 L * *", () => {
-  // Execute a cron job every 1 month
-  Logger.info("Updating views table");
-  // updateAnswerViews();
-  // setTimeout(() => {
-  //   updateBlogViews();
-  // }, 60 * 1000 * 60);
-  // setTimeout(() => {
-  updateDoctorViews();
-  // }, 60 * 1000 * 60);
-  setTimeout(() => {
-    updateFacilityViews();
-  }, 60 * 1000 * 60);
-  // });
+  if (process.env.NODE_ENV === "production")
+    cron.schedule("0 0 L * *", () => {
+      // Execute a cron job every 1 month
+      Logger.info("Updating views table");
+      updateAnswerViews();
+      setTimeout(() => {
+        updateBlogViews();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
+        updateDoctorViews();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
+        updateFacilityViews();
+      }, 60 * 1000 * 60);
+    });
 };
