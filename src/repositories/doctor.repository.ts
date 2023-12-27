@@ -53,6 +53,7 @@ class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
   protected slugrepo = container.cradle.slugRepo;
+  protected cityRepo = container.cradle.cityRepository;
   protected leadRepo = container.cradle.leadRepository;
   protected specializationRepo = container.cradle.specializationRepo;
   protected serviceRepo = container.cradle.serviceRepository;
@@ -1720,6 +1721,23 @@ class DoctorRepository {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
           ].includes(pageType)
         ) {
+          if (categoryIds) {
+            const topCities = await this.cityRepo.getCityObjByCityIds(
+              this.topCityIdsIndia
+            );
+
+            const topCityUrls = topCities.map((city) => {
+              return `/${city.city_slug}`;
+            });
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                topCityUrls,
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
         }
       }
 

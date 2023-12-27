@@ -3429,6 +3429,7 @@ class DoctorService {
         );
 
         return {
+          id: doctorObj.doctor_id,
           full_name:
             `${doctorObj.doctor_first_name} ${doctorObj.doctor_last_name}`.trim(),
           city_name: doctorObj.city_name,
