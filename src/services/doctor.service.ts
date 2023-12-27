@@ -2,6 +2,7 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
+  Area,
   Cost,
   Doctor,
   DoctorAward,
@@ -34,6 +35,7 @@ import {
   GetCityEntity,
   GetCountryEntity,
   GetServiceEntity,
+  GetSlugEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
@@ -44,6 +46,7 @@ import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
+import { AppDataSource } from "../loaders/dataSource";
 
 type MetaData = {
   service?: string;
@@ -69,6 +72,158 @@ class DoctorService {
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected leadRepo = container.cradle.leadRepository;
+  protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
+  protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
+
+  protected validationRules() {
+    return {
+      service_country: {
+        sluggable_types: ["Service", "Country"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const service = await AppDataSource.createQueryBuilder()
+            .select("services.has_country_page AS has_country_page")
+            .from(Service, "services")
+            .where({ id: slugs[0].sluggable_id })
+            .getRawOne();
+          return {
+            isValid: service?.has_country_page === 1 || false,
+            service: slugs[0],
+            city_state_country: slugs[1],
+          };
+        },
+      },
+      service_city: {
+        sluggable_types: ["Service", "City"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const service = await AppDataSource.createQueryBuilder()
+            .select("services.has_city_page AS has_city_page")
+            .from(Service, "services")
+            .where({ id: slugs[0].sluggable_id })
+            .getRawOne();
+          return {
+            isValid: service?.has_city_page === 1 || false,
+            service: slugs[0],
+            city_state_country: slugs[1],
+          };
+        },
+      },
+      service_area: {
+        sluggable_types: ["Service", "City", "Area"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const service = await getQueryManager()
+            .createQueryBuilder(Service, "services")
+            .select("services.has_area_page AS has_area_page")
+            .where("services.id = :id", { id: slugs[0].sluggable_id })
+            .getRawOne();
+
+          const isAreaBelongsToCity = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select("area.id AS id")
+            .where("area.id = :areaId AND area.city_id = :cityId", {
+              areaId: slugs[2].sluggable_id,
+              cityId: slugs[1].sluggable_id,
+            })
+            .getRawOne();
+          const isServiceAreaPageEnabled =
+            service.has_area_page === 1 ? true : false;
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
+
+          return {
+            isValid: isAreaBelongsToCity && isServiceAreaPageEnabled,
+            service: slugs[0],
+            city_state_country: slugs[1],
+            area,
+          };
+        },
+      },
+      specialization_country: {
+        sluggable_types: ["Specialization", "Country"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const specialization = await AppDataSource.createQueryBuilder()
+            .select("specializations.has_country_page AS has_country_page")
+            .from(Specialization, "specializations")
+            .where({ id: slugs[0].sluggable_id })
+            .getRawOne();
+          return {
+            isValid: specialization?.has_country_page === 1 || false,
+            specialization: slugs[0],
+            city_state_country: slugs[1],
+          };
+        },
+      },
+      specialization_city: {
+        sluggable_types: ["Specialization", "City"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const specialization = await AppDataSource.createQueryBuilder()
+            .select("specializations.has_city_page AS has_city_page")
+            .from(Specialization, "specializations")
+            .where({ id: slugs[0].sluggable_id })
+            .getRawOne();
+          return {
+            isValid: specialization?.has_city_page === 1 || false,
+            specialization: slugs[0],
+            city_state_country: slugs[1],
+          };
+        },
+      },
+      specialization_area: {
+        sluggable_types: ["Specialization", "City", "Area"],
+        with_sluggable: true,
+        callback_validation: async (
+          _originalUrl: string,
+          slugs: { slug: string }
+        ) => {
+          const specialization = await getQueryManager()
+            .createQueryBuilder(Specialization, "specializations")
+            .select("specializations.has_area_page AS has_area_page")
+            .where("specializations.id = :id", { id: slugs[0].sluggable_id })
+            .getRawOne();
+
+          const isAreaBelongsToCity = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select("area.id AS id")
+            .where("area.id = :areaId AND area.city_id = :cityId", {
+              areaId: slugs[2].sluggable_id,
+              cityId: slugs[1].sluggable_id,
+            })
+            .getRawOne();
+
+          const isSpecializationAreaPageEnabled =
+            specialization.has_area_page === 1 ? true : false;
+
+          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
+          return {
+            isValid: isAreaBelongsToCity && isSpecializationAreaPageEnabled,
+            specialization: slugs[0],
+            city_state_country: slugs[1],
+            area,
+          };
+        },
+      },
+    };
+  }
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -3418,15 +3573,8 @@ class DoctorService {
         const doctorUrls = urls.map((url) => {
           return url.url;
         });
-        // const services = await this.doctorRepo.getDoctorServices(
-        //   doctorObj?.dotor_id
-        // );
 
-        const leads = await this.doctorRepo.getDoctorLeads(
-          // doctorObj?.doctor_id,
-          // doctorSpecializations,
-          doctorUrls
-        );
+        const leads = await this.getDoctorLeads(doctorUrls);
 
         return {
           id: doctorObj.doctor_id,
@@ -3445,6 +3593,214 @@ class DoctorService {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async parseUrl(url: string) {
+    try {
+      const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+      let slug: GetSlugEntity[] = [];
+      for (const segment of segments) {
+        slug.push(await this.slugRepo.getEntityBySlug(segment));
+      }
+      return slug;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getDoctorLeads(urls) {
+    try {
+      const leads: any = [];
+      let newUrls: string[] = [];
+      let categoryIds: (number | undefined)[] = [];
+      let isAreaPage: number = 0;
+
+      for (const url of urls) {
+        newUrls.push(url);
+        //Reduce the url into objects containing slug objects
+        const parseUrl = await this.parseUrl(url);
+
+        // Make params object from the url
+        const resultObject = parseUrl?.reduce((result: any, item: any) => {
+          if (
+            item?.sluggable_type ===
+              _.startCase(ENTITY.SPECIALIZATION.toLowerCase()) ||
+            item?.sluggable_type === _.startCase(ENTITY.SERVICE.toLowerCase())
+          ) {
+            result.specialization_or_service = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase()) ||
+            item.sluggable_type === _.startCase(ENTITY.COUNTRY.toLowerCase())
+          ) {
+            result.country_or_city = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+          ) {
+            result.area = item.slug;
+          }
+          return result;
+        }, {});
+
+        const { pageType, specialization, service } =
+          await this.validatePageSlugs.execute(
+            url,
+            resultObject,
+            this.validationRules()
+          );
+
+        const categories = specialization
+          ? await this.specializationRepo.getCategoriesBySpecializationId(
+              specialization?.sluggable_id
+            )
+          : await this.serviceRepo.getCategoriesByServiceId(
+              service?.sluggable_id
+            );
+
+        categoryIds = categories.map((category) => {
+          return category?.id;
+        });
+
+        //* If area page then append nearby areas to the urls to find the leads
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          ].includes(pageType)
+        ) {
+          isAreaPage = 1;
+          const areaSlugObject = parseUrl?.find(
+            (segment) => segment?.sluggable_type === "Area"
+          );
+
+          const nearByAreas = await this.areaRepo.getNearByAreas(
+            areaSlugObject?.sluggable_id
+          );
+
+          // // Function to construct a URL from the given segments
+          const constructNearbyAreaUrls = (
+            segments: Array<{ sluggable_type: string; slug: string }>
+          ): string => {
+            return `/${segments.map((segment) => segment.slug).join("/")}`;
+          };
+
+          // Create new URLs with nearby area slugs
+          const nearByAreaUrls = nearByAreas.map((areaObject) => {
+            const Areas = [
+              //@ts-ignore
+              ...parseUrl?.filter(
+                (segment) => segment?.sluggable_type !== "Area"
+              ),
+              areaObject,
+            ];
+            //@ts-ignore
+            return constructNearbyAreaUrls(Areas);
+          });
+
+          newUrls.push(...nearByAreaUrls);
+
+          const constructOnlyCityAndAreaUrl = (
+            segments: GetSlugEntity[] | undefined
+          ): string => {
+            // Filter out segments other than City and Area
+            const citySegment = segments?.find(
+              (segment) => segment?.sluggable_type === "City"
+            );
+            const areaSegment = segments?.find(
+              (segment) => segment?.sluggable_type === "Area"
+            );
+
+            // Ensure both City and Area segments are present
+            return citySegment && areaSegment
+              ? `/${citySegment.slug}/${areaSegment.slug}`
+              : "";
+          };
+          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+            return `/${parentUrl}/${areaObject?.slug}`;
+          };
+
+          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+            constructNearbyAreaUrl(
+              parseUrl?.find((url) => {
+                return url?.sluggable_type === "City";
+              })?.slug,
+              areaObject
+            )
+          );
+
+          if (categoryIds) {
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [
+                  ...cityAndNearByAreaUrls,
+                  constructOnlyCityAndAreaUrl(parseUrl),
+                ],
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const cityUrl = `/${
+              parseUrl?.filter((url) => {
+                return url?.sluggable_type === "City";
+              })[0]?.slug
+            }`;
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const topCities = await this.cityRepo.getCityObjByCityIds(
+              this.topCityIdsIndia
+            );
+
+            const topCityUrls = topCities.map((city) => {
+              return `/${city.city_slug}`;
+            });
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                topCityUrls,
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        }
+      }
+
+      newUrls = [...new Set(newUrls)];
+
+      const urlLeads: any = await this.leadRepo.getLeadsByUrls(
+        newUrls,
+        isAreaPage
+      );
+      leads.push(...urlLeads);
+      const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
+
+      return Array.from(uniqueLeadsSet).map((id) =>
+        leads.find((lead: { id: number }) => lead.id === id)
+      );
+    } catch (err: any) {
+      throw err;
     }
   }
 
