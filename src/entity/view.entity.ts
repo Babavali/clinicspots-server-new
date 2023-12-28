@@ -24,6 +24,12 @@ export class View {
   type!: string;
 
   @Column()
+  url!: string;
+
+  @Column()
+  date!: Date;
+
+  @Column()
   viewed_at!: Date;
 
   @CreateDateColumn()

@@ -122,7 +122,7 @@ class BlogService {
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
 
       if (blog) {
-        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG, VIEWS_TYPE.VIEW);
+        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG, VIEWS_TYPE.VIEW, xPublicUrl);
       }
 
       const cacheResults = await redisClient.get(

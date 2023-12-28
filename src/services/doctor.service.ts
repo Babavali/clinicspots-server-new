@@ -137,7 +137,8 @@ class DoctorService {
           await this.utilityRepo.incrementViewCount(
             doctor.id,
             ENTITY.DOCTOR,
-            VIEWS_TYPE.IMPRESSION
+            VIEWS_TYPE.IMPRESSION,
+            xPublicUrl
           );
         });
 
@@ -202,7 +203,8 @@ class DoctorService {
             await this.utilityRepo.incrementViewCount(
               doctor.id,
               ENTITY.DOCTOR,
-              VIEWS_TYPE.IMPRESSION
+              VIEWS_TYPE.IMPRESSION,
+              xPublicUrl
             );
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
@@ -2158,7 +2160,8 @@ class DoctorService {
       await this.utilityRepo.incrementViewCount(
         doctor?.id,
         ENTITY.DOCTOR,
-        VIEWS_TYPE.VIEW
+        VIEWS_TYPE.VIEW,
+        xPublicUrl
       );
 
       doctor.memberships = [...new Set(doctor.memberships)];
