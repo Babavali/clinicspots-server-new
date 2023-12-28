@@ -23,6 +23,7 @@ import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import LooseObject from "../types/LooseObject";
 import { NotFound } from "../exceptions";
+import { formatDate, getLastEditAttribute } from "../utils/index.util";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -138,9 +139,9 @@ class PatientStoryService {
         slug: patientStory?.slug || null,
         url: `/patient-story/${patientStory?.slug}`,
         description: patientStory?.description,
-        last_edit: this.getLastEditAttribute(
-          patientStory?.updated_at,
-          patientStory?.created_at
+        last_edit: getLastEditAttribute(
+          new Date(patientStory?.updated_at),
+          new Date(patientStory?.created_at)
         ),
         banner: patientStory?.banner_name
           ? {
@@ -622,34 +623,6 @@ class PatientStoryService {
     }
   }
 
-  getLastEditAttribute(updated_at: Date, created_at: Date) {
-    try {
-      updated_at = new Date(updated_at);
-      const monthNames: string[] = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-
-      if (updated_at?.valueOf() > created_at?.valueOf())
-        return `Updated on ${updated_at.getDate?.()}th, ${monthNames[updated_at?.getMonth?.()]
-          }'${updated_at?.getFullYear?.() % 100}`;
-      else
-        return `Created on ${created_at?.getDate?.()}th, ${monthNames[created_at?.getMonth?.()]
-          }'${created_at?.getFullYear?.() % 100}`;
-    } catch (error) {
-      throw error;
-    }
-  }
   async getRelatedQuestions(
     category_ids: number[],
     tags: { tag_id: number; tag: string; type: string; id: number }[],
@@ -763,8 +736,8 @@ class PatientStoryService {
               ? " | "
               : ""
               }${questions[i]?.patient_age || ""}`,
-            updated_at: await this.getLastAnsweredAttribute(
-              questions[i].updated_at
+            updated_at: formatDate(
+              new Date(questions[i].updated_at)
             ),
             top_answer: {
               body: questions[i]?.top_answer[0].body,
@@ -852,40 +825,6 @@ class PatientStoryService {
       return related_facility_listing;
     } catch (err: any) {
       handleDbException(err);
-    }
-  }
-
-  getLastAnsweredAttribute(updated_at: Date) {
-    try {
-      const monthNames: string[] = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-
-      if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-      else
-        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
-          }'${updated_at?.getFullYear() % 100}`;
-    } catch (error) {
-      throw error;
     }
   }
 
