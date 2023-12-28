@@ -423,7 +423,7 @@ class FacilityService {
           throw new NotFound({ message: "Facility type incorrect" });
         }
 
-        await this.utilityRepo.incrementViewCount(facilityType?.id, ENTITY.FACILITY, VIEWS_TYPE.VIEW);
+        await this.utilityRepo.incrementViewCount(facilityType?.id, ENTITY.FACILITY, VIEWS_TYPE.VIEW, xPublicUrl);
 
         const redisKey = review_limit
           ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}`
@@ -1331,7 +1331,7 @@ class FacilityService {
         logCacheHit(ENTITY.FACILITY, this.listing.name);
 
         JSON.parse(cacheResults).facilities.map(async (facility) => {
-          await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION);
+          await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION, xPublicUrl);
         })
 
         return JSON.parse(cacheResults);
@@ -1367,7 +1367,7 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
-                await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION);
+                await this.utilityRepo.incrementViewCount(facility.id, ENTITY.FACILITY, VIEWS_TYPE.IMPRESSION, xPublicUrl);
 
                 const rating = await this.facilityRepo.getFacilityRatings(
                   facility?.id

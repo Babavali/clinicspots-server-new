@@ -7,6 +7,8 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import { View } from "../entity";
 import { SearchLogs } from "../entity/searchLog.entity";
+import { startOfMonth, format } from "date-fns";
+import moment from "moment";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -42,9 +44,17 @@ class UtilityRepository {
     }
   }
 
-  async incrementViewCount(entityId: number, entityType: String, type: string) {
+  async incrementViewCount(entityId: number, entityType: String, type: string, url: string) {
     try {
-      if (entityId) {
+      const existingView = await getQueryManager()
+        .createQueryBuilder(View, "view")
+        .where("view.viewable_id = :entityId", { entityId })
+        .andWhere("view.viewable_type = :entityType", { entityType })
+        .andWhere("view.type = :type", { type })
+        .andWhere("view.url = :url", { url })
+        .getRawOne();
+      console.log(moment().startOf("month").format('yyyy-MM-DD HH:mm:ss'))
+      if (!existingView) {
         await getQueryManager()
           .createQueryBuilder()
           .insert()
@@ -54,11 +64,25 @@ class UtilityRepository {
             viewable_type: _.startCase(entityType.toLowerCase()),
             count: 1,
             type: type,
+            url: url,
+            date: format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'),
             viewed_at: new Date(),
             created_at: new Date(),
             updated_at: new Date(),
           })
           .updateEntity(false)
+          .execute();
+      } else {
+        await getQueryManager()
+          .createQueryBuilder()
+          .update(View)
+          .set({
+            count: existingView.view_count + 1,
+          })
+          .where("viewable_id = :entityId", { entityId })
+          .andWhere("viewable_type = :entityType", { entityType })
+          .andWhere("type = :type", { type })
+          .andWhere("url = :url", { url })
           .execute();
       }
     } catch (err: any) {
