@@ -2,6 +2,7 @@ import { Application } from "express";
 import expressLoader from "./express";
 import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
+import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -22,4 +23,26 @@ export default async ({ app }: { app: Application }) => {
    */
   expressLoader({ app });
   Logger.info("✌️ Express loaded");
+  /**
+   * ----------------
+   * CRON JOBS ------
+   * ----------------
+   */
+
+  // sendNewLeadMessages();
+  // if (process.env.NODE_ENV === "production")
+  //   cron.schedule("0 0 1 * *", () => {
+  //     // Execute a cron job every 1 month
+  //     Logger.info("Updating views table");
+  //     updateAnswerViews();
+  //     setTimeout(() => {
+  //       updateBlogViews();
+  //     }, 60 * 1000 * 60);
+  //     setTimeout(() => {
+  //       updateDoctorViews();
+  //     }, 60 * 1000 * 60);
+  //     setTimeout(() => {
+  //       updateFacilityViews();
+  //     }, 60 * 1000 * 60);
+  //   });
 };

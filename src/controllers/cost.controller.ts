@@ -5,9 +5,11 @@ import {
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { Slug, State } from "../entity";
-import { AppDataSource } from "../loaders/dataSource";
 import { CustomRequest } from "../utils/type";
+import {
+  validationRulesCategoryListing,
+  validationRulesCostListing,
+} from "../utils/validationRules";
 class CostController {
   protected costService = container.cradle.costService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -20,42 +22,6 @@ class CostController {
     this.costListingPage = this.costListingPage.bind(this);
   }
 
-  protected validationRulesCategoryListing() {
-    return {
-      category: {
-        sluggable_types: ["Category"],
-        with_sluggable: true,
-      },
-      category_country: {
-        sluggable_types: ["Category", "Country"],
-        with_sluggable: true,
-      },
-      category_country_city: {
-        sluggable_types: ["Category", "Country", "City"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          let citySlugObj = await AppDataSource.createQueryBuilder(
-            Slug,
-            "slugs"
-          )
-            .select("slugs")
-            .where("slug = :slug", { slug: slugs[2] })
-            .orderBy("slugs.sluggable_type", "DESC")
-            .getOne();
-
-          const state = await AppDataSource.createQueryBuilder(State, "state")
-            .select(["state.country_id"])
-            .where("state.id = :id", { id: citySlugObj?.sluggable_id })
-            .getRawOne();
-          return state;
-        },
-      },
-    };
-  }
-
   async costCategoryListingPage(req: CustomRequest, res: Response) {
     try {
       const category = req.params?.category;
@@ -63,7 +29,7 @@ class CostController {
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
         req.params,
-        this.validationRulesCategoryListing()
+        validationRulesCategoryListing()
       );
 
       const result = await this.costService.costCategoryListingPage(
@@ -89,19 +55,6 @@ class CostController {
     } catch (err: any) {
       return sendExceptionResponse(req, res, err);
     }
-  }
-
-  protected validationRulesCostListing() {
-    return {
-      all: {
-        sluggable_types: [],
-        with_sluggable: false,
-      },
-      country: {
-        sluggable_types: ["Country"],
-        with_sluggable: true,
-      },
-    };
   }
 
   async costListingPage(req: CustomRequest, res: Response) {
@@ -136,7 +89,7 @@ class CostController {
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
         req.params,
-        this.validationRulesCostListing()
+        validationRulesCostListing()
       );
 
       const result = await this.costService.costCountryListingPage(
