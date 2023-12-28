@@ -3447,20 +3447,7 @@ class DoctorService {
     }
   }
 
-  async parseUrl(url: string) {
-    try {
-      const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
-      let slug: GetSlugEntity[] = [];
-      for (const segment of segments) {
-        slug.push(await this.slugRepo.getEntityBySlug(segment));
-      }
-      return slug;
-    } catch (err: any) {
-      throw err;
-    }
-  }
-
-  async getDoctorLeads(urls) {
+  async getDoctorLeads(urls: string[]) {
     try {
       const leads: any = [];
       let newUrls: string[] = [];
@@ -3470,7 +3457,12 @@ class DoctorService {
       for (const url of urls) {
         newUrls.push(url);
         //Reduce the url into objects containing slug objects
-        const parseUrl = await this.parseUrl(url);
+        const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+        let slug: GetSlugEntity[] = [];
+        for (const segment of segments) {
+          slug.push(await this.slugRepo.getEntityBySlug(segment));
+        }
+        const parseUrl = slug;
 
         // Make params object from the url
         const resultObject = parseUrl?.reduce((result: any, item: any) => {

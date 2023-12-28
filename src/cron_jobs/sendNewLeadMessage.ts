@@ -2,11 +2,18 @@ import moment from "moment";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Lead } from "../entity/lead.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-// import { container } from "../loaders/container";
+import { GetSlugEntity } from "../types/GetEntity.type";
+import { container } from "../loaders/container";
+import { ENTITY } from "../utils/enums/entity.enum";
+import _ from "lodash";
+import { validationRulesDoctorListing } from "../utils/validationRules";
 
 async function sendNewLeadMessages() {
   try {
-    //   const addLeadService = container.cradle.leadService;
+    const slugRepo = container.cradle.slugRepo;
+    const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+    const specializationRepo = container.cradle.specializationRepo;
+    const serviceRepo = container.cradle.serviceRepository;
     const leads = await getQueryManager()
       .createQueryBuilder(Lead, "lead")
       .select([
@@ -19,7 +26,65 @@ async function sendNewLeadMessages() {
       })
       .getRawMany();
 
-    console.log({ [`credr`]: leads });
+    let categoryIds: (number | undefined)[] = [];
+
+    for (let i = 0; i < leads.length; i++) {
+      const url = leads[i]?.source_url;
+      const parseUrl: GetSlugEntity[] = [];
+      const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+      console.log(segments);
+
+      for (const segment of segments) {
+        parseUrl.push(await slugRepo.getEntityBySlug(segment));
+      }
+      console.log(parseUrl);
+
+      // Make params object from the url
+      const resultObject = parseUrl?.reduce((result: any, item: any) => {
+        if (
+          item?.sluggable_type ===
+            _.startCase(ENTITY.SPECIALIZATION.toLowerCase()) ||
+          item?.sluggable_type === _.startCase(ENTITY.SERVICE.toLowerCase())
+        ) {
+          result.specialization_or_service = item.slug;
+        } else if (
+          item?.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase()) ||
+          item?.sluggable_type === _.startCase(ENTITY.COUNTRY.toLowerCase())
+        ) {
+          result.country_or_city = item.slug;
+        } else if (
+          item?.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+        ) {
+          result.area = item.slug;
+        } else if (
+          item?.sluggable_type === _.startCase(ENTITY.DOCTOR.toLowerCase())
+        ) {
+          result.doctor_slug = item.slug;
+        } else if (
+          item?.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+        ) {
+          result.area = item.slug;
+        }
+        return result;
+      }, {});
+
+      const { pageType, specialization, service } =
+        await validatePageSlugs.execute(
+          url,
+          resultObject,
+          validationRulesDoctorListing()
+        );
+
+      const categories = specialization
+        ? await specializationRepo.getCategoriesBySpecializationId(
+            specialization?.sluggable_id
+          )
+        : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
+
+      categoryIds = categories.map((category) => {
+        return category?.id;
+      });
+    }
   } catch (err: any) {
     handleDbException(err);
   }
