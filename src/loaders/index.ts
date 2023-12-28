@@ -5,6 +5,8 @@ import { AppDataSource } from "./dataSource";
 import cron from "node-cron";
 import updateAnswerViews from "../utils/scripts/updateAnswerViews";
 import updateBlogViews from "../utils/scripts/updateBlogViews";
+import updateDoctorViewsFirstHalf from "../utils/scripts/updateDoctorViewsFirstHalf";
+import updateFacilityViewsFirstHalf from "../utils/scripts/updateFacilityViewsFirstHalf";
 import updateDoctorViews from "../utils/scripts/updateDoctorViews";
 import updateFacilityViews from "../utils/scripts/updateFacilityViews";
 
@@ -41,7 +43,13 @@ export default async ({ app }: { app: Application }) => {
         updateBlogViews();
       }, 60 * 1000 * 60);
       setTimeout(() => {
+        updateDoctorViewsFirstHalf();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
         updateDoctorViews();
+      }, 60 * 1000 * 60);
+      setTimeout(() => {
+        updateFacilityViewsFirstHalf();
       }, 60 * 1000 * 60);
       setTimeout(() => {
         updateFacilityViews();
