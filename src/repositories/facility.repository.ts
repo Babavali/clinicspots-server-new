@@ -39,6 +39,8 @@ import { GetAreaEntity, GetCategoryEntity } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import { Actionables } from "../entity/actionables.entity";
+import { FilteringObj } from "../utils/type";
+import moment from "moment";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1535,10 +1537,11 @@ class FacilityRepository {
 
   async getFacilityActionables(
     facilityId: number,
-    buttonType: string
+    buttonType: string,
+    filteringObj: FilteringObj
   ) {
     try {
-      return await getQueryManager()
+      let actionablesQB = getQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(
@@ -1546,7 +1549,20 @@ class FacilityRepository {
           { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
         )
         .andWhere("actionables.button_type = :buttonType", { buttonType })
-        .getRawMany();
+
+      if (filteringObj.date) {
+        const startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        const endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        actionablesQB = actionablesQB.andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`)
+      }
+      return await actionablesQB.getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }

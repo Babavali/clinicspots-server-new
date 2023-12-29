@@ -4,4 +4,5 @@ export enum FILTERING_OBJECT {
   RATING = "rating",
   ANSWERS_COUNT = "answer_count",
   SORT = "sort",
+  DATE = "date",
 }
