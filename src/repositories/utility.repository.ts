@@ -112,7 +112,7 @@ class UtilityRepository {
       }
 
       if (url) {
-        viewQB = viewQB.andWhere(`view.url = 'https://www.clinicspots.com/doctor${url}'`)
+        viewQB = viewQB.andWhere(`view.url = 'https://www.clinicspots.com/doctors${url}'`)
       }
 
       return viewQB.getRawOne();
