@@ -3274,34 +3274,39 @@ class DoctorService {
       if (doctorListedUrls.url.length > 0) {
         const analytics = await Promise.all(
           doctorListedUrls?.url?.map(async (url) => {
+            const callNowClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "CALL_NOW",
+                filteringObj
+              )
+            )?.length;
+            const enquireNowClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "ENQUIRE_NOW",
+                filteringObj
+              )
+            )?.length;
+            const submitButtonClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "SUBMIT",
+                filteringObj
+              )
+            )?.length;
+            const profileViews = (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, url))
+              .view_count || 0;
             return {
               url,
-              call_now_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "CALL_NOW",
-                  filteringObj
-                )
-              )?.length,
-              enquire_now_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "ENQUIRE_NOW",
-                  filteringObj
-                )
-              )?.length,
-              submit_button_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "SUBMIT",
-                  filteringObj
-                )
-              )?.length,
-              profile_views: (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, url))
-                .view_count || 0,
+              call_now_clicks: callNowClicks,
+              enquire_now_clicks: enquireNowClicks,
+              submit_button_clicks: submitButtonClicks,
+              profile_views: parseInt(profileViews as string, 10),
+              total_clicks: ((callNowClicks ? callNowClicks : 0) + (enquireNowClicks ? enquireNowClicks : 0) + (submitButtonClicks ? submitButtonClicks : 0) + parseInt(profileViews as string, 10)),
               impressions: (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION, filteringObj, url))
                 .view_count || 0
             };
