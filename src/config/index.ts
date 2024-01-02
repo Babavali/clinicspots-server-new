@@ -74,4 +74,6 @@ export default {
   sqs: {
     queue_url: process.env.SQS_QUEUE_URL,
   },
+
+  google_geocoding_api: process.env.GOOGLE_GEOCODING_API,
 };

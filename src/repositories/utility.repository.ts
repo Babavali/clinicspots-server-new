@@ -8,8 +8,10 @@ import { String } from "aws-sdk/clients/batch";
 import { View } from "../entity";
 import { SearchLogs } from "../entity/searchLog.entity";
 import { startOfMonth, format } from "date-fns";
-import moment from "moment";
+import axios from "axios";
+import config from "../config";
 import { FilteringObj } from "../utils/type";
+import moment from "moment";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -42,6 +44,24 @@ class UtilityRepository {
         .execute();
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  async getLocationFromCoordinates(latitude: string, longitude: string) {
+    try {
+      const result = await axios
+        .get(
+          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${config.google_geocoding_api}`
+        )
+        .then((res) => {
+          return res.data;
+        })
+        .catch((err) => {
+          console.log(err);
+        });
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 

@@ -20,4 +20,15 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async getLocationFromCoordinates(latitude: string, longitudet: string) {
+    try {
+      return await this.utilityRepository.getLocationFromCoordinates(
+        latitude,
+        longitudet
+      );
+    } catch (err: any) {
+      throw err;
+    }
+  }
 }
