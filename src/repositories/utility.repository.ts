@@ -53,7 +53,6 @@ class UtilityRepository {
             viewable_id: entityId,
             viewable_type: _.startCase(entityType.toLowerCase()),
             count: 1,
-            viewed_at: new Date(),
             created_at: new Date(),
             updated_at: new Date(),
           })
@@ -96,7 +95,6 @@ class UtilityRepository {
       handleDbException(err);
     }
   }
-
 }
 
 export default UtilityRepository;
