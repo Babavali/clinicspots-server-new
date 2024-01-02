@@ -8,7 +8,8 @@ import { String } from "aws-sdk/clients/batch";
 import { View } from "../entity";
 import { SearchLogs } from "../entity/searchLog.entity";
 import { startOfMonth, format } from "date-fns";
-import moment from "moment";
+import axios from "axios";
+import config from "../config";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -44,6 +45,24 @@ class UtilityRepository {
     }
   }
 
+  async getLocationFromCoordinates(latitude: string, longitude: string) {
+    try {
+      const result = await axios
+        .get(
+          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${config.google_geocoding_api}`
+        )
+        .then((res) => {
+          return res.data;
+        })
+        .catch((err) => {
+          console.log(err);
+        });
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
   async incrementViewCount(
     entityId: number,
     entityType: String,
@@ -58,7 +77,6 @@ class UtilityRepository {
         .andWhere("view.type = :type", { type })
         .andWhere("view.url = :url", { url })
         .getRawOne();
-      console.log(moment().startOf("month").format("yyyy-MM-DD HH:mm:ss"));
       if (!existingView) {
         await getQueryManager()
           .createQueryBuilder()
