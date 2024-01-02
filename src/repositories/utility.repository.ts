@@ -45,18 +45,24 @@ class UtilityRepository {
     }
   }
 
-  async incrementViewCount(entityId: number, entityType: String, type: string, url: string) {
+  async incrementViewCount(
+    entityId: number,
+    entityType: String,
+    type: string,
+    url: string
+  ) {
     try {
-      console.log(url)
+      console.log(url);
       const existingView = await getQueryManager()
         .createQueryBuilder(View, "view")
         .where("view.viewable_id = :entityId", { entityId })
         .andWhere("view.viewable_type = :entityType", { entityType })
         .andWhere("view.type = :type", { type })
         .andWhere("view.url = :url", { url })
-        .andWhere("view.date = :date", { date: format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss') })
+        .andWhere("view.date = :date", {
+          date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
+        })
         .getRawOne();
-
       if (!existingView) {
         await getQueryManager()
           .createQueryBuilder()
@@ -68,8 +74,7 @@ class UtilityRepository {
             count: 1,
             type: type,
             url: url,
-            date: format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss'),
-            viewed_at: new Date(),
+            date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
             created_at: new Date(),
             updated_at: new Date(),
           })
@@ -86,7 +91,9 @@ class UtilityRepository {
           .andWhere("viewable_type = :entityType", { entityType })
           .andWhere("type = :type", { type })
           .andWhere("url = :url", { url })
-          .andWhere("date = :date", { date: format(startOfMonth(new Date()), 'yyyy-MM-dd HH:mm:ss') })
+          .andWhere("date = :date", {
+            date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
+          })
           .execute();
       }
     } catch (err: any) {
@@ -94,25 +101,33 @@ class UtilityRepository {
     }
   }
 
-  async getViewCount(entityId: number, entityType: string, type: string, filteringObj: FilteringObj | null, url: string | null) {
+  async getViewCount(
+    entityId: number,
+    entityType: string,
+    type: string,
+    filteringObj: FilteringObj | null,
+    url: string | null
+  ) {
     try {
       let viewQB = getQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
         .andWhere("view.viewable_type = :entityType", { entityType })
-        .andWhere("view.type = :type", { type })
+        .andWhere("view.type = :type", { type });
 
       if (filteringObj?.date) {
         const startDate = moment(filteringObj.date)
           .startOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
 
-        viewQB = viewQB.andWhere(`view.date = '${startDate}'`)
+        viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
       }
 
       if (url) {
-        viewQB = viewQB.andWhere(`view.url = 'https://www.clinicspots.com/doctors${url}'`)
+        viewQB = viewQB.andWhere(
+          `view.url = 'https://www.clinicspots.com/doctors${url}'`
+        );
       }
 
       return viewQB.getRawOne();
@@ -139,7 +154,6 @@ class UtilityRepository {
       handleDbException(err);
     }
   }
-
 }
 
 export default UtilityRepository;

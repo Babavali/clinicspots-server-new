@@ -29,13 +29,9 @@ export class View {
   @Column()
   date!: Date;
 
-  @Column()
-  viewed_at!: Date;
-
   @CreateDateColumn()
   created_at!: Date;
 
   @UpdateDateColumn()
   updated_at!: Date;
-
 }
