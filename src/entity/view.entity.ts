@@ -20,6 +20,15 @@ export class View {
   @Column()
   count!: number;
 
+  @Column()
+  type!: string;
+
+  @Column()
+  url!: string;
+
+  @Column()
+  date!: Date;
+
   @CreateDateColumn()
   created_at!: Date;
 

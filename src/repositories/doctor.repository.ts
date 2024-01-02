@@ -1409,18 +1409,54 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorIdByKey(doctorKey: string) {
+  async getDoctorByUUIDKey(doctorKey: string) {
     try {
       return await getQueryManager()
         .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
-        .select(["doctorWidgetKeys.doctor_id AS doctor_id", "doctor"])
+        .select([
+          "doctorWidgetKeys.doctor_id AS doctor_id",
+          "doctor",
+          "city",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+          "facility_city",
+          "facility_area",
+          "media.name AS media",
+        ])
         .innerJoin(Doctor, "doctor", "doctor.id = doctorWidgetKeys.doctor_id")
+        .leftJoin(
+          "doctor.media",
+          "media",
+          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+        )
+        .innerJoin(City, "city", "city.id = doctor.city_id")
+        .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+        .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+        .leftJoin(
+          "facility.slug",
+          "facilitySlug",
+          "facilitySlug.sluggable_type = 'Facility'"
+        )
+        .leftJoin(City, "facility_city", "facility_city.id = facility.city_id")
+        .leftJoin(Area, "facility_area", "facility_area.id = facility.area_id")
         .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
     }
   }
+
+  // async getDoctorSpecializations(doctorId: number) {
+  //   try {
+  //     return await getQueryManager()
+  //       .createQueryBuilder(SpecializationOwner, "spec_owner")
+  //       .select(["specialization"])
+  //       .innerJoin(Specialization, "specialization", "specialization.id = spec_owner.specialization_id")
+  //       .where("spec_owner.specialization_owners_id = :doctorId AND spec_owner.specialization_owners_type = 'Doctor'", { doctorId })
+  //       .getRawMany()
+  //   } catch (error: any) {
+  //     handleDbException(error);
+  //   }
+  // }
 
   async getDoctorListedUrls(doctorId: number) {
     try {

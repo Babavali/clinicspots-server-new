@@ -14,7 +14,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
-import { sendRedisResponse } from "../utils/index.util";
+import { formatDate, sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
@@ -269,7 +269,7 @@ export default class QuestionAnswerService {
               question?.patient_age && question.patient_gender
                 ? `${question?.patient_gender} | ${question?.patient_age}`
                 : null,
-            updated_at: this.getLastEditAttribute(
+            updated_at: formatDate(
               new Date(question.updated_at)
             ),
             top_answer: {
@@ -335,40 +335,6 @@ export default class QuestionAnswerService {
 
       return result;
     } catch (error: any) {
-      throw error;
-    }
-  }
-
-  getLastEditAttribute(updated_at: Date) {
-    try {
-      const monthNames = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "June",
-        "July",
-        "Aug",
-        "Sept",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-
-      if (updated_at.getDate() === 1)
-        return `${updated_at.getDate()}st ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-      else if (updated_at.getDate() === 2)
-        return `${updated_at.getDate()}nd ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-      else if (updated_at.getDate() === 3)
-        return `${updated_at.getDate()}rd ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-      else
-        return `${updated_at.getDate()}th ${monthNames[updated_at.getMonth()]
-          }'${updated_at.getFullYear() % 100}`;
-    } catch (error) {
       throw error;
     }
   }
@@ -659,8 +625,8 @@ export default class QuestionAnswerService {
             return {
               id: obj.id,
               body: obj.body,
-              last_update_text: `Answered on ${this.getLastAnsweredAttribute(
-                obj.updated_at
+              last_update_text: `Answered on ${formatDate(
+                new Date(obj.updated_at)
               )}`,
               author: {
                 author_type: obj.author_type,
@@ -758,8 +724,8 @@ export default class QuestionAnswerService {
 
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
-          const answeredOnText = this.getLastAnsweredAttribute(
-            question?.updated_at
+          const answeredOnText = formatDate(
+            new Date(question?.updated_at)
           );
 
           let author: any = {};
@@ -895,8 +861,8 @@ export default class QuestionAnswerService {
 
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
-          const answeredOnText = this.getLastAnsweredAttribute(
-            question?.updated_at
+          const answeredOnText = formatDate(
+            new Date(question?.updated_at)
           );
 
           let author: any = {};
@@ -1067,40 +1033,5 @@ export default class QuestionAnswerService {
       return "follow, index";
     }
     return "nofollow, noindex";
-  }
-
-  getLastAnsweredAttribute(updated_at: Date) {
-    try {
-      updated_at = new Date(updated_at);
-      const monthNames: string[] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July ",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-      ];
-
-      if (updated_at?.getDate() === 1)
-        return `${updated_at?.getDate()}st ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
-      else if (updated_at?.getDate() === 2)
-        return `${updated_at?.getDate()}nd ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
-      else if (updated_at?.getDate() === 3)
-        return `${updated_at?.getDate()}rd ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
-      else
-        return `${updated_at?.getDate()}th ${monthNames[updated_at?.getMonth()]
-          } ${updated_at?.getFullYear()}`;
-    } catch (error) {
-      throw error;
-    }
   }
 }
