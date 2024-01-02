@@ -97,7 +97,6 @@ class UtilityRepository {
       handleDbException(err);
     }
   }
-
 }
 
 export default UtilityRepository;
