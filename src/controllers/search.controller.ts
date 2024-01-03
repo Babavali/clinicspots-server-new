@@ -13,6 +13,7 @@ class SearchController {
     this.searchServices = this.searchServices.bind(this);
     this.searchSpecialities = this.searchSpecialities.bind(this);
     this.searchLocations = this.searchLocations.bind(this);
+    this.searchExactSlug = this.searchExactSlug.bind(this);
   }
 
   async search(req: CustomRequest, res: Response) {
@@ -64,6 +65,24 @@ class SearchController {
       const keyword = req.query?.keyword;
       const result = await this.searchService.searchLocations(
         keyword as string
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchExactSlug(req: CustomRequest, res: Response) {
+    try {
+      const keyword = req.query?.keyword;
+      const city = req.query?.city;
+      const result = await this.searchService.searchExactSlug(
+        keyword as string,
+        city as string
       );
       return sendResponse(
         res,

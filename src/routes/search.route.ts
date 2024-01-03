@@ -18,4 +18,7 @@ router.get("/specialities", searchController.searchSpecialities);
 //@ts-ignore
 router.get("/locations", searchController.searchLocations);
 
+//@ts-ignore
+router.get("/find-exact-slug", searchController.searchExactSlug);
+
 export default router;
