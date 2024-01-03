@@ -1,41 +1,57 @@
-import moment from "moment";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Lead } from "../entity/lead.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-import { GetSlugEntity } from "../types/GetEntity.type";
 import { container } from "../loaders/container";
-import { ENTITY } from "../utils/enums/entity.enum";
 import _ from "lodash";
-// import { validationRulesDoctorListing } from "../utils/validationRules";
+import { validationRulesDoctorListing } from "../utils/validationRules";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { GetSlugEntity, GetSpecEntity } from "../types/GetEntity.type";
+import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 
 async function sendNewLeadMessages() {
   try {
     const slugRepo = container.cradle.slugRepo;
+    const doctorRepo = container.cradle.doctorRepo;
+    const categoryRepo = container.cradle.categoryRepo;
+    const areaRepo = container.cradle.areaRepo;
     const utilityRepo = container.cradle.utilityRepository;
-    // const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
-    // const specializationRepo = container.cradle.specializationRepo;
-    // const serviceRepo = container.cradle.serviceRepository;
-    let leads = await getQueryManager()
+    const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+    const specializationRepo = container.cradle.specializationRepo;
+    const serviceRepo = container.cradle.serviceRepository;
+    const cityRepo = container.cradle.cityRepository;
+    const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
+
+    let leads:
+      | {
+          id: number;
+          category_id: number;
+          source_url: string;
+        }[]
+      | undefined = await getQueryManager()
       .createQueryBuilder(Lead, "lead")
       .select([
         "lead.id AS id",
         "lead.category_id AS category_id",
         "lead.source_url AS source_url",
       ])
-      .where("lead.created_at > :timestamp", {
-        timestamp: moment().subtract(1, "month").toDate(),
-      })
-      .getRawOne();
+      // .where("lead.created_at > :timestamp", {
+      //   timestamp: moment().subtract(1, "month").toDate(),
+      // })
+      .where("lead.id = 455020")
+      .getRawMany();
 
-    //! Remove this line as it is for testing only
-    leads = [leads];
-    const doctorIds = await utilityRepo.getCustomDoctorsFromURLs(
-      leads[0]?.source_url
-    );
-    // let categoryIds: (number | undefined)[] = [];
+    //! Replacing https://www.clinicspots.com with empty string as we have pages saved without domain
 
-    for (let i = 0; i < leads.length; i++) {
-      const url = leads[i]?.source_url;
+    const urls = leads.map((lead) => {
+      //@ts-ignore
+      return lead?.source_url.replace(/^https:\/\/www\.clinicspots\.com/, "");
+    });
+
+    let categoryIds: (number | undefined)[] = [];
+    let newUrls: any = [];
+
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
       const parseUrl: GetSlugEntity[] = [];
       const segments: string[] = url?.replace(/^\/|\/$/g, "").split("/");
 
@@ -47,10 +63,6 @@ async function sendNewLeadMessages() {
           "clinic",
           "hospitals",
           "hospital",
-          "https:",
-          "http",
-          "",
-          "www.clinicspots.com",
         ].includes(segment);
       });
       if (newSegments && newSegments.length > 0) {
@@ -67,6 +79,8 @@ async function sendNewLeadMessages() {
           [_.startCase(ENTITY.AREA.toLowerCase())]: "area",
           [_.startCase(ENTITY.DOCTOR.toLowerCase())]: "doctor",
           [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
+          [_.startCase(ENTITY.CATEGORY.toLowerCase())]: "category",
+          [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
         };
 
         const resultObject = parseUrl?.reduce((result: any, item: any) => {
@@ -77,26 +91,179 @@ async function sendNewLeadMessages() {
           return result;
         }, {});
 
-        console.log(resultObject);
+        const { pageType, specialization, service } =
+          await validatePageSlugs.execute(
+            url,
+            resultObject,
+            validationRulesDoctorListing()
+          );
 
-        // const { pageType, specialization, service } =
-        //   await validatePageSlugs.execute(
-        //     url,
-        //     resultObject,
-        //     validationRulesDoctorListing()
-        //   );
+        const categories = specialization
+          ? await specializationRepo.getCategoriesBySpecializationId(
+              specialization?.sluggable_id
+            )
+          : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
 
-        //   const categories = specialization
-        //     ? await specializationRepo.getCategoriesBySpecializationId(
-        //         specialization?.sluggable_id
-        //       )
-        //     : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
+        categoryIds = categories.map((category) => {
+          return category?.id;
+        });
 
-        //   categoryIds = categories.map((category) => {
-        //     return category?.id;
-        //   });
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          ].includes(pageType)
+        ) {
+          const areaSlugObject = parseUrl?.find(
+            (segment) => segment?.sluggable_type === "Area"
+          );
+
+          const nearByAreas = await areaRepo.getNearByAreas(
+            areaSlugObject?.sluggable_id
+          );
+
+          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+            return `${parentUrl}/${areaObject?.slug}`;
+          };
+
+          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+            constructNearbyAreaUrl(
+              parseUrl?.find((url) => {
+                return url?.sluggable_type === "City";
+              })?.slug,
+              areaObject
+            )
+          );
+
+          if (categoryIds) {
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec = await categoryRepo.getSpecializationsByCategoryId(
+                categoryIds[i]
+              );
+              const services = await categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
+              );
+
+              specializationsAndServices.push(...spec, ...services);
+            }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+
+            const allPairs: any = [];
+            specializationsAndServices.forEach((specialty) => {
+              cityAndNearByAreaUrls.forEach((city) => {
+                allPairs.push(`/${specialty?.slug}/${city}`);
+              });
+            });
+            newUrls.push(...allPairs);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const cityUrl = `${
+              parseUrl?.filter((url) => {
+                return url?.sluggable_type === "City";
+              })[0]?.slug
+            }`;
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec = await categoryRepo.getSpecializationsByCategoryId(
+                categoryIds[i]
+              );
+              const services = await categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
+              );
+
+              specializationsAndServices.push(...spec, ...services);
+            }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+
+            const specServicesUrls = specializationsAndServices.map(
+              (entity) => {
+                return `/${entity?.slug}/${cityUrl}`;
+              }
+            );
+
+            newUrls.push(...specServicesUrls);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const topCities = await cityRepo.getCityObjByCityIds(
+              topCityIdsIndia
+            );
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec = await categoryRepo.getSpecializationsByCategoryId(
+                categoryIds[i]
+              );
+              const services = await categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
+              );
+
+              specializationsAndServices.push(...spec, ...services);
+            }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+
+            const topCityUrls = topCities.map((city) => {
+              return `${city.city_slug}`;
+            });
+
+            const allPairs: any = [];
+            specializationsAndServices.forEach((specialty) => {
+              topCityUrls.forEach((city) => {
+                allPairs.push(`/${specialty?.slug}/${city}`);
+              });
+            });
+            newUrls.push(...allPairs);
+          }
+        }
+        newUrls = [...new Set(newUrls)];
       }
     }
+
+    //* Get custom doctor ids from custom pages
+    const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(
+      newUrls
+    );
+    const doctorIds: any = [];
+    customDoctorPages?.map((page) => {
+      if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
+        doctorIds.push(...page?.ordered_doctors);
+    });
+
+    const promotedDoctors =
+      await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds);
+
+    const phoneNumbers = promotedDoctors?.map((doctor) => {
+      return doctor.phone;
+    });
+    const filteredPhoneNumberArray = phoneNumbers?.filter(
+      (phoneNumber) => phoneNumber !== null
+    );
+
+    await sendMessageToPhoneNumbersArray(filteredPhoneNumberArray);
+  } catch (err: any) {
+    handleDbException(err);
+  }
+}
+
+async function sendMessageToPhoneNumbersArray(phoneNumbers) {
+  try {
   } catch (err: any) {
     handleDbException(err);
   }

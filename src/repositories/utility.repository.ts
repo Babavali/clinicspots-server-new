@@ -5,7 +5,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { View } from "../entity";
+import { Page, View } from "../entity";
 import { SearchLogs } from "../entity/searchLog.entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
@@ -114,7 +114,15 @@ class UtilityRepository {
 
   async getCustomDoctorsFromURLs(urls: string[]) {
     try {
-      console.log(urls);
+      return await getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select([
+          "page.url AS url",
+          "page.meta_data AS meta_data",
+          "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
+        ])
+        .where("page.url IN (:...urls)", { urls })
+        .getRawMany();
     } catch (err: any) {
       handleDbException(err);
     }

@@ -12,8 +12,6 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 class SlugRepository {
   async getEntityBySlug(entitySlug: string): Promise<GetSlugEntity> {
     try {
-      console.log(entitySlug);
-
       let result: GetSlugEntity = null;
 
       if (entitySlug) {

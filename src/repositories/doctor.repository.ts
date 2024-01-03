@@ -1475,6 +1475,19 @@ class DoctorRepository {
     }
   }
 
+  async getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds: number[]) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctor.phone AS phone"])
+        .where("doctor.id IN (:...doctorIds)", { doctorIds })
+        .andWhere("doctor.promotion = 1")
+        .getRawMany();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getDoctorActionables(
     doctorId: number,
     url: string,
