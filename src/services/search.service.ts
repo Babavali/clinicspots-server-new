@@ -15,6 +15,7 @@ export default class SearchService {
   protected docrepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected slugRepo = container.cradle.slugRepo;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -185,6 +186,35 @@ export default class SearchService {
 
       //@ts-ignore
       return [...citiesArr, ...areasArr];
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchExactSlug(keyword: string, city: string) {
+    try {
+      const areas = await this.areaRepo.searchExactAreaByNameAndCity(
+        keyword,
+        city
+      );
+
+      console.log(areas);
+
+      const areasArr = areas?.map((area: any) => {
+        return {
+          id: area.id,
+          name: area.name,
+          slug: `${area.city_slug}/${area.slug}`,
+          city_name: area.city_name,
+          city_slug: area.city_slug,
+          state_name: area.state_name,
+          type: _.startCase(ENTITY.AREA.toLowerCase()),
+        };
+      });
+
+      //@ts-ignore
+      return [...areasArr];
     } catch (err: any) {
       Logger.error(err);
       throw err;
