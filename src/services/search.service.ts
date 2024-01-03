@@ -199,8 +199,6 @@ export default class SearchService {
         city
       );
 
-      console.log(areas);
-
       const areasArr = areas?.map((area: any) => {
         return {
           id: area.id,
