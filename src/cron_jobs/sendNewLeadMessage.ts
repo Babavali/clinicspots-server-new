@@ -264,6 +264,7 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers) {
   try {
+    console.log(phoneNumbers);
   } catch (err: any) {
     handleDbException(err);
   }

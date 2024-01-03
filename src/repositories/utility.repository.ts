@@ -121,7 +121,10 @@ class UtilityRepository {
           "page.meta_data AS meta_data",
           "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
         ])
-        .where("page.url IN (:...urls)", { urls })
+        .where("page.url IN (:...urls) OR page.url LIKE :likePattern", {
+          urls,
+          likePattern: `%like%`, // Replace 'like' with the actual pattern you want to search for
+        })
         .getRawMany();
     } catch (err: any) {
       handleDbException(err);
