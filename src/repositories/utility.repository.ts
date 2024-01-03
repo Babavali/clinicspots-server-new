@@ -66,6 +66,14 @@ class UtilityRepository {
     }
   }
 
+  async getCustomDoctorsFromURLs(urls: string[]) {
+    try {
+      console.log(urls);
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getViewCount(entityId: number, entityType: string) {
     try {
       return await getQueryManager()

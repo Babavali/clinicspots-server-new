@@ -6,15 +6,16 @@ import { GetSlugEntity } from "../types/GetEntity.type";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import _ from "lodash";
-import { validationRulesDoctorListing } from "../utils/validationRules";
+// import { validationRulesDoctorListing } from "../utils/validationRules";
 
 async function sendNewLeadMessages() {
   try {
     const slugRepo = container.cradle.slugRepo;
-    const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
-    const specializationRepo = container.cradle.specializationRepo;
-    const serviceRepo = container.cradle.serviceRepository;
-    const leads = await getQueryManager()
+    const utilityRepo = container.cradle.utilityRepository;
+    // const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+    // const specializationRepo = container.cradle.specializationRepo;
+    // const serviceRepo = container.cradle.serviceRepository;
+    let leads = await getQueryManager()
       .createQueryBuilder(Lead, "lead")
       .select([
         "lead.id AS id",
@@ -24,9 +25,14 @@ async function sendNewLeadMessages() {
       .where("lead.created_at > :timestamp", {
         timestamp: moment().subtract(1, "month").toDate(),
       })
-      .getRawMany();
+      .getRawOne();
 
-    let categoryIds: (number | undefined)[] = [];
+    //! Remove this line as it is for testing only
+    leads = [leads];
+    const doctorIds = await utilityRepo.getCustomDoctorsFromURLs(
+      leads[0]?.source_url
+    );
+    // let categoryIds: (number | undefined)[] = [];
 
     for (let i = 0; i < leads.length; i++) {
       const url = leads[i]?.source_url;
@@ -53,30 +59,20 @@ async function sendNewLeadMessages() {
         }
 
         // Make params object from the url
+        const typeMapping = {
+          [_.startCase(ENTITY.SPECIALIZATION.toLowerCase())]: "specialization",
+          [_.startCase(ENTITY.SERVICE.toLowerCase())]: "service",
+          [_.startCase(ENTITY.COUNTRY.toLowerCase())]: "country",
+          [_.startCase(ENTITY.CITY.toLowerCase())]: "city",
+          [_.startCase(ENTITY.AREA.toLowerCase())]: "area",
+          [_.startCase(ENTITY.DOCTOR.toLowerCase())]: "doctor",
+          [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
+        };
+
         const resultObject = parseUrl?.reduce((result: any, item: any) => {
-          if (
-            item?.sluggable_type ===
-              _.startCase(ENTITY.SPECIALIZATION.toLowerCase()) ||
-            item?.sluggable_type === _.startCase(ENTITY.SERVICE.toLowerCase())
-          ) {
-            result.specialization_or_service = item.slug;
-          } else if (
-            item?.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase()) ||
-            item?.sluggable_type === _.startCase(ENTITY.COUNTRY.toLowerCase())
-          ) {
-            result.country_or_city = item.slug;
-          } else if (
-            item?.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
-          ) {
-            result.area = item.slug;
-          } else if (
-            item?.sluggable_type === _.startCase(ENTITY.DOCTOR.toLowerCase())
-          ) {
-            result.doctor_slug = item.slug;
-          } else if (
-            item?.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
-          ) {
-            result.area = item.slug;
+          const type = typeMapping[item?.sluggable_type];
+          if (type) {
+            result[type] = item.slug;
           }
           return result;
         }, {});
