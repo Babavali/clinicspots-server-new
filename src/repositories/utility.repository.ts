@@ -7,6 +7,9 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import { View } from "../entity";
 import { SearchLogs } from "../entity/searchLog.entity";
+import { startOfMonth, format } from "date-fns";
+import axios from "axios";
+import config from "../config";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -42,9 +45,39 @@ class UtilityRepository {
     }
   }
 
-  async incrementViewCount(entityId: number, entityType: String, type: string) {
+  async getLocationFromCoordinates(latitude: string, longitude: string) {
     try {
-      if (entityId) {
+      const result = await axios
+        .get(
+          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${config.google_geocoding_api}`
+        )
+        .then((res) => {
+          return res.data;
+        })
+        .catch((err) => {
+          console.log(err);
+        });
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async incrementViewCount(
+    entityId: number,
+    entityType: String,
+    type: string,
+    url: string
+  ) {
+    try {
+      const existingView = await getQueryManager()
+        .createQueryBuilder(View, "view")
+        .where("view.viewable_id = :entityId", { entityId })
+        .andWhere("view.viewable_type = :entityType", { entityType })
+        .andWhere("view.type = :type", { type })
+        .andWhere("view.url = :url", { url })
+        .getRawOne();
+      if (!existingView) {
         await getQueryManager()
           .createQueryBuilder()
           .insert()
@@ -54,11 +87,24 @@ class UtilityRepository {
             viewable_type: _.startCase(entityType.toLowerCase()),
             count: 1,
             type: type,
-            viewed_at: new Date(),
+            url: url,
+            date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
             created_at: new Date(),
             updated_at: new Date(),
           })
           .updateEntity(false)
+          .execute();
+      } else {
+        await getQueryManager()
+          .createQueryBuilder()
+          .update(View)
+          .set({
+            count: existingView.view_count + 1,
+          })
+          .where("viewable_id = :entityId", { entityId })
+          .andWhere("viewable_type = :entityType", { entityType })
+          .andWhere("type = :type", { type })
+          .andWhere("url = :url", { url })
           .execute();
       }
     } catch (err: any) {

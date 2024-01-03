@@ -6,5 +6,7 @@ const utilityController = container.cradle.utilityController;
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
+//@ts-ignore
+router.get("/get-location", utilityController.getLocationFromCoordinates);
 
 export default router;

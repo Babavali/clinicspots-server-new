@@ -21,7 +21,13 @@ export class View {
   count!: number;
 
   @Column()
-  viewed_at!: Date;
+  type!: string;
+
+  @Column()
+  url!: string;
+
+  @Column()
+  date!: Date;
 
   @CreateDateColumn()
   created_at!: Date;

@@ -1409,7 +1409,7 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorIdByKey(doctorKey: string) {
+  async getDoctorByUUIDKey(doctorKey: string) {
     try {
       return await getQueryManager()
         .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
@@ -1420,8 +1420,14 @@ class DoctorRepository {
           "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
           "facility_city",
           "facility_area",
+          "media.name AS media",
         ])
         .innerJoin(Doctor, "doctor", "doctor.id = doctorWidgetKeys.doctor_id")
+        .leftJoin(
+          "doctor.media",
+          "media",
+          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+        )
         .innerJoin(City, "city", "city.id = doctor.city_id")
         .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
         .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")

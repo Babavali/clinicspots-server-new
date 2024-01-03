@@ -6,7 +6,7 @@ import { EXPIRY } from "./enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "./enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "./logging.util";
 
-export function getLastEditAttribute(date: Date) {
+export function formatDate(date: Date) {
   try {
     const monthNames = [
       "Jan",
@@ -23,22 +23,57 @@ export function getLastEditAttribute(date: Date) {
       "Dec",
     ];
 
-    if (date?.getDate() === 1)
-      return `${date?.getDate()}st ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
-    else if (date?.getDate() === 2)
-      return `${date?.getDate()}nd ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
-    else if (date?.getDate() === 3)
-      return `${date?.getDate()}rd ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
-    else
-      return `${date?.getDate()}th ${monthNames[date?.getMonth()]}'${
-        date?.getFullYear() % 100
-      }`;
+    const day = date?.getDate();
+    const suffix = (day >= 11 && day <= 13) ? 'th' :
+      (day % 10 === 1) ? 'st' :
+        (day % 10 === 2) ? 'nd' :
+          (day % 10 === 3) ? 'rd' :
+            'th';
+
+    return `${day}${suffix} ${monthNames[date?.getMonth()]} '${date?.getFullYear() % 100}`;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export function getLastEditAttribute(updated_at: Date, created_at: Date) {
+  try {
+    const monthNames: string[] = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "June",
+      "July",
+      "Aug",
+      "Sept",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
+    let day;
+    let suffix;
+    if (updated_at?.valueOf() > created_at?.valueOf()) {
+      day = updated_at?.getDate();
+      suffix = (day >= 11 && day <= 13) ? 'th' :
+        (day % 10 === 1) ? 'st' :
+          (day % 10 === 2) ? 'nd' :
+            (day % 10 === 3) ? 'rd' :
+              'th';
+
+      return `${day}${suffix} ${monthNames[updated_at?.getMonth()]} '${updated_at?.getFullYear() % 100}`;
+    } else {
+      day = created_at?.getDate();
+      suffix = (day >= 11 && day <= 13) ? 'th' :
+        (day % 10 === 1) ? 'st' :
+          (day % 10 === 2) ? 'nd' :
+            (day % 10 === 3) ? 'rd' :
+              'th';
+
+      return `${day}${suffix} ${monthNames[created_at?.getMonth()]} '${created_at?.getFullYear() % 100}`;
+    }
   } catch (error) {
     throw error;
   }
