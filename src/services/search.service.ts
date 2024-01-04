@@ -15,6 +15,7 @@ export default class SearchService {
   protected docrepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected slugRepo = container.cradle.slugRepo;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -184,7 +185,53 @@ export default class SearchService {
       });
 
       //@ts-ignore
-      return [...citiesArr, ...areasArr];
+      return [...areasArr, ...citiesArr];
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchExactSlug(keyword: string, city?: string, state?: string) {
+    try {
+      let areas: any;
+      let cities: any;
+      let searchables: any = [];
+      if (city) {
+        areas = await this.areaRepo.searchExactAreaByNameAndCity(keyword, city);
+        const areasArr = areas?.map((area: any) => {
+          return {
+            id: area.id,
+            name: area.name,
+            slug: `${area.city_slug}/${area.slug}`,
+            city_name: area.city_name,
+            city_slug: area.city_slug,
+            state_name: area.state_name,
+            type: _.startCase(ENTITY.AREA.toLowerCase()),
+          };
+        });
+        searchables.push(...areasArr);
+      }
+      if (state) {
+        cities = await this.cityRepo.searchExactCityByNameAndState(
+          keyword,
+          state
+        );
+        const citiesArr = cities?.map((city: any) => {
+          return {
+            id: city.id,
+            name: city.name,
+            slug: `${city.slug}`,
+            city_name: city.name,
+            state_name: city.state_name,
+            type: _.startCase(ENTITY.CITY.toLowerCase()),
+          };
+        });
+        searchables.push(...citiesArr);
+      }
+
+      //@ts-ignore
+      return searchables;
     } catch (err: any) {
       Logger.error(err);
       throw err;

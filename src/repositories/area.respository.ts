@@ -505,11 +505,48 @@ class AreaRepository {
         )
         .innerJoin(State, "state", "state.id = city.state_id")
         .where("area.name LIKE :keyword", { keyword: `${keyword}%` })
+        .orderBy("area.name", "ASC")
         .getRawMany();
 
       return area;
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async searchExactAreaByNameAndCity(keyword: string, city?: string) {
+    try {
+      let qb: any = getQueryManager()
+        .createQueryBuilder(Area, "area")
+        .select([
+          "area.id AS id",
+          "area.name AS name",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "city_slug.slug AS city_slug",
+          "state.name AS state_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+        )
+        .innerJoin(City, "city", "city.id = area.city_id")
+        .innerJoin(
+          Slug,
+          "city_slug",
+          "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+        )
+        .innerJoin(State, "state", "state.id = city.state_id")
+        .where("area.name LIKE :area_name", { area_name: `${keyword}%` });
+      if (city)
+        qb = qb
+          .andWhere("city.name LIKE :city_name", { city_name: `%${city}%` })
+          .orderBy("area.name", "ASC")
+          .getRawMany();
+      return await qb;
+    } catch (err: any) {
+      handleDbException(err);
     }
   }
 }

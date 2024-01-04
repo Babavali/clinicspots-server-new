@@ -775,6 +775,36 @@ class CityRepository {
     }
   }
 
+  async searchExactCityByNameAndState(keyword: string, state?: string) {
+    try {
+      let qb: any = getQueryManager()
+        .createQueryBuilder(City, "city")
+        .select([
+          "city.id AS id",
+          "city.name AS name",
+          "slug.slug AS slug",
+          "city.name AS city_name",
+          "state.name AS state_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+        )
+        .innerJoin(State, "state", "state.id = city.state_id")
+        .where("city.name LIKE :city_name", { city_name: `${keyword}%` });
+      if (state)
+        qb = qb
+          .andWhere("state.name LIKE :state_name", { state_name: `%${state}%` })
+          .orderBy("city.name", "ASC")
+          .getRawMany();
+
+      return await qb;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getCityObjByCityIds(cityIds: number[]) {
     try {
       if (cityIds.length > 0) {

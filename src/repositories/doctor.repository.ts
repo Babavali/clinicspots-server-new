@@ -47,6 +47,7 @@ import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisK
 import { SORTING } from "../utils/enums/sorting.enum";
 import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
+import moment from "moment";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -1491,10 +1492,11 @@ class DoctorRepository {
   async getDoctorActionables(
     doctorId: number,
     url: string,
-    buttonType: string
+    buttonType: string,
+    filteringObj: FilteringObj
   ) {
     try {
-      return await getQueryManager()
+      let actionablesQB = getQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(
@@ -1502,8 +1504,22 @@ class DoctorRepository {
           { doctorId, type: _.startCase(ENTITY.DOCTOR.toLowerCase()) }
         )
         .andWhere(`actionables.url = 'https://www.clinicspots.com${url}'`)
-        .andWhere("actionables.button_type = :buttonType", { buttonType })
-        .getRawMany();
+        .andWhere("actionables.button_type = :buttonType", { buttonType });
+
+      if (filteringObj.date) {
+        const startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        const endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
+      }
+      return await actionablesQB.getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }

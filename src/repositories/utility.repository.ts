@@ -10,6 +10,8 @@ import { SearchLogs } from "../entity/searchLog.entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
+import { FilteringObj } from "../utils/type";
+import moment from "moment";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -76,6 +78,9 @@ class UtilityRepository {
         .andWhere("view.viewable_type = :entityType", { entityType })
         .andWhere("view.type = :type", { type })
         .andWhere("view.url = :url", { url })
+        .andWhere("view.date = :date", {
+          date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
+        })
         .getRawOne();
       if (!existingView) {
         await getQueryManager()
@@ -105,6 +110,9 @@ class UtilityRepository {
           .andWhere("viewable_type = :entityType", { entityType })
           .andWhere("type = :type", { type })
           .andWhere("url = :url", { url })
+          .andWhere("date = :date", {
+            date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
+          })
           .execute();
       }
     } catch (err: any) {
@@ -128,14 +136,36 @@ class UtilityRepository {
     }
   }
 
-  async getViewCount(entityId: number, entityType: string) {
+  async getViewCount(
+    entityId: number,
+    entityType: string,
+    type: string,
+    filteringObj: FilteringObj | null,
+    url: string | null
+  ) {
     try {
-      return await getQueryManager()
+      let viewQB = getQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
-        .andWhere("view.viewable_type = :entityType", { entityType })
-        .getRawOne();
+        .andWhere("view.viewable_type = :entityType", {
+          entityType: _.startCase(entityType.toLowerCase()),
+        })
+        .andWhere("view.type = :type", { type });
+
+      if (filteringObj?.date) {
+        const startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
+      }
+
+      if (url) {
+        viewQB = viewQB.andWhere("view.url =:url", { url });
+      }
+
+      return viewQB.getRawOne();
     } catch (err: any) {
       handleDbException(err);
     }
