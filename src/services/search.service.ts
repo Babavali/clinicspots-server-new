@@ -185,7 +185,7 @@ export default class SearchService {
       });
 
       //@ts-ignore
-      return [...areasArr, ...citiesArr];
+      return [...citiesArr, ...areasArr];
     } catch (err: any) {
       Logger.error(err);
       throw err;
