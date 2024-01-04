@@ -441,6 +441,7 @@ class AreaRepository {
         )
         .innerJoin(State, "state", "state.id = city.state_id")
         .where("area.name LIKE :keyword", { keyword: `${keyword}%` })
+        .orderBy("area.name", "ASC")
         .getRawMany();
 
       return area;
@@ -449,9 +450,9 @@ class AreaRepository {
     }
   }
 
-  async searchExactAreaByNameAndCity(keyword: string, city: string) {
+  async searchExactAreaByNameAndCity(keyword: string, city?: string) {
     try {
-      return await getQueryManager()
+      let qb: any = getQueryManager()
         .createQueryBuilder(Area, "area")
         .select([
           "area.id AS id",
@@ -473,10 +474,13 @@ class AreaRepository {
           "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
         )
         .innerJoin(State, "state", "state.id = city.state_id")
-        .where("area.name LIKE :area_name", { area_name: `${keyword}%` })
-        .andWhere("city.name LIKE :city_name", { city_name: `%${city}%` })
-        .orderBy("area.name", "ASC")
-        .getRawMany();
+        .where("area.name LIKE :area_name", { area_name: `${keyword}%` });
+      if (city)
+        qb = qb
+          .andWhere("city.name LIKE :city_name", { city_name: `%${city}%` })
+          .orderBy("area.name", "ASC")
+          .getRawMany();
+      return await qb;
     } catch (err: any) {
       handleDbException(err);
     }
