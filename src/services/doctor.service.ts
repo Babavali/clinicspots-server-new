@@ -2166,7 +2166,6 @@ class DoctorService {
       if (!doctor?.id) {
         throw new NotFound({ message: "Doctor not found or published" });
       }
-      console.log(previousURL)
       await this.utilityRepo.incrementViewCount(
         doctor?.id,
         ENTITY.DOCTOR,
@@ -3308,17 +3307,37 @@ class DoctorService {
                 filteringObj
               )
             )?.length;
-            const profileViews = (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, url))
-              .view_count || 0;
+            const profileViews =
+              (
+                await this.utilityRepo.getViewCount(
+                  doctor.doctor_id,
+                  ENTITY.DOCTOR,
+                  VIEWS_TYPE.VIEW,
+                  filteringObj,
+                  url
+                )
+              ).view_count || 0;
             return {
               url,
               call_now_clicks: callNowClicks,
               enquire_now_clicks: enquireNowClicks,
               submit_button_clicks: submitButtonClicks,
               profile_views: parseInt(profileViews as string, 10),
-              total_clicks: ((callNowClicks ? callNowClicks : 0) + (enquireNowClicks ? enquireNowClicks : 0) + (submitButtonClicks ? submitButtonClicks : 0) + parseInt(profileViews as string, 10)),
-              impressions: (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION, filteringObj, url))
-                .view_count || 0
+              total_clicks:
+                (callNowClicks ? callNowClicks : 0) +
+                (enquireNowClicks ? enquireNowClicks : 0) +
+                (submitButtonClicks ? submitButtonClicks : 0) +
+                parseInt(profileViews as string, 10),
+              impressions:
+                (
+                  await this.utilityRepo.getViewCount(
+                    doctor.doctor_id,
+                    ENTITY.DOCTOR,
+                    VIEWS_TYPE.IMPRESSION,
+                    filteringObj,
+                    url
+                  )
+                ).view_count || 0,
             };
           })
         );
@@ -3333,12 +3352,26 @@ class DoctorService {
         });
 
         const doctorViewCount =
-          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, null))
-            .view_count || 0;
+          (
+            await this.utilityRepo.getViewCount(
+              doctor.doctor_id,
+              ENTITY.DOCTOR,
+              VIEWS_TYPE.VIEW,
+              filteringObj,
+              null
+            )
+          ).view_count || 0;
 
         const doctorImpressionCount =
-          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION, filteringObj, null))
-            .view_count || 0;
+          (
+            await this.utilityRepo.getViewCount(
+              doctor.doctor_id,
+              ENTITY.DOCTOR,
+              VIEWS_TYPE.IMPRESSION,
+              filteringObj,
+              null
+            )
+          ).view_count || 0;
 
         const facilities = await Promise.all(
           doctor.facilities.map(async (facility) => {
