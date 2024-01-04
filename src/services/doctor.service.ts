@@ -3329,15 +3329,18 @@ class DoctorService {
                 (submitButtonClicks ? submitButtonClicks : 0) +
                 parseInt(profileViews as string, 10),
               impressions:
-                (
-                  await this.utilityRepo.getViewCount(
-                    doctor.doctor_id,
-                    ENTITY.DOCTOR,
-                    VIEWS_TYPE.IMPRESSION,
-                    filteringObj,
-                    url
-                  )
-                ).view_count || 0,
+                parseInt(
+                  (
+                    await this.utilityRepo.getViewCount(
+                      doctor.doctor_id,
+                      ENTITY.DOCTOR,
+                      VIEWS_TYPE.IMPRESSION,
+                      filteringObj,
+                      url
+                    )
+                  ).view_count as string,
+                  10
+                ) || 0,
             };
           })
         );

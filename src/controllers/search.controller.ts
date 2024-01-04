@@ -80,9 +80,11 @@ class SearchController {
     try {
       const keyword = req.query?.keyword;
       const city = req.query?.city;
+      const state = req.query?.state;
       const result = await this.searchService.searchExactSlug(
         keyword as string,
-        city as string
+        city as string,
+        state as string
       );
       return sendResponse(
         res,
