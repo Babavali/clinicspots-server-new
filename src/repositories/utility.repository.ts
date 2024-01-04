@@ -72,7 +72,6 @@ class UtilityRepository {
     url: string
   ) {
     try {
-      console.log(url);
       const existingView = await getQueryManager()
         .createQueryBuilder(View, "view")
         .where("view.viewable_id = :entityId", { entityId })
@@ -133,7 +132,9 @@ class UtilityRepository {
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
-        .andWhere("view.viewable_type = :entityType", { entityType })
+        .andWhere("view.viewable_type = :entityType", {
+          entityType: _.startCase(entityType.toLowerCase()),
+        })
         .andWhere("view.type = :type", { type });
 
       if (filteringObj?.date) {
@@ -145,9 +146,7 @@ class UtilityRepository {
       }
 
       if (url) {
-        viewQB = viewQB.andWhere(
-          `view.url = 'https://www.clinicspots.com/doctors${url}'`
-        );
+        viewQB = viewQB.andWhere("view.url =:url", { url });
       }
 
       return viewQB.getRawOne();
