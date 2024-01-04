@@ -261,7 +261,8 @@ class DoctorController {
         req.page,
         req.xPublicUrl,
         req?.params?.doctor_slug,
-        3
+        3,
+        req.headers.previousurl
       );
 
       return sendResponse(
@@ -292,10 +293,14 @@ class DoctorController {
     }
   }
 
-  async getDoctorAnalytics(req: Request, res: Response) {
+  async getDoctorAnalytics(req: Request & {
+    query: FilteringObj;
+  }, res: Response) {
     try {
+      const filteringObj = attachFilter(req.query);
       const result = await this.doctorService.getDoctorAnalytics(
-        req?.params?.key
+        req?.params?.key,
+        filteringObj
       );
 
       return sendResponse(

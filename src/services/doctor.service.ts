@@ -2156,7 +2156,8 @@ class DoctorService {
     page: Page | undefined,
     xPublicUrl: string,
     doctorSlug: string,
-    review_limit?: number
+    review_limit?: number,
+    previousURL?: any
   ) {
     try {
       let customPage = page;
@@ -2165,12 +2166,12 @@ class DoctorService {
       if (!doctor?.id) {
         throw new NotFound({ message: "Doctor not found or published" });
       }
-
+      console.log(previousURL)
       await this.utilityRepo.incrementViewCount(
         doctor?.id,
         ENTITY.DOCTOR,
         VIEWS_TYPE.VIEW,
-        xPublicUrl
+        previousURL != "" ? previousURL : xPublicUrl
       );
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -3269,7 +3270,7 @@ class DoctorService {
     }
   }
 
-  async getDoctorAnalytics(doctorKey: string) {
+  async getDoctorAnalytics(doctorKey: string, filteringObj: FilteringObj) {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
@@ -3283,29 +3284,41 @@ class DoctorService {
       if (doctorListedUrls.url.length > 0) {
         const analytics = await Promise.all(
           doctorListedUrls?.url?.map(async (url) => {
+            const callNowClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "CALL_NOW",
+                filteringObj
+              )
+            )?.length;
+            const enquireNowClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "ENQUIRE_NOW",
+                filteringObj
+              )
+            )?.length;
+            const submitButtonClicks = (
+              await this.doctorRepo.getDoctorActionables(
+                doctor.doctor_id,
+                url,
+                "SUBMIT",
+                filteringObj
+              )
+            )?.length;
+            const profileViews = (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, url))
+              .view_count || 0;
             return {
               url,
-              call_now_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "CALL_NOW"
-                )
-              )?.length,
-              enquire_now_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "ENQUIRE_NOW"
-                )
-              )?.length,
-              submit_button_clicks: (
-                await this.doctorRepo.getDoctorActionables(
-                  doctor.doctor_id,
-                  url,
-                  "SUBMIT"
-                )
-              )?.length,
+              call_now_clicks: callNowClicks,
+              enquire_now_clicks: enquireNowClicks,
+              submit_button_clicks: submitButtonClicks,
+              profile_views: parseInt(profileViews as string, 10),
+              total_clicks: ((callNowClicks ? callNowClicks : 0) + (enquireNowClicks ? enquireNowClicks : 0) + (submitButtonClicks ? submitButtonClicks : 0) + parseInt(profileViews as string, 10)),
+              impressions: (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION, filteringObj, url))
+                .view_count || 0
             };
           })
         );
@@ -3320,7 +3333,11 @@ class DoctorService {
         });
 
         const doctorViewCount =
-          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR))
+          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.VIEW, filteringObj, null))
+            .view_count || 0;
+
+        const doctorImpressionCount =
+          (await this.utilityRepo.getViewCount(doctor.doctor_id, ENTITY.DOCTOR, VIEWS_TYPE.IMPRESSION, filteringObj, null))
             .view_count || 0;
 
         const facilities = await Promise.all(
@@ -3329,7 +3346,21 @@ class DoctorService {
               (
                 await this.utilityRepo.getViewCount(
                   facility.id,
-                  ENTITY.FACILITY
+                  ENTITY.FACILITY,
+                  VIEWS_TYPE.VIEW,
+                  filteringObj,
+                  null
+                )
+              ).view_count || 0;
+
+            const facilityImpressionCount =
+              (
+                await this.utilityRepo.getViewCount(
+                  facility.id,
+                  ENTITY.FACILITY,
+                  VIEWS_TYPE.IMPRESSION,
+                  filteringObj,
+                  null
                 )
               ).view_count || 0;
 
@@ -3337,7 +3368,8 @@ class DoctorService {
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
-                  "CALL_NOW"
+                  "CALL_NOW",
+                  filteringObj
                 )
               )?.length || 0;
 
@@ -3345,7 +3377,8 @@ class DoctorService {
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
-                  "ENQUIRE_NOW"
+                  "ENQUIRE_NOW",
+                  filteringObj
                 )
               )?.length || 0;
 
@@ -3353,7 +3386,8 @@ class DoctorService {
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
-                  "SUBMIT"
+                  "SUBMIT",
+                  filteringObj
                 )
               )?.length || 0;
 
@@ -3364,7 +3398,8 @@ class DoctorService {
                 call_now_clicks +
                 enquire_now_clicks +
                 submit_button_clicks,
-              impressions: parseInt(facilityViewCount as string, 10),
+              profile_views: parseInt(facilityViewCount as string, 10),
+              impressions: parseInt(facilityImpressionCount as string, 10),
               calls: call_now_clicks,
               enquiries: enquire_now_clicks + submit_button_clicks,
             };
@@ -3389,7 +3424,8 @@ class DoctorService {
           city_name: doctor.city_name,
           specializations: specializations.filter((value) => value !== null),
           total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
-          impressions: parseInt(doctorViewCount as string, 10),
+          profile_views: parseInt(doctorViewCount as string, 10),
+          impressions: parseInt(doctorImpressionCount as string, 10),
           calls,
           enquiries,
           urls: analytics,
