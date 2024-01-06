@@ -331,7 +331,7 @@ class DoctorService {
                     alt_text: `${doctor.first_name}'s logo`,
                   }
                 : {},
-              calling_number: doctor?.phone || null,
+              calling_number: doctor?.phone || doctor?.docPhone || null,
               memberships:
                 doctor?.memberships?.length > 0 ? doctor?.memberships : [],
               emails: doctor?.email || null,
