@@ -2838,7 +2838,9 @@ class FacilityService {
   ) {
     try {
       if (customPage?.meta_data["page_heading"]) {
-        return customPage.meta_data["page_heading"];
+        const d = new Date();
+        const year = d.getFullYear();
+        return customPage.meta_data["page_heading"].replace("2023", year);
       }
 
       let facilityType = FACILITY_TYPE.HOSPITAL.valueOf();

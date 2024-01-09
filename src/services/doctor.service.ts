@@ -1509,7 +1509,10 @@ class DoctorService {
   getPageHeading(customPage: Page | undefined, metaData: MetaData): string {
     try {
       if (customPage?.meta_data?.page_heading) {
-        return customPage?.meta_data?.page_heading;
+        const d = new Date();
+        const year = d.getFullYear();
+
+        return customPage?.meta_data?.page_heading.replace("2023", year);
       } else {
         let typeText = metaData.type_text;
 
