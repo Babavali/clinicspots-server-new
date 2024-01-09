@@ -319,25 +319,11 @@ class LeadService {
 
         promiseArr.push(data);
         //Email sent to support and tech email ids.
-        const emailService1 = new EmailService();
-        const from1 = "support@clinicspots.com";
-        const to1 = "support@clinicspots.com";
-        const subject1 = "Hey! someone enquired through ContactUs Page.";
-        const html1 = `A new user has submitted a query, please kindly get back to them.<br>
-          Below are the details submitted by the user.<br>
-          Name: ${body.name}<br>
-          Phone No: ${body.phone}<br>
-          Email: ${body.email}<br>
-          Message: ${body?.message}<br>
-          Thank You.`;
-
-        const email1 = emailService1.sendMail(from1, to1, subject1, html1);
-        promiseArr.push(email1);
 
         const emailService = new EmailService();
         const from = "support@clinicspots.com";
-        const to = "tech@digicores.com";
-        const subject = "Hey! someone enquired through ContactUs Page.";
+        const to = "contact@clinicspots.com";
+        const subject = "Hey! someone enquired through Add doctor Page.";
         const html = `A new user has submitted a query, please kindly get back to them.<br>
           Below are the details submitted by the user.<br>
           Name: ${body.name}<br>
@@ -448,7 +434,7 @@ class LeadService {
 
       const emailService1 = new EmailService();
       const from1 = "support@clinicspots.com";
-      const to1 = "partners@clinicspots.com";
+      const to1 = "contact@clinicspots.com";
       const subject1 = "Hey! I'm interested in partnering with ClinicSpots.";
       const html1 = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
         Below are the details submitted by the user.<br>
@@ -460,21 +446,6 @@ class LeadService {
 
       const email = emailService1.sendMail(from1, to1, subject1, html1);
       promiseArr.push(email);
-
-      const emailService = new EmailService();
-      const from = "support@clinicspots.com";
-      const to = "tech@digicores.com";
-      const subject = "Hey! I'm interested in partnering with ClinicSpots.";
-      const html = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
-        Below are the details submitted by the user.<br>
-        Name: ${body.name}<br>
-        Phone No: ${body.phone}<br>
-        Email: ${body.email}<br>
-        Message: ${body?.message}<br>
-        Thank You.`;
-
-      const email1 = emailService.sendMail(from, to, subject, html);
-      promiseArr.push(email1);
       await Promise.all(promiseArr);
 
       return "Details submitted successfully";
@@ -497,7 +468,7 @@ class LeadService {
       await this.leadRepo.addContactUsLead(body);
       const emailService1 = new EmailService();
       const from1 = "support@clinicspots.com";
-      const to1 = "support@clinicspots.com";
+      const to1 = "contact@clinicspots.com";
       const subject1 = "Hey! someone enquired through ContactUs Page.";
       const html1 = `A new user has submitted a query, please kindly get back to them.<br>
       Below are the details submitted by the user.<br>
@@ -512,7 +483,7 @@ class LeadService {
 
       const emailService = new EmailService();
       const from = "support@clinicspots.com";
-      const to = "tech@digicores.com";
+      const to = "enquire@clinicspots.com";
       const subject = "Hey! someone enquired through ContactUs Page.";
       const html = `A new user has submitted a query, please kindly get back to them.<br>
       Below are the details submitted by the user.<br>
