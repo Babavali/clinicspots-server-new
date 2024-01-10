@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
+import axios from "axios";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -18,6 +19,40 @@ export default class UtilityService {
     } catch (err: any) {
       Logger.error(err);
       throw err;
+    }
+  }
+
+  async sendWhatsappTemplateMessage() {
+    const YOUR_FACEBOOK_ACCESS_TOKEN =
+      "EAAFFIdZCBHPEBOZCZCBibmr8ZBWJ6Wvdkw0KG7qqZCEQuMDvFtjGR59yEWJJosNlZAzaw9ks7ZAn4FLwPQoJvAbvaSOZAn0310CWJXkp6SXiJGWr15pqMxZAjaDm0LdQZAiG7A0YyLWnuQWXmo0kSaVG62dGDJpa26kRvpxZBMOeH5JEXATfjsaqHWwZCct4ZBbbN0IyESOAS4mJ8FKCQvEcV0p0ZD";
+
+    const requestBody = {
+      messaging_product: "whatsapp",
+      to: "+919721539191", // Replace with the recipient's phone number
+      type: "template",
+      template: {
+        name: "hello_world",
+        language: {
+          code: "en_US",
+        },
+      },
+    };
+
+    try {
+      const response = await axios.post(
+        "https://graph.facebook.com/v18.0/190872677450022/messages",
+        requestBody,
+        {
+          headers: {
+            Authorization: `Bearer ${YOUR_FACEBOOK_ACCESS_TOKEN}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log("Message sent successfully:", response.data);
+    } catch (error) {
+      throw error;
     }
   }
 
