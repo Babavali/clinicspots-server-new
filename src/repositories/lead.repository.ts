@@ -14,7 +14,9 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
 import LooseObject from "../types/LooseObject";
 import { Lead } from "../entity/lead.entity";
-import { Category } from "../entity";
+import { Category, City } from "../entity";
+import { PatientLead } from "../entity/patientLeads";
+import { PatientAccount } from "../entity/patientAccounts";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -196,9 +198,17 @@ class LeadRepository {
             "lead.source_url AS source_url",
             "category.name AS category",
             `'${url}' AS url`,
-            "lead.created_at AS created_at",
+            "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+            "city.name AS city_name",
           ])
-          .leftJoin(Category, "category", "category.id = lead.category_id");
+          .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
+          .leftJoin(
+            PatientAccount,
+            "patientAccount",
+            "patientAccount.id = patientLead.patient_id"
+          )
+          .leftJoin(City, "city", "city.id = patientAccount.city_id");
 
         if (isUrlTypeArea) {
           leads.where("lead.source_url LIKE :url", { url: `%${url}` });
@@ -241,9 +251,17 @@ class LeadRepository {
             "lead.source_url AS source_url",
             "category.name AS category",
             `'${url}' AS url`,
-            "lead.created_at AS created_at",
+            "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+            "city.name AS city_name",
           ])
           .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
+          .leftJoin(
+            PatientAccount,
+            "patientAccount",
+            "patientAccount.id = patientLead.patient_id"
+          )
+          .leftJoin(City, "city", "city.id = patientAccount.city_id")
           .where("lead.source_url LIKE :url", { url: `%${url}%` })
           .andWhere("lead.category_id IN (:...categoryIds)", { categoryIds })
           .andWhere("lead.created_at > :created_at", {
