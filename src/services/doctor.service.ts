@@ -3477,10 +3477,12 @@ class DoctorService {
             }
           : {},
         city_name: doctor.city_name,
-        specializations: specializations?.filter((value) => value !== null),
-        total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
-        profile_views: parseInt(doctorViewCount as string, 10),
-        impressions: parseInt(doctorImpressionCount as string, 10),
+        specializations:
+          specializations?.filter((value) => value !== null) || [],
+        total_clicks:
+          totalClicks + parseInt(doctorViewCount as string, 10) || 0,
+        profile_views: parseInt(doctorViewCount as string, 10) || 0,
+        impressions: parseInt(doctorImpressionCount as string, 10) || 0,
         calls,
         enquiries,
         url: analytics || [],
