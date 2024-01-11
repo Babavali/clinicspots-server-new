@@ -2177,7 +2177,7 @@ class DoctorService {
         doctor?.id,
         ENTITY.DOCTOR,
         VIEWS_TYPE.VIEW,
-        previousURL != "" ? previousURL : xPublicUrl
+        previousURL == "" ? xPublicUrl : previousURL
       );
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -3327,14 +3327,14 @@ class DoctorService {
                   ENTITY.DOCTOR,
                   VIEWS_TYPE.VIEW,
                   filteringObj,
-                  url
+                  null
                 )
               ).view_count || 0;
             return {
               url,
-              call_now_clicks: callNowClicks,
-              enquire_now_clicks: enquireNowClicks,
-              submit_button_clicks: submitButtonClicks,
+              callNowClicks: callNowClicks,
+              enquireNowClicks: enquireNowClicks,
+              submitButtonClicks: submitButtonClicks,
               profile_views: parseInt(profileViews as string, 10),
               total_clicks:
                 (callNowClicks ? callNowClicks : 0) +
@@ -3360,11 +3360,11 @@ class DoctorService {
 
         analytics.forEach((data) => {
           totalClicks +=
-            data.call_now_clicks +
-            data.enquire_now_clicks +
-            data.submit_button_clicks;
-          calls += data.call_now_clicks;
-          enquiries += data.enquire_now_clicks + data.submit_button_clicks;
+            data.callNowClicks +
+            data.enquireNowClicks +
+            data.submitButtonClicks;
+          calls += data.callNowClicks;
+          enquiries += data.enquireNowClicks + data.submitButtonClicks;
         });
 
         doctorViewCount =
@@ -3413,7 +3413,7 @@ class DoctorService {
                 )
               ).view_count || 0;
 
-            const call_now_clicks =
+            const callNowClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3422,7 +3422,7 @@ class DoctorService {
                 )
               )?.length || 0;
 
-            const enquire_now_clicks =
+            const enquireNowClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3431,7 +3431,7 @@ class DoctorService {
                 )
               )?.length || 0;
 
-            const submit_button_clicks =
+            const submitButtonClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3444,13 +3444,13 @@ class DoctorService {
               ...facility,
               total_clicks:
                 parseInt(facilityViewCount as string, 10) +
-                call_now_clicks +
-                enquire_now_clicks +
-                submit_button_clicks,
+                callNowClicks +
+                enquireNowClicks +
+                submitButtonClicks,
               profile_views: parseInt(facilityViewCount as string, 10),
               impressions: parseInt(facilityImpressionCount as string, 10),
-              calls: call_now_clicks,
-              enquiries: enquire_now_clicks + submit_button_clicks,
+              calls: callNowClicks,
+              enquiries: enquireNowClicks + submitButtonClicks,
             };
           })
         );
