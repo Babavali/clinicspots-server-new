@@ -3483,9 +3483,9 @@ class DoctorService {
         impressions: parseInt(doctorImpressionCount as string, 10),
         calls,
         enquiries,
-        url: analytics,
-        facilities,
-        leads,
+        url: analytics || [],
+        facilities: facilities || [],
+        leads: leads || [],
       };
     } catch (error: any) {
       throw error;
