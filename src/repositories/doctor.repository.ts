@@ -1491,9 +1491,9 @@ class DoctorRepository {
 
   async getDoctorActionables(
     doctorId: number,
-    url: string,
     buttonType: string,
-    filteringObj: FilteringObj
+    filteringObj: FilteringObj,
+    url?: string | null
   ) {
     try {
       let actionablesQB = getQueryManager()
@@ -1503,8 +1503,13 @@ class DoctorRepository {
           "actionables.entity_id = :doctorId AND actionables.entity_type = :type",
           { doctorId, type: _.startCase(ENTITY.DOCTOR.toLowerCase()) }
         )
-        .andWhere(`actionables.url = 'https://www.clinicspots.com${url}'`)
         .andWhere("actionables.button_type = :buttonType", { buttonType });
+
+      if (url) {
+        actionablesQB = actionablesQB.andWhere(
+          `actionables.url = 'https://www.clinicspots.com${url}'`
+        );
+      }
 
       if (filteringObj.date) {
         const startDate = moment(filteringObj.date)
