@@ -3294,7 +3294,7 @@ class DoctorService {
       let analytics: any;
 
       if (doctorListedUrls?.url?.length > 0) {
-        const analytics = await Promise.all(
+        analytics = await Promise.all(
           doctorListedUrls?.url?.map(async (url) => {
             const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
