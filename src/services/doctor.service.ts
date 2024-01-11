@@ -3299,27 +3299,27 @@ class DoctorService {
             const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "CALL_NOW",
-                filteringObj
+                filteringObj,
+                null
               )
             )?.length;
 
             const enquireNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "ENQUIRE_NOW",
-                filteringObj
+                filteringObj,
+                null
               )
             )?.length;
 
             const submitButtonClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "SUBMIT",
-                filteringObj
+                filteringObj,
+                null
               )
             )?.length;
 
