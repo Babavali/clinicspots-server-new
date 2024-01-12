@@ -1891,8 +1891,8 @@ class DoctorService {
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
             total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-                ? "year"
-                : "years"
+              ? "year"
+              : "years"
               }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
@@ -2021,7 +2021,7 @@ class DoctorService {
                 `${value?.facility_name
                   .charAt(0)
                   .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
-                value?.area_name?.slice(1)
+                  value?.area_name?.slice(1)
                 }(${value?.city_name?.charAt(0).toUpperCase() +
                 value?.city_name?.slice(1)
                 })`
@@ -3274,7 +3274,6 @@ class DoctorService {
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
         doctor.doctor_id
       );
-      let totalClicks = 0;
       let calls = 0;
       let enquiries = 0;
       let leads: any;
@@ -3282,6 +3281,7 @@ class DoctorService {
       let facilities: any;
       let doctorImpressionCount: any;
       let doctorViewCount: any;
+      let doctorTotalClicks: any;
       let analytics: any;
 
       if (doctorListedUrls?.url?.length > 0) {
@@ -3321,7 +3321,7 @@ class DoctorService {
                   ENTITY.DOCTOR,
                   VIEWS_TYPE.VIEW,
                   filteringObj,
-                  null
+                  url
                 )
               ).view_count || 0;
             return {
@@ -3353,12 +3353,8 @@ class DoctorService {
         );
 
         analytics.forEach((data) => {
-          totalClicks +=
-            data.callNowClicks +
-            data.enquireNowClicks +
-            data.submitButtonClicks;
-          calls += data.callNowClicks;
-          enquiries += data.enquireNowClicks + data.submitButtonClicks;
+          calls += data.call_now_clicks;
+          enquiries += data.enquire_now_clicks + data.submit_button_clicks;
         });
 
         doctorViewCount =
@@ -3382,6 +3378,14 @@ class DoctorService {
               null
             )
           ).view_count || 0;
+
+        doctorTotalClicks = (await this.doctorRepo.getDoctorActionables(
+          doctor.doctor_id,
+          null,
+          filteringObj,
+          null
+        )
+        )?.length;
 
         facilities = await Promise.all(
           doctor.facilities.map(async (facility) => {
@@ -3476,7 +3480,7 @@ class DoctorService {
         specializations:
           specializations?.filter((value) => value !== null) || [],
         total_clicks:
-          totalClicks + parseInt(doctorViewCount as string, 10) || 0,
+          doctorTotalClicks + parseInt(doctorViewCount as string, 10) || 0,
         profile_views: parseInt(doctorViewCount as string, 10) || 0,
         impressions: parseInt(doctorImpressionCount as string, 10) || 0,
         calls: calls || 0,
