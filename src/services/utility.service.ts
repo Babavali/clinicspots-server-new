@@ -23,31 +23,32 @@ export default class UtilityService {
     }
   }
 
-  async sendWhatsappTemplateMessage(body: { phone: string }) {
-    const requestBody = {
-      messaging_product: "whatsapp",
-      to: body?.phone, // Replace with the recipient's phone number
-      type: "template",
-      template: {
-        name: "development",
-        language: {
-          code: "en_US",
-        },
-        components: [
-          {
-            type: "BODY",
-            parameters: [
-              {
-                type: "TEXT",
-                text: "Hi {{1}}!\n\nThank you for asking your question on our website www.clinicspots.com.\nWe will get back with an answer for you within 24-48 hrs.\n\nThank you for your patience.\n\nRegards,\nMrigank Sachan",
-              },
-            ],
-          },
-        ],
-      },
-    };
+  async sendWhatsappTemplateMessage(body: { phone: string; name: string }) {
     try {
-      const response = await axios.post(
+      body.name = body?.name || "user";
+      const requestBody = {
+        messaging_product: "whatsapp",
+        to: body?.phone, // Replace with the recipient's phone number
+        type: "template",
+        template: {
+          name: "development",
+          language: {
+            code: "en_US",
+          },
+          components: [
+            {
+              type: "body",
+              parameters: [
+                {
+                  type: "text",
+                  text: body?.name,
+                },
+              ],
+            },
+          ],
+        },
+      };
+      await axios.post(
         "https://graph.facebook.com/v18.0/190872677450022/messages",
         requestBody,
         {
@@ -57,11 +58,7 @@ export default class UtilityService {
           },
         }
       );
-
-      console.log("Message sent successfully:", response.data);
     } catch (error) {
-      console.log(error);
-
       throw error;
     }
   }
