@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
@@ -17,7 +17,7 @@ import { Slug } from "./slug.entity";
 import { Taggable } from "./taggable.entity";
 @Entity({ name: "patient_stories" })
 export class PatientStory {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id: number;
 
   @Column()

@@ -12,6 +12,8 @@ class UtilityController {
     this.addClick = this.addClick.bind(this);
     this.getLocationFromCoordinates =
       this.getLocationFromCoordinates.bind(this);
+    this.sendWhatsappTemplateMessage =
+      this.sendWhatsappTemplateMessage.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -33,6 +35,19 @@ class UtilityController {
         req.query?.latitude as string,
         req.query?.longitude as string
       );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async sendWhatsappTemplateMessage(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.sendWhatsappTemplateMessage();
       return sendResponse(
         res,
         { success: true, data: result },

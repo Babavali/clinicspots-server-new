@@ -707,6 +707,57 @@ class CategoryRepository {
     }
   }
 
+  async getServicesByCategoryId(
+    categoryId: number | undefined
+  ): Promise<GetSpecEntity[]> {
+    try {
+      let result: GetSpecEntity[] = [];
+
+      if (categoryId) {
+        const redisKey = `${REDIS_KEYS.CATEGORY_SERVICES}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getServicesByCategoryId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getServicesByCategoryId.name);
+
+          let services = await getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .leftJoin(
+              Categorizable,
+              "cbl",
+              "cbl.categorizable_id = service.id AND cbl.categorizable_type = 'Service'"
+            )
+            .leftJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Service' AND slug.sluggable_id = service.id"
+            )
+            .where("cbl.category_id = :categoryId", { categoryId })
+            .getRawMany();
+
+          if (services.length > 0) result = services;
+
+          await redis.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   /** @deprecated */
   async getParentCategory(categoryId: number | undefined): Promise<{
     id: number;

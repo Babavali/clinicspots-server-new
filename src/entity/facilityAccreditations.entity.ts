@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
@@ -14,7 +14,7 @@ import { Accreditator } from "./accreditator.entity";
   name: "facility_accreditations",
 })
 export class FacilityAccreditation {
-  @PrimaryColumn() id!: number;
+  @PrimaryGeneratedColumn() id!: number;
 
   @Column() facility_id!: number;
 

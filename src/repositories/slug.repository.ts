@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
@@ -32,6 +33,51 @@ class SlugRepository {
               "slug.slug AS slug",
             ])
             .where("slug = :entitySlug", { entitySlug })
+            .getRawOne();
+
+          if (entity) result = entity;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getEntityBySluggableIdAndType(
+    id: number,
+    type: string
+  ): Promise<GetSlugEntity> {
+    try {
+      let result: GetSlugEntity = null;
+
+      if (id && type) {
+        const redisKey = `${REDIS_KEYS.ENTITY_BY_SLUGGABLE_TYPE_AND_ID}:${ASSISTED_KEYS.SLUGGABLE_ID}#${id}:${ASSISTED_KEYS.SLUGGABLE_TYPE}#${type}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.SLUG, this.getEntityBySluggableIdAndType.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.SLUG, this.getEntityBySluggableIdAndType.name);
+
+          const entity = await getQueryManager()
+            .createQueryBuilder(Slug, "slug")
+            .select([
+              "slug.sluggable_id AS sluggable_id",
+              "slug.sluggable_type AS sluggable_type",
+              "slug.slug AS slug",
+            ])
+            .where("sluggable_id = :id AND sluggable_type = :type", {
+              id,
+              type: _.startCase(type.toLowerCase()),
+            })
             .getRawOne();
 
           if (entity) result = entity;

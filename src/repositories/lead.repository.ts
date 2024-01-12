@@ -13,6 +13,10 @@ import { Brackets } from "typeorm";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
 import LooseObject from "../types/LooseObject";
+import { Lead } from "../entity/lead.entity";
+import { Category, City, Country } from "../entity";
+import { PatientLead } from "../entity/patientLeads";
+import { PatientAccount } from "../entity/patientAccounts";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -178,6 +182,108 @@ class LeadRepository {
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getLeadsByUrls(urls: string[], isUrlTypeArea: number) {
+    try {
+      const leadsPromises = urls.map(async (url) => {
+        const leads = getQueryManager()
+          .createQueryBuilder(Lead, "lead")
+          .select([
+            "lead.id AS id",
+            "lead.enquirer_name AS name",
+            "lead.enquirer_phone AS phone",
+            "lead.message AS message",
+            "lead.source_url AS source_url",
+            "category.name AS category",
+            "country.name AS country_name",
+            `'${url}' AS url`,
+            "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+            "city.name AS city_name",
+          ])
+          .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
+          .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
+          .leftJoin(
+            PatientAccount,
+            "patientAccount",
+            "patientAccount.id = patientLead.patient_id"
+          )
+          .leftJoin(City, "city", "city.id = patientAccount.city_id");
+
+        if (isUrlTypeArea) {
+          leads.where("lead.source_url LIKE :url", { url: `%${url}` });
+        } else {
+          leads.where("lead.source_url LIKE :url", { url: `%${url}%` });
+        }
+
+        return await leads
+          .andWhere("lead.created_at > :created_at", {
+            created_at: moment().startOf("month").toDate(),
+          })
+          .andWhere("lead.enquirer_country_id = 101")
+          .getRawMany();
+      });
+
+      const results = await Promise.all(leadsPromises);
+
+      // Flatten the array of results (if needed)
+      const flattenedResults = results.flat();
+
+      return flattenedResults;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getLeadsByUrlAndCategoryIds(
+    urls: string[],
+    categoryIds: (number | undefined)[]
+  ) {
+    try {
+      const leadsPromises = urls.map(async (url) => {
+        const leads = getQueryManager()
+          .createQueryBuilder(Lead, "lead")
+          .select([
+            "lead.id AS id",
+            "lead.enquirer_name AS name",
+            "lead.enquirer_phone AS phone",
+            "lead.message AS message",
+            "lead.source_url AS source_url",
+            "category.name AS category",
+            "country.name AS country_name",
+            `'${url}' AS url`,
+            "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+            "city.name AS city_name",
+          ])
+          .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
+          .leftJoin(
+            PatientAccount,
+            "patientAccount",
+            "patientAccount.id = patientLead.patient_id"
+          )
+          .leftJoin(City, "city", "city.id = patientAccount.city_id")
+          .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
+          .where("lead.source_url LIKE :url", { url: `%${url}%` })
+          .andWhere("lead.category_id IN (:...categoryIds)", { categoryIds })
+          .andWhere("lead.created_at > :created_at", {
+            created_at: moment().startOf("month").toDate(),
+          })
+          .andWhere("lead.enquirer_country_id = 101")
+          .getRawMany();
+        return leads;
+      });
+
+      const results = await Promise.all(leadsPromises);
+
+      // Flatten the array of results (if needed)
+      const flattenedResults = results.flat();
+
+      return flattenedResults;
+    } catch (err: any) {
+      handleDbException(err);
     }
   }
 

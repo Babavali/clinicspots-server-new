@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -23,7 +23,7 @@ import { FacilityPaymentMethod } from "./facilityPaymentMethod.entity";
 import { Media } from "./media.entity";
 @Entity({ name: "facilities" })
 export class Facility {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id: number;
 
   @Column()

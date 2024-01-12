@@ -8,5 +8,6 @@ const utilityController = container.cradle.utilityController;
 router.post("/add-click", utilityController.addClick);
 //@ts-ignore
 router.get("/get-location", utilityController.getLocationFromCoordinates);
-
+//@ts-ignore
+router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
 export default router;

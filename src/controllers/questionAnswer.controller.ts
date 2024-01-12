@@ -8,6 +8,7 @@ import {
 import { PageOptionsDto } from "../dtos";
 import { QUESTION_LISTING_TYPE } from "../utils/listingType.util";
 import { CustomRequest } from "../utils/type";
+import { validationRulesQuestionListing } from "../utils/validationRules";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -15,19 +16,6 @@ class QuestionAnswerController {
     this.questionListing = this.questionListing.bind(this);
     this.questionPage = this.questionPage.bind(this);
     this.submitQuestion = this.submitQuestion.bind(this);
-  }
-
-  protected validationRules() {
-    return {
-      all_questions_listing: {
-        sluggable_types: [],
-        with_sluggable: true,
-      },
-      category_questions_listing: {
-        sluggable_types: ["Category"],
-        with_sluggable: true,
-      },
-    };
   }
 
   async submitQuestion(req: CustomRequest, res: Response) {
@@ -49,7 +37,7 @@ class QuestionAnswerController {
       const { pageType } = await this.validatePageSlugs.execute(
         req.originalUrl,
         req.params,
-        this.validationRules()
+        validationRulesQuestionListing()
       );
 
       const pageOptionsDto = new PageOptionsDto({

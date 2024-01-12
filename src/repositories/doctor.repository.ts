@@ -45,8 +45,8 @@ import { FilteringObj } from "../utils/type";
 import { SelectQueryBuilder } from "typeorm";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 import { SORTING } from "../utils/enums/sorting.enum";
-import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import { Actionables } from "../entity/actionables.entity";
+import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
@@ -1478,11 +1478,24 @@ class DoctorRepository {
     }
   }
 
+  async getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds: number[]) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctor.phone AS phone"])
+        .where("doctor.id IN (:...doctorIds)", { doctorIds })
+        .andWhere("doctor.promotion = 1")
+        .getRawMany();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getDoctorActionables(
     doctorId: number,
-    url: string,
     buttonType: string,
-    filteringObj: FilteringObj
+    filteringObj: FilteringObj,
+    url?: string | null
   ) {
     try {
       let actionablesQB = getQueryManager()
@@ -1492,8 +1505,13 @@ class DoctorRepository {
           "actionables.entity_id = :doctorId AND actionables.entity_type = :type",
           { doctorId, type: _.startCase(ENTITY.DOCTOR.toLowerCase()) }
         )
-        .andWhere(`actionables.url = 'https://www.clinicspots.com${url}'`)
         .andWhere("actionables.button_type = :buttonType", { buttonType });
+
+      if (url) {
+        actionablesQB = actionablesQB.andWhere(
+          `actionables.url = 'https://www.clinicspots.com${url}'`
+        );
+      }
 
       if (filteringObj.date) {
         const startDate = moment(filteringObj.date)
