@@ -3500,6 +3500,9 @@ class DoctorService {
       let newUrls: string[] = [];
       let categoryIds: (number | undefined)[] = [];
       let isAreaPage: number = 0;
+      urls = urls.filter((url) => {
+        return url.indexOf("-redirected") === -1;
+      });
 
       for (const url of urls) {
         newUrls.push(url);
@@ -3509,7 +3512,8 @@ class DoctorService {
         for (const segment of segments) {
           slug.push(await this.slugRepo.getEntityBySlug(segment));
         }
-        const parseUrl = slug;
+        let parseUrl = slug;
+        parseUrl = parseUrl.filter((item) => item !== null);
 
         // Make params object from the url
         const resultObject = parseUrl?.reduce((result: any, item: any) => {
