@@ -2,6 +2,7 @@ import _ from "lodash";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import axios from "axios";
+import config from "../config";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -22,24 +23,10 @@ export default class UtilityService {
     }
   }
 
-  async sendWhatsappTemplateMessage() {
-    const YOUR_FACEBOOK_ACCESS_TOKEN =
-      "EAAFFIdZCBHPEBOZCZCBibmr8ZBWJ6Wvdkw0KG7qqZCEQuMDvFtjGR59yEWJJosNlZAzaw9ks7ZAn4FLwPQoJvAbvaSOZAn0310CWJXkp6SXiJGWr15pqMxZAjaDm0LdQZAiG7A0YyLWnuQWXmo0kSaVG62dGDJpa26kRvpxZBMOeH5JEXATfjsaqHWwZCct4ZBbbN0IyESOAS4mJ8FKCQvEcV0p0ZD";
-
-    // const requestBody = {
-    //   messaging_product: "whatsapp",
-    //   to: "919721539191", // Replace with the recipient's phone number
-    //   type: "template",
-    //   template: {
-    //     name: "development",
-    //     language: {
-    //       code: "en_US",
-    //     },
-    //   },
-    // };
+  async sendWhatsappTemplateMessage(body: { phone: string }) {
     const requestBody = {
       messaging_product: "whatsapp",
-      to: "+919721539191", // Replace with the recipient's phone number
+      to: body?.phone, // Replace with the recipient's phone number
       type: "template",
       template: {
         name: "development",
@@ -65,7 +52,7 @@ export default class UtilityService {
         requestBody,
         {
           headers: {
-            Authorization: `Bearer ${YOUR_FACEBOOK_ACCESS_TOKEN}`,
+            Authorization: `Bearer ${config.whatsapp.access_token}`,
             "Content-Type": "application/json",
           },
         }
@@ -73,6 +60,8 @@ export default class UtilityService {
 
       console.log("Message sent successfully:", response.data);
     } catch (error) {
+      console.log(error);
+
       throw error;
     }
   }

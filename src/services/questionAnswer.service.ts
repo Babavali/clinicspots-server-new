@@ -33,10 +33,16 @@ export default class QuestionAnswerService {
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
   protected cityRepo = container.cradle.cityRepository;
+  protected utilityService = container.cradle.utilityService;
 
   async submitQuestion(body) {
     try {
-      return this.questionAnswerRepo.submitQuestion(body);
+      const message = await this.utilityService.sendWhatsappTemplateMessage(
+        body
+      );
+      console.log(message);
+
+      return await this.questionAnswerRepo.submitQuestion(body);
     } catch (err: any) {
       Logger.error(err);
       throw err;

@@ -75,5 +75,9 @@ export default {
     queue_url: process.env.SQS_QUEUE_URL,
   },
 
+  whatsapp: {
+    access_token: process.env.YOUR_FACEBOOK_ACCESS_TOKEN,
+  },
+
   google_geocoding_api: process.env.GOOGLE_GEOCODING_API,
 };
