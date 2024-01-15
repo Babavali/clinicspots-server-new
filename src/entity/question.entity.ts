@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -14,7 +14,7 @@ import { QuestionCategory } from "./questionCategory.entity";
 
 @Entity({ name: "questions" })
 export class Question {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()

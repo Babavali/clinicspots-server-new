@@ -34,6 +34,7 @@ import {
   GetCityEntity,
   GetCountryEntity,
   GetServiceEntity,
+  GetSlugEntity,
   GetSpecEntity,
 } from "../types/GetEntity.type";
 import { formatDate, sendRedisResponse } from "../utils/index.util";
@@ -44,6 +45,7 @@ import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { attchFilteringObjToRedisKey } from "../utils/attachFilteringObjToRedisKey.util";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
+import { validationRulesDoctorListing } from "../utils/validationRules";
 
 type MetaData = {
   service?: string;
@@ -69,6 +71,10 @@ class DoctorService {
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected leadRepo = container.cradle.leadRepository;
+  protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
+  protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -345,7 +351,8 @@ class DoctorService {
                   ? await this.getFacilitiesVisited(
                       doctor.id,
                       doctor?.facilities,
-                      countryOrCity
+                      countryOrCity,
+                      area
                     )
                   : await this.getFacilitiesVisited(
                       doctor.id,
@@ -2173,7 +2180,7 @@ class DoctorService {
         doctor?.id,
         ENTITY.DOCTOR,
         VIEWS_TYPE.VIEW,
-        previousURL != "" ? previousURL : xPublicUrl
+        previousURL == "" ? xPublicUrl : previousURL
       );
 
       doctor.memberships = [...new Set(doctor.memberships)];
@@ -3282,34 +3289,43 @@ class DoctorService {
       let totalClicks = 0;
       let calls = 0;
       let enquiries = 0;
+      let leads: any;
+      let specializations: any;
+      let facilities: any;
+      let doctorImpressionCount: any;
+      let doctorViewCount: any;
+      let analytics: any;
 
-      if (doctorListedUrls.url.length > 0) {
-        const analytics = await Promise.all(
+      if (doctorListedUrls?.url?.length > 0) {
+        analytics = await Promise.all(
           doctorListedUrls?.url?.map(async (url) => {
             const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "CALL_NOW",
-                filteringObj
+                filteringObj,
+                url
               )
             )?.length;
+
             const enquireNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "ENQUIRE_NOW",
-                filteringObj
+                filteringObj,
+                url
               )
             )?.length;
+
             const submitButtonClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
-                url,
                 "SUBMIT",
-                filteringObj
+                filteringObj,
+                url
               )
             )?.length;
+
             const profileViews =
               (
                 await this.utilityRepo.getViewCount(
@@ -3317,20 +3333,20 @@ class DoctorService {
                   ENTITY.DOCTOR,
                   VIEWS_TYPE.VIEW,
                   filteringObj,
-                  url
+                  null
                 )
               ).view_count || 0;
             return {
               url,
-              call_now_clicks: callNowClicks,
-              enquire_now_clicks: enquireNowClicks,
-              submit_button_clicks: submitButtonClicks,
-              profile_views: parseInt(profileViews as string, 10),
+              call_now_clicks: callNowClicks || 0,
+              enquire_now_clicks: enquireNowClicks || 0,
+              submit_button_clicks: submitButtonClicks || 0,
+              profile_views: parseInt(profileViews as string, 10) || 0,
               total_clicks:
                 (callNowClicks ? callNowClicks : 0) +
-                (enquireNowClicks ? enquireNowClicks : 0) +
-                (submitButtonClicks ? submitButtonClicks : 0) +
-                parseInt(profileViews as string, 10),
+                  (enquireNowClicks ? enquireNowClicks : 0) +
+                  (submitButtonClicks ? submitButtonClicks : 0) +
+                  parseInt(profileViews as string, 10) || 0,
               impressions:
                 parseInt(
                   (
@@ -3350,14 +3366,14 @@ class DoctorService {
 
         analytics.forEach((data) => {
           totalClicks +=
-            data.call_now_clicks +
-            data.enquire_now_clicks +
-            data.submit_button_clicks;
-          calls += data.call_now_clicks;
-          enquiries += data.enquire_now_clicks + data.submit_button_clicks;
+            data.callNowClicks +
+            data.enquireNowClicks +
+            data.submitButtonClicks;
+          calls += data.callNowClicks;
+          enquiries += data.enquireNowClicks + data.submitButtonClicks;
         });
 
-        const doctorViewCount =
+        doctorViewCount =
           (
             await this.utilityRepo.getViewCount(
               doctor.doctor_id,
@@ -3368,7 +3384,7 @@ class DoctorService {
             )
           ).view_count || 0;
 
-        const doctorImpressionCount =
+        doctorImpressionCount =
           (
             await this.utilityRepo.getViewCount(
               doctor.doctor_id,
@@ -3379,7 +3395,7 @@ class DoctorService {
             )
           ).view_count || 0;
 
-        const facilities = await Promise.all(
+        facilities = await Promise.all(
           doctor.facilities.map(async (facility) => {
             const facilityViewCount =
               (
@@ -3403,7 +3419,7 @@ class DoctorService {
                 )
               ).view_count || 0;
 
-            const call_now_clicks =
+            const callNowClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3412,7 +3428,7 @@ class DoctorService {
                 )
               )?.length || 0;
 
-            const enquire_now_clicks =
+            const enquireNowClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3421,7 +3437,7 @@ class DoctorService {
                 )
               )?.length || 0;
 
-            const submit_button_clicks =
+            const submitButtonClicks =
               (
                 await this.facilityRepo.getFacilityActionables(
                   facility.id,
@@ -3434,45 +3450,259 @@ class DoctorService {
               ...facility,
               total_clicks:
                 parseInt(facilityViewCount as string, 10) +
-                call_now_clicks +
-                enquire_now_clicks +
-                submit_button_clicks,
-              profile_views: parseInt(facilityViewCount as string, 10),
-              impressions: parseInt(facilityImpressionCount as string, 10),
-              calls: call_now_clicks,
-              enquiries: enquire_now_clicks + submit_button_clicks,
+                  callNowClicks +
+                  enquireNowClicks +
+                  submitButtonClicks || 0,
+              profile_views: parseInt(facilityViewCount as string, 10) || 0,
+              impressions: parseInt(facilityImpressionCount as string, 10) || 0,
+              calls: callNowClicks || 0,
+              enquiries: enquireNowClicks + submitButtonClicks || 0,
             };
           })
         );
+        const doctorSpecializations =
+          await this.doctorRepo.getDoctorSpecializations(doctor.doctor_id);
 
-        const specializations = (
-          await this.doctorRepo.getDoctorSpecializations(doctor.doctor_id)
-        ).map((specialization) => {
+        specializations = doctorSpecializations.map((specialization) => {
           return specialization?.name;
         });
 
-        return {
-          full_name:
-            `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
-          display_picture: doctor?.media
-            ? {
-                url: getImageUrl(doctor.media, "doctor_profile_desktop"),
-                alt_text: `${doctor.doctor_first_name}'s logo`,
-              }
-            : {},
-          city_name: doctor.city_name,
-          specializations: specializations.filter((value) => value !== null),
-          total_clicks: totalClicks + parseInt(doctorViewCount as string, 10),
-          profile_views: parseInt(doctorViewCount as string, 10),
-          impressions: parseInt(doctorImpressionCount as string, 10),
-          calls,
-          enquiries,
-          urls: analytics,
-          facilities,
-        };
+        const doctorUrls = analytics.map((url) => {
+          return url.url;
+        });
+
+        leads = await this.getDoctorLeads(doctorUrls);
       }
+
+      return {
+        id: doctor.doctor_id,
+        full_name:
+          `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
+        display_picture: doctor?.media
+          ? {
+              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              alt_text: `${doctor.doctor_first_name}'s logo`,
+            }
+          : {},
+        city_name: doctor.city_name,
+        specializations:
+          specializations?.filter((value) => value !== null) || [],
+        total_clicks:
+          totalClicks + parseInt(doctorViewCount as string, 10) || 0,
+        profile_views: parseInt(doctorViewCount as string, 10) || 0,
+        impressions: parseInt(doctorImpressionCount as string, 10) || 0,
+        calls: calls || 0,
+        enquiries: enquiries || 0,
+        url: analytics || [],
+        facilities: facilities || [],
+        leads: leads || [],
+      };
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async getDoctorLeads(urls: string[]) {
+    try {
+      const leads: any = [];
+      let newUrls: string[] = [];
+      let categoryIds: (number | undefined)[] = [];
+      let isAreaPage: number = 0;
+      urls = urls.filter((url) => {
+        return url.indexOf("-redirected") === -1;
+      });
+
+      for (const url of urls) {
+        newUrls.push(url);
+        //Reduce the url into objects containing slug objects
+        const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+        let slug: GetSlugEntity[] = [];
+        for (const segment of segments) {
+          slug.push(await this.slugRepo.getEntityBySlug(segment));
+        }
+        let parseUrl = slug;
+        parseUrl = parseUrl.filter((item) => item !== null);
+
+        // Make params object from the url
+        const resultObject = parseUrl?.reduce((result: any, item: any) => {
+          if (
+            item?.sluggable_type ===
+              _.startCase(ENTITY.SPECIALIZATION.toLowerCase()) ||
+            item?.sluggable_type === _.startCase(ENTITY.SERVICE.toLowerCase())
+          ) {
+            result.specialization_or_service = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase()) ||
+            item.sluggable_type === _.startCase(ENTITY.COUNTRY.toLowerCase())
+          ) {
+            result.country_or_city = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+          ) {
+            result.area = item.slug;
+          }
+          return result;
+        }, {});
+
+        const { pageType, specialization, service } =
+          await this.validatePageSlugs.execute(
+            url,
+            resultObject,
+            validationRulesDoctorListing()
+          );
+
+        const categories = specialization
+          ? await this.specializationRepo.getCategoriesBySpecializationId(
+              specialization?.sluggable_id
+            )
+          : await this.serviceRepo.getCategoriesByServiceId(
+              service?.sluggable_id
+            );
+
+        categoryIds = categories.map((category) => {
+          return category?.id;
+        });
+
+        //* If area page then append nearby areas to the urls to find the leads
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          ].includes(pageType)
+        ) {
+          isAreaPage = 1;
+          const areaSlugObject = parseUrl?.find(
+            (segment) => segment?.sluggable_type === "Area"
+          );
+
+          const nearByAreas = await this.areaRepo.getNearByAreas(
+            areaSlugObject?.sluggable_id
+          );
+
+          // // Function to construct a URL from the given segments
+          const constructNearbyAreaUrls = (
+            segments: Array<{ sluggable_type: string; slug: string }>
+          ): string => {
+            return `/${segments.map((segment) => segment.slug).join("/")}`;
+          };
+
+          // Create new URLs with nearby area slugs
+          const nearByAreaUrls = nearByAreas.map((areaObject) => {
+            const Areas = [
+              //@ts-ignore
+              ...parseUrl?.filter(
+                (segment) => segment?.sluggable_type !== "Area"
+              ),
+              areaObject,
+            ];
+            //@ts-ignore
+            return constructNearbyAreaUrls(Areas);
+          });
+
+          newUrls.push(...nearByAreaUrls);
+
+          const constructOnlyCityAndAreaUrl = (
+            segments: GetSlugEntity[] | undefined
+          ): string => {
+            // Filter out segments other than City and Area
+            const citySegment = segments?.find(
+              (segment) => segment?.sluggable_type === "City"
+            );
+            const areaSegment = segments?.find(
+              (segment) => segment?.sluggable_type === "Area"
+            );
+
+            // Ensure both City and Area segments are present
+            return citySegment && areaSegment
+              ? `/${citySegment.slug}/${areaSegment.slug}`
+              : "";
+          };
+          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+            return `/${parentUrl}/${areaObject?.slug}`;
+          };
+
+          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+            constructNearbyAreaUrl(
+              parseUrl?.find((url) => {
+                return url?.sluggable_type === "City";
+              })?.slug,
+              areaObject
+            )
+          );
+
+          if (categoryIds) {
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [
+                  ...cityAndNearByAreaUrls,
+                  constructOnlyCityAndAreaUrl(parseUrl),
+                ],
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const cityUrl = `/${
+              parseUrl?.filter((url) => {
+                return url?.sluggable_type === "City";
+              })[0]?.slug
+            }`;
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const topCities = await this.cityRepo.getCityObjByCityIds(
+              this.topCityIdsIndia
+            );
+
+            const topCityUrls = topCities.map((city) => {
+              return `/${city.city_slug}`;
+            });
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                topCityUrls,
+                categoryIds
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        }
+      }
+
+      newUrls = [...new Set(newUrls)];
+
+      const urlLeads: any = await this.leadRepo.getLeadsByUrls(
+        newUrls,
+        isAreaPage
+      );
+      leads.push(...urlLeads);
+      const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
+
+      return Array.from(uniqueLeadsSet).map((id) =>
+        leads.find((lead: { id: number }) => lead.id === id)
+      );
+    } catch (err: any) {
+      throw err;
     }
   }
 

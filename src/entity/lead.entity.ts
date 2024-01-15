@@ -1,14 +1,14 @@
 import {
   Entity,
-  PrimaryColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  PrimaryGeneratedColumn,
 } from "typeorm";
 
 @Entity({ name: "leads" })
 export class Lead {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id: number;
 
   @Column()
@@ -66,9 +66,6 @@ export class Lead {
   opinion_sent_to_patient: string;
 
   @Column()
-  video_call_done: string;
-
-  @Column()
   passport_awaited_from_patient: string;
 
   @Column()
@@ -87,13 +84,7 @@ export class Lead {
   arrival_notification_sent_to_hospital: string;
 
   @Column()
-  field_staff_assigned: string;
-
-  @Column()
   patient_arrived: string;
-
-  @Column()
-  connected_with_patient: string;
 
   @Column()
   patient_demand_changes: string;

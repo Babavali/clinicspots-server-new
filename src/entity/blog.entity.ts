@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -17,7 +17,7 @@ import { Taggable } from "./taggable.entity";
 import { Media } from "./media.entity";
 @Entity({ name: "blogs" })
 export class Blog {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()

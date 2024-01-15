@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -14,7 +14,7 @@ import { State } from "./state.entity";
 import { Doctor } from "./doctor.entity";
 @Entity({ name: "cities" })
 export class City {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()

@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
@@ -8,7 +8,7 @@ import {
 } from "typeorm";
 @Entity({ name: "specialization_owners" })
 export class SpecializationOwner {
-  @PrimaryColumn()
+  @PrimaryGeneratedColumn()
   id!: number;
 
   @Column()
@@ -28,5 +28,4 @@ export class SpecializationOwner {
 
   @DeleteDateColumn()
   deleted_at!: Date;
-
 }

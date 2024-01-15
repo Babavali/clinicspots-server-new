@@ -1,17 +1,14 @@
-import { AppDataSource } from "../loaders/dataSource";
 import { Request, Response } from "express";
-import { Specialization } from "../entity/specialization.entity";
 import { container } from "../loaders/container";
 import {
   ResponseStatus,
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { Area, Service } from "../entity";
-import { getQueryManager } from "../core/dataLayes/manager";
 import { PageOptionsDto } from "../dtos";
 import { CustomRequest, FilteringObj } from "../utils/type";
 import attachFilter from "../utils/attachFilter.util";
+import { validationRulesDoctorListing } from "../utils/validationRules";
 class DoctorController {
   protected doctorService = container.cradle.doctorService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
@@ -26,154 +23,6 @@ class DoctorController {
     this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
     this.getReviews = this.getReviews.bind(this);
     this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
-  }
-
-  protected validationRules() {
-    return {
-      service_country: {
-        sluggable_types: ["Service", "Country"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const service = await AppDataSource.createQueryBuilder()
-            .select("services.has_country_page AS has_country_page")
-            .from(Service, "services")
-            .where({ id: slugs[0].sluggable_id })
-            .getRawOne();
-          return {
-            isValid: service?.has_country_page === 1 || false,
-            service: slugs[0],
-            city_state_country: slugs[1],
-          };
-        },
-      },
-      service_city: {
-        sluggable_types: ["Service", "City"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const service = await AppDataSource.createQueryBuilder()
-            .select("services.has_city_page AS has_city_page")
-            .from(Service, "services")
-            .where({ id: slugs[0].sluggable_id })
-            .getRawOne();
-          return {
-            isValid: service?.has_city_page === 1 || false,
-            service: slugs[0],
-            city_state_country: slugs[1],
-          };
-        },
-      },
-      service_area: {
-        sluggable_types: ["Service", "City", "Area"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const service = await getQueryManager()
-            .createQueryBuilder(Service, "services")
-            .select("services.has_area_page AS has_area_page")
-            .where("services.id = :id", { id: slugs[0].sluggable_id })
-            .getRawOne();
-
-          const isAreaBelongsToCity = await getQueryManager()
-            .createQueryBuilder(Area, "area")
-            .select("area.id AS id")
-            .where("area.id = :areaId AND area.city_id = :cityId", {
-              areaId: slugs[2].sluggable_id,
-              cityId: slugs[1].sluggable_id,
-            })
-            .getRawOne();
-          const isServiceAreaPageEnabled =
-            service.has_area_page === 1 ? true : false;
-          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
-
-          return {
-            isValid: isAreaBelongsToCity && isServiceAreaPageEnabled,
-            service: slugs[0],
-            city_state_country: slugs[1],
-            area,
-          };
-        },
-      },
-      specialization_country: {
-        sluggable_types: ["Specialization", "Country"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const specialization = await AppDataSource.createQueryBuilder()
-            .select("specializations.has_country_page AS has_country_page")
-            .from(Specialization, "specializations")
-            .where({ id: slugs[0].sluggable_id })
-            .getRawOne();
-          return {
-            isValid: specialization?.has_country_page === 1 || false,
-            specialization: slugs[0],
-            city_state_country: slugs[1],
-          };
-        },
-      },
-      specialization_city: {
-        sluggable_types: ["Specialization", "City"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const specialization = await AppDataSource.createQueryBuilder()
-            .select("specializations.has_city_page AS has_city_page")
-            .from(Specialization, "specializations")
-            .where({ id: slugs[0].sluggable_id })
-            .getRawOne();
-          return {
-            isValid: specialization?.has_city_page === 1 || false,
-            specialization: slugs[0],
-            city_state_country: slugs[1],
-          };
-        },
-      },
-      specialization_area: {
-        sluggable_types: ["Specialization", "City", "Area"],
-        with_sluggable: true,
-        callback_validation: async (
-          _originalUrl: string,
-          slugs: { slug: string }
-        ) => {
-          const specialization = await getQueryManager()
-            .createQueryBuilder(Specialization, "specializations")
-            .select("specializations.has_area_page AS has_area_page")
-            .where("specializations.id = :id", { id: slugs[0].sluggable_id })
-            .getRawOne();
-
-          const isAreaBelongsToCity = await getQueryManager()
-            .createQueryBuilder(Area, "area")
-            .select("area.id AS id")
-            .where("area.id = :areaId AND area.city_id = :cityId", {
-              areaId: slugs[2].sluggable_id,
-              cityId: slugs[1].sluggable_id,
-            })
-            .getRawOne();
-
-          const isSpecializationAreaPageEnabled =
-            specialization.has_area_page === 1 ? true : false;
-
-          const area = await this.areaRepo.getAreaById(slugs[2].sluggable_id);
-          return {
-            isValid: isAreaBelongsToCity && isSpecializationAreaPageEnabled,
-            specialization: slugs[0],
-            city_state_country: slugs[1],
-            area,
-          };
-        },
-      },
-    };
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -227,7 +76,7 @@ class DoctorController {
         await this.validatePageSlugs.execute(
           req.originalUrl,
           req.params,
-          this.validationRules()
+          validationRulesDoctorListing()
         );
 
       const specializationOrService = specialization || service;
