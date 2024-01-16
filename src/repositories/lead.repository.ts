@@ -256,12 +256,16 @@ class LeadRepository {
             "lead.message AS message",
             "lead.source_url AS source_url",
             "category.name AS category",
+            "specialization.name AS specialization",
+            "service.name AS service",
             "country.name AS country_name",
             `'${url}' AS url`,
             "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
             "city.name AS city_name",
           ])
           .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(Specialization, "specialization", "specialization.id = lead.specialization_id")
+          .leftJoin(Service, "service", "service.id = lead.service_id")
           .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
           .leftJoin(
             PatientAccount,
