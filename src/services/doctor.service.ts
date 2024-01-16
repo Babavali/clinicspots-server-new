@@ -3496,7 +3496,7 @@ class DoctorService {
 
   async getDoctorLeads(urls: string[]) {
     try {
-      let leads: any = [];
+      const leads: any = [];
       let newUrls: string[] = [];
       let categoryIds: (number | undefined)[] = [];
       let isAreaPage: number = 0;
@@ -3686,7 +3686,7 @@ class DoctorService {
         newUrls,
         isAreaPage
       );
-      leads = urlLeads;
+      leads.push(...urlLeads);
       const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
 
       return Array.from(uniqueLeadsSet).map((id) =>
