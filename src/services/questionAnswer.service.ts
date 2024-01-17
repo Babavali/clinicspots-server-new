@@ -3,7 +3,7 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Page } from "../entity";
+import { Page, Question } from "../entity";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import axios from "axios";
 import config from "../config";
@@ -18,6 +18,7 @@ import { formatDate, sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
+import { User } from "../entity/user.entity";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -33,10 +34,18 @@ export default class QuestionAnswerService {
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
   protected cityRepo = container.cradle.cityRepository;
+  protected utilityService = container.cradle.utilityService;
 
-  async submitQuestion(body) {
+  async submitQuestion(body: Question & User & { question_id: number }) {
     try {
-      return this.questionAnswerRepo.submitQuestion(body);
+      const submittedQuestion = await this.questionAnswerRepo.submitQuestion(
+        body
+      );
+      //@ts-ignore
+      await this.utilityService.sendWhatsappTemplateMessage({
+        phone: body?.phone.toString(),
+      });
+      return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);
       throw err;
@@ -94,8 +103,8 @@ export default class QuestionAnswerService {
           question.status_id === 1
             ? "Published"
             : question.status_id === 2
-              ? "Trashed"
-              : "Under Review",
+            ? "Trashed"
+            : "Under Review",
         meta_text:
           question?.patient_age && question.patient_gender
             ? `${question?.patient_gender} | ${question?.patient_age}`
@@ -136,7 +145,7 @@ export default class QuestionAnswerService {
         lead_form_source: {
           category_id: question.category[0].id || null,
           specialization_id: null,
-          service_id: null
+          service_id: null,
         },
       };
     } catch (error: any) {
@@ -245,8 +254,9 @@ export default class QuestionAnswerService {
         hub_page_links: {};
         questions: {}[];
       } = {
-        label: `Questions & Answers ${category?.name ? 'on "' + category.name + '"' : ""
-          }`,
+        label: `Questions & Answers ${
+          category?.name ? 'on "' + category.name + '"' : ""
+        }`,
         questions_count: 0,
         hub_page_link: `/questions/${category?.slug || ""}`,
         hub_page_links: {},
@@ -269,9 +279,7 @@ export default class QuestionAnswerService {
               question?.patient_age && question.patient_gender
                 ? `${question?.patient_gender} | ${question?.patient_age}`
                 : null,
-            updated_at: formatDate(
-              new Date(question.updated_at)
-            ),
+            updated_at: formatDate(new Date(question.updated_at)),
             top_answer: {
               body: question.answer_body,
               author: {
@@ -279,16 +287,16 @@ export default class QuestionAnswerService {
                 full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
                 display_picture: question?.media_name
                   ? {
-                    url: getImageUrl(
-                      question?.media_name,
-                      "doctor_profile_desktop"
-                    ),
-                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(
+                        question?.media_name,
+                        "doctor_profile_desktop"
+                      ),
+                      alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: "Doctor's profile picture",
-                  },
+                      url: null,
+                      alt_text: "Doctor's profile picture",
+                    },
                 slug: question.docSlug,
                 url: `/doctor/${question.docSlug}`,
               },
@@ -323,8 +331,9 @@ export default class QuestionAnswerService {
         if (category?.name)
           hub_page_links[category.name] = `/questions/${category.slug}`;
 
-        result.label = `Questions & Answers ${category?.id ? 'on "' + category.name + '"' : ""
-          } (${count})`;
+        result.label = `Questions & Answers ${
+          category?.id ? 'on "' + category.name + '"' : ""
+        } (${count})`;
         result.questions_count = count;
         result.hub_page_link = `/questions/${category?.slug || ""}`;
         result.hub_page_links = Object.fromEntries(
@@ -523,7 +532,7 @@ export default class QuestionAnswerService {
           Logger.info(res);
           return res;
         })
-        .catch(() => { });
+        .catch(() => {});
       return [];
     } catch (error: any) {
       throw error;
@@ -646,13 +655,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             };
@@ -724,9 +733,7 @@ export default class QuestionAnswerService {
 
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
-          const answeredOnText = formatDate(
-            new Date(question?.updated_at)
-          );
+          const answeredOnText = formatDate(new Date(question?.updated_at));
 
           let author: any = {};
           if (question.author_type === "Employee") {
@@ -792,13 +799,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             },
@@ -832,7 +839,7 @@ export default class QuestionAnswerService {
         lead_form_source: {
           category_id: null,
           specialization_id: null,
-          service_id: null
+          service_id: null,
         },
         // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
       };
@@ -861,9 +868,7 @@ export default class QuestionAnswerService {
 
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
-          const answeredOnText = formatDate(
-            new Date(question?.updated_at)
-          );
+          const answeredOnText = formatDate(new Date(question?.updated_at));
 
           let author: any = {};
           if (question.author_type === "Employee") {
@@ -916,13 +921,13 @@ export default class QuestionAnswerService {
                   this.getDoctorExperience(author?.start_year) || null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations,
               },
             },
@@ -956,7 +961,7 @@ export default class QuestionAnswerService {
         lead_form_source: {
           category_id: categorySlugObj?.sluggable_id || null,
           specialization_id: null,
-          service_id: null
+          service_id: null,
         },
         top_facilities: await this.getTopFacilities(),
       };
