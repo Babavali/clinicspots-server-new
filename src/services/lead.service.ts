@@ -322,7 +322,7 @@ class LeadService {
 
         const emailService = new EmailService();
         const from = "support@clinicspots.com";
-        const to = "contact@clinicspots.com";
+        const to = "contribution@clinicspots.com";
         const subject = "Hey! someone enquired through Add doctor Page.";
         const html = `A new user has submitted a query, please kindly get back to them.<br>
           Below are the details submitted by the user.<br>
@@ -434,7 +434,7 @@ class LeadService {
 
       const emailService1 = new EmailService();
       const from1 = "support@clinicspots.com";
-      const to1 = "contact@clinicspots.com";
+      const to1 = "contribution@clinicspots.com";
       const subject1 = "Hey! I'm interested in partnering with ClinicSpots.";
       const html1 = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
         Below are the details submitted by the user.<br>
@@ -468,7 +468,7 @@ class LeadService {
       await this.leadRepo.addContactUsLead(body);
       const emailService1 = new EmailService();
       const from1 = "support@clinicspots.com";
-      const to1 = "contact@clinicspots.com";
+      const to1 = "contribution@clinicspots.com";
       const subject1 = "Hey! someone enquired through ContactUs Page.";
       const html1 = `A new user has submitted a query, please kindly get back to them.<br>
       Below are the details submitted by the user.<br>
