@@ -77,6 +77,8 @@ export default {
 
   whatsapp: {
     access_token: process.env.YOUR_FACEBOOK_ACCESS_TOKEN,
+    template: process.env.WHATSAPP_TEMPLATE,
+    page_id: process.env.WHATSAPP_PAGE_ID,
   },
 
   google_geocoding_api: process.env.GOOGLE_GEOCODING_API,

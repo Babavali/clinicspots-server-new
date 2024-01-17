@@ -25,31 +25,39 @@ export default class UtilityService {
 
   async sendWhatsappTemplateMessage(body: { phone: string; name: string }) {
     try {
-      body.name = body?.name || "user";
       const requestBody = {
         messaging_product: "whatsapp",
         to: body?.phone, // Replace with the recipient's phone number
         type: "template",
         template: {
-          name: "development",
+          name: "question_submission_1",
           language: {
-            code: "en_US",
+            code: "en",
           },
           components: [
             {
               type: "body",
-              parameters: [
-                {
-                  type: "text",
-                  text: body?.name,
-                },
-              ],
+              // parameters: [
+              //   {
+              //     type: "button",
+              //     sub_type: "url",
+              //     index: 0,
+              //     parameters: [
+              //       {
+              //         type: "text",
+              //         text: "Visit Website",
+              //         url: "https://www.clinicspots.com/questions",
+              //       },
+              //     ],
+              //   },
+              // ],
             },
           ],
         },
       };
-      await axios.post(
-        "https://graph.facebook.com/v18.0/190872677450022/messages",
+
+      const a = await axios.post(
+        `https://graph.facebook.com/v18.0/${config.whatsapp.page_id}/messages`,
         requestBody,
         {
           headers: {
@@ -58,6 +66,7 @@ export default class UtilityService {
           },
         }
       );
+      console.log(a.data);
     } catch (error) {
       throw error;
     }
