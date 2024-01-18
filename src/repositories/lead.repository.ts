@@ -14,7 +14,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { STATUSES } from "../utils/enums/leadStatuses.enum";
 import LooseObject from "../types/LooseObject";
 import { Lead } from "../entity/lead.entity";
-import { Category, City, Country } from "../entity";
+import { Category, City, Country, Service, Specialization } from "../entity";
 import { PatientLead } from "../entity/patientLeads";
 import { PatientAccount } from "../entity/patientAccounts";
 class LeadRepository {
@@ -197,12 +197,16 @@ class LeadRepository {
             "lead.message AS message",
             "lead.source_url AS source_url",
             "category.name AS category",
+            "specialization.name AS specialization",
+            "service.name AS service",
             "country.name AS country_name",
             `'${url}' AS url`,
             "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
             "city.name AS city_name",
           ])
           .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(Specialization, "specialization", "specialization.id = lead.specialization_id")
+          .leftJoin(Service, "service", "service.id = lead.service_id")
           .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
           .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
           .leftJoin(
@@ -252,12 +256,16 @@ class LeadRepository {
             "lead.message AS message",
             "lead.source_url AS source_url",
             "category.name AS category",
+            "specialization.name AS specialization",
+            "service.name AS service",
             "country.name AS country_name",
             `'${url}' AS url`,
             "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
             "city.name AS city_name",
           ])
           .leftJoin(Category, "category", "category.id = lead.category_id")
+          .leftJoin(Specialization, "specialization", "specialization.id = lead.specialization_id")
+          .leftJoin(Service, "service", "service.id = lead.service_id")
           .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
           .leftJoin(
             PatientAccount,
