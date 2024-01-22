@@ -47,7 +47,9 @@ class UtilityController {
 
   async sendWhatsappTemplateMessage(req: CustomRequest, res: Response) {
     try {
-      const result = await this.utilityService.sendWhatsappTemplateMessage();
+      const result = await this.utilityService.sendWhatsappTemplateMessage(
+        req.body
+      );
       return sendResponse(
         res,
         { success: true, data: result },

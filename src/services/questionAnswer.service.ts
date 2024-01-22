@@ -3,7 +3,7 @@ import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 import { PageOptionsDto } from "../dtos";
 import { getImageUrl } from "./image.service";
-import { Page } from "../entity";
+import { Page, Question } from "../entity";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import axios from "axios";
 import config from "../config";
@@ -18,6 +18,7 @@ import { formatDate, sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
+import { User } from "../entity/user.entity";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -33,10 +34,18 @@ export default class QuestionAnswerService {
   protected costRepo = container.cradle.costRepository;
   protected facilityRepo = container.cradle.facilityRepo;
   protected cityRepo = container.cradle.cityRepository;
+  protected utilityService = container.cradle.utilityService;
 
-  async submitQuestion(body) {
+  async submitQuestion(body: Question & User & { question_id: number }) {
     try {
-      return this.questionAnswerRepo.submitQuestion(body);
+      const submittedQuestion = await this.questionAnswerRepo.submitQuestion(
+        body
+      );
+      //@ts-ignore
+      await this.utilityService.sendWhatsappTemplateMessage({
+        phone: body?.phone.toString(),
+      });
+      return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);
       throw err;

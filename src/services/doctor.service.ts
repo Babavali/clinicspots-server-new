@@ -337,7 +337,7 @@ class DoctorService {
                   alt_text: `${doctor.first_name}'s logo`,
                 }
                 : {},
-              calling_number: doctor?.phone || null,
+              calling_number: doctor?.phone || doctor?.docPhone || null,
               memberships:
                 doctor?.memberships?.length > 0 ? doctor?.memberships : [],
               emails: doctor?.email || null,
@@ -1514,7 +1514,10 @@ class DoctorService {
   getPageHeading(customPage: Page | undefined, metaData: MetaData): string {
     try {
       if (customPage?.meta_data?.page_heading) {
-        return customPage?.meta_data?.page_heading;
+        const d = new Date();
+        const year = d.getFullYear();
+
+        return customPage?.meta_data?.page_heading.replace("2023", year);
       } else {
         let typeText = metaData.type_text;
 
@@ -2278,12 +2281,12 @@ class DoctorService {
             alt_text: `${doctor.first_name}'s logo`,
           }
           : {},
-        calling_number: doctor?.phones[0] || null,
+        calling_number: doctor?.phones[0] || doctor?.phone || null,
         patient_stories: doctor?.patientStories[0]?.url
           ? doctor?.patientStories
           : [],
         emails: doctor?.emails[0] || null,
-        phones: doctor?.phones[0] || null,
+        phones: doctor?.phones[0] || doctor?.phone || null,
         answers: await this.getAnswersOfDoctor(doctor?.id, 10),
         memberships: doctor?.memberships[0] ? doctor?.memberships : [],
         awards: doctor?.awards[0]?.name ? doctor?.awards : [],

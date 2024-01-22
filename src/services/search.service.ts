@@ -141,6 +141,7 @@ export default class SearchService {
           slug: `/${facility.type.toLowerCase()}/${facility.slug}`,
           city_name: facility.city_name,
           type: _.startCase(ENTITY.FACILITY.toLowerCase()),
+          area_name: facility.area_name
         };
       });
 
@@ -185,7 +186,7 @@ export default class SearchService {
       });
 
       //@ts-ignore
-      return [...areasArr, ...citiesArr];
+      return [...citiesArr, ...areasArr];
     } catch (err: any) {
       Logger.error(err);
       throw err;
