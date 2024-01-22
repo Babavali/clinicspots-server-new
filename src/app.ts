@@ -6,13 +6,16 @@ import Logger from "./loaders/logger";
 import treblle from "@treblle/express";
 async function startServer() {
   const app = express();
-  app.use(
-    treblle({
-      apiKey: process.env.TREBLLE_API_KEY,
-      projectId: process.env.TREBLLE_PROJECT_ID,
-      additionalFieldsToMask: [],
-    })
-  );
+
+  if (process.env.NODE_ENV === "production")
+    app.use(
+      treblle({
+        apiKey: process.env.TREBLLE_API_KEY,
+        projectId: process.env.TREBLLE_PROJECT_ID,
+        additionalFieldsToMask: [],
+      })
+    );
+
   await loader({ app });
   app
     .listen(config.port, () => {
