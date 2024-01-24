@@ -9,7 +9,7 @@ export type CustomRequest = Request & {
   siteUrl: string;
   page: Page | undefined;
   xPublicUrl: string;
-  previousurl: string;
+  previousURL: string;
 };
 
 export type FilteringObj = {

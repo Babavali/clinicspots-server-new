@@ -10,16 +10,24 @@ export default async function (
   next: NextFunction
 ) {
   try {
+    if (req.header("previousurl")) {
+      const urlComponents = new URL(req.header("previousurl")!);
+      //@ts-ignore
+      req.previousURL = `${urlComponents?.pathname}${urlComponents.searchParams.get("page")
+        ? `?page=${urlComponents.searchParams.get("page")}`
+        : "" || ""
+        }`;
+    }
+
     if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL")!);
       Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
       /** Fetching only page query parameter */
       //@ts-ignore
-      req.xPublicUrl = `${urlComponents?.pathname}${
-        urlComponents.searchParams.get("page")
-          ? `?page=${urlComponents.searchParams.get("page")}`
-          : "" || ""
-      }`;
+      req.xPublicUrl = `${urlComponents?.pathname}${urlComponents.searchParams.get("page")
+        ? `?page=${urlComponents.searchParams.get("page")}`
+        : "" || ""
+        }`;
 
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
@@ -31,9 +39,9 @@ export default async function (
             urlComponents.pathname.length - 1
           ) === "/"
             ? urlComponents.pathname.substring(
-                0,
-                urlComponents.pathname.length - 1
-              )
+              0,
+              urlComponents.pathname.length - 1
+            )
             : urlComponents.pathname;
 
         const page = await AppDataSource.createQueryBuilder()
