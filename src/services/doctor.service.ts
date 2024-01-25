@@ -3282,6 +3282,7 @@ class DoctorService {
 
   async getDoctorAnalytics(doctorKey: string, filteringObj: FilteringObj) {
     try {
+      console.log(filteringObj)
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
@@ -3477,7 +3478,8 @@ class DoctorService {
           return url.url;
         });
 
-        leads = await this.getDoctorLeads(doctorUrls);
+        leads = await this.getDoctorLeads(doctorUrls, filteringObj);
+        leads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       }
 
       return {
@@ -3502,13 +3504,14 @@ class DoctorService {
         url: analytics || [],
         facilities: facilities || [],
         leads: leads || [],
+        leads_count: leads.length
       };
     } catch (error: any) {
       throw error;
     }
   }
 
-  async getDoctorLeads(urls: string[]) {
+  async getDoctorLeads(urls: string[], filteringObj: FilteringObj) {
     try {
       const leads: any = [];
       let newUrls: string[] = [];
@@ -3643,7 +3646,8 @@ class DoctorService {
                   ...cityAndNearByAreaUrls,
                   constructOnlyCityAndAreaUrl(parseUrl),
                 ],
-                categoryIds
+                categoryIds,
+                filteringObj
               );
             //@ts-ignore
             leads.push(...categoryIdsAndAreaOrCityUrlLeads);
@@ -3664,7 +3668,8 @@ class DoctorService {
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [cityUrl],
-                categoryIds
+                categoryIds,
+                filteringObj
               );
             //@ts-ignore
             leads.push(...categoryIdsAndAreaOrCityUrlLeads);
@@ -3687,7 +3692,8 @@ class DoctorService {
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 topCityUrls,
-                categoryIds
+                categoryIds,
+                filteringObj
               );
             //@ts-ignore
             leads.push(...categoryIdsAndAreaOrCityUrlLeads);
@@ -3696,10 +3702,10 @@ class DoctorService {
       }
 
       newUrls = [...new Set(newUrls)];
-
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
-        isAreaPage
+        isAreaPage,
+        filteringObj
       );
       leads.push(...urlLeads);
       const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
