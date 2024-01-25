@@ -41,10 +41,12 @@ export default class QuestionAnswerService {
       const submittedQuestion = await this.questionAnswerRepo.submitQuestion(
         body
       );
-      //@ts-ignore
-      await this.utilityService.sendWhatsappTemplateMessage({
-        phone: body?.phone.toString(),
-      });
+      if (body?.phone) {
+        //@ts-ignore
+        await this.utilityService.sendWhatsappTemplateMessage({
+          phone: body?.phone?.toString(),
+        });
+      }
       return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);
