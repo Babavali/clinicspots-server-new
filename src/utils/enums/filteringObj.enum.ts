@@ -5,4 +5,6 @@ export enum FILTERING_OBJECT {
   ANSWERS_COUNT = "answer_count",
   SORT = "sort",
   DATE = "date",
+  LEAD_DATE_FROM = "lead_date_from",
+  LEAD_DATE_TO = "lead_date_to"
 }

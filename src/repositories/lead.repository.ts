@@ -17,6 +17,7 @@ import { Lead } from "../entity/lead.entity";
 import { Category, City, Country, Service, Specialization } from "../entity";
 import { PatientLead } from "../entity/patientLeads";
 import { PatientAccount } from "../entity/patientAccounts";
+import { FilteringObj } from "../utils/type";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -185,10 +186,10 @@ class LeadRepository {
     }
   }
 
-  async getLeadsByUrls(urls: string[], isUrlTypeArea: number) {
+  async getLeadsByUrls(urls: string[], isUrlTypeArea: number, filteringObj: FilteringObj) {
     try {
       const leadsPromises = urls.map(async (url) => {
-        const leads = getQueryManager()
+        let leads = getQueryManager()
           .createQueryBuilder(Lead, "lead")
           .select([
             "lead.id AS id",
@@ -214,20 +215,34 @@ class LeadRepository {
             "patientAccount",
             "patientAccount.id = patientLead.patient_id"
           )
-          .leftJoin(City, "city", "city.id = patientAccount.city_id");
+          .leftJoin(City, "city", "city.id = patientAccount.city_id")
+          .where("lead.enquirer_country_id = 101");
 
         if (isUrlTypeArea) {
-          leads.where("lead.source_url LIKE :url", { url: `%${url}` });
+          leads.andWhere("lead.source_url LIKE :url", { url: `%${url}` });
         } else {
-          leads.where("lead.source_url LIKE :url", { url: `%${url}%` });
+          leads.andWhere("lead.source_url LIKE :url", { url: `%${url}%` });
         }
 
-        return await leads
-          .andWhere("lead.created_at > :created_at", {
+        if (!filteringObj.lead_date_from && !filteringObj.lead_date_to) {
+          leads.andWhere("lead.created_at > :created_at", {
             created_at: moment().startOf("month").toDate(),
           })
-          .andWhere("lead.enquirer_country_id = 101")
-          .getRawMany();
+        }
+
+        if (filteringObj.lead_date_from) {
+          leads.andWhere("lead.created_at >= :start_date", {
+            start_date: filteringObj.lead_date_from,
+          })
+        }
+
+        if (filteringObj.lead_date_to) {
+          leads.andWhere("lead.created_at <= :end_date", {
+            end_date: filteringObj.lead_date_to
+          })
+        }
+
+        return await leads.getRawMany();
       });
 
       const results = await Promise.all(leadsPromises);
@@ -243,11 +258,12 @@ class LeadRepository {
 
   async getLeadsByUrlAndCategoryIds(
     urls: string[],
-    categoryIds: (number | undefined)[]
+    categoryIds: (number | undefined)[],
+    filteringObj: FilteringObj
   ) {
     try {
       const leadsPromises = urls.map(async (url) => {
-        const leads = getQueryManager()
+        let leads = getQueryManager()
           .createQueryBuilder(Lead, "lead")
           .select([
             "lead.id AS id",
@@ -276,12 +292,26 @@ class LeadRepository {
           .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
           .where("lead.source_url LIKE :url", { url: `%${url}%` })
           .andWhere("lead.category_id IN (:...categoryIds)", { categoryIds })
-          .andWhere("lead.created_at > :created_at", {
+          .andWhere("lead.enquirer_country_id = 101")
+
+        if (!filteringObj.lead_date_from && !filteringObj.lead_date_to) {
+          leads.andWhere("lead.created_at > :created_at", {
             created_at: moment().startOf("month").toDate(),
           })
-          .andWhere("lead.enquirer_country_id = 101")
-          .getRawMany();
-        return leads;
+        }
+
+        if (filteringObj.lead_date_from) {
+          leads.andWhere("lead.created_at >= :start_date", {
+            start_date: filteringObj.lead_date_from,
+          })
+        }
+
+        if (filteringObj.lead_date_to) {
+          leads.andWhere("lead.created_at <= :end_date", {
+            end_date: filteringObj.lead_date_to
+          })
+        }
+        return await leads.getRawMany();
       });
 
       const results = await Promise.all(leadsPromises);

@@ -19,4 +19,6 @@ export type FilteringObj = {
   answer_count?: string;
   sort?: string;
   date?: string;
+  lead_date_from?: string;
+  lead_date_to?: string;
 };
