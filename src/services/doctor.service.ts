@@ -3282,7 +3282,6 @@ class DoctorService {
 
   async getDoctorAnalytics(doctorKey: string, filteringObj: FilteringObj) {
     try {
-      console.log(filteringObj)
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
@@ -3478,8 +3477,11 @@ class DoctorService {
           return url.url;
         });
 
-        leads = await this.getDoctorLeads(doctorUrls, filteringObj);
-        leads.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
+        leads.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
       }
 
       return {
@@ -3504,14 +3506,14 @@ class DoctorService {
         url: analytics || [],
         facilities: facilities || [],
         leads: leads || [],
-        leads_count: leads.length
+        leads_count: leads.length,
       };
     } catch (error: any) {
       throw error;
     }
   }
 
-  async getDoctorLeads(urls: string[], filteringObj: FilteringObj) {
+  async getDoctorLeads(urls: string[], filteringObj: FilteringObj, doctorObj) {
     try {
       const leads: any = [];
       let newUrls: string[] = [];
@@ -3688,6 +3690,7 @@ class DoctorService {
             const topCityUrls = topCities.map((city) => {
               return `/${city.city_slug}`;
             });
+            topCityUrls.push(`/${doctorObj?.city_slug}`);
 
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
@@ -3702,6 +3705,8 @@ class DoctorService {
       }
 
       newUrls = [...new Set(newUrls)];
+      newUrls.push(`/${doctorObj?.slug}`);
+
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         isAreaPage,
