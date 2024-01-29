@@ -105,6 +105,8 @@ export default class UtilityService {
       await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
         EX: EXPIRY.ONE_DAY,
       });
+
+      console.log(viewCacheKey, viewCount, currentViewCount);
     } catch (err) {
       throw err;
     }
