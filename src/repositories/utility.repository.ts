@@ -6,7 +6,6 @@ import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import { Page, View } from "../entity";
-import { SearchLogs } from "../entity/searchLog.entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
@@ -166,25 +165,6 @@ class UtilityRepository {
       }
 
       return viewQB.getRawOne();
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
-
-  async storeSearchLog(searchString: string, searchType: string) {
-    try {
-      await getQueryManager()
-        .createQueryBuilder()
-        .insert()
-        .into(SearchLogs)
-        .values({
-          search_string: searchString,
-          search_type: _.startCase(searchType.toLowerCase()),
-          created_at: new Date(),
-          updated_at: new Date(),
-        })
-        .updateEntity(false)
-        .execute();
     } catch (err: any) {
       handleDbException(err);
     }
