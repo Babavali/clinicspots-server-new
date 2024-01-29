@@ -68,7 +68,7 @@ async function insertOrUpdateView(view) {
       .createQueryBuilder()
       .update(View)
       .set({
-        count: existingView.view_count + 1,
+        count: view.count,
       })
       .where("viewable_id = :entityId", { entityId: view.entityId })
       .andWhere("viewable_type = :entityType", { entityType: view.entityType })
