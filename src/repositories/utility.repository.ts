@@ -139,8 +139,8 @@ class UtilityRepository {
     entityId: number,
     entityType: string,
     type: string,
-    filteringObj: FilteringObj | null,
-    url: string | null
+    filteringObj?: FilteringObj | null,
+    url?: string | null
   ) {
     try {
       let viewQB = getQueryManager()

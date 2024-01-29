@@ -71,6 +71,7 @@ class DoctorService {
   protected leadRepository = container.cradle.leadRepository;
   protected costRepo = container.cradle.costRepository;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected utilityService = container.cradle.utilityService;
   protected leadRepo = container.cradle.leadRepository;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
@@ -140,10 +141,11 @@ class DoctorService {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
 
         JSON.parse(cacheResults).doctors.data.map(async (doctor) => {
-          await this.utilityRepo.incrementViewCount(
+          await this.utilityService.updateViewCountInRedisCache(
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
+            null,
             xPublicUrl
           );
         });
@@ -206,10 +208,11 @@ class DoctorService {
 
         const result: any = await Promise.all(
           doctors.data.map(async (doctor) => {
-            await this.utilityRepo.incrementViewCount(
+            await this.utilityService.updateViewCountInRedisCache(
               doctor.id,
               ENTITY.DOCTOR,
               VIEWS_TYPE.IMPRESSION,
+              null,
               xPublicUrl
             );
             doctor.memberships = [...new Set(doctor.memberships)];
@@ -2172,17 +2175,17 @@ class DoctorService {
     try {
       let customPage = page;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
+      await this.utilityService.updateViewCountInRedisCache(
+        doctor.id,
+        ENTITY.DOCTOR,
+        VIEWS_TYPE.VIEW,
+        null,
+        previousURL || xPublicUrl
+      );
 
       if (!doctor?.id) {
         throw new NotFound({ message: "Doctor not found or published" });
       }
-
-      await this.utilityRepo.incrementViewCount(
-        doctor?.id,
-        ENTITY.DOCTOR,
-        VIEWS_TYPE.VIEW,
-        previousURL || xPublicUrl
-      );
 
       doctor.memberships = [...new Set(doctor.memberships)];
       doctor.emails = [...new Set(doctor.emails)];
