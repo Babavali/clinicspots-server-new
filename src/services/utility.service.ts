@@ -3,6 +3,9 @@ import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import axios from "axios";
 import config from "../config";
+import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
+import { redisClient } from "../loaders/redis";
+import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -71,6 +74,39 @@ export default class UtilityService {
       );
     } catch (error) {
       throw error;
+    }
+  }
+
+  async updateViewCountInRedisCache(
+    entityId: number,
+    entityType: string,
+    viewType: string,
+    _filteringObj,
+    xPublicUrl: string
+  ) {
+    try {
+      const viewCount = await this.utilityRepository.getViewCount(
+        entityId,
+        entityType,
+        viewType,
+        null,
+        xPublicUrl
+      );
+
+      // Incerment the view count in redis and update the same in db using cron job
+      const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+
+      let currentViewCount = parseInt(
+        (await redisClient.get(viewCacheKey)) || viewCount?.view_count || "0",
+        10
+      );
+      currentViewCount++;
+
+      await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
+        EX: EXPIRY.ONE_DAY,
+      });
+    } catch (err) {
+      throw err;
     }
   }
 
