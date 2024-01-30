@@ -10,7 +10,11 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { ENTITY } from "../utils/enums/entity.enum";
-import { convertYearToNumber, formatDate, getFaqByTagIds } from "../utils/index.util";
+import {
+  convertYearToNumber,
+  formatDate,
+  getFaqByTagIds,
+} from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
@@ -29,6 +33,7 @@ class BlogService {
   protected docRepo = container.cradle.doctorRepo;
   protected slugRepo = container.cradle.slugRepo;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected utilityService = container.cradle.utilityService;
 
   async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
     try {
@@ -47,7 +52,13 @@ class BlogService {
             };
           });
 
-          const viewCount = await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG, VIEWS_TYPE.VIEW, null, null);
+          const viewCount = await this.utilityRepo.getViewCount(
+            blog.id,
+            ENTITY.BLOG,
+            VIEWS_TYPE.VIEW,
+            null,
+            null
+          );
 
           return {
             url: `/blog/${blog.slug}`,
@@ -55,13 +66,13 @@ class BlogService {
             description: blog.description,
             banner: blog?.banner_name
               ? {
-                url: getImageUrl(blog?.banner_name) || null,
-                alt_text: `Blog Banner Image`,
-              }
+                  url: getImageUrl(blog?.banner_name) || null,
+                  alt_text: `Blog Banner Image`,
+                }
               : {
-                url: null,
-                alt_text: `Blog Banner Image`,
-              },
+                  url: null,
+                  alt_text: `Blog Banner Image`,
+                },
             author: {
               full_name: `${blog?.author.first_name} ${blog?.author.last_name}`,
               title: blog?.author.title,
@@ -75,13 +86,13 @@ class BlogService {
               gender: blog?.doctor.gender,
               display_picture: blog?.doctor.doctor_image
                 ? {
-                  url: getImageUrl(blog.doctor.doctor_image),
-                  alt_text: `${blog?.doctor?.first_name}'s image`,
-                }
+                    url: getImageUrl(blog.doctor.doctor_image),
+                    alt_text: `${blog?.doctor?.first_name}'s image`,
+                  }
                 : {
-                  url: null,
-                  alt_text: `Medical Reviewer's Display Picture`,
-                },
+                    url: null,
+                    alt_text: `Medical Reviewer's Display Picture`,
+                  },
             },
             categories: _.map(blog.category, "name"),
             created_at: formatDate(new Date(blog.created_at)),
@@ -122,7 +133,13 @@ class BlogService {
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
 
       if (blog) {
-        await this.utilityRepo.incrementViewCount(blog?.sluggable_id, ENTITY.BLOG, VIEWS_TYPE.VIEW, xPublicUrl);
+        await this.utilityService.updateViewCountInRedisCache(
+          blog.sluggable_id,
+          ENTITY.BLOG,
+          VIEWS_TYPE.VIEW,
+          null,
+          xPublicUrl
+        );
       }
 
       const cacheResults = await redisClient.get(
@@ -223,27 +240,36 @@ class BlogService {
             url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
             educations:
               blog?.doctor?.educations[0]?.course ||
-                blog?.doctor?.educations[0]?.college ||
-                blog?.doctor?.educations[0]?.year
+              blog?.doctor?.educations[0]?.college ||
+              blog?.doctor?.educations[0]?.year
                 ? blog?.doctor?.educations
                 : [],
             display_picture: blog?.doctor?.doctor_image
               ? {
-                url: getImageUrl(
-                  blog.doctor.doctor_image,
-                  "doctor_profile_desktop"
-                ),
-                alt_text: `${blog?.doctor?.first_name}'s image`,
-              }
+                  url: getImageUrl(
+                    blog.doctor.doctor_image,
+                    "doctor_profile_desktop"
+                  ),
+                  alt_text: `${blog?.doctor?.first_name}'s image`,
+                }
               : {
-                url: null,
-                alt_text: `Medical Reviewer's Display Picture`,
-              },
+                  url: null,
+                  alt_text: `Medical Reviewer's Display Picture`,
+                },
             bio: await this.docService.getDoctorBioById(blog?.doctor_id),
           },
           last_edit: formatDate(new Date(blog.created_at)),
           category: _.map(blog.categories, "name"),
-          views_count: (await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG, VIEWS_TYPE.VIEW, null, null)).view_count || 0,
+          views_count:
+            (
+              await this.utilityRepo.getViewCount(
+                blog.id,
+                ENTITY.BLOG,
+                VIEWS_TYPE.VIEW,
+                null,
+                null
+              )
+            ).view_count || 0,
         };
 
         if (lang_code !== "en") {
@@ -284,7 +310,7 @@ class BlogService {
           lead_form_source: {
             category_id: blog?.category_ids?.[0] || null,
             specialization_id: null,
-            service_id: null
+            service_id: null,
           },
           parent_child_blogs: await this.getParentChildBlogs(blog),
           related_faqs: await this.getRelatedFaqs(blog),
@@ -594,8 +620,9 @@ class BlogService {
                 `${blog?.categories[i].name}`
               ] = `/questions/${blog?.categories[i].slug}`;
             }
-            relatedQuestions.hub_page_link = `/questions/${blog?.categories[categoryLength - 1]?.slug
-              }`;
+            relatedQuestions.hub_page_link = `/questions/${
+              blog?.categories[categoryLength - 1]?.slug
+            }`;
 
             let questions = await this.quesAnsRepo.getQuestionsByCategoryIds(
               blog?.category_ids,
@@ -632,16 +659,16 @@ class BlogService {
                       full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
                       display_picture: question?.media_name
                         ? {
-                          url: getImageUrl(
-                            question?.media_name,
-                            "doctor_profile_desktop"
-                          ),
-                          alt_text: `${question?.top_answer[0].title_name} ${question?.top_answer[0].first_name} ${question?.top_answer[0].last_name}'s profile picture`,
-                        }
+                            url: getImageUrl(
+                              question?.media_name,
+                              "doctor_profile_desktop"
+                            ),
+                            alt_text: `${question?.top_answer[0].title_name} ${question?.top_answer[0].first_name} ${question?.top_answer[0].last_name}'s profile picture`,
+                          }
                         : {
-                          url: null,
-                          alt_text: "Doctor's profile picture",
-                        },
+                            url: null,
+                            alt_text: "Doctor's profile picture",
+                          },
                     },
                     url: `/doctor/${question?.top_answer[0]?.slug}`,
                     slug: question?.top_answer[0]?.slug,
@@ -746,17 +773,17 @@ class BlogService {
           };
           slug: string;
         }[] = [
-            {
-              label: "",
-              description: "",
+          {
+            label: "",
+            description: "",
+            url: "",
+            banner: {
               url: "",
-              banner: {
-                url: "",
-                alt_text: "",
-              },
-              slug: "",
+              alt_text: "",
             },
-          ];
+            slug: "",
+          },
+        ];
 
         let blogs: any = [];
         const parentBlog: {

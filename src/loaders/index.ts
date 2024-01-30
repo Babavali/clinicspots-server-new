@@ -33,7 +33,7 @@ export default async ({ app }: { app: Application }) => {
 
   // sendNewLeadMessages();
   if (process.env.NODE_ENV === "production")
-    cron.schedule("0 0 1 * *", () => {
+    cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
       //     // Execute a cron job every 1 month
