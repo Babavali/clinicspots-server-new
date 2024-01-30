@@ -84,146 +84,161 @@ class FacilityService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const metaData: {
-        doctor_text: string;
-        facility_text: string;
-      } = { doctor_text: "", facility_text: "" };
+      const redisKey = `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      const cacheResults = await redisClient.get(redisKey);
 
-      let category: GetCategoryEntity = null;
+      if (cacheResults) {
+        logCacheHit(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
-      if (categorySlug) {
-        category = await this.categoryRepo.getCategoryBySlug(categorySlug);
-      }
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
-      const facility = await this.slugRepo.getEntityBySlug(facilitySlug);
+        const metaData: {
+          doctor_text: string;
+          facility_text: string;
+        } = { doctor_text: "", facility_text: "" };
 
-      const doctors = await this.facilityRepo.getDoctorsOfFacilityProfile(
-        facility?.sluggable_id,
-        category,
-        pageOptionsDto
-      );
+        let category: GetCategoryEntity = null;
 
-      doctors.data.sort((a, b) => {
-        if (a.info && !b.info) {
-          return -1; // a should come before b
-        } else if (!a.info && b.info) {
-          return 1; // b should come before a
+        if (categorySlug) {
+          category = await this.categoryRepo.getCategoryBySlug(categorySlug);
         }
-        // If both have information or neither has information, maintain the original order
-        return 0;
-      });
 
-      doctors.data = doctors.data.map((obj) => {
-        return {
-          ..._.omit(obj, [
-            "first_name",
-            "last_name",
-            "specializations",
-            "educations",
-            "on_call",
-            "visiting_hours",
-            "availability",
-          ]),
-          specializations: _.uniq(obj?.specializations).join(),
-          educations: _.uniq(obj?.educations).join(),
-          on_call: obj.on_call === 1 ? true : false,
-          visiting_hours: obj?.visiting_hours?.display,
-          experience: obj?.start_year
-            ? this.getDoctorExperience(obj.start_year)
-            : null,
-          availability: this.getAvailabilityAttribute(obj?.visiting_hours),
-          full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
-          url: `/doctor/${obj?.slug}`,
-          display_picture: obj.media
-            ? {
-                url: getImageUrl(obj?.media, "facility_profile_desktop"),
-                alt_text: `${obj?.first_name}'s profile picture`,
-              }
-            : {},
+        const facility = await this.slugRepo.getEntityBySlug(facilitySlug);
+
+        const doctors = await this.facilityRepo.getDoctorsOfFacilityProfile(
+          facility?.sluggable_id,
+          category,
+          pageOptionsDto
+        );
+
+        doctors.data.sort((a, b) => {
+          if (a.info && !b.info) {
+            return -1; // a should come before b
+          } else if (!a.info && b.info) {
+            return 1; // b should come before a
+          }
+          // If both have information or neither has information, maintain the original order
+          return 0;
+        });
+
+        doctors.data = doctors.data.map((obj) => {
+          return {
+            ..._.omit(obj, [
+              "first_name",
+              "last_name",
+              "specializations",
+              "educations",
+              "on_call",
+              "visiting_hours",
+              "availability",
+            ]),
+            specializations: _.uniq(obj?.specializations).join(),
+            educations: _.uniq(obj?.educations).join(),
+            on_call: obj.on_call === 1 ? true : false,
+            visiting_hours: obj?.visiting_hours?.display,
+            experience: obj?.start_year
+              ? this.getDoctorExperience(obj.start_year)
+              : null,
+            availability: this.getAvailabilityAttribute(obj?.visiting_hours),
+            full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
+            url: `/doctor/${obj?.slug}`,
+            display_picture: obj.media
+              ? {
+                  url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                  alt_text: `${obj?.first_name}'s profile picture`,
+                }
+              : {},
+          };
+        });
+
+        const facilityData = await this.getProfileForDoctorsListing(
+          customPage,
+          facilitySlug
+        );
+
+        if (facilityData?.type !== _.capitalize(facilityType)) {
+          throw new NotFound({ message: "Facility type incorrect" });
+        }
+
+        doctors?.data.map(async (doctor: any) => {
+          return {
+            ...doctor,
+            specializations: doctor?.specializations?.split(","),
+            educations: doctor?.educations?.split(","),
+            ratings: await this.doctorRepo.getDoctorRatings(doctor?.id),
+          };
+        });
+
+        metaData.doctor_text = categorySlug
+          ? `${category?.name} Doctor`
+          : `Doctor`;
+        metaData.facility_text = facilityData?.area
+          ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
+          : `${facilityData?.name}, ${facilityData?.city?.name}`;
+        const doctorsNameArray: string[] = [];
+        doctors?.data.forEach((doctor: { full_name: string }) => {
+          doctorsNameArray.push(doctor?.full_name);
+        });
+        // const country: {
+        //   id: number;
+        // } = await this.countryRepo.getCountryByCityId(facilityData?.city?.id);
+
+        const internalLinkings = await Promise.all([
+          this.getCategoryBasedLinks(
+            facilityData.city?.id,
+            FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+              ? FACILITY_TYPE.HOSPITAL
+              : FACILITY_TYPE.CLINIC
+          ),
+          this.getLocationBasedLinks(
+            facilityData.city?.id,
+            FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+              ? "HOSPITAL_PROFILE"
+              : "CLINIC_PROFILE",
+            null
+          ),
+          this.getSpecializationLinksByLocation(
+            facilityData.city?.id,
+            FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
+              ? "HOSPITAL_PROFILE"
+              : "CLINIC_PROFILE"
+          ),
+        ]);
+
+        const result = {
+          facility: facilityData,
+          doctors,
+          current_category: categorySlug ? category?.name : "All",
+          title: customPage?.title
+            ? customPage.title
+            : `${metaData.doctor_text} List of ${metaData?.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`,
+          description: customPage?.description
+            ? customPage?.description
+            : `${metaData.doctor_text} List of ${
+                metaData.facility_text
+              } - ${doctorsNameArray.join(", ")}`,
+          robots: this.getRobotsOfFacilityDoctorListing(customPage),
+          canonical_url: getCanonicalUrl(xPublicUrl),
+          page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
+          breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
+            facilityData,
+            category
+          ),
+          categories: await this.getCategoriesOfFacility(facilityData),
+          internal_linkings: internalLinkings,
+          lead_form_source: {
+            category_id: category?.id || null,
+            specialization_id: null,
+            service_id: null,
+          },
         };
-      });
-
-      const facilityData = await this.getProfileForDoctorsListing(
-        customPage,
-        facilitySlug
-      );
-
-      if (facilityData?.type !== _.capitalize(facilityType)) {
-        throw new NotFound({ message: "Facility type incorrect" });
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.TWO_DAYS,
+        });
+        return result;
       }
-
-      doctors?.data.map(async (doctor: any) => {
-        return {
-          ...doctor,
-          specializations: doctor?.specializations?.split(","),
-          educations: doctor?.educations?.split(","),
-          ratings: await this.doctorRepo.getDoctorRatings(doctor?.id),
-        };
-      });
-
-      metaData.doctor_text = categorySlug
-        ? `${category?.name} Doctor`
-        : `Doctor`;
-      metaData.facility_text = facilityData?.area
-        ? `${facilityData?.name}, ${facilityData?.area?.name}, ${facilityData?.city?.name}`
-        : `${facilityData?.name}, ${facilityData?.city?.name}`;
-      const doctorsNameArray: string[] = [];
-      doctors?.data.forEach((doctor: { full_name: string }) => {
-        doctorsNameArray.push(doctor?.full_name);
-      });
-      // const country: {
-      //   id: number;
-      // } = await this.countryRepo.getCountryByCityId(facilityData?.city?.id);
-
-      const internalLinkings = await Promise.all([
-        this.getCategoryBasedLinks(
-          facilityData.city?.id,
-          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
-            ? FACILITY_TYPE.HOSPITAL
-            : FACILITY_TYPE.CLINIC
-        ),
-        this.getLocationBasedLinks(
-          facilityData.city?.id,
-          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
-            ? "HOSPITAL_PROFILE"
-            : "CLINIC_PROFILE",
-          null
-        ),
-        this.getSpecializationLinksByLocation(
-          facilityData.city?.id,
-          FACILITY_TYPE.HOSPITAL === _.toUpper(facilityData?.type)
-            ? "HOSPITAL_PROFILE"
-            : "CLINIC_PROFILE"
-        ),
-      ]);
-
-      return {
-        facility: facilityData,
-        doctors,
-        current_category: categorySlug ? category?.name : "All",
-        title: customPage?.title
-          ? customPage.title
-          : `${metaData.doctor_text} List of ${metaData?.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`,
-        description: customPage?.description
-          ? customPage?.description
-          : `${metaData.doctor_text} List of ${
-              metaData.facility_text
-            } - ${doctorsNameArray.join(", ")}`,
-        robots: this.getRobotsOfFacilityDoctorListing(customPage),
-        canonical_url: getCanonicalUrl(xPublicUrl),
-        page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
-        breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
-          facilityData,
-          category
-        ),
-        categories: await this.getCategoriesOfFacility(facilityData),
-        internal_linkings: internalLinkings,
-        lead_form_source: {
-          category_id: category?.id || null,
-          specialization_id: null,
-          service_id: null,
-        },
-      };
     } catch (error) {
       throw error;
     }
