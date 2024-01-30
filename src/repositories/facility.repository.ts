@@ -1390,7 +1390,7 @@ class FacilityRepository {
           name: string;
         }[] = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
-          .select(["slug.slug AS slug", "category.name AS name"])
+          .select(["slug.slug AS slug", "category.name AS name", "category.id AS id"])
           .innerJoin(
             DoctorVisit,
             "docVisit",
