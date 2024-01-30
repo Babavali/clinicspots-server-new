@@ -9,7 +9,7 @@ export type CustomRequest = Request & {
   siteUrl: string;
   page: Page | undefined;
   xPublicUrl: string;
-  previousurl: string;
+  previousURL: string;
 };
 
 export type FilteringObj = {
@@ -19,4 +19,6 @@ export type FilteringObj = {
   answer_count?: string;
   sort?: string;
   date?: string;
+  lead_date_from?: string;
+  lead_date_to?: string;
 };

@@ -111,7 +111,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         3,
-        req.headers.previousurl
+        req.previousURL
       );
 
       return sendResponse(

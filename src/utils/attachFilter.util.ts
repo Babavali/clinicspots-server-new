@@ -9,5 +9,7 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.ANSWERS_COUNT]: queryParams?.answer_count as string,
     [FILTERING_OBJECT.SORT]: queryParams?.sort as string,
     [FILTERING_OBJECT.DATE]: queryParams?.date as string,
+    [FILTERING_OBJECT.LEAD_DATE_FROM]: queryParams?.lead_date_from as string,
+    [FILTERING_OBJECT.LEAD_DATE_TO]: queryParams?.lead_date_to as string,
   };
 }

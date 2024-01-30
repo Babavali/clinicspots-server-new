@@ -55,7 +55,7 @@ class FacilityService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected serviceRepo = container.cradle.serviceRepository;
   protected quesAnsService = container.cradle.quesAnsService;
-  protected utilityRepo = container.cradle.utilityRepository;
+  protected utilityService = container.cradle.utilityService;
 
   async addReview(facilitySlug: string, body: Review) {
     try {
@@ -430,10 +430,11 @@ class FacilityService {
           throw new NotFound({ message: "Facility type incorrect" });
         }
 
-        await this.utilityRepo.incrementViewCount(
-          facilityType?.id,
+        await this.utilityService.updateViewCountInRedisCache(
+          facilityType.id,
           ENTITY.FACILITY,
           VIEWS_TYPE.VIEW,
+          null,
           xPublicUrl
         );
 
@@ -1343,10 +1344,11 @@ class FacilityService {
         logCacheHit(ENTITY.FACILITY, this.listing.name);
 
         JSON.parse(cacheResults).facilities.map(async (facility) => {
-          await this.utilityRepo.incrementViewCount(
+          await this.utilityService.updateViewCountInRedisCache(
             facility.id,
             ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
+            null,
             xPublicUrl
           );
         });
@@ -1384,10 +1386,11 @@ class FacilityService {
                   area: { meta_data: LooseObject };
                 }
               ) => {
-                await this.utilityRepo.incrementViewCount(
+                await this.utilityService.updateViewCountInRedisCache(
                   facility.id,
                   ENTITY.FACILITY,
                   VIEWS_TYPE.IMPRESSION,
+                  null,
                   xPublicUrl
                 );
 
