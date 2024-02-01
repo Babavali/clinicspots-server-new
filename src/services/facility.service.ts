@@ -146,9 +146,9 @@ class FacilityService {
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
-                  url: getImageUrl(obj?.media, "facility_profile_desktop"),
-                  alt_text: `${obj?.first_name}'s profile picture`,
-                }
+                url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                alt_text: `${obj?.first_name}'s profile picture`,
+              }
               : {},
           };
         });
@@ -216,9 +216,8 @@ class FacilityService {
             : `${metaData.doctor_text} List of ${metaData?.facility_text} - Appointments, Timings & Consultation Fee | ClinicSpots`,
           description: customPage?.description
             ? customPage?.description
-            : `${metaData.doctor_text} List of ${
-                metaData.facility_text
-              } - ${doctorsNameArray.join(", ")}`,
+            : `${metaData.doctor_text} List of ${metaData.facility_text
+            } - ${doctorsNameArray.join(", ")}`,
           robots: this.getRobotsOfFacilityDoctorListing(customPage),
           canonical_url: getCanonicalUrl(xPublicUrl),
           page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,

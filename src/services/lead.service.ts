@@ -301,7 +301,7 @@ class LeadService {
           email: body?.email,
           phone: body?.phone,
           message: body?.message,
-          source: body?.source,
+          source: body?.source || "WEB_SEO",
           form_position: body?.form_position,
           submit: "submit",
           api_auth_token: "PS14RxJeLAUv",

@@ -4,7 +4,7 @@ import { redisClient } from "../loaders/redis";
 import { View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import { getQueryManager } from "../core/dataLayes/manager";
-import EmailService from "../services/email.service";
+// import EmailService from "../services/email.service";
 
 async function storeViewsInDb() {
   try {
@@ -29,13 +29,13 @@ async function storeViewsInDb() {
         });
       }
     }
-    const emailService = new EmailService();
-    const from = "support@clinicspots.com";
-    const to = "mrigank@clinicspots.com";
-    const subject = "Views Updated In DB";
-    const html = `Views have been inserted in DB at time :- ${new Date()}`;
+    // const emailService = new EmailService();
+    // const from = "support@clinicspots.com";
+    // const to = "mrigank@clinicspots.com";
+    // const subject = "Views Updated In DB";
+    // const html = `Views have been inserted in DB at time :- ${new Date()}`;
 
-    await emailService.sendMail(from, to, subject, html);
+    // await emailService.sendMail(from, to, subject, html);
   } catch (err: any) {
     handleDbException(err);
   }
