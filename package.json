@@ -40,6 +40,7 @@
     "date-fns": "^3.0.6",
     "dotenv": "^16.0.3",
     "express": "^4.17.2",
+    "express-device": "^0.4.2",
     "joi": "^17.7.0",
     "lodash": "^4.17.21",
     "mysql2": "^2.3.3",

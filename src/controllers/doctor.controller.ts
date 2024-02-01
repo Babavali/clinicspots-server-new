@@ -63,10 +63,13 @@ class DoctorController {
   async listing(
     req: CustomRequest & {
       query: FilteringObj;
+      device: any;
     },
     res: Response
   ) {
     try {
+      console.log(req.device);
+
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -142,9 +145,12 @@ class DoctorController {
     }
   }
 
-  async getDoctorAnalytics(req: Request & {
-    query: FilteringObj;
-  }, res: Response) {
+  async getDoctorAnalytics(
+    req: Request & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
     try {
       const filteringObj = attachFilter(req.query);
       const result = await this.doctorService.getDoctorAnalytics(
