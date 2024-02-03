@@ -81,10 +81,11 @@ class FacilityService {
     xPublicUrl: string,
     facilitySlug: string,
     categorySlug: string,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    deviceType: string
   ) {
     try {
-      const redisKey = `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      const redisKey = `${REDIS_KEYS.GET_FACILITY_DOCTORS}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -146,7 +147,7 @@ class FacilityService {
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
-                  url: getImageUrl(obj?.media, "facility_profile_desktop"),
+                  url: getImageUrl(obj?.media, "facility_profile", deviceType),
                   alt_text: `${obj?.first_name}'s profile picture`,
                 }
               : {},
@@ -424,6 +425,7 @@ class FacilityService {
     customPage: Page | undefined,
     xPublicUrl: string,
     facilitySlug: string,
+    deviceType: string,
     review_limit?: number
   ) {
     try {
@@ -448,8 +450,8 @@ class FacilityService {
         );
 
         const redisKey = review_limit
-          ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}`
-          : `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}`;
+          ? `${REDIS_KEYS.FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.LIMIT}:${review_limit}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`
+          : `${REDIS_KEYS.FACILITY_REVIEWS}:${ASSISTED_KEYS.FACILITY_SLUG}:${facilitySlug}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
 
         const cacheResults = await redisClient.get(redisKey);
         if (cacheResults) {
@@ -527,7 +529,8 @@ class FacilityService {
               ? {
                   url: getImageUrl(
                     facilityLogos?.[0]?.name,
-                    "facility_profile_desktop"
+                    "facility_profile",
+                    deviceType
                   ),
                   alt_text: `${facility.name}'s logo`,
                 }
@@ -542,7 +545,7 @@ class FacilityService {
             })
             .map((media) => {
               return {
-                url: getImageUrl(media?.name, "facility_profile_desktop"),
+                url: getImageUrl(media?.name, "facility_profile", deviceType),
                 alt_text: `${facility?.name}'s Images`,
               };
             });
@@ -1348,14 +1351,15 @@ class FacilityService {
       cityStateCountryId: number;
       area: GetAreaEntity;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    deviceType: string
   ) {
     try {
       if (area && cityStateCountryId !== area?.city_id) {
         throw new NotFound({ message: "Area doesn't belong to city!" });
       }
 
-      const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -1449,7 +1453,8 @@ class FacilityService {
                     ? {
                         url: getImageUrl(
                           facility.media,
-                          "facility_profile_desktop"
+                          "facility_profile",
+                          deviceType
                         ),
                         alt_text: `${facility.name}'s logo`,
                       }
