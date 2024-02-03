@@ -6,7 +6,7 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 export default class HomeService {
   protected homeRepository = container.cradle.homeRepository;
   protected doctorRepo = container.cradle.doctorRepo;
-  async homePage(xPublicUrl: string) {
+  async homePage(xPublicUrl: string, deviceType: string) {
     try {
       const questionAnswers = await this.homeRepository.homePage();
       if (!questionAnswers) {
@@ -49,13 +49,17 @@ export default class HomeService {
                     : null,
                 display_picture: author?.media
                   ? {
-                    url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                    alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                  }
+                      url: getImageUrl(
+                        author?.media,
+                        "doctor_profile",
+                        deviceType
+                      ),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
                   : {
-                    url: null,
-                    alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                  },
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
                 specializations: specializations || null,
               },
             },

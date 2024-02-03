@@ -22,7 +22,8 @@ class BlogController {
         lang_code,
         req.page,
         req.xPublicUrl,
-        req.params?.blog_slug
+        req.params?.blog_slug,
+        req.device.type
       );
 
       return sendResponse(
@@ -44,7 +45,8 @@ class BlogController {
 
       const result = await this.blogService.blogListing(
         req.xPublicUrl,
-        pageOptionsDto
+        pageOptionsDto,
+        req.device.type
       );
 
       return sendResponse(

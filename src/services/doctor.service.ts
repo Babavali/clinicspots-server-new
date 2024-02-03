@@ -115,7 +115,8 @@ class DoctorService {
     }: { customPage: Page | undefined; xPublicUrl: string },
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
-    filteringObj: FilteringObj
+    filteringObj: FilteringObj,
+    deviceType: string
   ) {
     try {
       let specialization: GetSpecEntity = null;
@@ -132,7 +133,7 @@ class DoctorService {
         geo_text: "",
       };
 
-      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       redisKey = attchFilteringObjToRedisKey(redisKey, filteringObj);
 
       const cacheResults = await redisClient.get(redisKey);
@@ -336,7 +337,11 @@ class DoctorService {
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                    url: getImageUrl(
+                      doctor.media,
+                      "doctor_listing",
+                      deviceType
+                    ),
                     alt_text: `${doctor.first_name}'s logo`,
                   }
                 : {},
@@ -2169,11 +2174,12 @@ class DoctorService {
     page: Page | undefined,
     xPublicUrl: string,
     doctorSlug: string,
+    deviceType: string,
     review_limit?: number,
     previousURL?: any
   ) {
     try {
-      let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
@@ -2302,7 +2308,7 @@ class DoctorService {
           website: doctor?.website,
           display_picture: doctor?.media
             ? {
-                url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+                url: getImageUrl(doctor.media, "doctor_profile", deviceType),
                 alt_text: `${doctor.first_name}'s logo`,
               }
             : {},
@@ -2835,7 +2841,8 @@ class DoctorService {
   async getDoctorAnswers(
     page: Page | undefined,
     xPublicUrl: string,
-    doctorSlug: string
+    doctorSlug: string,
+    deviceType: string
   ) {
     try {
       let customPage = page;
@@ -2932,7 +2939,7 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile", deviceType),
               alt_text: `${doctor.first_name}'s logo`,
             }
           : {},

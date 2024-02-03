@@ -41,7 +41,8 @@ class FacilityController {
           cityStateCountryId,
           area,
         },
-        pageOptionsDto
+        pageOptionsDto,
+        req.device.type
       );
 
       return sendResponse(
