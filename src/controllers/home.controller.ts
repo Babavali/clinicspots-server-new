@@ -14,7 +14,10 @@ class HomeController {
 
   async homePage(req: CustomRequest, res: Response) {
     try {
-      const result = await this.homeService.homePage(req.xPublicUrl);
+      const result = await this.homeService.homePage(
+        req.xPublicUrl,
+        req.device.type
+      );
 
       return sendResponse(
         res,

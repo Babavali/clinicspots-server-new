@@ -24,7 +24,8 @@ class HospitalController {
       const result = await this.facilityService.profile(
         req.page,
         req.xPublicUrl,
-        facilitySlug
+        facilitySlug,
+        req.device.type
       );
 
       return sendResponse(
@@ -53,7 +54,8 @@ class HospitalController {
         req.xPublicUrl,
         facilitySlug,
         categorySlug,
-        pageOptionsDto
+        pageOptionsDto,
+        req.device.type
       );
 
       return sendResponse(
@@ -91,6 +93,7 @@ class HospitalController {
         req.page,
         req.xPublicUrl,
         facilitySlug,
+        req.device.type,
         3
       );
 
