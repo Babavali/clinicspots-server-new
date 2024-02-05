@@ -16,7 +16,7 @@ import {
   Translation,
 } from "../entity";
 import { getImageUrl } from "./image.service";
-import { PageOptionsDto } from "../dtos";
+import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import { getCanonicalUrl } from "../utils/canonical.util";
 import { NotFound } from "../exceptions";
@@ -3304,7 +3304,11 @@ class DoctorService {
     }
   }
 
-  async getDoctorAnalytics(doctorKey: string, filteringObj: FilteringObj) {
+  async getDoctorAnalytics(
+    doctorKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
@@ -3506,6 +3510,15 @@ class DoctorService {
           (a, b) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
+        const pageMetaDto = new PageMetaDto({
+          total: leads.length,
+          pageOptionsDto,
+        });
+        leads = leads.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
+        leads = new PageDto(leads, pageMetaDto);
       }
 
       return {
