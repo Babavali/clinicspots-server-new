@@ -152,13 +152,17 @@ class UtilityRepository {
         })
         .andWhere("view.type = :type", { type });
 
+      let startDate;
       if (filteringObj?.date) {
-        const startDate = moment(filteringObj.date)
+        startDate = moment(filteringObj.date)
           .startOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
-
-        viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
+      } else {
+        startDate = moment()
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
       }
+      viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });

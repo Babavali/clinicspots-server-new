@@ -1552,18 +1552,28 @@ class FacilityRepository {
         )
         .andWhere("actionables.button_type = :buttonType", { buttonType })
 
+      let startDate;
+      let endDate;
       if (filteringObj.date) {
-        const startDate = moment(filteringObj.date)
+        startDate = moment(filteringObj.date)
           .startOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
 
-        const endDate = moment(filteringObj.date)
+        endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
+      } else {
+        startDate = moment()
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
 
-        actionablesQB = actionablesQB.andWhere(`actionables.created_at >= '${startDate}'`)
-          .andWhere(`actionables.created_at <= '${endDate}'`)
+        endDate = moment()
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
       }
+      actionablesQB = actionablesQB.andWhere(`actionables.created_at >= '${startDate}'`)
+        .andWhere(`actionables.created_at <= '${endDate}'`)
+
       return await actionablesQB.getRawMany();
     } catch (error: any) {
       handleDbException(error);
