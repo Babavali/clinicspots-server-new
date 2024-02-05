@@ -9,10 +9,12 @@ export function getImageUrl(
   if (imageName) {
     if (typeof transformation === "object") {
       imageUrl = applyTransformationOptions(imageName, transformation);
-    } else if (typeof transformation === "string") {
+    } else if (typeof transformation === "string" && device_type) {
       imageUrl = `https://images.clinicspots.com/tr:n-${transformation}_${
         device_type === "phone" ? "mobile" : "desktop"
       }/${imageName}`;
+    } else if (typeof transformation === "string") {
+      imageUrl = `https://images.clinicspots.com/tr:n-${transformation}/${imageName}`;
     } else {
       imageUrl = `https://images.clinicspots.com/${imageName}`;
     }

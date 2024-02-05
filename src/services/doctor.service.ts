@@ -3527,7 +3527,7 @@ class DoctorService {
           `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile_mobile"),
               alt_text: `${doctor.doctor_first_name}'s logo`,
             }
           : {},
