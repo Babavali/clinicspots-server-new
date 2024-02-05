@@ -47,7 +47,8 @@ class DoctorController {
       const result = await this.doctorService.getDoctorAnswers(
         req.page,
         req.xPublicUrl,
-        req.params?.doctor_slug
+        req.params?.doctor_slug,
+        req.device.type
       );
 
       return sendResponse(
@@ -63,6 +64,7 @@ class DoctorController {
   async listing(
     req: CustomRequest & {
       query: FilteringObj;
+      device: any;
     },
     res: Response
   ) {
@@ -91,7 +93,8 @@ class DoctorController {
         { customPage: req.page, xPublicUrl: req.xPublicUrl },
         pageOptionsDto,
         req.query?.lang_code as string,
-        filteringObj
+        filteringObj,
+        req.device.type
       );
 
       return sendResponse(
@@ -110,6 +113,7 @@ class DoctorController {
         req.page,
         req.xPublicUrl,
         req?.params?.doctor_slug,
+        req.device.type,
         3,
         req.previousURL
       );
@@ -129,7 +133,8 @@ class DoctorController {
       const result = await this.doctorService.getDoctorBySlug(
         req.page,
         req.xPublicUrl,
-        req?.params?.doctor_slug
+        req?.params?.doctor_slug,
+        req.device.type
       );
 
       return sendResponse(
@@ -142,9 +147,12 @@ class DoctorController {
     }
   }
 
-  async getDoctorAnalytics(req: Request & {
-    query: FilteringObj;
-  }, res: Response) {
+  async getDoctorAnalytics(
+    req: Request & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
     try {
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({

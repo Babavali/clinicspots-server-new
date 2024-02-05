@@ -115,7 +115,8 @@ class DoctorService {
     }: { customPage: Page | undefined; xPublicUrl: string },
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
-    filteringObj: FilteringObj
+    filteringObj: FilteringObj,
+    deviceType: string
   ) {
     try {
       let specialization: GetSpecEntity = null;
@@ -132,7 +133,7 @@ class DoctorService {
         geo_text: "",
       };
 
-      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LISTING_LANG}#${langCode}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       redisKey = attchFilteringObjToRedisKey(redisKey, filteringObj);
 
       const cacheResults = await redisClient.get(redisKey);
@@ -336,7 +337,11 @@ class DoctorService {
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
-                  url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                  url: getImageUrl(
+                    doctor.media,
+                    "doctor_listing",
+                    deviceType
+                  ),
                   alt_text: `${doctor.first_name}'s logo`,
                 }
                 : {},
@@ -1897,8 +1902,8 @@ class DoctorService {
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
             total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-              ? "year"
-              : "years"
+                ? "year"
+                : "years"
               }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
@@ -2027,7 +2032,7 @@ class DoctorService {
                 `${value?.facility_name
                   .charAt(0)
                   .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
-                  value?.area_name?.slice(1)
+                value?.area_name?.slice(1)
                 }(${value?.city_name?.charAt(0).toUpperCase() +
                 value?.city_name?.slice(1)
                 })`
@@ -2160,11 +2165,12 @@ class DoctorService {
     page: Page | undefined,
     xPublicUrl: string,
     doctorSlug: string,
+    deviceType: string,
     review_limit?: number,
     previousURL?: any
   ) {
     try {
-      let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
@@ -2293,7 +2299,7 @@ class DoctorService {
           website: doctor?.website,
           display_picture: doctor?.media
             ? {
-              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile", deviceType),
               alt_text: `${doctor.first_name}'s logo`,
             }
             : {},
@@ -2826,7 +2832,8 @@ class DoctorService {
   async getDoctorAnswers(
     page: Page | undefined,
     xPublicUrl: string,
-    doctorSlug: string
+    doctorSlug: string,
+    deviceType: string
   ) {
     try {
       let customPage = page;
@@ -2923,7 +2930,7 @@ class DoctorService {
         website: doctor?.website,
         display_picture: doctor?.media
           ? {
-            url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+            url: getImageUrl(doctor.media, "doctor_profile", deviceType),
             alt_text: `${doctor.first_name}'s logo`,
           }
           : {},
@@ -3288,7 +3295,11 @@ class DoctorService {
     }
   }
 
-  async getDoctorAnalytics(doctorKey: string, filteringObj: FilteringObj, pageOptionsDto: PageOptionsDto) {
+  async getDoctorAnalytics(
+    doctorKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
@@ -3490,8 +3501,14 @@ class DoctorService {
           (a, b) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
-        const pageMetaDto = new PageMetaDto({ total: leads.length, pageOptionsDto });
-        leads = leads.slice(pageOptionsDto.skip, (pageOptionsDto.skip + pageOptionsDto.perPage))
+        const pageMetaDto = new PageMetaDto({
+          total: leads.length,
+          pageOptionsDto,
+        });
+        leads = leads.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
         leads = new PageDto(leads, pageMetaDto);
       }
 
@@ -3501,7 +3518,7 @@ class DoctorService {
           `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
         display_picture: doctor?.media
           ? {
-            url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+            url: getImageUrl(doctor.media, "doctor_profile_mobile"),
             alt_text: `${doctor.doctor_first_name}'s logo`,
           }
           : {},

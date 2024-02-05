@@ -35,7 +35,11 @@ class BlogService {
   protected utilityRepo = container.cradle.utilityRepository;
   protected utilityService = container.cradle.utilityService;
 
-  async blogListing(xPublicUrl: string, pageOptionsDto: PageOptionsDto) {
+  async blogListing(
+    xPublicUrl: string,
+    pageOptionsDto: PageOptionsDto,
+    deviceType: string
+  ) {
     try {
       const blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
@@ -86,7 +90,11 @@ class BlogService {
               gender: blog?.doctor.gender,
               display_picture: blog?.doctor.doctor_image
                 ? {
-                    url: getImageUrl(blog.doctor.doctor_image),
+                    url: getImageUrl(
+                      blog.doctor.doctor_image,
+                      "profile_image",
+                      deviceType
+                    ),
                     alt_text: `${blog?.doctor?.first_name}'s image`,
                   }
                 : {
@@ -126,7 +134,8 @@ class BlogService {
     lang_code: string = "en",
     customPage: Page | undefined,
     xPublicUrl: string,
-    blogSlug: string
+    blogSlug: string,
+    deviceType: string
   ) {
     try {
       let result;
@@ -248,7 +257,8 @@ class BlogService {
               ? {
                   url: getImageUrl(
                     blog.doctor.doctor_image,
-                    "doctor_profile_desktop"
+                    "doctor_profile",
+                    deviceType
                   ),
                   alt_text: `${blog?.doctor?.first_name}'s image`,
                 }

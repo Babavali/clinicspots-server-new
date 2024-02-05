@@ -4,6 +4,7 @@ import { Application } from "express";
 import bodyParser from "body-parser";
 import { registerContainer } from "./container";
 import errorHandler from "../middlewares/errorHandler";
+import device from "express-device";
 /**
  * !call this function before importing the router
  */
@@ -68,6 +69,7 @@ export default ({ app }: { app: Application }) => {
 
   // Middleware that transforms the raw string of req.body into json
   app.use(bodyParser.json());
+  app.use(device.capture());
 
   // Helps set request scoped properties or methods.
   // Every request has it's own scoped preventing cross request population of values.

@@ -10,6 +10,7 @@ export type CustomRequest = Request & {
   page: Page | undefined;
   xPublicUrl: string;
   previousURL: string;
+  device: any;
 };
 
 export type FilteringObj = {

@@ -2,12 +2,17 @@ export function getImageUrl(
   imageName: string | undefined,
   transformation?:
     | string
-    | { width?: string; height?: string; aspect_ratio?: string }
+    | { width?: string; height?: string; aspect_ratio?: string },
+  device_type?: string
 ): string | null {
   let imageUrl: string | null = null;
   if (imageName) {
     if (typeof transformation === "object") {
       imageUrl = applyTransformationOptions(imageName, transformation);
+    } else if (typeof transformation === "string" && device_type) {
+      imageUrl = `https://images.clinicspots.com/tr:n-${transformation}_${
+        device_type === "phone" ? "mobile" : "desktop"
+      }/${imageName}`;
     } else if (typeof transformation === "string") {
       imageUrl = `https://images.clinicspots.com/tr:n-${transformation}/${imageName}`;
     } else {
