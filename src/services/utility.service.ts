@@ -6,6 +6,7 @@ import config from "../config";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import EmailService from "./email.service";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -74,6 +75,23 @@ export default class UtilityService {
       );
     } catch (error) {
       throw error;
+    }
+  }
+
+  async sendEmail(body: { name: string }) {
+    try {
+      const emailService = new EmailService();
+      const from = "mrigank@clinicspots.com";
+      const to = "mrigank@clinicspots.com";
+      const subject = "Hey! someone enquired through ContactUs Page.";
+      const html = `A new user has submitted a query, please kindly get back to them.<br>
+      Below are the details submitted by the user.<br>
+      Name: ${body.name}<br>
+      Thank You.`;
+
+      return await emailService.sendMail(from, to, subject, html);
+    } catch (err: any) {
+      throw err;
     }
   }
 
