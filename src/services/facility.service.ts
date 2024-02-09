@@ -573,7 +573,8 @@ class FacilityService {
             logo: facility.logo,
             facility_images: facility?.media || [],
             established_in: facility?.established_in,
-            calling_number: facility?.phone || null,
+            calling_number:
+              facility?.phone || facility?.emergency_number || null,
             website: facility?.website,
             beds: facility?.beds,
             ambulance: facility?.ambulance,
