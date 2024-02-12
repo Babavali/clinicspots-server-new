@@ -10,4 +10,7 @@ router.post("/add-click", utilityController.addClick);
 router.get("/get-location", utilityController.getLocationFromCoordinates);
 //@ts-ignore
 router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
+//@ts-ignore
+router.post("/send-email", utilityController.sendEmail);
+
 export default router;

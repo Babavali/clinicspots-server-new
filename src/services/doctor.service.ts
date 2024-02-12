@@ -3527,7 +3527,7 @@ class DoctorService {
           `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "doctor_profile_desktop"),
+              url: getImageUrl(doctor.media, "doctor_profile_mobile"),
               alt_text: `${doctor.doctor_first_name}'s logo`,
             }
           : {},
@@ -3720,18 +3720,10 @@ class DoctorService {
           ].includes(pageType)
         ) {
           if (categoryIds) {
-            const topCities = await this.cityRepo.getCityObjByCityIds(
-              this.topCityIdsIndia
-            );
-
-            const topCityUrls = topCities.map((city) => {
-              return `/${city.city_slug}`;
-            });
-            topCityUrls.push(`/${doctorObj?.city_slug}`);
-
+            const topCities = [`/${doctorObj?.city_slug}`] || [];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                topCityUrls,
+                topCities,
                 categoryIds,
                 filteringObj
               );

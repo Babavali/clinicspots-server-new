@@ -6,6 +6,10 @@ import config from "../config";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import ForgotPasswordEvent from "../events/EmailEvent";
+import path from "path";
+import { readHTML } from "../utils/readHtml";
+import Handlebars from "handlebars";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -26,7 +30,7 @@ export default class UtilityService {
     }
   }
 
-  async sendWhatsappTemplateMessage(body: { phone: string; name: string }) {
+  async sendWhatsappTemplateMessage(body: { phone: string }) {
     try {
       const requestBody = {
         messaging_product: "whatsapp",
@@ -74,6 +78,36 @@ export default class UtilityService {
       );
     } catch (error) {
       throw error;
+    }
+  }
+
+  async sendEmail(body: { email: string }) {
+    try {
+      const htmlTemplate = readHTML(
+        path.join(
+          __dirname,
+          "..",
+          "utils",
+          "emails",
+          "clinicspots_question.html"
+        )
+      );
+      const PATIENT_NAME = `User`;
+
+      const handlebarsTemplate = Handlebars.compile(htmlTemplate);
+      const replacements = { PATIENT_NAME };
+      const html = handlebarsTemplate(replacements);
+
+      const emailDetails = {
+        from: `Clinicspots Support Team <${config.email.username}>`,
+        to: body?.email,
+        subject: "Thank you for asking your question",
+        html,
+      };
+
+      new ForgotPasswordEvent(emailDetails);
+    } catch (err: any) {
+      throw err;
     }
   }
 

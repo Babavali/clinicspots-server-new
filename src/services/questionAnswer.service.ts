@@ -42,10 +42,21 @@ export default class QuestionAnswerService {
         body
       );
       if (body?.phone) {
-        //@ts-ignore
-        await this.utilityService.sendWhatsappTemplateMessage({
-          phone: body?.phone?.toString(),
-        });
+        try {
+          await this.utilityService.sendWhatsappTemplateMessage({
+            phone: body?.phone?.toString(),
+          });
+        } catch (err: any) {
+          Logger.warn(err);
+        }
+      }
+
+      if (body?.email) {
+        try {
+          await this.utilityService.sendEmail({ email: body?.email });
+        } catch (err: any) {
+          Logger.warn(err);
+        }
       }
       return submittedQuestion;
     } catch (err: any) {
