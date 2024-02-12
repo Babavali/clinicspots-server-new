@@ -6,7 +6,10 @@ import config from "../config";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
-import EmailService from "./email.service";
+import ForgotPasswordEvent from "../events/EmailEvent";
+import path from "path";
+import { readHTML } from "../utils/readHtml";
+import Handlebars from "handlebars";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -27,7 +30,7 @@ export default class UtilityService {
     }
   }
 
-  async sendWhatsappTemplateMessage(body: { phone: string; name: string }) {
+  async sendWhatsappTemplateMessage(body: { phone: string }) {
     try {
       const requestBody = {
         messaging_product: "whatsapp",
@@ -78,18 +81,31 @@ export default class UtilityService {
     }
   }
 
-  async sendEmail(body: { name: string }) {
+  async sendEmail(body: { email: string }) {
     try {
-      const emailService = new EmailService();
-      const from = "mrigank@clinicspots.com";
-      const to = "mrigank@clinicspots.com";
-      const subject = "Hey! someone enquired through ContactUs Page.";
-      const html = `A new user has submitted a query, please kindly get back to them.<br>
-      Below are the details submitted by the user.<br>
-      Name: ${body.name}<br>
-      Thank You.`;
+      const htmlTemplate = readHTML(
+        path.join(
+          __dirname,
+          "..",
+          "utils",
+          "emails",
+          "clinicspots_question.html"
+        )
+      );
+      const PATIENT_NAME = `User`;
 
-      return await emailService.sendMail(from, to, subject, html);
+      const handlebarsTemplate = Handlebars.compile(htmlTemplate);
+      const replacements = { PATIENT_NAME };
+      const html = handlebarsTemplate(replacements);
+
+      const emailDetails = {
+        from: `Clinicspots Support Team <${config.email.username}>`,
+        to: body?.email,
+        subject: "Thank you for asking your question",
+        html,
+      };
+
+      new ForgotPasswordEvent(emailDetails);
     } catch (err: any) {
       throw err;
     }
