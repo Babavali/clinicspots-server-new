@@ -3543,7 +3543,7 @@ class DoctorService {
         url: analytics || [],
         facilities: facilities || [],
         leads: leads || [],
-        leads_count: leads.length,
+        leads_count: leads?.length,
       };
     } catch (error: any) {
       throw error;
