@@ -51,13 +51,13 @@ export default class QuestionAnswerService {
         }
       }
 
-      // if (body?.email) {
-      //   try {
-      //     await this.utilityService.sendEmail({ email: body?.email });
-      //   } catch (err: any) {
-      //     Logger.warn(err);
-      //   }
-      // }
+      if (body?.email) {
+        try {
+          await this.utilityService.sendEmail({ email: body?.email });
+        } catch (err: any) {
+          Logger.warn(err);
+        }
+      }
       return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);
