@@ -82,4 +82,8 @@ export default {
   },
 
   google_geocoding_api: process.env.GOOGLE_GEOCODING_API,
+
+  msg91: {
+    authKey: process.env.MSG91_AUTH_KEY,
+  },
 };
