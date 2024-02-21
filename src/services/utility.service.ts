@@ -115,7 +115,6 @@ export default class UtilityService {
     entityId: number,
     entityType: string,
     viewType: string,
-    _filteringObj,
     xPublicUrl: string
   ) {
     try {
@@ -137,7 +136,7 @@ export default class UtilityService {
       currentViewCount++;
 
       await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
-        EX: EXPIRY.ONE_DAY,
+        EX: EXPIRY.TWO_DAYS,
       });
     } catch (err) {
       throw err;

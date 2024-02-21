@@ -10,6 +10,7 @@ async function storeViewsInDb() {
   try {
     // const slugRepo = container.cradle.slugRepo;
     const redisKeys = await redisClient.keys("PROFILE_VIEWS:ENTITY_ID#*");
+
     for (const key of redisKeys) {
       const match = key.match(
         /ENTITY_ID#(\d+):ENTITY_TYPE#(\w+):VIEW_TYPE#(\w+):X_PUBLIC_URL#(.+)/
@@ -17,6 +18,7 @@ async function storeViewsInDb() {
 
       if (match) {
         const count = await redisClient.get(key);
+
         await insertOrUpdateView({
           count: count ? parseInt(count, 10) : 0,
           created_at: new Date(),
@@ -29,13 +31,6 @@ async function storeViewsInDb() {
         });
       }
     }
-    // const emailService = new EmailService();
-    // const from = "support@clinicspots.com";
-    // const to = "mrigank@clinicspots.com";
-    // const subject = "Views Updated In DB";
-    // const html = `Views have been inserted in DB at time :- ${new Date()}`;
-
-    // await emailService.sendMail(from, to, subject, html);
   } catch (err: any) {
     handleDbException(err);
   }
@@ -77,6 +72,7 @@ async function insertOrUpdateView(view) {
       .update(View)
       .set({
         count: view.count,
+        updated_at: new Date(),
       })
       .where("viewable_id = :entityId", { entityId: view.entityId })
       .andWhere("viewable_type = :entityType", { entityType: view.entityType })

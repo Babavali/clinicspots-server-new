@@ -190,7 +190,6 @@ class DoctorService {
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
-            null,
             xPublicUrl
           );
           doctor.memberships = [...new Set(doctor.memberships)];
@@ -2160,7 +2159,6 @@ class DoctorService {
           doctor.id,
           ENTITY.DOCTOR,
           VIEWS_TYPE.VIEW,
-          null,
           previousURL || xPublicUrl
         );
 

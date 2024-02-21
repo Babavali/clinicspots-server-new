@@ -448,7 +448,6 @@ class FacilityService {
           facilityType.id,
           ENTITY.FACILITY,
           VIEWS_TYPE.VIEW,
-          null,
           xPublicUrl
         );
 
@@ -1374,7 +1373,6 @@ class FacilityService {
             facility.id,
             ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
-            null,
             xPublicUrl
           );
         });
@@ -1416,7 +1414,6 @@ class FacilityService {
                   facility.id,
                   ENTITY.FACILITY,
                   VIEWS_TYPE.IMPRESSION,
-                  null,
                   xPublicUrl
                 );
 
