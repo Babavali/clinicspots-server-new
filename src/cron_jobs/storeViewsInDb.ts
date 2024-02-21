@@ -4,6 +4,7 @@ import { redisClient } from "../loaders/redis";
 import { View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import { getQueryManager } from "../core/dataLayes/manager";
+import EmailService from "../services/email.service";
 // import EmailService from "../services/email.service";
 
 async function storeViewsInDb() {
@@ -26,9 +27,19 @@ async function storeViewsInDb() {
           entityId: parseInt(match[1], 10),
           entityType: match[2],
           type: match[3],
-          url: match[4],
+          url: match[4] || null,
           date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
         });
+
+        if ((count && parseInt(count, 10) === 0) || !count || !match[4]) {
+          const emailService = new EmailService();
+          const from = "support@clinicspots.com";
+          const to = "mrigank@clinicspots.com";
+          const subject = "Storing 0 View count in DB";
+          const html = `Views have been inserted in DB at time :- ${new Date()}.The Redis key is:- ${key} and the count is:- ${count}`;
+
+          await emailService.sendMail(from, to, subject, html);
+        }
       }
     }
   } catch (err: any) {
