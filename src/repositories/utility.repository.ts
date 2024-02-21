@@ -158,9 +158,7 @@ class UtilityRepository {
           .startOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment()
-          .startOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
       viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
 

@@ -60,7 +60,6 @@ class BlogService {
             blog.id,
             ENTITY.BLOG,
             VIEWS_TYPE.VIEW,
-            null,
             null
           );
 
@@ -146,7 +145,6 @@ class BlogService {
           blog.sluggable_id,
           ENTITY.BLOG,
           VIEWS_TYPE.VIEW,
-          null,
           xPublicUrl
         );
       }
@@ -276,7 +274,6 @@ class BlogService {
                 blog.id,
                 ENTITY.BLOG,
                 VIEWS_TYPE.VIEW,
-                null,
                 null
               )
             ).view_count || 0,
