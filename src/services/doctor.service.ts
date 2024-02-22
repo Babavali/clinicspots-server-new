@@ -168,7 +168,7 @@ class DoctorService {
       ).length;
 
       if (filters > 0)
-        doctors = await this.doctorRepo.getDoctorListing(
+        doctors = await this.doctorRepo.getDoctorListingWithFilter(
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
