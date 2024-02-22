@@ -3,10 +3,11 @@ import { Lead } from "../entity/lead.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import _ from "lodash";
-import { validationRulesDoctorListing } from "../utils/validationRules";
+import { validationRulesForSendingLeads } from "../utils/validationRules";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { GetSlugEntity, GetSpecEntity } from "../types/GetEntity.type";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
+import moment from "moment";
 
 async function sendNewLeadMessages() {
   try {
@@ -34,10 +35,10 @@ async function sendNewLeadMessages() {
         "lead.category_id AS category_id",
         "lead.source_url AS source_url",
       ])
-      // .where("lead.created_at > :timestamp", {
-      //   timestamp: moment().subtract(1, "month").toDate(),
-      // })
-      .where("lead.id = 455020")
+      .where("lead.created_at > :timestamp", {
+        timestamp: moment().subtract(1, "hour").toDate(),
+      })
+      // .where("lead.id = 455020")
       .getRawMany();
 
     //! Replacing https://www.clinicspots.com with empty string as we have pages saved without domain
@@ -90,12 +91,13 @@ async function sendNewLeadMessages() {
           }
           return result;
         }, {});
+        console.log(url);
 
         const { pageType, specialization, service } =
           await validatePageSlugs.execute(
             url,
             resultObject,
-            validationRulesDoctorListing()
+            validationRulesForSendingLeads()
           );
 
         const categories = specialization
@@ -235,6 +237,7 @@ async function sendNewLeadMessages() {
         newUrls = [...new Set(newUrls)];
       }
     }
+    console.log(urls);
 
     //* Get custom doctor ids from custom pages
     const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(

@@ -4,6 +4,7 @@ import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
 import storeViewsInDb from "../cron_jobs/storeViewsInDb";
 import cron from "node-cron";
+import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -31,7 +32,7 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
 
-  // sendNewLeadMessages();
+  sendNewLeadMessages();
   if (process.env.NODE_ENV === "production")
     cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
