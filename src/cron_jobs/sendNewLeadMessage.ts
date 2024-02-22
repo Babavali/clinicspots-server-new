@@ -91,7 +91,6 @@ async function sendNewLeadMessages() {
           }
           return result;
         }, {});
-        console.log(url);
 
         const { pageType, specialization, service } =
           await validatePageSlugs.execute(
@@ -237,7 +236,6 @@ async function sendNewLeadMessages() {
         newUrls = [...new Set(newUrls)];
       }
     }
-    console.log(urls);
 
     //* Get custom doctor ids from custom pages
     const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(
