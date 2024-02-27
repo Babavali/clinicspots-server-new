@@ -32,6 +32,8 @@ async function sendNewLeadMessages() {
       .createQueryBuilder(Lead, "lead")
       .select([
         "lead.id AS id",
+        "lead.enquirer_name AS enquirer_name",
+        "lead.message AS message",
         "lead.category_id AS category_id",
         "lead.source_url AS source_url",
       ])
@@ -45,7 +47,7 @@ async function sendNewLeadMessages() {
 
     const urls = leads.map((lead) => {
       //@ts-ignore
-      return lead?.source_url.replace(/^https:\/\/www\.clinicspots\.com/, "");
+      return lead?.source_url?.replace(/^https:\/\/www\.clinicspots\.com/, "");
     });
 
     let categoryIds: (number | undefined)[] = [];
@@ -54,218 +56,301 @@ async function sendNewLeadMessages() {
     for (let i = 0; i < urls.length; i++) {
       const url = urls[i];
       const parseUrl: GetSlugEntity[] = [];
-      const segments: string[] = url?.replace(/^\/|\/$/g, "").split("/");
+      if (url) {
+        const segments: string[] = url?.replace(/^\/|\/$/g, "").split("/");
 
-      const newSegments = segments?.filter((segment) => {
-        return ![
-          "doctors",
-          "doctor",
-          "clinics",
-          "clinic",
-          "hospitals",
-          "hospital",
-        ].includes(segment);
-      });
-      if (newSegments && newSegments.length > 0) {
-        for (const segment of newSegments) {
-          parseUrl.push(await slugRepo.getEntityBySlug(segment));
-        }
-
-        // Make params object from the url
-        const typeMapping = {
-          [_.startCase(ENTITY.SPECIALIZATION.toLowerCase())]: "specialization",
-          [_.startCase(ENTITY.SERVICE.toLowerCase())]: "service",
-          [_.startCase(ENTITY.COUNTRY.toLowerCase())]: "country",
-          [_.startCase(ENTITY.CITY.toLowerCase())]: "city",
-          [_.startCase(ENTITY.AREA.toLowerCase())]: "area",
-          [_.startCase(ENTITY.DOCTOR.toLowerCase())]: "doctor",
-          [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
-          [_.startCase(ENTITY.CATEGORY.toLowerCase())]: "category",
-          [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
-        };
-
-        const resultObject = parseUrl?.reduce((result: any, item: any) => {
-          const type = typeMapping[item?.sluggable_type];
-          if (type) {
-            result[type] = item.slug;
-          }
-          return result;
-        }, {});
-
-        const { pageType, specialization, service } =
-          await validatePageSlugs.execute(
-            url,
-            resultObject,
-            validationRulesForSendingLeads()
-          );
-
-        const categories = specialization
-          ? await specializationRepo.getCategoriesBySpecializationId(
-              specialization?.sluggable_id
-            )
-          : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
-
-        categoryIds = categories.map((category) => {
-          return category?.id;
+        const newSegments = segments?.filter((segment) => {
+          return ![
+            "doctors",
+            "doctor",
+            "clinics",
+            "clinic",
+            "hospitals",
+            "hospital",
+          ].includes(segment);
         });
+        if (newSegments && newSegments.length > 0) {
+          for (const segment of newSegments) {
+            parseUrl.push(await slugRepo.getEntityBySlug(segment));
+          }
 
-        if (
-          [
-            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-          ].includes(pageType)
-        ) {
-          const areaSlugObject = parseUrl?.find(
-            (segment) => segment?.sluggable_type === "Area"
-          );
-
-          const nearByAreas = await areaRepo.getNearByAreas(
-            areaSlugObject?.sluggable_id
-          );
-
-          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
-            return `${parentUrl}/${areaObject?.slug}`;
+          // Make params object from the url
+          const typeMapping = {
+            [_.startCase(ENTITY.SPECIALIZATION.toLowerCase())]:
+              "specialization",
+            [_.startCase(ENTITY.SERVICE.toLowerCase())]: "service",
+            [_.startCase(ENTITY.COUNTRY.toLowerCase())]: "country",
+            [_.startCase(ENTITY.CITY.toLowerCase())]: "city",
+            [_.startCase(ENTITY.AREA.toLowerCase())]: "area",
+            [_.startCase(ENTITY.DOCTOR.toLowerCase())]: "doctor",
+            [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
+            [_.startCase(ENTITY.CATEGORY.toLowerCase())]: "category",
+            [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
           };
 
-          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
-            constructNearbyAreaUrl(
-              parseUrl?.find((url) => {
-                return url?.sluggable_type === "City";
-              })?.slug,
-              areaObject
-            )
-          );
-
-          if (categoryIds) {
-            let specializationsAndServices: GetSpecEntity[] = [];
-            for (let i = 0; i < categoryIds.length; i++) {
-              const spec = await categoryRepo.getSpecializationsByCategoryId(
-                categoryIds[i]
-              );
-              const services = await categoryRepo.getServicesByCategoryId(
-                categoryIds[i]
-              );
-
-              specializationsAndServices.push(...spec, ...services);
+          const resultObject = parseUrl?.reduce((result: any, item: any) => {
+            const type = typeMapping[item?.sluggable_type];
+            if (type) {
+              result[type] = item.slug;
             }
-            specializationsAndServices = [
-              ...new Set(specializationsAndServices),
-            ];
+            return result;
+          }, {});
 
-            const allPairs: any = [];
-            specializationsAndServices.forEach((specialty) => {
-              cityAndNearByAreaUrls.forEach((city) => {
-                allPairs.push(`/${specialty?.slug}/${city}`);
-              });
-            });
-            newUrls.push(...allPairs);
-          }
-        } else if (
-          [
-            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
-            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
-          ].includes(pageType)
-        ) {
-          if (categoryIds) {
-            const cityUrl = `${
-              parseUrl?.filter((url) => {
-                return url?.sluggable_type === "City";
-              })[0]?.slug
-            }`;
-            let specializationsAndServices: GetSpecEntity[] = [];
-            for (let i = 0; i < categoryIds.length; i++) {
-              const spec = await categoryRepo.getSpecializationsByCategoryId(
-                categoryIds[i]
-              );
-              const services = await categoryRepo.getServicesByCategoryId(
-                categoryIds[i]
-              );
+          const { pageType, specialization, service } =
+            await validatePageSlugs.execute(
+              url,
+              resultObject,
+              validationRulesForSendingLeads()
+            );
 
-              specializationsAndServices.push(...spec, ...services);
-            }
-            specializationsAndServices = [
-              ...new Set(specializationsAndServices),
-            ];
+          const categories = specialization
+            ? await specializationRepo.getCategoriesBySpecializationId(
+                specialization?.sluggable_id
+              )
+            : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
 
-            const specServicesUrls = specializationsAndServices.map(
-              (entity) => {
-                return `/${entity?.slug}/${cityUrl}`;
+          categoryIds = categories.map((category) => {
+            return category?.id;
+          });
+
+          if (
+            [
+              DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+            ].includes(pageType)
+          ) {
+            const areaSlugObject = parseUrl?.find(
+              (segment) => segment?.sluggable_type === "Area"
+            );
+
+            const nearByAreas = await areaRepo.getNearByAreas(
+              areaSlugObject?.sluggable_id
+            );
+
+            const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+              return `${parentUrl}/${areaObject?.slug}`;
+            };
+
+            const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+              constructNearbyAreaUrl(
+                parseUrl?.find((url) => {
+                  return url?.sluggable_type === "City";
+                })?.slug,
+                areaObject
+              )
+            );
+
+            if (categoryIds) {
+              let specializationsAndServices: GetSpecEntity[] = [];
+              for (let i = 0; i < categoryIds.length; i++) {
+                const spec = await categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
+                );
+                const services = await categoryRepo.getServicesByCategoryId(
+                  categoryIds[i]
+                );
+
+                specializationsAndServices.push(...spec, ...services);
               }
-            );
+              specializationsAndServices = [
+                ...new Set(specializationsAndServices),
+              ];
 
-            newUrls.push(...specServicesUrls);
-          }
-        } else if (
-          [
-            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
-            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
-          ].includes(pageType)
-        ) {
-          if (categoryIds) {
-            const topCities = await cityRepo.getCityObjByCityIds(
-              topCityIdsIndia
-            );
-            let specializationsAndServices: GetSpecEntity[] = [];
-            for (let i = 0; i < categoryIds.length; i++) {
-              const spec = await categoryRepo.getSpecializationsByCategoryId(
-                categoryIds[i]
-              );
-              const services = await categoryRepo.getServicesByCategoryId(
-                categoryIds[i]
-              );
-
-              specializationsAndServices.push(...spec, ...services);
-            }
-            specializationsAndServices = [
-              ...new Set(specializationsAndServices),
-            ];
-
-            const topCityUrls = topCities.map((city) => {
-              return `${city.city_slug}`;
-            });
-
-            const allPairs: any = [];
-            specializationsAndServices.forEach((specialty) => {
-              topCityUrls.forEach((city) => {
-                allPairs.push(`/${specialty?.slug}/${city}`);
+              const allPairs: any = [];
+              specializationsAndServices.forEach((specialty) => {
+                cityAndNearByAreaUrls.forEach((city) => {
+                  allPairs.push(`/${specialty?.slug}/${city}`);
+                });
               });
-            });
-            newUrls.push(...allPairs);
+              newUrls.push(...allPairs);
+
+              const customDoctorPages =
+                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+
+              const doctorIds: any = [];
+              customDoctorPages?.map((page) => {
+                if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
+                  doctorIds.push(...page?.ordered_doctors);
+              });
+
+              if (doctorIds.length > 0) {
+                const promotedDoctors =
+                  await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(
+                    doctorIds
+                  );
+
+                const phoneNumbers = promotedDoctors?.map((doctor) => {
+                  return doctor.phone;
+                });
+                const filteredPhoneNumberArray = phoneNumbers?.filter(
+                  (phoneNumber) => phoneNumber !== null
+                );
+
+                await sendMessageToPhoneNumbersArray(
+                  filteredPhoneNumberArray,
+                  leads[i]
+                );
+              }
+            }
+          } else if (
+            [
+              DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+            ].includes(pageType)
+          ) {
+            if (categoryIds) {
+              const cityUrl = `${
+                parseUrl?.filter((url) => {
+                  return url?.sluggable_type === "City";
+                })[0]?.slug
+              }`;
+              let specializationsAndServices: GetSpecEntity[] = [];
+              for (let i = 0; i < categoryIds.length; i++) {
+                const spec = await categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
+                );
+                const services = await categoryRepo.getServicesByCategoryId(
+                  categoryIds[i]
+                );
+
+                specializationsAndServices.push(...spec, ...services);
+              }
+              specializationsAndServices = [
+                ...new Set(specializationsAndServices),
+              ];
+
+              const specServicesUrls = specializationsAndServices.map(
+                (entity) => {
+                  return `/${entity?.slug}/${cityUrl}`;
+                }
+              );
+
+              newUrls.push(...specServicesUrls);
+
+              const customDoctorPages =
+                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+              const doctorIds: any = [];
+              customDoctorPages?.map((page) => {
+                if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
+                  doctorIds.push(...page?.ordered_doctors);
+              });
+
+              if (doctorIds.length > 0) {
+                const promotedDoctors =
+                  await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(
+                    doctorIds
+                  );
+
+                const phoneNumbers = promotedDoctors?.map((doctor) => {
+                  return doctor.phone;
+                });
+                const filteredPhoneNumberArray = phoneNumbers?.filter(
+                  (phoneNumber) => phoneNumber !== null
+                );
+
+                await sendMessageToPhoneNumbersArray(
+                  filteredPhoneNumberArray,
+                  leads[i]
+                );
+              }
+            }
+          } else if (
+            [
+              DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+              DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+            ].includes(pageType)
+          ) {
+            if (categoryIds) {
+              const topCities = await cityRepo.getCityObjByCityIds(
+                topCityIdsIndia
+              );
+              let specializationsAndServices: GetSpecEntity[] = [];
+              for (let i = 0; i < categoryIds.length; i++) {
+                const spec = await categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
+                );
+                const services = await categoryRepo.getServicesByCategoryId(
+                  categoryIds[i]
+                );
+
+                specializationsAndServices.push(...spec, ...services);
+              }
+              specializationsAndServices = [
+                ...new Set(specializationsAndServices),
+              ];
+
+              const topCityUrls = topCities.map((city) => {
+                return `${city.city_slug}`;
+              });
+
+              const allPairs: any = [];
+              specializationsAndServices.forEach((specialty) => {
+                topCityUrls.forEach((city) => {
+                  allPairs.push(`/${specialty?.slug}/${city}`);
+                });
+              });
+              newUrls.push(...allPairs);
+              const customDoctorPages =
+                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+              const doctorIds: any = [];
+              customDoctorPages?.map((page) => {
+                if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
+                  doctorIds.push(...page?.ordered_doctors);
+              });
+
+              if (doctorIds.length > 0) {
+                const promotedDoctors =
+                  await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(
+                    doctorIds
+                  );
+
+                const phoneNumbers = promotedDoctors?.map((doctor) => {
+                  return doctor.phone;
+                });
+                const filteredPhoneNumberArray = phoneNumbers?.filter(
+                  (phoneNumber) => phoneNumber !== null
+                );
+
+                await sendMessageToPhoneNumbersArray(
+                  filteredPhoneNumberArray,
+                  leads[i]
+                );
+              }
+            }
           }
         }
-        newUrls = [...new Set(newUrls)];
       }
     }
 
     //* Get custom doctor ids from custom pages
-    const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(
-      newUrls
-    );
-    const doctorIds: any = [];
-    customDoctorPages?.map((page) => {
-      if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
-        doctorIds.push(...page?.ordered_doctors);
-    });
+    // const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(
+    //   newUrls
+    // );
+    // const doctorIds: any = [];
+    // customDoctorPages?.map((page) => {
+    //   if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
+    //     doctorIds.push(...page?.ordered_doctors);
+    // });
 
-    const promotedDoctors =
-      await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds);
+    // const promotedDoctors =
+    //   await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds);
 
-    const phoneNumbers = promotedDoctors?.map((doctor) => {
-      return doctor.phone;
-    });
-    const filteredPhoneNumberArray = phoneNumbers?.filter(
-      (phoneNumber) => phoneNumber !== null
-    );
+    // const phoneNumbers = promotedDoctors?.map((doctor) => {
+    //   return doctor.phone;
+    // });
+    // const filteredPhoneNumberArray = phoneNumbers?.filter(
+    //   (phoneNumber) => phoneNumber !== null
+    // );
 
-    await sendMessageToPhoneNumbersArray(filteredPhoneNumberArray);
+    // await sendMessageToPhoneNumbersArray(filteredPhoneNumberArray);
   } catch (err: any) {
     handleDbException(err);
   }
 }
 
-async function sendMessageToPhoneNumbersArray(phoneNumbers) {
+async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
-    console.log(phoneNumbers);
+    console.log(phoneNumbers, lead);
   } catch (err: any) {
     handleDbException(err);
   }

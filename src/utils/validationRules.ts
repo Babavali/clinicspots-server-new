@@ -599,6 +599,31 @@ export function validationRulesForSendingLeads() {
   const categoryRepo = container.cradle.categoryRepo;
 
   return {
+    ppc_websites: {
+      sluggable_types: [],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const IsUrlContainClinic =
+          originalUrl.indexOf("clinicspots.in") > -1 ||
+          originalUrl.indexOf("hospitals.support")
+            ? true
+            : false;
+        return {
+          isValid: IsUrlContainClinic,
+        };
+      },
+    },
+    ask_question: {
+      sluggable_types: ["Question"],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const IsUrlContainClinic =
+          originalUrl.indexOf("/question") > -1 ? true : false;
+        return {
+          isValid: IsUrlContainClinic,
+        };
+      },
+    },
     clinic_profile: {
       sluggable_types: ["Facility"],
       with_sluggable: false,
@@ -612,6 +637,17 @@ export function validationRulesForSendingLeads() {
     },
     hospital_profile: {
       sluggable_types: ["Facility"],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const IsUrlContainHospital =
+          originalUrl.indexOf("/hospital") > -1 ? true : false;
+        return {
+          isValid: IsUrlContainHospital,
+        };
+      },
+    },
+    hospital_profile_doctors: {
+      sluggable_types: ["Facility", "Category"],
       with_sluggable: false,
       callback_validation: async (originalUrl: string) => {
         const IsUrlContainHospital =
