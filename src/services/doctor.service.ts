@@ -3600,6 +3600,7 @@ class DoctorService {
       urls = urls.filter((url) => {
         return url.indexOf("-redirected") === -1;
       });
+      newUrls.push(`/${doctorObj?.slug}`);
 
       for (const url of urls) {
         newUrls.push(url);
@@ -3647,6 +3648,14 @@ class DoctorService {
           : await this.serviceRepo.getCategoriesByServiceId(
               service?.sluggable_id
             );
+
+        if (categories.length > 0) {
+          const hospitalListingUrls = categories.map((category) => {
+            return `/hospitals/${category?.slug}/${doctorObj?.city_slug}`;
+          });
+
+          newUrls.push(...hospitalListingUrls);
+        }
 
         categoryIds = categories.map((category) => {
           return category?.id;
