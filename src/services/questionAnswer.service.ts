@@ -36,11 +36,19 @@ export default class QuestionAnswerService {
   protected cityRepo = container.cradle.cityRepository;
   protected utilityService = container.cradle.utilityService;
 
-  async submitQuestion(body: Question & User & { question_id: number }) {
+  async submitQuestion(
+    body: Question & User & { question_id: number; phone_country: string }
+  ) {
     try {
+      const country = await this.countryRepo.getCountryByPhoneCode(
+        body?.phone_country
+      );
+      //@ts-ignore
+      body.phone = `+${country?.phonecode}${body?.phone}`;
       const submittedQuestion = await this.questionAnswerRepo.submitQuestion(
         body
       );
+
       if (body?.phone) {
         try {
           await this.utilityService.sendWhatsappTemplateMessage({

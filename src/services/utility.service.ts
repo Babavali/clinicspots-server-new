@@ -118,6 +118,7 @@ export default class UtilityService {
     xPublicUrl: string
   ) {
     try {
+      xPublicUrl = xPublicUrl.replace(/\?.*$/, "");
       const viewCount = await this.utilityRepository.getViewCount(
         entityId,
         entityType,
@@ -130,9 +131,10 @@ export default class UtilityService {
       const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
 
       let currentViewCount = parseInt(
-        (await redisClient.get(viewCacheKey)) || viewCount?.view_count || "0",
+        (await redisClient.get(viewCacheKey)) || viewCount?.view_count || 0,
         10
       );
+
       currentViewCount++;
 
       await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
