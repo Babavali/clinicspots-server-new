@@ -10,9 +10,20 @@ import ForgotPasswordEvent from "../events/EmailEvent";
 import path from "path";
 import { readHTML } from "../utils/readHtml";
 import Handlebars from "handlebars";
+import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
+import { GetSlugEntity } from "../types/GetEntity.type";
+import { validationRulesDoctorListing } from "../utils/validationRules";
+import { FilteringObj } from "../utils/type";
+import { ENTITY } from "../utils/enums/entity.enum";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
+  protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected slugRepo = container.cradle.slugRepo;
+  protected specializationRepo = container.cradle.specializationRepo;
+  protected serviceRepo = container.cradle.serviceRepository;
+  protected areaRepo = container.cradle.areaRepo;
+  protected leadRepo = container.cradle.leadRepository;
 
   async addClick(body: {
     entity_id: number;
@@ -106,6 +117,221 @@ export default class UtilityService {
       };
 
       new ForgotPasswordEvent(emailDetails);
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getFacilityLeads(
+    urls: string[],
+    filteringObj?: FilteringObj,
+    doctorObj?
+  ) {
+    try {
+      const leads: any = [];
+      let newUrls: string[] = [];
+      let categoryIds: (number | undefined)[] = [];
+      let isAreaPage: number = 0;
+      urls = urls.filter((url) => {
+        return url.indexOf("-redirected") === -1;
+      });
+      newUrls.push(`/${doctorObj?.slug}`);
+
+      for (const url of urls) {
+        newUrls.push(url);
+        //Reduce the url into objects containing slug objects
+        const segments: string[] = url.replace(/^\/|\/$/g, "").split("/");
+        let slug: GetSlugEntity[] = [];
+        for (const segment of segments) {
+          slug.push(await this.slugRepo.getEntityBySlug(segment));
+        }
+        let parseUrl = slug;
+        parseUrl = parseUrl.filter((item) => item !== null);
+
+        // Make params object from the url
+        const resultObject = parseUrl?.reduce((result: any, item: any) => {
+          if (
+            item?.sluggable_type ===
+              _.startCase(ENTITY.SPECIALIZATION.toLowerCase()) ||
+            item?.sluggable_type === _.startCase(ENTITY.SERVICE.toLowerCase())
+          ) {
+            result.specialization_or_service = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase()) ||
+            item.sluggable_type === _.startCase(ENTITY.COUNTRY.toLowerCase())
+          ) {
+            result.country_or_city = item.slug;
+          } else if (
+            item.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+          ) {
+            result.area = item.slug;
+          }
+          return result;
+        }, {});
+
+        const { pageType, specialization, service } =
+          await this.validatePageSlugs.execute(
+            url,
+            resultObject,
+            validationRulesDoctorListing()
+          );
+
+        const categories = specialization
+          ? await this.specializationRepo.getCategoriesBySpecializationId(
+              specialization?.sluggable_id
+            )
+          : await this.serviceRepo.getCategoriesByServiceId(
+              service?.sluggable_id
+            );
+
+        if (categories.length > 0) {
+          const hospitalListingUrls = categories.map((category) => {
+            return `/hospitals/${category?.slug}/${doctorObj?.city_slug}`;
+          });
+
+          newUrls.push(...hospitalListingUrls);
+        }
+
+        categoryIds = categories.map((category) => {
+          return category?.id;
+        });
+
+        //* If area page then append nearby areas to the urls to find the leads
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          ].includes(pageType)
+        ) {
+          isAreaPage = 1;
+          const areaSlugObject = parseUrl?.find(
+            (segment) => segment?.sluggable_type === "Area"
+          );
+
+          const nearByAreas = await this.areaRepo.getNearByAreas(
+            areaSlugObject?.sluggable_id
+          );
+
+          // // Function to construct a URL from the given segments
+          const constructNearbyAreaUrls = (
+            segments: Array<{ sluggable_type: string; slug: string }>
+          ): string => {
+            return `/${segments.map((segment) => segment.slug).join("/")}`;
+          };
+
+          // Create new URLs with nearby area slugs
+          const nearByAreaUrls = nearByAreas.map((areaObject) => {
+            const Areas = [
+              //@ts-ignore
+              ...parseUrl?.filter(
+                (segment) => segment?.sluggable_type !== "Area"
+              ),
+              areaObject,
+            ];
+            //@ts-ignore
+            return constructNearbyAreaUrls(Areas);
+          });
+
+          newUrls.push(...nearByAreaUrls);
+
+          const constructOnlyCityAndAreaUrl = (
+            segments: GetSlugEntity[] | undefined
+          ): string => {
+            // Filter out segments other than City and Area
+            const citySegment = segments?.find(
+              (segment) => segment?.sluggable_type === "City"
+            );
+            const areaSegment = segments?.find(
+              (segment) => segment?.sluggable_type === "Area"
+            );
+
+            // Ensure both City and Area segments are present
+            return citySegment && areaSegment
+              ? `/${citySegment.slug}/${areaSegment.slug}`
+              : "";
+          };
+          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+            return `/${parentUrl}/${areaObject?.slug}`;
+          };
+
+          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+            constructNearbyAreaUrl(
+              parseUrl?.find((url) => {
+                return url?.sluggable_type === "City";
+              })?.slug,
+              areaObject
+            )
+          );
+
+          if (categoryIds) {
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [
+                  ...cityAndNearByAreaUrls,
+                  constructOnlyCityAndAreaUrl(parseUrl),
+                ],
+                categoryIds,
+                filteringObj
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const cityUrl = `/${
+              parseUrl?.filter((url) => {
+                return url?.sluggable_type === "City";
+              })[0]?.slug
+            }`;
+
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds,
+                filteringObj
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
+          if (categoryIds) {
+            const topCities = [`/${doctorObj?.city_slug}`] || [];
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                topCities,
+                categoryIds,
+                filteringObj
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
+        }
+      }
+
+      newUrls = [...new Set(newUrls)];
+      newUrls.push(`/${doctorObj?.slug}`);
+
+      const urlLeads: any = await this.leadRepo.getLeadsByUrls(
+        newUrls,
+        isAreaPage,
+        filteringObj
+      );
+      leads.push(...urlLeads);
+      const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
+
+      return Array.from(uniqueLeadsSet).map((id) =>
+        leads.find((lead: { id: number }) => lead.id === id)
+      );
     } catch (err: any) {
       throw err;
     }

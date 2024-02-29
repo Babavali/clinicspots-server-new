@@ -3,6 +3,7 @@ import { container } from "../loaders/container";
 const router = Router();
 
 const utilityController = container.cradle.utilityController;
+const docController = container.cradle.doctorController;
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
@@ -12,5 +13,9 @@ router.get("/get-location", utilityController.getLocationFromCoordinates);
 router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
 //@ts-ignore
 router.post("/send-email", utilityController.sendEmail);
+//@ts-ignore
+router.get("/get-facility-leads", utilityController.getFacilityLeads);
+
+router.get("/get-doctor-leads", docController.getDoctorLeads);
 
 export default router;
