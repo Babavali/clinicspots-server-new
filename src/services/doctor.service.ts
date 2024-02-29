@@ -2981,7 +2981,7 @@ class DoctorService {
         rating_count: 0,
       };
       promotedDoc
-        ? (result.average_rating = 4.5)
+        ? (result.average_rating = 5.0)
         : (result.average_rating = parseFloat(ratings.average_rating));
       result.rating_count = parseInt(ratings.rating_count);
       return result;
