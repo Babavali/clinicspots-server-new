@@ -33,7 +33,7 @@ export default async ({ app }: { app: Application }) => {
    */
 
   if (process.env.NODE_ENV === "production") {
-    cron.schedule("0 0 * * *", () => {
+    cron.schedule("*/5 * * * *", () => {
       sendNewLeadMessages();
       Logger.info("🥼 Sending Leads to Doctors!");
     });
