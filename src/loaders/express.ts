@@ -52,8 +52,7 @@ export default ({ app }: { app: Application }) => {
   ];
   app.use(
     cors({
-      credentials: false,
-      // origin: "*",
+      credentials: true,
       origin: function (origin, callback) {
         // allow requests with no origin
         // (like mobile apps or curl requests)
