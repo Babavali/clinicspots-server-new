@@ -12,5 +12,7 @@ router.get("/get-location", utilityController.getLocationFromCoordinates);
 router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
 //@ts-ignore
 router.post("/send-email", utilityController.sendEmail);
+//@ts-ignore
+router.get("/get-facility-leads", utilityController.getFacilityLeads);
 
 export default router;
