@@ -275,7 +275,7 @@ export default class UtilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds) {
+          if (categoryIds.length > 0) {
             // const cityUrl = `/${
             //   parseUrl?.filter((url) => {
             //     return url?.sluggable_type === "City";
@@ -309,7 +309,7 @@ export default class UtilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_COUNTRY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds) {
+          if (categoryIds.length > 0) {
             const countrySegment = parseUrl?.find(
               (segment) => segment?.sluggable_type === "Country"
             );
