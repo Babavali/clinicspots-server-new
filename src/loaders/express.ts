@@ -44,19 +44,24 @@ export default ({ app }: { app: Application }) => {
    * Enable Cross Origin Resource Sharing to all origins by default
    */
   let allowedOrigins = [
-    "http://localhost:3000",
     "https://www.clinicspots.com",
     "https://www.dev.clinicspots.com",
     "https://test.clinicspots.com",
     "https://api.app.clinicspots.com",
   ];
+
+  // Add localhost origins to the allowedOrigins array
+  allowedOrigins.push("/^http://localhost(:d+)?$/");
+
   app.use(
     cors({
       credentials: true,
       origin: function (origin, callback) {
-        // allow requests with no origin
-        // (like mobile apps or curl requests)
+        // Allow requests with no origin (like mobile apps or curl requests)
         if (!origin) return callback(null, true);
+        // Allow localhost origins
+        if (origin.match(/^http:\/\/localhost(:\d+)?$/))
+          return callback(null, true);
         if (allowedOrigins.indexOf(origin) === -1) {
           var msg =
             "The CORS policy for this site does not " +
@@ -67,7 +72,6 @@ export default ({ app }: { app: Application }) => {
       },
     })
   );
-
   // Middleware that transforms the raw string of req.body into json
   app.use(bodyParser.json());
   app.use(device.capture());
