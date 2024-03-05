@@ -2981,7 +2981,7 @@ class DoctorService {
         rating_count: 0,
       };
       promotedDoc
-        ? (result.average_rating = 4.5)
+        ? (result.average_rating = 5.0)
         : (result.average_rating = parseFloat(ratings.average_rating));
       result.rating_count = parseInt(ratings.rating_count);
       return result;
@@ -3728,7 +3728,7 @@ class DoctorService {
             )
           );
 
-          if (categoryIds) {
+          if (categoryIds.length > 0) {
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [
@@ -3747,7 +3747,7 @@ class DoctorService {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds) {
+          if (categoryIds.length > 0) {
             const cityUrl = `/${
               parseUrl?.filter((url) => {
                 return url?.sluggable_type === "City";
@@ -3769,7 +3769,7 @@ class DoctorService {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds) {
+          if (categoryIds.length > 0) {
             const topCities = [`/${doctorObj?.city_slug}`] || [];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
