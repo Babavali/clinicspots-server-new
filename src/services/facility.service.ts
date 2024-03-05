@@ -626,6 +626,7 @@ class FacilityService {
                 : reviews && reviews?.length > 0
                   ? reviews
                   : null,
+            youtube_link: facility?.youtube_link
           };
           const accreditations = [
             ..._.map(facility?.accreditations, "abbreviation"),
@@ -929,9 +930,9 @@ class FacilityService {
                   : "Clinics"
                 } in ${city.name}`
               ] = `/${facilityType === FACILITY_TYPE.HOSPITAL
-                  ? "hospitals"
-                  : "clinics"
-                }/${category.slug}/${city.slug}`;
+                ? "hospitals"
+                : "clinics"
+              }/${category.slug}/${city.slug}`;
 
             if (Object.keys(result.links).length >= 10) break;
           }
@@ -2085,7 +2086,7 @@ class FacilityService {
                     result.links[
                       city.name
                     ] = `/${facilityType.toLowerCase()}s/${category?.slug}/${city.slug
-                      }`;
+                    }`;
                   }
                 });
 
@@ -2229,13 +2230,13 @@ class FacilityService {
                       result.links[
                         city.name
                       ] = `/${facilityType.toLowerCase()}s/${category?.slug}/${city.slug
-                        }`;
+                      }`;
 
                       cities.forEach((city) => {
                         result.links[
                           city.name
                         ] = `/${facilityType.toLowerCase()}s/${category?.slug
-                          }/${city.slug}`;
+                        }/${city.slug}`;
                       });
                     });
                   }
