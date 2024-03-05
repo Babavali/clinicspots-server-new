@@ -352,7 +352,7 @@ export default class UtilityService {
     xPublicUrl: string
   ) {
     try {
-      xPublicUrl = xPublicUrl.replace(/\?.*$/, "");
+      xPublicUrl = xPublicUrl?.replace(/\?.*$/, "");
       const viewCount = await this.utilityRepository.getViewCount(
         entityId,
         entityType,
