@@ -8,6 +8,8 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { GetSlugEntity, GetSpecEntity } from "../types/GetEntity.type";
 import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import moment from "moment";
+import config from "../config";
+import axios from "axios";
 
 async function sendNewLeadMessages() {
   try {
@@ -21,7 +23,6 @@ async function sendNewLeadMessages() {
     const serviceRepo = container.cradle.serviceRepository;
     const cityRepo = container.cradle.cityRepository;
     const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
-
     let leads:
       | {
           id: number;
@@ -350,7 +351,70 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
-    console.log(phoneNumbers, lead);
+    const doctorRepo = container.cradle.doctorRepo;
+
+    for (let index = 0; index < phoneNumbers.length; index++) {
+      const phoneNumber = phoneNumbers[index];
+      const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
+
+      const url = `https://clinicspots.com/doctor-analytics/${doctor?.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
+      const staticString = `Hello Doctor, You've received a new lead and its details are as follows!. Please check the lead and respond to it as soon as possible.`;
+      const urlMessage = `
+
+      Name: ${lead?.enquirer_name || "User"}
+      Message: ${lead?.message || "Contact"}
+
+      `;
+      const newMessage = `You can check all your leads here: ${url}
+    Thank you!
+    Team ClinicSpots.`;
+      // console.log(encodeURIComponent(staticString + urlMessage + newMessage));
+
+      const requestBody = {
+        messaging_product: "whatsapp",
+        to: "+919721539191", // Replace with the recipient's phone number
+        type: "template",
+        template: {
+          name: "hello_world",
+          language: {
+            code: "en",
+          },
+          components: [
+            // {
+            // type: "body",
+            // parameters: [
+            //   {
+            //     type: "text",
+            //     text: "Visit Website",
+            //   },
+            // ],
+            // },
+            // {
+            //   type: "button",
+            //   sub_type: "url",
+            //   index: 0,
+            //   parameters: [
+            //     {
+            //       type: "text",
+            //       text: "Visit Website",
+            //     },
+            //   ],
+            // },
+          ],
+        },
+      };
+
+      await axios.post(
+        `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
+        requestBody,
+        {
+          headers: {
+            Authorization: `Bearer ${config.whatsapp.access_token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+    }
   } catch (err: any) {
     handleDbException(err);
   }
