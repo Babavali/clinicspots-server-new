@@ -1,9 +1,9 @@
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import _ from "lodash";
 import { redisClient } from "../loaders/redis";
-import { View } from "../entity";
-import { startOfMonth, format } from "date-fns";
+import axios from "axios";
 import { getQueryManager } from "../core/dataLayes/manager";
+import { Page } from "../entity";
 // import EmailService from "../services/email.service";
 
 async function updateCacheDataInRedis() {
@@ -11,82 +11,33 @@ async function updateCacheDataInRedis() {
     const redisKeys = await redisClient.keys(
       "CUSTOM_LISTING_STORE:X_PUBLIC_URL*"
     );
-    redisKeys.push(
-      ...(await redisClient.keys("CUSTOM_LISTING_EDIT:X_PUBLIC_URL*"))
-    );
+
+    redisKeys.push(...(await redisClient.keys("CUSTOM_LISTING_EDIT*")));
     for (const key of redisKeys) {
-      const match = key.match(/X_PUBLIC_URL#(.+):ENTITY_(ID|TYPE)#(.+)/);
+      const match = key.match(/X_PUBLIC_URL#(.+):ENTITY_TYPE#(.+)/) || [];
+      const match1 = key.match(/PAGE_ID#(.+)/) || [];
+      let xPublicUrl = match[1];
+      if (match1.length > 0) {
+        xPublicUrl = (
+          await getQueryManager()
+            .createQueryBuilder(Page, "page")
+            .select("page.url")
+            .where("id = :id", { id: match1[1] })
+            .getRawOne()
+        )?.page_url;
+      }
 
       if (match) {
-        const count = await redisClient.get(key);
-        console.log(match);
-
-        // if (count && parseInt(count, 10) !== 0) {
-        //   await insertOrUpdateView({
-        //     count: count ? parseInt(JSON.parse(count), 10) : 0,
-        //     created_at: new Date(),
-        //     updated_at: new Date(),
-        //     entityId: parseInt(match[1], 10),
-        //     entityType: match[2],
-        //     type: match[3],
-        //     url: match[4] || null,
-        //     date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
-        //   });
-        // }
+        await axios.get(`https://clinicspots.com${xPublicUrl}?is_new=1`, {
+          headers: {
+            "X-PUBLIC-URL": xPublicUrl,
+          },
+        });
       }
     }
   } catch (err: any) {
     handleDbException(err);
   }
 }
-
-// async function insertOrUpdateView(view) {
-//   const existingView = await getQueryManager()
-//     .createQueryBuilder(View, "view")
-//     .where("view.viewable_id = :entityId", { entityId: view.entityId })
-//     .andWhere("view.viewable_type = :entityType", {
-//       entityType: view.entityType,
-//     })
-//     .andWhere("view.type = :type", { type: view.type })
-//     .andWhere("view.url = :url", { url: view.url })
-//     .andWhere("view.date = :date", {
-//       date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
-//     })
-//     .getRawOne();
-//   if (!existingView) {
-//     await getQueryManager()
-//       .createQueryBuilder()
-//       .insert()
-//       .into(View)
-//       .values({
-//         viewable_id: view.entityId,
-//         viewable_type: _.startCase(view.entityType.toLowerCase()),
-//         count: view.count,
-//         type: view.type,
-//         url: view.url,
-//         date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
-//         created_at: new Date(),
-//         updated_at: new Date(),
-//       })
-//       .updateEntity(false)
-//       .execute();
-//   } else {
-//     await getQueryManager()
-//       .createQueryBuilder()
-//       .update(View)
-//       .set({
-//         count: view.count,
-//         updated_at: new Date(),
-//       })
-//       .where("viewable_id = :entityId", { entityId: view.entityId })
-//       .andWhere("viewable_type = :entityType", { entityType: view.entityType })
-//       .andWhere("type = :type", { type: view.type })
-//       .andWhere("url = :url", { url: view.url })
-//       .andWhere("date = :date", {
-//         date: format(startOfMonth(new Date()), "yyyy-MM-dd HH:mm:ss"),
-//       })
-//       .execute();
-//   }
-// }
 
 export default updateCacheDataInRedis;

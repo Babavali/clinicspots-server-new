@@ -95,7 +95,8 @@ class DoctorController {
         pageOptionsDto,
         req.query?.lang_code as string,
         filteringObj,
-        req.device.type
+        req.device.type,
+        req.query.is_new
       );
 
       return sendResponse(

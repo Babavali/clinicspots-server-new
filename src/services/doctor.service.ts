@@ -115,7 +115,8 @@ class DoctorService {
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
     filteringObj: FilteringObj,
-    deviceType: string
+    deviceType: string,
+    is_new = 0
   ) {
     try {
       let specialization: GetSpecEntity = null;
@@ -173,14 +174,16 @@ class DoctorService {
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
           langCode,
-          filteringObj
+          filteringObj,
+          is_new
         );
       else {
         doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
-          langCode
+          langCode,
+          is_new
         );
       }
 
