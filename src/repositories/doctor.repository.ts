@@ -151,7 +151,7 @@ class DoctorRepository {
     }
   }
 
-  async getDoctorListing(
+  async getDoctorListingWithFilter(
     customPage: Page | undefined,
     {
       specializationOrService,
@@ -180,11 +180,11 @@ class DoctorRepository {
 
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
-        logCacheHit(ENTITY.DOCTOR, this.getDoctorListing.name);
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorListingWithFilter.name);
 
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.DOCTOR, this.getDoctorListing.name);
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorListingWithFilter.name);
 
         const QueryBuilder = getQueryManager().createQueryBuilder(
           Doctor,

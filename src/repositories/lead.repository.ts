@@ -234,7 +234,7 @@ class LeadRepository {
 
         if (!filteringObj?.lead_date_from && !filteringObj?.lead_date_to) {
           leads.andWhere("lead.created_at > :created_at", {
-            created_at: moment().startOf("month").toDate(),
+            created_at: moment().subtract(1, "month").startOf("month").toDate(),
           });
         }
 
@@ -308,7 +308,7 @@ class LeadRepository {
 
         if (!filteringObj?.lead_date_from && !filteringObj?.lead_date_to) {
           leads.andWhere("lead.created_at > :created_at", {
-            created_at: moment().startOf("month").toDate(),
+            created_at: moment().subtract(1, "month").startOf("month").toDate(),
           });
         }
 
