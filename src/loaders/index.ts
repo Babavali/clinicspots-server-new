@@ -40,14 +40,14 @@ export default async ({ app }: { app: Application }) => {
       Logger.info("🥼 Sending Leads to Doctors!");
     });
 
+    cron.schedule("*/2 * * * *", () => {
+      fetchMessages();
+      Logger.info("💬 Fetch Messages from Redis Queue.");
+    });
+
     cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
-    });
-
-    cron.schedule("*/5 * * * *", () => {
-      fetchMessages();
-      Logger.info("[CRONJOB] Fetch Messages from SQS");
     });
   }
 };
