@@ -22,4 +22,5 @@ export type FilteringObj = {
   date?: string;
   lead_date_from?: string;
   lead_date_to?: string;
+  is_new?: number;
 };

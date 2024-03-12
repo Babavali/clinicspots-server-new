@@ -73,6 +73,7 @@ export default {
 
   sqs: {
     queue_url: process.env.SQS_QUEUE_URL,
+    redis_url: process.env.REDIS_QUEUE_URL,
   },
 
   whatsapp: {
