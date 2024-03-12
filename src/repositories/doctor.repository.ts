@@ -514,7 +514,7 @@ class DoctorRepository {
         }
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: EXPIRY.ONE_DAY,
+          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
         });
 
         return result;
@@ -886,7 +886,7 @@ class DoctorRepository {
         const result = new PageDto(doctorsArr, pageMetaDto);
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: EXPIRY.ONE_DAY,
+          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
         });
 
         return result;

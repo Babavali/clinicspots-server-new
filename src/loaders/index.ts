@@ -4,7 +4,7 @@ import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
 import storeViewsInDb from "../cron_jobs/storeViewsInDb";
 import cron from "node-cron";
-import updateCacheDataInRedis from "../cron_jobs/updateCachedDataInRedis";
+import fetchMessages from "../cron_jobs/fetchStoredRedisCacheMessages";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -26,30 +26,26 @@ export default async ({ app }: { app: Application }) => {
    */
   expressLoader({ app });
   Logger.info("✌️ Express loaded");
+
   /**
    * ----------------
    * CRON JOBS ------
    * ----------------
    */
 
-  // sendNewLeadMessages();
-  Logger.info("Updating Cache!");
+  fetchMessages();
+  Logger.info("💬 Fetching Messages!");
 
-  updateCacheDataInRedis();
+  // updateCacheDataInRedis();
   if (process.env.NODE_ENV === "production")
     cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
-      //     // Execute a cron job every 1 month
-      //     updateAnswerViews();
-      //     setTimeout(() => {
-      //       updateBlogViews();
-      //     }, 60 * 1000 * 60);
-      //     setTimeout(() => {
-      //       updateDoctorViews();
-      //     }, 60 * 1000 * 60);
-      //     setTimeout(() => {
-      //       updateFacilityViews();
-      //     }, 60 * 1000 * 60);
     });
+
+  // cron.schedule("*/5 * * * *", () => {
+  //   // Execute a cron job every 5 minutes
+  //   Logger.info("[CRONJOB] Fetch Messages from SQS");
+  //   fetchMessages();
+  // });
 };
