@@ -358,48 +358,45 @@ async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
       const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
 
       const url = `https://clinicspots.com/doctor-analytics/${doctor?.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
-      const staticString = `Hello Doctor, You've received a new lead and its details are as follows!. Please check the lead and respond to it as soon as possible.`;
-      const urlMessage = `
-
-      Name: ${lead?.enquirer_name || "User"}
-      Message: ${lead?.message || "Contact"}
-
-      `;
-      const newMessage = `You can check all your leads here: ${url}
-    Thank you!
-    Team ClinicSpots.`;
-      // console.log(encodeURIComponent(staticString + urlMessage + newMessage));
 
       const requestBody = {
         messaging_product: "whatsapp",
-        to: "+919721539191", // Replace with the recipient's phone number
+        to: phoneNumber, // Replace with the recipient's phone number
         type: "template",
         template: {
-          name: "hello_world",
+          name: "send_leads_to_doctor",
           language: {
             code: "en",
           },
           components: [
-            // {
-            // type: "body",
-            // parameters: [
-            //   {
-            //     type: "text",
-            //     text: "Visit Website",
-            //   },
-            // ],
-            // },
-            // {
-            //   type: "button",
-            //   sub_type: "url",
-            //   index: 0,
-            //   parameters: [
-            //     {
-            //       type: "text",
-            //       text: "Visit Website",
-            //     },
-            //   ],
-            // },
+            {
+              type: "body",
+              parameters: [
+                {
+                  type: "text",
+                  text: `${lead?.enquirer_name}`,
+                },
+                {
+                  type: "text",
+                  text: `${lead?.message || "Contact"}`,
+                },
+                {
+                  type: "text",
+                  text: url,
+                },
+              ],
+            },
+            {
+              type: "button",
+              sub_type: "url",
+              index: 0,
+              parameters: [
+                {
+                  type: "text",
+                  text: url,
+                },
+              ],
+            },
           ],
         },
       };

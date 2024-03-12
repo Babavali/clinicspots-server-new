@@ -32,11 +32,11 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
 
-  sendNewLeadMessages();
   if (process.env.NODE_ENV === "production") {
-    // cron.schedule("0 0 * * *", () => {
-    //   Logger.info("🥼 Sending Leads to Doctors!");
-    // });
+    cron.schedule("0 */2 * * *", () => {
+      sendNewLeadMessages();
+      Logger.info("🥼 Sending Leads to Doctors!");
+    });
 
     cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
