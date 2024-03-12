@@ -33,18 +33,15 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
 
-  Logger.info("💬 Fetching Messages!");
+  if (process.env.NODE_ENV === "production") {
+    cron.schedule("*/2 * * * *", () => {
+      fetchMessages();
+      Logger.info("💬 Fetch Messages from Redis Queue.");
+    });
 
-  // updateCacheDataInRedis();
-  if (process.env.NODE_ENV === "production")
     cron.schedule("0 0 * * *", () => {
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
     });
-
-  cron.schedule("*/5 * * * *", () => {
-    fetchMessages();
-    Logger.info("[CRONJOB] Fetch Messages from SQS");
-    fetchMessages();
-  });
+  }
 };
