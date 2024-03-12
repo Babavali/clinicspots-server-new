@@ -33,7 +33,6 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
 
-  fetchMessages();
   Logger.info("💬 Fetching Messages!");
 
   // updateCacheDataInRedis();
@@ -43,9 +42,9 @@ export default async ({ app }: { app: Application }) => {
       Logger.info("📑 Adding views to DB!");
     });
 
-  // cron.schedule("*/5 * * * *", () => {
-  //   // Execute a cron job every 5 minutes
-  //   Logger.info("[CRONJOB] Fetch Messages from SQS");
-  //   fetchMessages();
-  // });
+  cron.schedule("*/5 * * * *", () => {
+    fetchMessages();
+    Logger.info("[CRONJOB] Fetch Messages from SQS");
+    fetchMessages();
+  });
 };
