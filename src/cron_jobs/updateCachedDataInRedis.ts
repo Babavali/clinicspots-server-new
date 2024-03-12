@@ -7,7 +7,7 @@ async function updateCacheDataInRedis(xPublicUrl: string) {
   try {
     await axios.get(`${config.app.frontend_host}${xPublicUrl}?is_new=1`, {
       headers: {
-        "X-PUBLIC-URL": xPublicUrl,
+        "X-PUBLIC-URL": `${config.app.frontend_host}${xPublicUrl}`,
       },
     });
   } catch (err: any) {
