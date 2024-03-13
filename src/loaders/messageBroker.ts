@@ -38,6 +38,32 @@ class MessageBroker {
         Logger.alert(`Message not sent to SQS | ERROR: ${err}`);
       });
   }
+
+  public async receiveMessage() {
+    return this.sqs.receiveMessage({
+      QueueUrl: config.sqs.redis_url!,
+      MaxNumberOfMessages: 10,
+      AttributeNames: ["All"], // Retrieve all message attributes
+      MessageAttributeNames: ["All"], // Retrieve all custom message attributes
+    });
+  }
+
+  public deleteMessage(receiptHandle: string | undefined) {
+    if (receiptHandle)
+      return this.sqs.deleteMessage(
+        {
+          QueueUrl: config.sqs.queue_url!,
+          ReceiptHandle: receiptHandle,
+        },
+        (err, _data) => {
+          if (err) {
+            Logger.error("ERROR deleting message:", err);
+          } else {
+            Logger.info("Message deleted successfully");
+          }
+        }
+      );
+  }
 }
 
 export default MessageBroker;

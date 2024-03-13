@@ -5,6 +5,7 @@ import { AppDataSource } from "./dataSource";
 import storeViewsInDb from "../cron_jobs/storeViewsInDb";
 import cron from "node-cron";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
+import fetchMessages from "../cron_jobs/fetchStoredRedisCacheMessages";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -26,6 +27,7 @@ export default async ({ app }: { app: Application }) => {
    */
   expressLoader({ app });
   Logger.info("✌️ Express loaded");
+
   /**
    * ----------------
    * CRON JOBS ------
@@ -36,11 +38,15 @@ export default async ({ app }: { app: Application }) => {
     cron.schedule("0 */2 * * *", () => {
       sendNewLeadMessages();
       Logger.info("🥼 Sending Leads to Doctors!");
-    });
+      cron.schedule("*/2 * * * *", () => {
+        fetchMessages();
+        Logger.info("💬 Fetch Messages from Redis Queue.");
+      });
 
-    cron.schedule("0 0 * * *", () => {
-      storeViewsInDb();
-      Logger.info("📑 Adding views to DB!");
+      cron.schedule("0 0 * * *", () => {
+        storeViewsInDb();
+        Logger.info("📑 Adding views to DB!");
+      });
     });
   }
 };

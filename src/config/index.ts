@@ -16,7 +16,7 @@ export default {
 
   app: {
     key: process.env.APP_KEY,
-    frontend_host: process.env.FRONTEND_HOST,
+    backend_host: process.env.BACKEND_HOST,
   },
 
   email: {
@@ -73,6 +73,7 @@ export default {
 
   sqs: {
     queue_url: process.env.SQS_QUEUE_URL,
+    redis_url: process.env.REDIS_QUEUE_URL,
   },
 
   whatsapp: {
