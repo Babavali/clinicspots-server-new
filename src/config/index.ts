@@ -16,7 +16,7 @@ export default {
 
   app: {
     key: process.env.APP_KEY,
-    frontend_host: process.env.FRONTEND_HOST,
+    backend_host: process.env.BACKEND_HOST,
   },
 
   email: {
