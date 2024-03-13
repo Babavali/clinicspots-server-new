@@ -569,7 +569,7 @@ class DoctorRepository {
       if (doctorIds && doctorIds.length > 0) {
         key += `:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
       }
-      if (isNew === 1) {
+      if (isNew == 1) {
         await redisClient.del(key);
       }
       const cacheResults = await redisClient.get(key);
