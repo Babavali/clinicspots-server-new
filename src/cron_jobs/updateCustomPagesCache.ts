@@ -1,32 +1,39 @@
-// import logger from "../loaders/logger";
-// import MessageBroker from "../loaders/messageBroker";
+import logger from "../loaders/logger";
+import MessageBroker from "../loaders/messageBroker";
 import updateCacheDataInRedis from "./updateCachedDataInRedis";
 
-async function fetchMessages() {
-  // const messageBroker = new MessageBroker();
-  // const response = (await messageBroker.receiveMessage()).promise();
+async function updateCustomPagesCache() {
+  const messageBroker = new MessageBroker();
+  const response = (await messageBroker.receiveMessage()).promise();
 
-  // response
-  //   .then(async (res) => {
-  //     if (res.Messages && res.Messages.length > 0) {
-  //       // Process received messages
-  //       for (let index = 0; index < res.Messages?.length; index++) {
-  //         const message = res.Messages[index];
+  response.then(async (res) => {
+    try {
+      if (res.Messages && res.Messages.length > 0) {
+        // Process received messages
+        for (let index = 0; index < res.Messages?.length; index++) {
+          const message = res.Messages[index];
 
-  //         logger.info(
-  //           `Message ID: ${message.MessageId} | Source: ${message.MessageAttributes?.actionType?.StringValue}`
-  //         );
+          logger.info(
+            `Message ID: ${message.MessageId} | Source: ${message.MessageAttributes?.actionType?.StringValue}`
+          );
 
-  //         const messageAttributes = message.MessageAttributes;
-  //         const body = JSON.parse(message.Body!);
-  await updateCacheDataInRedis();
-  // messageAttributes?.url?.StringValue || body?.url
-  //       console.log(message);
-
-  //       // if (message) messageBroker.deleteMessage(message.ReceiptHandle);
-  // }
-  //   }
-  // })
+          const messageAttributes = message.MessageAttributes;
+          const body = JSON.parse(message.Body!);
+          await updateCacheDataInRedis(
+            messageAttributes?.url?.StringValue || body?.url
+          );
+          try {
+            if (message)
+              await messageBroker.deleteMessage(message.ReceiptHandle);
+          } catch (err) {
+            logger.error(`ERROR deleting message: ${err}`);
+          }
+        }
+      }
+    } catch (err) {
+      logger.error(`ERROR Storing Lead: ${err}`);
+    }
+  });
 
   //   if (!addLeadbodySchema.validate(body)?.error) {
   //     if (
@@ -88,4 +95,4 @@ async function fetchMessages() {
   //   logger.error(err);
   // });
 }
-export default fetchMessages;
+export default updateCustomPagesCache;
