@@ -48,21 +48,25 @@ class MessageBroker {
     });
   }
 
-  public deleteMessage(receiptHandle: string | undefined) {
-    if (receiptHandle)
-      return this.sqs.deleteMessage(
-        {
-          QueueUrl: config.sqs.queue_url!,
-          ReceiptHandle: receiptHandle,
-        },
-        (err, _data) => {
-          if (err) {
-            Logger.error("ERROR deleting message:", err);
-          } else {
-            Logger.info("Message deleted successfully");
+  public async deleteMessage(receiptHandle: string | undefined) {
+    try {
+      if (receiptHandle)
+        return this.sqs.deleteMessage(
+          {
+            QueueUrl: config.sqs.redis_url!,
+            ReceiptHandle: receiptHandle,
+          },
+          (err, _data) => {
+            if (err) {
+              Logger.error("ERROR deleting message:", err);
+            } else {
+              Logger.info("Message deleted successfully");
+            }
           }
-        }
-      );
+        );
+    } catch (err) {
+      Logger.error("ERROR deleting message:", err);
+    }
   }
 }
 

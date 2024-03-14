@@ -1419,6 +1419,23 @@ class DoctorRepository {
     }
   }
 
+  async getDoctorByPhoneNumber(phone: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctorWidget.key"])
+        .innerJoin(
+          DoctorWidgetKeys,
+          "doctorWidget",
+          "doctorWidget.doctor_id = doctor.id"
+        )
+        .where("doctor.phone = :phone", { phone })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getDoctorByUUIDKey(doctorKey: string) {
     try {
       return await getQueryManager()
