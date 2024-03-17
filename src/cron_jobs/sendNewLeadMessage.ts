@@ -10,6 +10,7 @@ import { DOCTOR_LISTING_TYPE } from "../utils/listingType.util";
 import moment from "moment";
 import config from "../config";
 import axios from "axios";
+import EmailService from "../services/email.service";
 
 async function sendNewLeadMessages() {
   try {
@@ -39,22 +40,26 @@ async function sendNewLeadMessages() {
         "lead.source_url AS source_url",
       ])
       .where("lead.created_at > :timestamp", {
-        timestamp: moment().subtract(1, "hour").toDate(),
+        timestamp: moment().subtract(2, "hour").toDate(),
       })
       // .where("lead.id = 455020")
       .getRawMany();
 
     //! Replacing https://www.clinicspots.com with empty string as we have pages saved without domain
 
-    const urls = leads.map((lead) => {
+    let urls = leads.map((lead) => {
       //@ts-ignore
       return lead?.source_url?.replace(/^https:\/\/www\.clinicspots\.com/, "");
     });
 
+    urls = urls.filter((url) => {
+      return url?.indexOf("clinicspots.in") === -1;
+    });
+
     let categoryIds: (number | undefined)[] = [];
-    let newUrls: any = [];
 
     for (let i = 0; i < urls.length; i++) {
+      let newUrls: any = [];
       const url = urls[i];
       const parseUrl: GetSlugEntity[] = [];
       if (url) {
@@ -84,7 +89,6 @@ async function sendNewLeadMessages() {
             [_.startCase(ENTITY.CITY.toLowerCase())]: "city",
             [_.startCase(ENTITY.AREA.toLowerCase())]: "area",
             [_.startCase(ENTITY.DOCTOR.toLowerCase())]: "doctor",
-            [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
             [_.startCase(ENTITY.CATEGORY.toLowerCase())]: "category",
             [_.startCase(ENTITY.FACILITY.toLowerCase())]: "facility",
           };
@@ -109,10 +113,10 @@ async function sendNewLeadMessages() {
                 specialization?.sluggable_id
               )
             : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
-
-          categoryIds = categories.map((category) => {
-            return category?.id;
-          });
+          if (categories.length > 0)
+            categoryIds = categories.map((category) => {
+              return category?.id;
+            });
 
           if (
             [
@@ -293,6 +297,7 @@ async function sendNewLeadMessages() {
               newUrls.push(...allPairs);
               const customDoctorPages =
                 await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+
               const doctorIds: any = [];
               customDoctorPages?.map((page) => {
                 if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
@@ -322,28 +327,6 @@ async function sendNewLeadMessages() {
         }
       }
     }
-
-    //* Get custom doctor ids from custom pages
-    // const customDoctorPages = await utilityRepo.getCustomDoctorsFromURLs(
-    //   newUrls
-    // );
-    // const doctorIds: any = [];
-    // customDoctorPages?.map((page) => {
-    //   if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
-    //     doctorIds.push(...page?.ordered_doctors);
-    // });
-
-    // const promotedDoctors =
-    //   await doctorRepo.getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds);
-
-    // const phoneNumbers = promotedDoctors?.map((doctor) => {
-    //   return doctor.phone;
-    // });
-    // const filteredPhoneNumberArray = phoneNumbers?.filter(
-    //   (phoneNumber) => phoneNumber !== null
-    // );
-
-    // await sendMessageToPhoneNumbersArray(filteredPhoneNumberArray);
   } catch (err: any) {
     handleDbException(err);
   }
@@ -352,7 +335,18 @@ async function sendNewLeadMessages() {
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
     const doctorRepo = container.cradle.doctorRepo;
+    const emailService = new EmailService();
+    const from = "support@clinicspots.com";
+    const to = "mrigank@clinicspots.com";
+    const subject = "Sending leads to doctors on whatsapp.";
+    const html = `
+    Lead Details
+    ${JSON.stringify(lead)}
+    Doctor Details
+    ${JSON.stringify(phoneNumbers)}
+    `;
 
+    await emailService.sendMail(from, to, subject, html);
     for (let index = 0; index < phoneNumbers.length; index++) {
       const phoneNumber = phoneNumbers[index];
       const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
