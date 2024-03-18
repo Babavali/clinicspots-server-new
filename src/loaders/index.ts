@@ -33,7 +33,6 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  updateCustomPagesCache();
 
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
@@ -44,6 +43,7 @@ export default async ({ app }: { app: Application }) => {
 
     cron.schedule("*/2 * * * *", () => {
       //? Get updated custom pages and refresh the cache (executing every 2 minutes)
+      updateCustomPagesCache();
       Logger.info("💬 Fetch Messages from Redis Queue.");
     });
 
