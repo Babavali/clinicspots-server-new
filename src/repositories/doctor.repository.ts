@@ -1520,6 +1520,7 @@ class DoctorRepository {
         .createQueryBuilder(Doctor, "doctor")
         .select([
           "CASE WHEN doctor.phone IS NOT NULL THEN doctor.phone ELSE docPhone.phone END AS phone",
+          "doctor.whatsapp_number AS whatsapp_number"
         ])
         .leftJoin(DoctorPhone, "docPhone", "docPhone.doctor_id = doctor.id")
         .where("doctor.id IN (:...doctorIds)", { doctorIds })
