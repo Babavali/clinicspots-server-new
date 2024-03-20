@@ -115,7 +115,8 @@ class DoctorService {
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
     filteringObj: FilteringObj,
-    deviceType: string
+    deviceType: string,
+    isNew = 0
   ) {
     try {
       let specialization: GetSpecEntity = null;
@@ -173,14 +174,16 @@ class DoctorService {
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
           langCode,
-          filteringObj
+          filteringObj,
+          isNew
         );
       else {
         doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
-          langCode
+          langCode,
+          isNew
         );
       }
 
@@ -3230,14 +3233,14 @@ class DoctorService {
                 return {
                   on_call: obj.on_call === 1 ? true : false,
                   visiting_hours: {
-                    Mon: obj.visiting_hours.display?.Mon,
-                    Tue: obj.visiting_hours.display?.Tue,
-                    Wed: obj.visiting_hours.display?.Wed,
-                    Thu: obj.visiting_hours.display?.Thu,
-                    Fri: obj.visiting_hours.display?.Fri,
-                    Sat: obj.visiting_hours.display?.Sat,
-                    Sun: obj.visiting_hours.display?.Sun,
-                    ...obj.visiting_hours.display,
+                    Mon: obj.visiting_hours?.display?.Mon,
+                    Tue: obj.visiting_hours?.display?.Tue,
+                    Wed: obj.visiting_hours?.display?.Wed,
+                    Thu: obj.visiting_hours?.display?.Thu,
+                    Fri: obj.visiting_hours?.display?.Fri,
+                    Sat: obj.visiting_hours?.display?.Sat,
+                    Sun: obj.visiting_hours?.display?.Sun,
+                    ...obj.visiting_hours?.display,
                   },
                   availability: this.getAvailabilityAttribute(
                     obj?.visiting_hours

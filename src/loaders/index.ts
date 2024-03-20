@@ -4,6 +4,9 @@ import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
 import storeViewsInDb from "../cron_jobs/storeViewsInDb";
 import cron from "node-cron";
+import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
+import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
+import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -25,27 +28,35 @@ export default async ({ app }: { app: Application }) => {
    */
   expressLoader({ app });
   Logger.info("✌️ Express loaded");
+
   /**
    * ----------------
    * CRON JOBS ------
    * ----------------
    */
+  if (process.env.NODE_ENV === "production") {
+    cron.schedule("0 */2 * * *", () => {
+      //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
+      sendNewLeadMessages();
+      Logger.info("🥼 Sending Leads to Doctors!");
+    });
 
-  // sendNewLeadMessages();
-  if (process.env.NODE_ENV === "production")
+    cron.schedule("*/2 * * * *", () => {
+      //? Get updated custom pages and refresh the cache (executing every 2 minutes)
+      updateCustomPagesCache();
+      Logger.info("💬 Fetch Messages from Redis Queue.");
+    });
+
+    cron.schedule("0 2 * * *", () => {
+      //? Send Questions CSV to Priyanka Maam and Ayush at 2:00AM
+      sendQuestionsOnMail();
+      Logger.info("Sending Questions on Mail....................!");
+    });
+
     cron.schedule("0 0 * * *", () => {
+      //? Store views and impressions in DB (executing every day at midnight)
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
-      //     // Execute a cron job every 1 month
-      //     updateAnswerViews();
-      //     setTimeout(() => {
-      //       updateBlogViews();
-      //     }, 60 * 1000 * 60);
-      //     setTimeout(() => {
-      //       updateDoctorViews();
-      //     }, 60 * 1000 * 60);
-      //     setTimeout(() => {
-      //       updateFacilityViews();
-      //     }, 60 * 1000 * 60);
     });
+  }
 };

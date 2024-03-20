@@ -166,7 +166,8 @@ class DoctorRepository {
     },
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
-    filteringObj: FilteringObj
+    filteringObj: FilteringObj,
+    isNew: number
   ) {
     try {
       let key: string = "";
@@ -178,6 +179,9 @@ class DoctorRepository {
       }
       key = attchFilteringObjToRedisKey(key, filteringObj);
 
+      if (isNew === 1) {
+        await redisClient.del(key);
+      }
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListingWithFilter.name);
@@ -498,6 +502,7 @@ class DoctorRepository {
             { specializationOrService, countryOrCity, area, pageType },
             pageOptionsDto,
             langCode,
+            0,
             doctorIds,
             total
           );
@@ -509,7 +514,7 @@ class DoctorRepository {
         }
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: EXPIRY.ONE_DAY,
+          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
         });
 
         return result;
@@ -549,6 +554,7 @@ class DoctorRepository {
     },
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
+    isNew: number,
     doctorIds?: number[],
     total?: number
   ) {
@@ -563,7 +569,9 @@ class DoctorRepository {
       if (doctorIds && doctorIds.length > 0) {
         key += `:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
       }
-
+      if (isNew == 1) {
+        await redisClient.del(key);
+      }
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorListingWithoutFilter.name);
@@ -878,7 +886,7 @@ class DoctorRepository {
         const result = new PageDto(doctorsArr, pageMetaDto);
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: EXPIRY.ONE_DAY,
+          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
         });
 
         return result;
@@ -1411,6 +1419,23 @@ class DoctorRepository {
     }
   }
 
+  async getDoctorByPhoneNumber(phone: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctorWidget.key"])
+        .innerJoin(
+          DoctorWidgetKeys,
+          "doctorWidget",
+          "doctorWidget.doctor_id = doctor.id"
+        )
+        .where("doctor.phone = :phone", { phone })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getDoctorByUUIDKey(doctorKey: string) {
     try {
       return await getQueryManager()
@@ -1491,12 +1516,17 @@ class DoctorRepository {
 
   async getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds: number[]) {
     try {
-      return await getQueryManager()
+      const a = await getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
-        .select(["doctor.phone AS phone"])
+        .select([
+          "CASE WHEN doctor.phone IS NOT NULL THEN doctor.phone ELSE docPhone.phone END AS phone",
+        ])
+        .leftJoin(DoctorPhone, "docPhone", "docPhone.doctor_id = doctor.id")
         .where("doctor.id IN (:...doctorIds)", { doctorIds })
         .andWhere("doctor.promotion = 1")
         .getRawMany();
+      console.log({ a, doctorIds });
+      return a;
     } catch (err: any) {
       handleDbException(err);
     }
