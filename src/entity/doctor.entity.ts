@@ -81,6 +81,9 @@ export class Doctor {
   @Column()
   is_mt_associated!: number;
 
+  @Column()
+  whatsapp_number!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 
@@ -89,6 +92,9 @@ export class Doctor {
 
   @DeleteDateColumn()
   deleted_at!: Date;
+
+  @Column()
+  youtube_link: string;
 
   @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
   doctor_visits: DoctorVisit[];

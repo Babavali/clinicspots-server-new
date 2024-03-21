@@ -95,6 +95,9 @@ export class Facility {
   @Column()
   is_mt_associated: number;
 
+  @Column()
+  youtube_link: string;
+
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)

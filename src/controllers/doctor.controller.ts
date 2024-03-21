@@ -23,6 +23,7 @@ class DoctorController {
     this.getDoctorAnswers = this.getDoctorAnswers.bind(this);
     this.getReviews = this.getReviews.bind(this);
     this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
+    this.getDoctorLeads = this.getDoctorLeads.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -94,7 +95,8 @@ class DoctorController {
         pageOptionsDto,
         req.query?.lang_code as string,
         filteringObj,
-        req.device.type
+        req.device.type,
+        req.query.is_new
       );
 
       return sendResponse(
@@ -165,6 +167,26 @@ class DoctorController {
         pageOptionsDto
       );
 
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorLeads(
+    req: Request & {
+      query: {
+        url: string;
+      };
+    },
+    res: Response
+  ) {
+    try {
+      const result = await this.doctorService.getDoctorLeads([req.query.url]);
       return sendResponse(
         res,
         { success: true, data: result },

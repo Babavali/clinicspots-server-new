@@ -15,6 +15,7 @@ class UtilityController {
     this.sendWhatsappTemplateMessage =
       this.sendWhatsappTemplateMessage.bind(this);
     this.sendEmail = this.sendEmail.bind(this);
+    this.getFacilityLeads = this.getFacilityLeads.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -64,6 +65,22 @@ class UtilityController {
   async sendEmail(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.sendEmail(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getFacilityLeads(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getFacilityLeads([
+        //@ts-ignore
+        req.query.url,
+      ]);
       return sendResponse(
         res,
         { success: true, data: result },

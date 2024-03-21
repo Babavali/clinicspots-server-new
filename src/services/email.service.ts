@@ -30,17 +30,14 @@ export default class EmailService {
     }
   }
 
-  async sendMail(from, to, subject, html) {
-    let mailOptions: {
-      from: string;
-      to: string;
-      subject: string;
-      html: string;
-    } = {
-      from: `${from}`,
-      to,
-      subject,
-      html,
+  async sendMail(from, to, subject, html, attachment?, cc?) {
+    let mailOptions = {
+      from: from,
+      to: to,
+      cc: cc || "",
+      subject: subject,
+      html: html,
+      attachments: attachment, // Pass the attachments array directly
     };
 
     try {
