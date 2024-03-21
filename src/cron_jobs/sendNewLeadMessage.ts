@@ -249,6 +249,9 @@ async function sendNewLeadMessages() {
                   );
 
                 const phoneNumbers = promotedDoctors?.map((doctor) => {
+                  if (doctor.whatsapp_number !== null) {
+                    return doctor.whatsapp_number;
+                  }
                   return doctor.phone;
                 });
                 const filteredPhoneNumberArray = phoneNumbers?.filter(
@@ -313,6 +316,9 @@ async function sendNewLeadMessages() {
                   );
 
                 const phoneNumbers = promotedDoctors?.map((doctor) => {
+                  if (doctor.whatsapp_number !== null) {
+                    return doctor.whatsapp_number;
+                  }
                   return doctor.phone;
                 });
                 const filteredPhoneNumberArray = phoneNumbers?.filter(
