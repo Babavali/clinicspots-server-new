@@ -24,7 +24,10 @@ export class User {
   country_id!: number;
 
   @Column()
-  phone!: number;
+  phone!: string;
+
+  @Column()
+  phone_verified_at!: string;
 
   @CreateDateColumn()
   created_at!: Date;

@@ -599,22 +599,56 @@ export function validationRulesForSendingLeads() {
   const categoryRepo = container.cradle.categoryRepo;
 
   return {
+    translated_blog_page: {
+      sluggable_types: [],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const languages = ["hi", "ar", "fr", "de", "tr", "bn"];
+        const languageRegex = languages.join("|");
+        const urlRegex = new RegExp(`^\/(${languageRegex})?\/blog`, "i");
+        const isValid = urlRegex.test(originalUrl);
+        return {
+          isValid: isValid,
+        };
+      },
+    },
+    blog_page: {
+      sluggable_types: [],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const IsUrlContainBlog =
+          originalUrl.indexOf("/blog") > -1 ? true : false;
+        return {
+          isValid: IsUrlContainBlog,
+        };
+      },
+    },
+    questions_listing: {
+      sluggable_types: [],
+      with_sluggable: false,
+      callback_validation: async (originalUrl: string) => {
+        const IsUrlContainQuestions =
+          originalUrl.indexOf("/questions") > -1 ? true : false;
+        return {
+          isValid: IsUrlContainQuestions,
+        };
+      },
+    },
     ppc_websites: {
       sluggable_types: [],
       with_sluggable: false,
       callback_validation: async (originalUrl: string) => {
         const IsUrlContainClinic =
           originalUrl.indexOf("clinicspots.in") > -1 ||
-          originalUrl.indexOf("hospitals.support")
-            ? true
-            : false;
+          originalUrl.indexOf("apollohospitals/") > -1 ||
+          originalUrl.indexOf("hospitals.support") > -1;
         return {
           isValid: IsUrlContainClinic,
         };
       },
     },
     ask_question: {
-      sluggable_types: ["Question"],
+      sluggable_types: [],
       with_sluggable: false,
       callback_validation: async (originalUrl: string) => {
         const IsUrlContainClinic =
@@ -665,19 +699,6 @@ export function validationRulesForSendingLeads() {
           originalUrl.indexOf("/doctor") > -1 ? true : false;
         return {
           isValid: IsUrlContainDoctor,
-        };
-      },
-    },
-    blog_page: {
-      sluggable_types: [],
-      with_sluggable: false,
-      callback_validation: async (originalUrl: string) => {
-        const languages = ["hi", "ar", "fr", "de", "tr", "bn"];
-        const languageRegex = languages.join("|");
-        const urlRegex = new RegExp(`^\/(${languageRegex})?\/blog`, "i");
-        const isValid = urlRegex.test(originalUrl);
-        return {
-          isValid: isValid,
         };
       },
     },

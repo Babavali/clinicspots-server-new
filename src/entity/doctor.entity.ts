@@ -81,6 +81,9 @@ export class Doctor {
   @Column()
   is_mt_associated!: number;
 
+  @Column()
+  whatsapp_number!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 

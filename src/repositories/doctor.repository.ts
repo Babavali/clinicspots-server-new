@@ -1429,7 +1429,8 @@ class DoctorRepository {
           "doctorWidget",
           "doctorWidget.doctor_id = doctor.id"
         )
-        .where("doctor.phone = :phone", { phone })
+        .innerJoin(DoctorPhone, "doc_phone", "doc_phone.doctor_id = doctor.id")
+        .where("doctor.phone = :phone OR doc_phone.phone = :phone", { phone })
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
@@ -1516,12 +1517,18 @@ class DoctorRepository {
 
   async getPromotedDoctorsPhoneNumbersFromDoctorIds(doctorIds: number[]) {
     try {
-      return await getQueryManager()
+      const a = await getQueryManager()
         .createQueryBuilder(Doctor, "doctor")
-        .select(["doctor.phone AS phone"])
+        .select([
+          "CASE WHEN doctor.phone IS NOT NULL THEN doctor.phone ELSE docPhone.phone END AS phone",
+          "doctor.whatsapp_number AS whatsapp_number"
+        ])
+        .leftJoin(DoctorPhone, "docPhone", "docPhone.doctor_id = doctor.id")
         .where("doctor.id IN (:...doctorIds)", { doctorIds })
         .andWhere("doctor.promotion = 1")
         .getRawMany();
+      console.log({ a, doctorIds });
+      return a;
     } catch (err: any) {
       handleDbException(err);
     }
