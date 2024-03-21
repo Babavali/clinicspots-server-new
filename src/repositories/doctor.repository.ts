@@ -1429,7 +1429,8 @@ class DoctorRepository {
           "doctorWidget",
           "doctorWidget.doctor_id = doctor.id"
         )
-        .where("doctor.phone = :phone", { phone })
+        .innerJoin(DoctorPhone, "doc_phone", "doc_phone.doctor_id = doctor.id")
+        .where("doctor.phone = :phone OR doc_phone.phone = :phone", { phone })
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
