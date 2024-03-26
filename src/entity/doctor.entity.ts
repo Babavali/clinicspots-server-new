@@ -93,8 +93,11 @@ export class Doctor {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @Column()
-  youtube_link: string;
+  @Column({ type: "simple-json" })
+  youtube_link!: string;
+
+  @Column({ type: "simple-json" })
+  youtube_profile_link!: any;
 
   @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
   doctor_visits: DoctorVisit[];
