@@ -1045,7 +1045,7 @@ class DoctorRepository {
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
             "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
-            "doctor.youtube_link AS youtube_link"
+            "doctor.youtube_profile_link AS youtube_profile_link"
           ])
           .innerJoin("doctor.slug", "slug")
           .leftJoin(

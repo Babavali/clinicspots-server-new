@@ -2300,7 +2300,7 @@ class DoctorService {
               : reviews && reviews?.length > 0
                 ? reviews
                 : null,
-          youtube_link: doctor?.youtube_link
+          youtube_profile_link: doctor?.youtube_profile_link
         };
 
         const docFacilities = await this.getDoctorFacilities(
@@ -3671,70 +3671,65 @@ class DoctorService {
           const nearByAreas = await this.areaRepo.getNearByAreas(
             areaSlugObject?.sluggable_id
           );
-
-          // // Function to construct a URL from the given segments
-          const constructNearbyAreaUrls = (
-            segments: Array<{ sluggable_type: string; slug: string }>
-          ): string => {
-            return `/${segments.map((segment) => segment.slug).join("/")}`;
-          };
-
-          // Create new URLs with nearby area slugs
-          const nearByAreaUrls = nearByAreas.map((areaObject) => {
-            const Areas = [
+          if (nearByAreas && nearByAreas?.length > 0) {
+            // // Function to construct a URL from the given segments
+            const constructNearbyAreaUrls = (
+              segments: Array<{ sluggable_type: string; slug: string }>
+            ): string => {
+              return `/${segments.map((segment) => segment.slug).join("/")}`;
+            };
+            // Create new URLs with nearby area slugs
+            const nearByAreaUrls = nearByAreas.map((areaObject) => {
+              const Areas = [
+                //@ts-ignore
+                ...parseUrl?.filter(
+                  (segment) => segment?.sluggable_type !== "Area"
+                ),
+                areaObject,
+              ];
               //@ts-ignore
-              ...parseUrl?.filter(
-                (segment) => segment?.sluggable_type !== "Area"
-              ),
-              areaObject,
-            ];
-            //@ts-ignore
-            return constructNearbyAreaUrls(Areas);
-          });
-
-          newUrls.push(...nearByAreaUrls);
-
-          const constructOnlyCityAndAreaUrl = (
-            segments: GetSlugEntity[] | undefined
-          ): string => {
-            // Filter out segments other than City and Area
-            const citySegment = segments?.find(
-              (segment) => segment?.sluggable_type === "City"
-            );
-            const areaSegment = segments?.find(
-              (segment) => segment?.sluggable_type === "Area"
-            );
-
-            // Ensure both City and Area segments are present
-            return citySegment && areaSegment
-              ? `/${citySegment.slug}/${areaSegment.slug}`
-              : "";
-          };
-          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
-            return `/${parentUrl}/${areaObject?.slug}`;
-          };
-
-          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
-            constructNearbyAreaUrl(
-              parseUrl?.find((url) => {
-                return url?.sluggable_type === "City";
-              })?.slug,
-              areaObject
-            )
-          );
-
-          if (categoryIds.length > 0) {
-            const categoryIdsAndAreaOrCityUrlLeads =
-              await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                [
-                  ...cityAndNearByAreaUrls,
-                  constructOnlyCityAndAreaUrl(parseUrl),
-                ],
-                categoryIds,
-                filteringObj
+              return constructNearbyAreaUrls(Areas);
+            });
+            newUrls.push(...nearByAreaUrls);
+            const constructOnlyCityAndAreaUrl = (
+              segments: GetSlugEntity[] | undefined
+            ): string => {
+              // Filter out segments other than City and Area
+              const citySegment = segments?.find(
+                (segment) => segment?.sluggable_type === "City"
               );
-            //@ts-ignore
-            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+              const areaSegment = segments?.find(
+                (segment) => segment?.sluggable_type === "Area"
+              );
+              // Ensure both City and Area segments are present
+              return citySegment && areaSegment
+                ? `/${citySegment.slug}/${areaSegment.slug}`
+                : "";
+            };
+            const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+              return `/${parentUrl}/${areaObject?.slug}`;
+            };
+            const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+              constructNearbyAreaUrl(
+                parseUrl?.find((url) => {
+                  return url?.sluggable_type === "City";
+                })?.slug,
+                areaObject
+              )
+            );
+            if (categoryIds.length > 0) {
+              const categoryIdsAndAreaOrCityUrlLeads =
+                await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                  [
+                    ...cityAndNearByAreaUrls,
+                    constructOnlyCityAndAreaUrl(parseUrl),
+                  ],
+                  categoryIds,
+                  filteringObj
+                );
+              //@ts-ignore
+              leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+            }
           }
         } else if (
           [
