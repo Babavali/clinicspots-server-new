@@ -320,22 +320,22 @@ class AreaRepository {
             );
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
-            //@ts-ignore
-            areaArray = await getQueryManager()
-              .createQueryBuilder(Area, "area")
-              .select([
-                "area.id AS id",
-                "area.name AS name",
-                "slug.slug AS slug",
-              ])
-              .innerJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
-              )
-              .where("area.id IN (:...areaIds)", { areaIds: nearByAreaIds })
-              .groupBy("area.id")
-              .getRawMany();
+            if (nearByAreaIds.length > 0)
+              areaArray = await getQueryManager()
+                .createQueryBuilder(Area, "area")
+                .select([
+                  "area.id AS id",
+                  "area.name AS name",
+                  "slug.slug AS slug",
+                ])
+                .innerJoin(
+                  Slug,
+                  "slug",
+                  "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
+                )
+                .where("area.id IN (:...areaIds)", { areaIds: nearByAreaIds })
+                .groupBy("area.id")
+                .getRawMany();
 
             await redisClient.set(redisKey, JSON.stringify(areaArray), {
               EX: EXPIRY.FOURTEEN_DAYS,
