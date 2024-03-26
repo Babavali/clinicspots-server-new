@@ -26,24 +26,26 @@ async function sendNewLeadMessages() {
     const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
     let leads:
       | {
-        id: number;
-        category_id: number;
-        source_url: string;
-      }[]
+          id: number;
+          category_id: number;
+          source_url: string;
+        }[]
       | undefined = await getQueryManager()
-        .createQueryBuilder(Lead, "lead")
-        .select([
-          "lead.id AS id",
-          "lead.enquirer_name AS enquirer_name",
-          "lead.message AS message",
-          "lead.category_id AS category_id",
-          "lead.source_url AS source_url",
-        ])
-        .where("lead.created_at > :timestamp", {
-          timestamp: moment().subtract(2, "hour").toDate(),
-        })
-        // .where("lead.id = 455020")
-        .getRawMany();
+      .createQueryBuilder(Lead, "lead")
+      .select([
+        "lead.id AS id",
+        "lead.enquirer_name AS enquirer_name",
+        "lead.message AS message",
+        "lead.category_id AS category_id",
+        "lead.source_url AS source_url",
+      ])
+      .where("lead.created_at > :timestamp", {
+        timestamp: moment().subtract(2, "hour").toDate(),
+      })
+      .andWhere("lead.lead_source NOT IN (:...source)", {
+        source: ["PPC", "PPC_MANUAL"],
+      })
+      .getRawMany();
 
     //! Replacing https://www.clinicspots.com with empty string as we have pages saved without domain
 
@@ -51,7 +53,6 @@ async function sendNewLeadMessages() {
       //@ts-ignore
       return lead?.source_url?.replace(/^https:\/\/www\.clinicspots\.com/, "");
     });
-
     urls = urls.filter((url) => {
       return url?.indexOf("clinicspots.in") === -1;
     });
@@ -110,8 +111,8 @@ async function sendNewLeadMessages() {
 
           const categories = specialization
             ? await specializationRepo.getCategoriesBySpecializationId(
-              specialization?.sluggable_id
-            )
+                specialization?.sluggable_id
+              )
             : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
           if (categories.length > 0)
             categoryIds = categories.map((category) => {
@@ -207,10 +208,11 @@ async function sendNewLeadMessages() {
             ].includes(pageType)
           ) {
             if (categoryIds) {
-              const cityUrl = `${parseUrl?.filter((url) => {
-                return url?.sluggable_type === "City";
-              })[0]?.slug
-                }`;
+              const cityUrl = `${
+                parseUrl?.filter((url) => {
+                  return url?.sluggable_type === "City";
+                })[0]?.slug
+              }`;
               let specializationsAndServices: GetSpecEntity[] = [];
               for (let i = 0; i < categoryIds.length; i++) {
                 const spec = await categoryRepo.getSpecializationsByCategoryId(
