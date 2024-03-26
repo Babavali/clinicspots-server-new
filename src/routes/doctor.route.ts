@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { container } from "../loaders/container";
-import isAccountVerifiedMiddleware from "../middlewares/isAccountVerified.middleware";
 const router = Router();
 
 const docController = container.cradle.doctorController;
@@ -8,7 +7,7 @@ const docController = container.cradle.doctorController;
 //@ts-ignore
 router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 //@ts-ignore
-router.post("/:doctor_slug/review", isAccountVerifiedMiddleware, docController.addReview);
+router.post("/:doctor_slug/review", docController.addReview);
 //@ts-ignore
 router.get("/:doctor_slug/reviews", docController.getReviews);
 

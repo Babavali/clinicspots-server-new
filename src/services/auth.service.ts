@@ -1,7 +1,6 @@
 import { container } from "../loaders/container";
 
 export default class AuthService {
-    protected authRepository = container.cradle.authRepository;
     protected messageService = container.cradle.messageService;
 
     async sendOtp(body: {
@@ -10,50 +9,7 @@ export default class AuthService {
         email?: string;
     }) {
         try {
-            if (body.type === "login") {
-                const accountExists = await this.authRepository.findByNumber(
-                    body.phone_number
-                );
-                if (accountExists) {
-                    return this.messageService.sendOtp(body.phone_number);
-                } else {
-                    throw new Error("No Accounts linked with this phone number found");
-                }
-            }
-
-            if (body.type === "signup") {
-                const accountExists = await this.authRepository.findByPhoneOrEmail(
-                    body.phone_number,
-                    body.email
-                );
-                if (accountExists) {
-                    throw new Error("User already exists");
-                }
-                return this.messageService.sendOtp(body.phone_number);
-            }
-        } catch (err) {
-            throw err;
-        }
-    }
-
-    async signup(body: {
-        first_name: string;
-        last_name: string;
-        email: string;
-        phone_number: string;
-        country_id: number;
-    }) {
-        try {
-            const user = await this.authRepository.storeAccount(
-                body.first_name,
-                body.last_name,
-                body.email,
-                body.phone_number,
-                body.country_id
-            );
-            if (user) {
-                return { user: user.userDetails, token: user?.token };
-            }
+            return this.messageService.sendOtp(body.phone_number);
         } catch (err) {
             throw err;
         }
@@ -71,9 +27,7 @@ export default class AuthService {
         try {
             const result = await this.messageService.verifyOtp(phoneNumber, otp);
             if (result) {
-                const user = await this.authRepository.findByNumber(phoneNumber);
-                await this.authRepository.verifyUser(user?.user.id)
-                return user;
+                return true;
             }
         } catch (err) {
             throw err;
@@ -82,7 +36,9 @@ export default class AuthService {
 
     async googleAuthentication(body: any) {
         try {
-            return await this.authRepository.googleAuthentication(body);
+            if (body.displayName.split(" ")[0] && body.displayName.split(" ")[1] && body.email) {
+                return true;
+            }
         } catch (err) {
             throw err;
         }

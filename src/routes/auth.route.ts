@@ -9,8 +9,6 @@ router.post("/send/otp", authController.sendOtp);
 //@ts-ignore
 router.post("/resend/otp", authController.resendOtp);
 //@ts-ignore
-router.post("/signup", authController.signup);
-//@ts-ignore
 router.post("/login", authController.login);
 //@ts-ignore
 router.post("/google-auth", authController.googleAuthentication);

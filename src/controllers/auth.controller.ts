@@ -10,7 +10,6 @@ class AuthController {
     protected authService = container.cradle.authService;
     constructor() {
         this.sendOtp = this.sendOtp.bind(this);
-        this.signup = this.signup.bind(this);
         this.login = this.login.bind(this);
         this.resendOtp = this.resendOtp.bind(this);
         this.googleAuthentication = this.googleAuthentication.bind(this);
@@ -30,30 +29,16 @@ class AuthController {
         }
     }
 
-    async signup(req: CustomRequest, res: Response) {
-        try {
-            const isVerifiedAndSaved = await this.authService.signup(req.body);
-
-            return sendResponse(
-                res,
-                { success: true, data: isVerifiedAndSaved },
-                { statusCode: ResponseStatus.OK }
-            );
-        } catch (err: any) {
-            return sendExceptionResponse(req, res, err);
-        }
-    }
-
     async login(req: CustomRequest, res: Response) {
         try {
-            const loginOtp = await this.authService.login(
+            await this.authService.login(
                 req.body?.phone_number,
                 req.body?.otp
             );
 
             return sendResponse(
                 res,
-                { success: true, data: loginOtp },
+                { success: true },
                 { statusCode: ResponseStatus.OK }
             );
         } catch (err: any) {
@@ -79,11 +64,11 @@ class AuthController {
 
     async googleAuthentication(req: CustomRequest, res: Response) {
         try {
-            const loginOtp = await this.authService.googleAuthentication(req.body);
+            await this.authService.googleAuthentication(req.body);
 
             return sendResponse(
                 res,
-                { success: true, data: loginOtp },
+                { success: true },
                 { statusCode: ResponseStatus.OK }
             );
         } catch (err: any) {
