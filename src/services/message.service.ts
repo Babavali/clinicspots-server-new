@@ -1,6 +1,7 @@
 import axios from "axios";
 import config from "../config";
 import CredentialException from "../exceptions/credential.exception";
+import BadRequestException from "../exceptions/badRequest.exception";
 export default class MessageService {
     private signupTemplateId = "62751321237ad945ae2bd88b";
 
@@ -21,7 +22,9 @@ export default class MessageService {
                 if (res.data.type === "success") {
                     return true;
                 } else {
-                    throw new Error(res.data.message);
+                    throw new BadRequestException({
+                        message: res.data.message
+                    });
                 }
             })
             .catch((err) => {
@@ -43,11 +46,15 @@ export default class MessageService {
                 if (res.data.type === "success") {
                     return true;
                 } else {
-                    throw new Error(res.data.message);
+                    throw new BadRequestException({
+                        message: res.data.message
+                    });
                 }
             })
             .catch((err) => {
-                throw new Error(err.message);
+                throw new BadRequestException({
+                    message: err.message
+                });
             });
         return result;
     }
@@ -65,11 +72,15 @@ export default class MessageService {
                 if (res.data.type === "success") {
                     return true;
                 } else {
-                    throw new Error(res.data.message);
+                    throw new BadRequestException({
+                        message: res.data.message
+                    });
                 }
             })
             .catch((err) => {
-                throw new Error(err.message);
+                throw new BadRequestException({
+                    message: err.message
+                });
             });
         return result;
     }
