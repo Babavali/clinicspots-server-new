@@ -1867,8 +1867,8 @@ class DoctorService {
             his_her: doctor?.gender === "Female" ? "her" : "his",
             his_her_upper: doctor?.gender === "Female" ? "Her" : "His",
             total_exp: `${new Date().getFullYear() - doctor?.start_year} ${new Date().getFullYear() - doctor?.start_year === 1
-                ? "year"
-                : "years"
+              ? "year"
+              : "years"
               }`,
             city: doctor.city_name ? doctor.city_name : "",
             website: doctor?.website,
@@ -1997,7 +1997,7 @@ class DoctorService {
                 `${value?.facility_name
                   .charAt(0)
                   .toUpperCase()}${value?.facility_name.slice(1)} in ${value?.area_name?.charAt(0).toUpperCase() +
-                value?.area_name?.slice(1)
+                  value?.area_name?.slice(1)
                 }(${value?.city_name?.charAt(0).toUpperCase() +
                 value?.city_name?.slice(1)
                 })`
@@ -2300,7 +2300,8 @@ class DoctorService {
               : reviews && reviews?.length > 0
                 ? reviews
                 : null,
-          youtube_profile_link: doctor?.youtube_profile_link
+          youtube_profile_link: doctor?.youtube_profile_link,
+          youtube_link: doctor?.youtube_link
         };
 
         const docFacilities = await this.getDoctorFacilities(
