@@ -344,77 +344,79 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
-    const doctorRepo = container.cradle.doctorRepo;
-    const emailService = new EmailService();
-    const from = "support@clinicspots.com";
-    const to = "mrigank@clinicspots.com";
-    const subject = "Sending leads to doctors on whatsapp.";
-    const html = `
+    if (phoneNumbers.length > 0) {
+      const doctorRepo = container.cradle.doctorRepo;
+      const emailService = new EmailService();
+      const from = "support@clinicspots.com";
+      const to = "mrigank@clinicspots.com";
+      const subject = "Sending leads to doctors on whatsapp.";
+      const html = `
     Lead Details
     ${JSON.stringify(lead)}
     Doctor Details
     ${JSON.stringify(phoneNumbers)}
     `;
 
-    await emailService.sendMail(from, to, subject, html);
-    for (let index = 0; index < phoneNumbers.length; index++) {
-      const phoneNumber = phoneNumbers[index];
-      const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
+      await emailService.sendMail(from, to, subject, html);
+      for (let index = 0; index < phoneNumbers.length; index++) {
+        const phoneNumber = phoneNumbers[index];
+        const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
 
-      const url = `https://clinicspots.com/doctor-analytics/${doctor?.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
+        const url = `https://clinicspots.com/doctor-analytics/${doctor?.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
 
-      const requestBody = {
-        messaging_product: "whatsapp",
-        to: phoneNumber, // Replace with the recipient's phone number
-        type: "template",
-        template: {
-          name: "send_leads_to_doctor",
-          language: {
-            code: "en",
-          },
-          components: [
-            {
-              type: "body",
-              parameters: [
-                {
-                  type: "text",
-                  text: `${lead?.enquirer_name}`,
-                },
-                {
-                  type: "text",
-                  text: `${lead?.message || "Contact"}`,
-                },
-                {
-                  type: "text",
-                  text: url,
-                },
-              ],
+        const requestBody = {
+          messaging_product: "whatsapp",
+          to: phoneNumber, // Replace with the recipient's phone number
+          type: "template",
+          template: {
+            name: "send_leads_to_doctor",
+            language: {
+              code: "en",
             },
-            {
-              type: "button",
-              sub_type: "url",
-              index: 0,
-              parameters: [
-                {
-                  type: "text",
-                  text: url,
-                },
-              ],
-            },
-          ],
-        },
-      };
-
-      await axios.post(
-        `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
-        requestBody,
-        {
-          headers: {
-            Authorization: `Bearer ${config.whatsapp.access_token}`,
-            "Content-Type": "application/json",
+            components: [
+              {
+                type: "body",
+                parameters: [
+                  {
+                    type: "text",
+                    text: `${lead?.enquirer_name}`,
+                  },
+                  {
+                    type: "text",
+                    text: `${lead?.message || "Contact"}`,
+                  },
+                  {
+                    type: "text",
+                    text: url,
+                  },
+                ],
+              },
+              {
+                type: "button",
+                sub_type: "url",
+                index: 0,
+                parameters: [
+                  {
+                    type: "text",
+                    text: url,
+                  },
+                ],
+              },
+            ],
           },
-        }
-      );
+        };
+
+        await axios.post(
+          `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
+          requestBody,
+          {
+            headers: {
+              Authorization: `Bearer ${config.whatsapp.access_token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
     }
   } catch (err: any) {
     handleDbException(err);
