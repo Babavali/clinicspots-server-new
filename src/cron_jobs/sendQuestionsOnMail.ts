@@ -23,7 +23,13 @@ function sendMail() {
   const from = "support@clinicspots.com";
   const to = "mrigank@clinicspots.com";
   const cc = "priyanka@clinicspots.com";
-  const subject = "Questions for today!";
+
+  // Get the current date and format it as YYYY-MM-DD
+  const currentDate = new Date().toISOString().slice(0, 10);
+
+  // Append the current date to the subject
+  const subject = `Questions for ${currentDate}`;
+
   const html = `Here are your questions in CSV format.`;
   const attachment = [
     {
