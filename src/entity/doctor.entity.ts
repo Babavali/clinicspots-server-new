@@ -96,8 +96,8 @@ export class Doctor {
   @Column({ type: "simple-json" })
   youtube_link!: string;
 
-  @Column({ type: "simple-json" })
-  youtube_profile_link!: any;
+  @Column()
+  youtube_profile_link!: string;
 
   @OneToMany(() => DoctorVisit, (doctor_visit) => doctor_visit.doctor)
   doctor_visits: DoctorVisit[];
