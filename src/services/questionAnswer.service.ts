@@ -658,6 +658,7 @@ export default class QuestionAnswerService {
               last_update_text: `Answered on ${formatDate(
                 new Date(obj.updated_at)
               )}`,
+              date: obj.updated_at,
               author: {
                 author_type: obj.author_type,
                 full_name:
