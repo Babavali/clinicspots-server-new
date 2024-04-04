@@ -39,6 +39,9 @@ export class Page {
   @Column()
   is_active!: number;
 
+  @Column()
+  youtube_link!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 
