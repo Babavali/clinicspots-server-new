@@ -437,6 +437,7 @@ class DoctorService {
           specializationOrService
         ),
         internal_linkings: internalLinkings,
+        youtube_link:customPage?.youtube_link
       };
     } catch (error: any) {
       throw error;
