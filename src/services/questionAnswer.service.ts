@@ -116,6 +116,7 @@ export default class QuestionAnswerService {
       const questionData = {
         id: question.id,
         title: question.title,
+        date: question.updated_at,
         body: question.body,
         slug: question.slug,
         anonymity: question.anonymity === 1 ? true : false,
