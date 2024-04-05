@@ -237,16 +237,16 @@ class CostService {
               full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
               display_picture: question?.media_name
                 ? {
-                  url: getImageUrl(
-                    question?.media_name,
-                    "doctor_profile_desktop"
-                  ),
-                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                }
+                    url: getImageUrl(
+                      question?.media_name,
+                      "doctor_profile_desktop"
+                    ),
+                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                  }
                 : {
-                  url: null,
-                  alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
-                },
+                    url: null,
+                    alt_text: `${question?.title_name} ${question?.first_name} ${question?.last_name}'s profile picture`,
+                  },
               slug: question.docSlug,
               url: `/doctor/${question.docSlug}`,
             },
@@ -254,8 +254,9 @@ class CostService {
           questionsArr.push(obj);
         });
         const result = {
-          label: `Questions & Answers ${category ? 'on "' + category.name + '"' : ""
-            } (${length})`,
+          label: `Questions & Answers ${
+            category ? 'on "' + category.name + '"' : ""
+          } (${length})`,
           questions_count: length,
           hub_page_link: `/questions/${category?.slug || ""}`,
           questions: questionsArr,
@@ -501,7 +502,7 @@ class CostService {
         lead_form_source: {
           category_id: categoryData?.id || null,
           specialization_id: null,
-          service_id: service?.id || null
+          service_id: service?.id || null,
         },
       };
       return result;
@@ -769,13 +770,13 @@ class CostService {
               let costPages =
                 listingType === LISTING_TYPE.CITY
                   ? await this.cityRepository.getCostPagesByCityId(
-                    city?.id,
-                    serviceIds
-                  )
+                      city?.id,
+                      serviceIds
+                    )
                   : await this.countryRepository.getCostPagesByCountryId(
-                    country.id,
-                    serviceIds
-                  );
+                      country.id,
+                      serviceIds
+                    );
 
               for (let index = 0; index < costPages.length; index++) {
                 const costPage = costPages[index];
@@ -798,8 +799,9 @@ class CostService {
             if (Object.keys(result.links).length >= 10) break;
           }
 
-          result.label = `Cost Of Related Treatments In ${city?.name || country.name
-            }`;
+          result.label = `Cost Of Related Treatments In ${
+            city?.name || country.name
+          }`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -1094,7 +1096,7 @@ class CostService {
         lead_form_source: {
           category_id: categoryData?.id || null,
           specialization_id: null,
-          service_id: service?.id || null
+          service_id: service?.id || null,
         },
       };
 
@@ -1328,16 +1330,16 @@ class CostService {
               location: `${facility.area_name}, ${facility.city_name}`,
               logo: facility?.media
                 ? {
-                  url: getImageUrl(
-                    facility?.media,
-                    "facility_profile_desktop"
-                  ),
-                  alt_text: `${facility?.name}'s logo`,
-                }
+                    url: getImageUrl(
+                      facility?.media,
+                      "facility_profile_desktop"
+                    ),
+                    alt_text: `${facility?.name}'s logo`,
+                  }
                 : {
-                  url: null,
-                  alt_text: `${facility?.name}'s logo`,
-                },
+                    url: null,
+                    alt_text: `${facility?.name}'s logo`,
+                  },
             });
           });
           const section = {
@@ -1591,27 +1593,29 @@ class CostService {
 
           doctors.forEach((doctor: any) => {
             result.push({
-              full_name: `${doctor.titleName +
+              full_name: `${
+                doctor.titleName +
                 " " +
                 doctor.firstName +
                 " " +
                 doctor.lastName
-                }`,
+              }`,
               slug: `${doctor.doc_slug}`,
               url: `/doctor/${doctor.doc_slug}`,
               bio: `${doctor.doctor_bio}`,
               gender: `${doctor.doctor_gender || null}`,
-              experience: `${currentYear - doctor.doctor_start_year
-                } years of experience`,
+              experience: `${
+                currentYear - doctor.doctor_start_year
+              } years of experience`,
               display_picture: doctor?.media
                 ? {
-                  url: getImageUrl(doctor.media, "doctor_listing_desktop"),
-                  alt_text: `${doctor.firstName}'s logo`,
-                }
+                    url: getImageUrl(doctor.media, "doctor_listing_desktop"),
+                    alt_text: `${doctor.firstName}'s logo`,
+                  }
                 : {
-                  url: null,
-                  alt_text: `${doctor.firstName}'s logo`,
-                },
+                    url: null,
+                    alt_text: `${doctor.firstName}'s logo`,
+                  },
             });
           });
           result = _.uniqBy(result, "slug");
