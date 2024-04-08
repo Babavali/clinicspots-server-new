@@ -39,14 +39,8 @@ export class Page {
   @Column()
   is_active!: number;
 
-  @Column()
-  youtube_link!: string;
-
-  @Column()
-  youtube_title!: string;
-
-  @Column()
-  youtube_description!: string;
+  @Column({ type: "simple-json" })
+  youtube_details!: any;
 
   @CreateDateColumn()
   created_at!: Date;
