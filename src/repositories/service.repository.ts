@@ -313,22 +313,39 @@ class ServiceRepository {
 
   async searchServices(keyword: string) {
     try {
-      const service = await getQueryManager()
-        .createQueryBuilder(Service, "service")
-        .select([
-          "service.id AS id",
-          "service.name AS name",
-          "slug.slug AS slug",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-        )
-        .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_SERVICES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return service;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchServices.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchServices.name);
+          const service = await getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
+            .getRawMany();
+
+          if (service)
+            await redisClient.set(redisKey, JSON.stringify(service), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return service;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }

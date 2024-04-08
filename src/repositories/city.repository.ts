@@ -777,29 +777,50 @@ class CityRepository {
 
   async searchExactCityByNameAndState(keyword: string, state?: string) {
     try {
-      let qb: any = getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select([
-          "city.id AS id",
-          "city.name AS name",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "state.name AS state_name",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-        )
-        .innerJoin(State, "state", "state.id = city.state_id")
-        .where("city.name LIKE :city_name", { city_name: `${keyword}%` });
-      if (state)
-        qb = qb
-          .andWhere("state.name LIKE :state_name", { state_name: `%${state}%` })
-          .orderBy("city.name", "ASC")
-          .getRawMany();
+      if (keyword) {
+        let redisKey = `${REDIS_KEYS.SEARCH_EXACT_CITY_BY_State}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        if (state) redisKey += `:${ASSISTED_KEYS.STATE_NAME}#${state}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return await qb;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchExactCityByNameAndState.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchExactCityByNameAndState.name);
+          let qb: any = getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS slug",
+              "city.name AS city_name",
+              "state.name AS state_name",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .where("city.name LIKE :city_name", { city_name: `${keyword}%` });
+          if (state)
+            qb = qb
+              .andWhere("state.name LIKE :state_name", {
+                state_name: `%${state}%`,
+              })
+              .orderBy("city.name", "ASC")
+              .getRawMany();
+
+          const result = await qb;
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
     } catch (err: any) {
       handleDbException(err);
     }
@@ -847,24 +868,41 @@ class CityRepository {
 
   async searchCities(keyword: string) {
     try {
-      const city = await getQueryManager()
-        .createQueryBuilder(City, "city")
-        .select([
-          "city.id AS id",
-          "city.name AS name",
-          "slug.slug AS slug",
-          "state.name AS state_name",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
-        )
-        .innerJoin(State, "state", "state.id = city.state_id")
-        .where("city.name LIKE :keyword", { keyword: `${keyword}%` })
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_CITIES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return city;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchCities.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchCities.name);
+          const city = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select([
+              "city.id AS id",
+              "city.name AS name",
+              "slug.slug AS slug",
+              "state.name AS state_name",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+            )
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .where("city.name LIKE :keyword", { keyword: `${keyword}%` })
+            .getRawMany();
+
+          if (city)
+            await redisClient.set(redisKey, JSON.stringify(city), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return city;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }
