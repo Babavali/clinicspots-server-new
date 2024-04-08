@@ -438,6 +438,8 @@ class DoctorService {
         ),
         internal_linkings: internalLinkings,
         youtube_link: customPage?.youtube_link,
+        youtube_title: customPage?.youtube_title,
+        youtube_description: customPage?.youtube_description,
       };
     } catch (error: any) {
       throw error;

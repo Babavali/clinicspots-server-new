@@ -42,6 +42,12 @@ export class Page {
   @Column()
   youtube_link!: string;
 
+  @Column()
+  youtube_title!: string;
+
+  @Column()
+  youtube_description!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 
