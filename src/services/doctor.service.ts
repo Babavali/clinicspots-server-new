@@ -2161,7 +2161,13 @@ class DoctorService {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
       const cacheResults = await redisClient.get(redisKey);
-
+      const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
+      await this.utilityService.updateViewCountInRedisCache(
+        doctor.id,
+        ENTITY.DOCTOR,
+        VIEWS_TYPE.VIEW,
+        previousURL || xPublicUrl
+      );
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
 
@@ -2169,13 +2175,6 @@ class DoctorService {
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorBySlug.name);
         let customPage = page;
-        const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
-        await this.utilityService.updateViewCountInRedisCache(
-          doctor.id,
-          ENTITY.DOCTOR,
-          VIEWS_TYPE.VIEW,
-          previousURL || xPublicUrl
-        );
 
         if (!doctor?.id) {
           throw new NotFound({ message: "Doctor not found or published" });
