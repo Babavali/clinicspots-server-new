@@ -22,8 +22,8 @@ async function sendNewLeadMessages() {
     const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
     const specializationRepo = container.cradle.specializationRepo;
     const serviceRepo = container.cradle.serviceRepository;
-    const cityRepo = container.cradle.cityRepository;
-    const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
+    // const cityRepo = container.cradle.cityRepository;
+    // const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
     let leads:
       | {
           id: number;
@@ -273,9 +273,9 @@ async function sendNewLeadMessages() {
             ].includes(pageType)
           ) {
             if (categoryIds) {
-              const topCities = await cityRepo.getCityObjByCityIds(
-                topCityIdsIndia
-              );
+              // const topCities = await cityRepo.getCityObjByCityIds(
+              //   topCityIdsIndia
+              // );
               let specializationsAndServices: GetSpecEntity[] = [];
               for (let i = 0; i < categoryIds.length; i++) {
                 const spec = await categoryRepo.getSpecializationsByCategoryId(
@@ -291,15 +291,9 @@ async function sendNewLeadMessages() {
                 ...new Set(specializationsAndServices),
               ];
 
-              const topCityUrls = topCities.map((city) => {
-                return `${city.city_slug}`;
-              });
-
               const allPairs: any = [];
               specializationsAndServices.forEach((specialty) => {
-                topCityUrls.forEach((city) => {
-                  allPairs.push(`/${specialty?.slug}/${city}`);
-                });
+                allPairs.push(`/${specialty?.slug}/india`);
               });
               newUrls.push(...allPairs);
               const customDoctorPages =

@@ -1534,6 +1534,7 @@ class FacilityService {
             specialization_id: null,
             service_id: null,
           },
+          entity: await this.utilityService.getEntity(category, null, null),
           bottom_content: {
             content: customPage?.meta_data?.bottom_content || null,
             button_text:

@@ -429,6 +429,11 @@ class DoctorService {
           service,
           specializationOrService
         ),
+        entity: await this.utilityService.getEntity(
+          null,
+          specialization,
+          service
+        ),
         related_cost_pages: await this.getRelatedCostPages(
           service,
           specialization,
@@ -3760,7 +3765,6 @@ class DoctorService {
                 return url?.sluggable_type === "City";
               })[0]?.slug
             }`;
-
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [cityUrl],

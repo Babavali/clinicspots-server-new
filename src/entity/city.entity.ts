@@ -23,6 +23,9 @@ export class City {
   @Column()
   state_id!: number;
 
+  @Column()
+  is_top_city!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 
