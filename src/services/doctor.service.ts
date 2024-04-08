@@ -3759,37 +3759,14 @@ class DoctorService {
                 return url?.sluggable_type === "City";
               })[0]?.slug
             }`;
-            const cityId = `${
-              parseUrl?.filter((url) => {
-                return url?.sluggable_type === "City";
-              })[0]?.sluggable_id
-            }`;
-
-            const checkIfTopCity = await this.cityRepo.checkIfTopCity(
-              parseInt(cityId)
-            );
-
-            if (checkIfTopCity?.is_top_city === 1) {
-              const countryUrl = `/${checkIfTopCity?.country_slug}`;
-
-              const categoryIdsAndAreaOrCityUrlLeads =
-                await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                  [cityUrl, countryUrl],
-                  categoryIds,
-                  filteringObj
-                );
-              //@ts-ignore
-              leads.push(...categoryIdsAndAreaOrCityUrlLeads);
-            } else {
-              const categoryIdsAndAreaOrCityUrlLeads =
-                await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                  [cityUrl],
-                  categoryIds,
-                  filteringObj
-                );
-              //@ts-ignore
-              leads.push(...categoryIdsAndAreaOrCityUrlLeads);
-            }
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds,
+                filteringObj
+              );
+            //@ts-ignore
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
           }
         } else if (
           [
