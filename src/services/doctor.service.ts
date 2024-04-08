@@ -429,6 +429,11 @@ class DoctorService {
           service,
           specializationOrService
         ),
+        entity: await this.utilityService.getEntity(
+          null,
+          specialization,
+          service
+        ),
         related_cost_pages: await this.getRelatedCostPages(
           service,
           specialization,
