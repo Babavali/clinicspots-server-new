@@ -581,22 +581,41 @@ class SpecializationRepository {
 
   async searchSpecializations(keyword: string) {
     try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(Specialization, "specialization")
-        .select([
-          "specialization.id AS id",
-          "specialization.name AS name",
-          "slug.slug AS slug",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
-        )
-        .where("specialization.name LIKE :keyword", { keyword: `%${keyword}%` })
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_SPECIALIZATIONS}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return specializations;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchSpecializations.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchSpecializations.name);
+          const specializations = await getQueryManager()
+            .createQueryBuilder(Specialization, "specialization")
+            .select([
+              "specialization.id AS id",
+              "specialization.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+            )
+            .where("specialization.name LIKE :keyword", {
+              keyword: `%${keyword}%`,
+            })
+            .getRawMany();
+
+          if (specializations)
+            await redisClient.set(redisKey, JSON.stringify(specializations), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return specializations;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }

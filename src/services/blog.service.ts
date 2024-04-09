@@ -846,6 +846,39 @@ class BlogService {
       throw err;
     }
   }
+
+  async blogRss() {
+    try {
+      const blogs = await this.blogRepo.blogRss();
+      if (blogs) {
+        return await Promise.all(
+          blogs.map(async (blog) => {
+            blog.category = _.uniqBy(
+              blog.category,
+              (obj: { name: string; slug: string; id: number }) => obj.name
+            ).map((category) => {
+              return {
+                name: category.name,
+                slug: category.slug,
+                id: category.id,
+              };
+            });
+
+            return {
+              url: `/blog/${blog.slug}`,
+              title: blog.title,
+              description: blog.description,
+              body: blog.body,
+              categories: _.map(blog.category, "name"),
+              created_at: formatDate(new Date(blog.created_at)),
+            };
+          })
+        );
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
 }
 
 export default BlogService;

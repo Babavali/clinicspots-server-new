@@ -24,13 +24,20 @@ export function formatDate(date: Date) {
     ];
 
     const day = date?.getDate();
-    const suffix = (day >= 11 && day <= 13) ? 'th' :
-      (day % 10 === 1) ? 'st' :
-        (day % 10 === 2) ? 'nd' :
-          (day % 10 === 3) ? 'rd' :
-            'th';
+    const suffix =
+      day >= 11 && day <= 13
+        ? "th"
+        : day % 10 === 1
+        ? "st"
+        : day % 10 === 2
+        ? "nd"
+        : day % 10 === 3
+        ? "rd"
+        : "th";
 
-    return `${day}${suffix} ${monthNames[date?.getMonth()]} '${date?.getFullYear() % 100}`;
+    return `${day}${suffix} ${monthNames[date?.getMonth()]} '${
+      date?.getFullYear() % 100
+    }`;
   } catch (error) {
     throw error;
   }
@@ -57,22 +64,36 @@ export function getLastEditAttribute(updated_at: Date, created_at: Date) {
     let suffix;
     if (updated_at?.valueOf() > created_at?.valueOf()) {
       day = updated_at?.getDate();
-      suffix = (day >= 11 && day <= 13) ? 'th' :
-        (day % 10 === 1) ? 'st' :
-          (day % 10 === 2) ? 'nd' :
-            (day % 10 === 3) ? 'rd' :
-              'th';
+      suffix =
+        day >= 11 && day <= 13
+          ? "th"
+          : day % 10 === 1
+          ? "st"
+          : day % 10 === 2
+          ? "nd"
+          : day % 10 === 3
+          ? "rd"
+          : "th";
 
-      return `${day}${suffix} ${monthNames[updated_at?.getMonth()]} '${updated_at?.getFullYear() % 100}`;
+      return `${day}${suffix} ${monthNames[updated_at?.getMonth()]} '${
+        updated_at?.getFullYear() % 100
+      }`;
     } else {
       day = created_at?.getDate();
-      suffix = (day >= 11 && day <= 13) ? 'th' :
-        (day % 10 === 1) ? 'st' :
-          (day % 10 === 2) ? 'nd' :
-            (day % 10 === 3) ? 'rd' :
-              'th';
+      suffix =
+        day >= 11 && day <= 13
+          ? "th"
+          : day % 10 === 1
+          ? "st"
+          : day % 10 === 2
+          ? "nd"
+          : day % 10 === 3
+          ? "rd"
+          : "th";
 
-      return `${day}${suffix} ${monthNames[created_at?.getMonth()]} '${created_at?.getFullYear() % 100}`;
+      return `${day}${suffix} ${monthNames[created_at?.getMonth()]} '${
+        created_at?.getFullYear() % 100
+      }`;
     }
   } catch (error) {
     throw error;
@@ -136,8 +157,16 @@ export async function getFaqByTagIds(
 
 export function convertYearToNumber(year: string): string | null {
   if (year) {
-    const base64Year = year.substring(14);
-    return Buffer.from(base64Year, "base64").toString("ascii");
+    // Check if the year is already a number
+    if (!isNaN(Number(year))) {
+      // If it's a number, return it as it is
+      return year;
+    } else {
+      console.log(year);
+
+      const base64Year = year?.substring(14);
+      return Buffer.from(base64Year, "base64").toString("ascii");
+    }
   } else {
     return null;
   }

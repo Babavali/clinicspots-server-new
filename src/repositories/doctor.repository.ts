@@ -1339,30 +1339,48 @@ class DoctorRepository {
 
   async searchDoctors(keyword: string) {
     try {
-      return await getQueryManager()
-        .createQueryBuilder(Doctor, "doctor")
-        .select([
-          "doctor.id AS id",
-          "doctor.first_name AS first_name",
-          "doctor.middle_name AS middle_name",
-          "doctor.last_name AS last_name",
-          "city.name AS city_name",
-          "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
-          "slug.slug AS slug",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin("doctor.city", "city", "city.id = doctor.city_id")
-        .where(
-          "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) LIKE :keyword",
-          { keyword: `${keyword}%` }
-        )
-        .andWhere("doctor.status_id = 1")
-        .limit(5)
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_DOCTORS}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchDoctors.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchDoctors.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(Doctor, "doctor")
+            .select([
+              "doctor.id AS id",
+              "doctor.first_name AS first_name",
+              "doctor.middle_name AS middle_name",
+              "doctor.last_name AS last_name",
+              "city.name AS city_name",
+              "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin("doctor.city", "city", "city.id = doctor.city_id")
+            .where(
+              "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) LIKE :keyword",
+              { keyword: `${keyword}%` }
+            )
+            .andWhere("doctor.status_id = 1")
+            .limit(5)
+            .getRawMany();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }
@@ -1445,47 +1463,81 @@ class DoctorRepository {
 
   async getDoctorByUUIDKey(doctorKey: string) {
     try {
-      return await getQueryManager()
-        .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
-        .select([
-          "doctorWidgetKeys.doctor_id AS doctor_id",
-          "doctor",
-          "city",
-          "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
-          "facility_city",
-          "facility_area",
-          "media.name AS media",
-          "slug.slug AS slug",
-          "city_slug.slug AS city_slug",
-        ])
-        .innerJoin(Doctor, "doctor", "doctor.id = doctorWidgetKeys.doctor_id")
-        .leftJoin(
-          "doctor.media",
-          "media",
-          "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-        )
-        .leftJoin(City, "city", "city.id = doctor.city_id")
-        .leftJoin(
-          Slug,
-          "city_slug",
-          "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
-        )
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
-        )
-        .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-        .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-        .leftJoin(
-          "facility.slug",
-          "facilitySlug",
-          "facilitySlug.sluggable_type = 'Facility'"
-        )
-        .leftJoin(City, "facility_city", "facility_city.id = facility.city_id")
-        .leftJoin(Area, "facility_area", "facility_area.id = facility.area_id")
-        .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
-        .getRawOne();
+      if (doctorKey) {
+        const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.KEY}#${doctorKey}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
+            .select([
+              "doctorWidgetKeys.doctor_id AS doctor_id",
+              "doctor",
+              "city",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+              "facility_city",
+              "facility_area",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "city_slug.slug AS city_slug",
+            ])
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = doctorWidgetKeys.doctor_id"
+            )
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin(City, "city", "city.id = doctor.city_id")
+            .leftJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+            .leftJoin(
+              Facility,
+              "facility",
+              "docVisit.facility_id = facility.id"
+            )
+            .leftJoin(
+              "facility.slug",
+              "facilitySlug",
+              "facilitySlug.sluggable_type = 'Facility'"
+            )
+            .leftJoin(
+              City,
+              "facility_city",
+              "facility_city.id = facility.city_id"
+            )
+            .leftJoin(
+              Area,
+              "facility_area",
+              "facility_area.id = facility.area_id"
+            )
+            .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
+            .getRawOne();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }

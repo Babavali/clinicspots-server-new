@@ -1,12 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import {
-  Blog,
-  Categorizable,
-  Doctor,
-  Faq,
-  Slug,
-  Translation,
-} from "../entity";
+import { Blog, Categorizable, Doctor, Faq, Slug, Translation } from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -475,6 +468,41 @@ class BlogRepository {
 
         return result;
       }
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async blogRss() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "blog.id AS id",
+          "blog.title AS title",
+          "blog.description AS description",
+          "blog.body AS body",
+          "slug.slug AS slug",
+          "blog.created_at AS created_at",
+          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
+        ])
+        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+        .leftJoin(
+          "blog.categorizable",
+          "categorizable",
+          "categorizable.categorizable_type='Blog'"
+        )
+        .leftJoin("categorizable.category", "category")
+        .innerJoin(
+          "category.slug",
+          "category_slug",
+          "category_slug.sluggable_type = 'Category'"
+        )
+        .where("blog.status_id = 1")
+        .groupBy("blog.id")
+        .limit(10)
+        .orderBy("blog.created_at", "DESC")
+        .getRawMany();
     } catch (err: any) {
       handleDbException(err);
     }

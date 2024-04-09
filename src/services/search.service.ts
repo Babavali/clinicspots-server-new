@@ -83,72 +83,76 @@ export default class SearchService {
 
   async searchSpecialities(keyword: string) {
     try {
-      const services = await this.serviceRepo.searchServices(keyword);
+      if (keyword) {
+        const services = await this.serviceRepo.searchServices(keyword);
 
-      const specializations =
-        await this.specializationRepo.searchSpecializations(keyword);
+        const specializations =
+          await this.specializationRepo.searchSpecializations(keyword);
 
-      const categories = await this.categoryRepo.searchCategories(keyword);
+        const categories = await this.categoryRepo.searchCategories(keyword);
 
-      const doctors = await this.searchDoctors(keyword);
+        const doctors = await this.searchDoctors(keyword);
 
-      const facilities = await this.searchFacilities(keyword);
+        const facilities = await this.searchFacilities(keyword);
 
-      const servicesArr = services?.map((service: any) => {
-        return {
-          id: service.id,
-          name: service.name,
-          slug: service.slug,
-          type: _.startCase(ENTITY.SERVICE.toLowerCase()),
-        };
-      });
+        const servicesArr = services?.map((service: any) => {
+          return {
+            id: service.id,
+            name: service.name,
+            slug: service.slug,
+            type: _.startCase(ENTITY.SERVICE.toLowerCase()),
+          };
+        });
 
-      const specializationsArr = specializations?.map((specialization: any) => {
-        return {
-          id: specialization.id,
-          name: specialization.name,
-          slug: specialization.slug,
-          type: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
-        };
-      });
+        const specializationsArr = specializations?.map(
+          (specialization: any) => {
+            return {
+              id: specialization.id,
+              name: specialization.name,
+              slug: specialization.slug,
+              type: _.startCase(ENTITY.SPECIALIZATION.toLowerCase()),
+            };
+          }
+        );
 
-      const categoriesArr = categories?.map((category: any) => {
-        return {
-          id: category.id,
-          name: category.name,
-          slug: category.slug,
-          type: _.startCase(ENTITY.CATEGORY.toLowerCase()),
-        };
-      });
+        const categoriesArr = categories?.map((category: any) => {
+          return {
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            type: _.startCase(ENTITY.CATEGORY.toLowerCase()),
+          };
+        });
 
-      const doctorsArr = doctors?.map((doctor: any) => {
-        return {
-          id: doctor.id,
-          name: `${doctor.first_name} ${doctor.last_name}`,
-          slug: doctor.slug,
-          city_name: doctor.city_name,
-          type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
-        };
-      });
+        const doctorsArr = doctors?.map((doctor: any) => {
+          return {
+            id: doctor.id,
+            name: `${doctor.first_name} ${doctor.last_name}`,
+            slug: doctor.slug,
+            city_name: doctor.city_name,
+            type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
+          };
+        });
 
-      const facilitiesArr = facilities?.map((facility: any) => {
-        return {
-          id: facility.id,
-          name: facility.name,
-          slug: `/${facility.type.toLowerCase()}/${facility.slug}`,
-          city_name: facility.city_name,
-          type: _.startCase(ENTITY.FACILITY.toLowerCase()),
-          area_name: facility.area_name
-        };
-      });
+        const facilitiesArr = facilities?.map((facility: any) => {
+          return {
+            id: facility.id,
+            name: facility.name,
+            slug: `/${facility.type.toLowerCase()}/${facility.slug}`,
+            city_name: facility.city_name,
+            type: _.startCase(ENTITY.FACILITY.toLowerCase()),
+            area_name: facility.area_name,
+          };
+        });
 
-      return [
-        ...(categoriesArr?.slice(0, 5) || []),
-        ...(specializationsArr?.slice(0, 5) || []),
-        ...(servicesArr?.slice(0, 5) || []),
-        ...(doctorsArr?.slice(0, 5) || []),
-        ...(facilitiesArr?.slice(0, 5) || []),
-      ];
+        return [
+          ...(categoriesArr?.slice(0, 5) || []),
+          ...(specializationsArr?.slice(0, 5) || []),
+          ...(servicesArr?.slice(0, 5) || []),
+          ...(doctorsArr?.slice(0, 5) || []),
+          ...(facilitiesArr?.slice(0, 5) || []),
+        ];
+      } else return [];
     } catch (err: any) {
       Logger.error(err);
       throw err;
@@ -157,45 +161,10 @@ export default class SearchService {
 
   async searchLocations(keyword: string) {
     try {
-      const areas = await this.areaRepo.searchAreas(keyword);
-      const cities = await this.cityRepo.searchCities(keyword);
+      if (keyword) {
+        const areas = await this.areaRepo.searchAreas(keyword);
+        const cities = await this.cityRepo.searchCities(keyword);
 
-      const areasArr = areas?.map((area: any) => {
-        return {
-          id: area.id,
-          name: area.name,
-          slug: `${area.city_slug}/${area.slug}`,
-          city_name: area.city_name,
-          city_slug: area.city_slug,
-          state_name: area.state_name,
-          type: _.startCase(ENTITY.AREA.toLowerCase()),
-        };
-      });
-      const citiesArr = cities?.map((city: any) => {
-        return {
-          id: city.id,
-          name: city.name,
-          slug: city.slug,
-          state_name: city.state_name,
-          type: _.startCase(ENTITY.CITY.toLowerCase()),
-        };
-      });
-
-      //@ts-ignore
-      return [...citiesArr, ...areasArr];
-    } catch (err: any) {
-      Logger.error(err);
-      throw err;
-    }
-  }
-
-  async searchExactSlug(keyword: string, city?: string, state?: string) {
-    try {
-      let areas: any;
-      let cities: any;
-      let searchables: any = [];
-      if (city) {
-        areas = await this.areaRepo.searchExactAreaByNameAndCity(keyword, city);
         const areasArr = areas?.map((area: any) => {
           return {
             id: area.id,
@@ -207,28 +176,70 @@ export default class SearchService {
             type: _.startCase(ENTITY.AREA.toLowerCase()),
           };
         });
-        searchables.push(...areasArr);
-      }
-      if (state) {
-        cities = await this.cityRepo.searchExactCityByNameAndState(
-          keyword,
-          state
-        );
         const citiesArr = cities?.map((city: any) => {
           return {
             id: city.id,
             name: city.name,
-            slug: `${city.slug}`,
-            city_name: city.name,
+            slug: city.slug,
             state_name: city.state_name,
             type: _.startCase(ENTITY.CITY.toLowerCase()),
           };
         });
-        searchables.push(...citiesArr);
-      }
 
-      //@ts-ignore
-      return searchables;
+        //@ts-ignore
+        return [...citiesArr, ...areasArr];
+      } else return [];
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchExactSlug(keyword: string, city?: string, state?: string) {
+    try {
+      if (keyword) {
+        let areas: any;
+        let cities: any;
+        let searchables: any = [];
+        if (city) {
+          areas = await this.areaRepo.searchExactAreaByNameAndCity(
+            keyword,
+            city
+          );
+          const areasArr = areas?.map((area: any) => {
+            return {
+              id: area.id,
+              name: area.name,
+              slug: `${area.city_slug}/${area.slug}`,
+              city_name: area.city_name,
+              city_slug: area.city_slug,
+              state_name: area.state_name,
+              type: _.startCase(ENTITY.AREA.toLowerCase()),
+            };
+          });
+          searchables.push(...areasArr);
+        }
+        if (state) {
+          cities = await this.cityRepo.searchExactCityByNameAndState(
+            keyword,
+            state
+          );
+          const citiesArr = cities?.map((city: any) => {
+            return {
+              id: city.id,
+              name: city.name,
+              slug: `${city.slug}`,
+              city_name: city.name,
+              state_name: city.state_name,
+              type: _.startCase(ENTITY.CITY.toLowerCase()),
+            };
+          });
+          searchables.push(...citiesArr);
+        }
+
+        //@ts-ignore
+        return searchables;
+      } else return [];
     } catch (err: any) {
       Logger.error(err);
       throw err;
