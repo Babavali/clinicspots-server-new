@@ -41,7 +41,6 @@ import LooseObject from "../types/LooseObject";
 import { Actionables } from "../entity/actionables.entity";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
-import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1564,7 +1563,7 @@ class FacilityRepository {
     filteringObj: FilteringObj
   ) {
     try {
-      let actionablesQB = freegetQueryManager()
+      let actionablesQB = getQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(

@@ -48,7 +48,6 @@ import { SORTING } from "../utils/enums/sorting.enum";
 import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
-import { freegetQueryManager } from "../core/dataLayes/freemanager";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -1600,7 +1599,7 @@ class DoctorRepository {
     url?: string | null
   ) {
     try {
-      let actionablesQB = freegetQueryManager()
+      let actionablesQB = getQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(

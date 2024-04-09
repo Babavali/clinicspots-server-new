@@ -7,7 +7,6 @@ import cron from "node-cron";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
-import { FreeAppDataSource } from "./freedataSource";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -19,15 +18,6 @@ export default async ({ app }: { app: Application }) => {
   await AppDataSource.initialize()
     .then(() => {
       Logger.info("✌️ DB loaded and connected!");
-    })
-    .catch((err) => {
-      Logger.error("ERROR CONNECTING WITH DB => ", err);
-      process.exit(0);
-    });
-
-  await FreeAppDataSource.initialize()
-    .then(() => {
-      Logger.info("✌️ Free DB loaded and connected!");
     })
     .catch((err) => {
       Logger.error("ERROR CONNECTING WITH DB => ", err);

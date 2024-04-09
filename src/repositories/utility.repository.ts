@@ -11,7 +11,6 @@ import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
-import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -26,7 +25,7 @@ class UtilityRepository {
     try {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
-      return await freegetQueryManager()
+      return await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(Actionables)
@@ -144,7 +143,7 @@ class UtilityRepository {
     url?: string | null
   ) {
     try {
-      let viewQB = freegetQueryManager()
+      let viewQB = getQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
