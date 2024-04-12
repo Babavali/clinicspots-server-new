@@ -2051,12 +2051,12 @@ class DoctorService {
   }
 
   async convertYearToNumber(year: string) {
-    if (year) {
+    if (year && typeof year === "string") {
       const base64Year = year?.toString().substring(14);
       const numberYear = Buffer.from(base64Year, "base64").toString("ascii");
       return numberYear;
     } else {
-      return "";
+      return year || "";
     }
   }
 
@@ -2160,6 +2160,8 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
+      console.log(redisKey);
+
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       await this.utilityService.updateViewCountInRedisCache(
@@ -2189,6 +2191,7 @@ class DoctorService {
           doctor?.awards,
           (obj: { name: string; year: string }) => obj.name
         );
+
         for (const award of doctor?.awards) {
           award.year = award?.year
             ? await this.convertYearToNumber(award?.year)
