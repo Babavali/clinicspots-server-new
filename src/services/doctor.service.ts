@@ -2189,6 +2189,7 @@ class DoctorService {
           doctor?.awards,
           (obj: { name: string; year: string }) => obj.name
         );
+
         for (const award of doctor?.awards) {
           award.year = award?.year
             ? await this.convertYearToNumber(award?.year)
