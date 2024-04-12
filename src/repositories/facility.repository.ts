@@ -416,6 +416,10 @@ class FacilityRepository {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
         );
+        console.log(
+          `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
+        );
+
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getFacilityRatings.name);
           return JSON.parse(cacheResults);

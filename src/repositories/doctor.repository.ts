@@ -1386,6 +1386,52 @@ class DoctorRepository {
     }
   }
 
+  async searchDoctorById(id: string) {
+    try {
+      if (id) {
+        const redisKey = `${REDIS_KEYS.SEARCH_DOCTORS}:${ASSISTED_KEYS.DOCTOR_ID}#${id}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchDoctorById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchDoctorById.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(Doctor, "doctor")
+            .select([
+              "doctor.id AS id",
+              "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+              "slug.slug AS slug",
+              "doctor.phone AS phone",
+              "media.name AS media",
+            ])
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+            )
+            .where("doctor.id = :id", { id })
+            .getRawOne();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return result || {};
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getAnswersOfDoctor(doctorId: number, limit?: number) {
     try {
       if (!doctorId) return [];

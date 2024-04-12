@@ -4,6 +4,7 @@ import config from "../config";
 import { container } from "../loaders/container";
 import Logger from "../loaders/logger";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { getImageUrl } from "./image.service";
 
 export default class SearchService {
   protected serviceRepo = container.cradle.serviceRepository;
@@ -57,6 +58,31 @@ export default class SearchService {
   async searchServices(keyword: string) {
     try {
       return this.serviceRepo.searchServices(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchDoctorById(id: string) {
+    try {
+      const doctor = await this.docrepo.searchDoctorById(id);
+      if (doctor) {
+        return {
+          id: doctor.id,
+          name: doctor.full_name,
+          slug: doctor.slug,
+          phone: doctor.phone,
+          media: doctor?.media
+            ? {
+                url: getImageUrl(doctor.media, "doctor_profile", "desktop"),
+                alt_text: `${doctor.full_name}'s logo`,
+              }
+            : {},
+        };
+      } else {
+        return null;
+      }
     } catch (err: any) {
       Logger.error(err);
       throw err;
