@@ -1632,7 +1632,6 @@ class DoctorRepository {
         .where("doctor.id IN (:...doctorIds)", { doctorIds })
         .andWhere("doctor.promotion = 1")
         .getRawMany();
-      console.log({ a, doctorIds });
       return a;
     } catch (err: any) {
       handleDbException(err);
