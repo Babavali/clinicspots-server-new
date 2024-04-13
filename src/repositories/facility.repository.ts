@@ -410,6 +410,49 @@ class FacilityRepository {
     }
   }
 
+  async searchFacilityById(id: string) {
+    try {
+      if (id) {
+        const redisKey = `${REDIS_KEYS.SEARCH_FACILITIES}:${ASSISTED_KEYS.FACILITY_ID}#${id}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchFacilityById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchFacilityById.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "facility.id AS id",
+              "facility.name AS name",
+              "facility.type AS type",
+              "media.name AS media",
+              "facility.emergency_number AS emergency_number",
+              "fphone.phone AS phone",
+            ])
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+            )
+            .leftJoin("facility.phones", "fphone")
+            .where("facility.id = :id", { id })
+            .getRawOne();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return result || {};
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getFacilityRatings(facilityId: number) {
     try {
       if (facilityId) {

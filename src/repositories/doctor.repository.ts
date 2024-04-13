@@ -1003,10 +1003,10 @@ class DoctorRepository {
   async getDoctorBySlug(doctorSlug: string) {
     try {
       if (!doctorSlug) throw new Error("Doctor Slug not provided");
+      const redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`;
+      const cacheResults = await redisClient.get(redisKey);
 
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`
-      );
+      console.log(redisKey);
 
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
@@ -1088,13 +1088,9 @@ class DoctorRepository {
           .andWhere("doctor.status_id = 1")
           .getRawOne();
 
-        await redisClient.set(
-          `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`,
-          JSON.stringify(doctor),
-          {
-            EX: EXPIRY.TWO_DAYS,
-          }
-        );
+        await redisClient.set(redisKey, JSON.stringify(doctor), {
+          EX: EXPIRY.TWO_DAYS,
+        });
 
         return doctor;
       }
