@@ -23,4 +23,7 @@ router.get("/find-exact-slug", searchController.searchExactSlug);
 
 //@ts-ignore
 router.get("/doctor/:id", searchController.searchDoctorById);
+
+//@ts-ignore
+router.get("/facility/:id", searchController.searchFacilityById);
 export default router;

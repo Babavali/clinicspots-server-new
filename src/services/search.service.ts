@@ -89,6 +89,31 @@ export default class SearchService {
     }
   }
 
+  async searchFacilityById(id: string) {
+    try {
+      const facility = await this.facilityRepo.searchFacilityById(id);
+
+      if (facility) {
+        return {
+          id: facility.id,
+          name: facility.name,
+          phone: facility?.phone || facility?.emergency_number || null,
+          media: facility?.media
+            ? {
+                url: getImageUrl(facility.media, "facility_profile", "desktop"),
+                alt_text: `${facility.name}'s logo`,
+              }
+            : {},
+        };
+      } else {
+        return null;
+      }
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
   async searchDoctors(keyword: string) {
     try {
       return this.docrepo.searchDoctors(keyword);
