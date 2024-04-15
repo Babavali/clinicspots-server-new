@@ -20,6 +20,7 @@ import {
 import { validationRulesFacilityListing } from "../utils/validationRules";
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { generateAnswer } from "../utils/scripts/generateAnswer";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -422,6 +423,14 @@ export default class UtilityService {
         EX: EXPIRY.TWO_DAYS,
       });
     } catch (err) {
+      throw err;
+    }
+  }
+
+  async generateAnswer(question) {
+    try {
+      return await generateAnswer(question);
+    } catch (err: any) {
       throw err;
     }
   }

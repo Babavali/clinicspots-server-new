@@ -18,6 +18,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { generateAnswer } from "../utils/scripts/generateAnswer";
 class QuestionAnswerRepository {
   protected specRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -82,6 +83,10 @@ class QuestionAnswerRepository {
           })
           .updateEntity(false)
           .execute();
+        generateAnswer({
+          id: question.raw.insertId,
+          body: body.body,
+        });
         return question?.raw?.insertId;
       }
     } catch (error: any) {

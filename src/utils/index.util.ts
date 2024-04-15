@@ -162,8 +162,6 @@ export function convertYearToNumber(year: string): string | null {
       // If it's a number, return it as it is
       return year;
     } else {
-      console.log(year);
-
       const base64Year = year?.substring(14);
       return Buffer.from(base64Year, "base64").toString("ascii");
     }

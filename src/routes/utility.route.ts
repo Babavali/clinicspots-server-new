@@ -14,5 +14,6 @@ router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
 router.post("/send-email", utilityController.sendEmail);
 //@ts-ignore
 router.get("/get-facility-leads", utilityController.getFacilityLeads);
-
+//@ts-ignore
+router.post("/generate-answer", utilityController.generateAnswer);
 export default router;
