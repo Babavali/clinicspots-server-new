@@ -99,7 +99,6 @@ export async function generateAnswer(question) {
             },
           }
         );
-        console.log(humanizedResponse.data.data, question);
 
         if (
           humanizedResponse.data.data &&
@@ -143,6 +142,7 @@ export async function generateAnswer(question) {
               ),
               updated_at: new Date(),
             });
+          flag = 1;
         }
         // })
         //       );

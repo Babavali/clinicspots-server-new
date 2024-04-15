@@ -94,7 +94,7 @@ class UtilityController {
 
   async generateAnswer(req: CustomRequest, res: Response) {
     try {
-      const result = await this.utilityService.generateAnswer([req.body]);
+      const result = await this.utilityService.generateAnswer(req.body);
       return sendResponse(
         res,
         { success: true, data: result },
