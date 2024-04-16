@@ -35,6 +35,7 @@ import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { container } from "../loaders/container";
 class CountryRepository {
   protected categoryRepo = container.cradle.categoryRepo;
+  protected utilityService = container.cradle.utilityService;
 
   async getCountryBySlug(slug: string): Promise<GetCountryEntity> {
     try {
@@ -650,6 +651,8 @@ class CountryRepository {
           }
 
           const services = await servicesQB.limit(10).getRawMany();
+
+          services.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           if (services?.length > 0) result = services;
 

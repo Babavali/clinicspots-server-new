@@ -14,6 +14,7 @@ import moment from "moment";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
+  protected utilityService = container.cradle.utilityService;
   async addClick(body: {
     entity_id: number;
     entity_type: string;
@@ -121,7 +122,7 @@ class UtilityRepository {
 
   async getCustomDoctorsFromURLs(urls: string[]) {
     try {
-      return await getQueryManager()
+      const doctors = await getQueryManager()
         .createQueryBuilder(Page, "page")
         .select([
           "page.url AS url",
@@ -130,6 +131,8 @@ class UtilityRepository {
         ])
         .where("page.url IN (:...urls)", { urls })
         .getRawMany();
+      doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
+      return doctors;
     } catch (err: any) {
       handleDbException(err);
     }
