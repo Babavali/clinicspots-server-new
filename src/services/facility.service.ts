@@ -469,68 +469,139 @@ class FacilityService {
             throw new NotFound({ message: "Facility not found" });
           }
 
-          facility.patient_stories = facility?.patient_stories?.filter(
-            (obj: { title: string }) => {
-              return obj.title;
-            }
-          );
+          facility.patient_stories =
+            facility?.patient_stories && Array.isArray(facility.patient_stories)
+              ? facility?.patient_stories?.filter((obj: { title: string }) => {
+                  return obj.title;
+                })
+              : [];
 
+          // facility.payment_methods = _.compact(
+          //   _.uniq(
+          //     facility?.payment_methods?.map((obj: { method: string }) => {
+          //       return obj.method;
+          //     })
+          //   )
+          // );
+
+          // facility.accreditations = facility?.accreditations?.filter(
+          //   (obj: { name: string }) => {
+          //     return obj.name;
+          //   }
+          // );
+
+          // facility.accreditations = _.uniqBy(
+          //   facility?.accreditations,
+          //   (obj: {
+          //     name: string;
+          //     url: string;
+          //     abbreviation: string;
+          //     media: string;
+          //   }) => obj.name
+          // ).map((accreditations) => {
+          //   return {
+          //     url: accreditations.url,
+          //     abbreviation: accreditations.abbreviation,
+          //     name: accreditations.name,
+          //     media: accreditations.media,
+          //   };
+          // });
+
+          // facility.patientStories = _.uniqBy(
+          //   facility?.patient_stories,
+          //   (obj: { title: string; url: string; description: string }) =>
+          //     obj.title
+          // ).map((stories) => {
+          //   if (stories.url || stories.title || stories.description)
+          //     return {
+          //       url: stories.url,
+          //       title: stories.title,
+          //       description: stories.description,
+          //     };
+          // });
+
+          // const facilityLogos = _.uniqBy(
+          //   facility?.media,
+          //   (obj: { name: string; purpose: string }) => obj.name
+          // ).filter((obj) => {
+          //   return obj.purpose === "logo";
+          // });
+
+          // facility.logo =
+          //   facilityLogos.length > 0
+          //     ? {
+          //         url: getImageUrl(
+          //           facilityLogos?.[0]?.name,
+          //           "facility_profile",
+          //           deviceType
+          //         ),
+          //         alt_text: `${facility.name}'s logo`,
+          //       }
+          //     : {};
+
+          // facility.media = _.uniqBy(
+          //   facility?.media,
+          //   (obj: { name: string; purpose: string }) => obj.name
+          // )
+          //   .filter((obj) => {
+          //     return obj.purpose !== "logo" && obj.purpose != null;
+          //   })
+          //   .map((media) => {
+          //     return {
+          //       url: getImageUrl(media?.name, "facility_profile", deviceType),
+          //       alt_text: `${facility?.name}'s Images`,
+          //     };
+          //   });
           facility.payment_methods = _.compact(
             _.uniq(
-              facility?.payment_methods?.map((obj: { method: string }) => {
-                return obj.method;
-              })
+              // Check if facility.payment_methods is an array before mapping
+              Array.isArray(facility?.payment_methods)
+                ? facility?.payment_methods?.map((obj) => obj.method)
+                : []
             )
           );
 
-          facility.accreditations = facility?.accreditations?.filter(
-            (obj: { name: string }) => {
-              return obj.name;
-            }
-          );
+          // Function to filter and get valid accreditations
+          facility.accreditations = Array.isArray(facility?.accreditations)
+            ? facility?.accreditations?.filter((obj) => obj.name)
+            : [];
 
+          // Function to get unique accreditations by name and map to required format
           facility.accreditations = _.uniqBy(
-            facility?.accreditations,
-            (obj: {
-              name: string;
-              url: string;
-              abbreviation: string;
-              media: string;
-            }) => obj.name
-          ).map((accreditations) => {
-            return {
-              url: accreditations.url,
-              abbreviation: accreditations.abbreviation,
-              name: accreditations.name,
-              media: accreditations.media,
-            };
-          });
+            Array.isArray(facility?.accreditations)
+              ? facility?.accreditations
+              : [],
+            (obj) => obj.name
+          ).map((accreditation) => ({
+            url: accreditation.url,
+            abbreviation: accreditation.abbreviation,
+            name: accreditation.name,
+            media: accreditation.media,
+          }));
 
+          // Function to get unique patient stories by title and map to required format
           facility.patientStories = _.uniqBy(
-            facility?.patient_stories,
-            (obj: { title: string; url: string; description: string }) =>
-              obj.title
-          ).map((stories) => {
-            if (stories.url || stories.title || stories.description)
-              return {
-                url: stories.url,
-                title: stories.title,
-                description: stories.description,
-              };
-          });
+            Array.isArray(facility?.patient_stories)
+              ? facility?.patient_stories
+              : [],
+            (story) => story.title
+          ).map((story) => ({
+            url: story.url,
+            title: story.title,
+            description: story.description,
+          }));
 
-          const facilityLogos = _.uniqBy(
-            facility?.media,
-            (obj: { name: string; purpose: string }) => obj.name
-          ).filter((obj) => {
-            return obj.purpose === "logo";
-          });
+          // Function to filter and get facility logos
+          const facilityLogos = Array.isArray(facility?.media)
+            ? facility?.media?.filter((obj) => obj.purpose === "logo")
+            : [];
 
+          // Function to get facility logo URL and alt text
           facility.logo =
             facilityLogos.length > 0
               ? {
                   url: getImageUrl(
-                    facilityLogos?.[0]?.name,
+                    facilityLogos[0]?.name,
                     "facility_profile",
                     deviceType
                   ),
@@ -538,19 +609,16 @@ class FacilityService {
                 }
               : {};
 
+          // Function to filter and get facility media excluding logos
           facility.media = _.uniqBy(
-            facility?.media,
-            (obj: { name: string; purpose: string }) => obj.name
+            Array.isArray(facility?.media) ? facility?.media : [],
+            (obj) => obj.name
           )
-            .filter((obj) => {
-              return obj.purpose !== "logo" && obj.purpose != null;
-            })
-            .map((media) => {
-              return {
-                url: getImageUrl(media?.name, "facility_profile", deviceType),
-                alt_text: `${facility?.name}'s Images`,
-              };
-            });
+            .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
+            .map((media) => ({
+              url: getImageUrl(media?.name, "facility_profile", deviceType),
+              alt_text: `${facility?.name}'s Images`,
+            }));
 
           const cityName: string = facility?.city_name;
           const city = await this.cityRepo.getCityById(facility?.city_id);
