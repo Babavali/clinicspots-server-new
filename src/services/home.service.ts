@@ -9,6 +9,7 @@ export default class HomeService {
   async homePage(xPublicUrl: string, deviceType: string) {
     try {
       const questionAnswers = await this.homeRepository.homePage();
+
       if (!questionAnswers) {
         return [];
       }

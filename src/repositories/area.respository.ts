@@ -99,10 +99,10 @@ class AreaRepository {
           );
 
           let firstLevelAreaIds = await this.getNearByAreaIds(areaId);
+          let areaIds: number[] = [];
+          if (firstLevelAreaIds) areaIds = [...firstLevelAreaIds];
 
-          let areaIds: number[] = [...firstLevelAreaIds];
-
-          if (firstLevelAreaIds.length > 0) {
+          if (firstLevelAreaIds?.length > 0) {
             for (let i = 0; i < firstLevelAreaIds.length; i++) {
               let secondLevelAreaIds = await this.getNearByAreaIds(
                 firstLevelAreaIds[i]
@@ -272,10 +272,10 @@ class AreaRepository {
             );
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
-
-            await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            });
+            if (nearByAreaIds && nearByAreaIds.length > 0)
+              await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
+                EX: EXPIRY.FOURTEEN_DAYS,
+              });
           }
         }
       }

@@ -45,7 +45,7 @@ import moment from "moment";
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
-
+  protected utilityService = container.cradle.utilityService;
   async addReview(facilityId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
@@ -126,6 +126,7 @@ class FacilityRepository {
             .andWhere("facility.status_id = 1")
             .andWhere("slug.sluggable_type = 'Facility'")
             .getRawOne();
+          this.utilityService.parseJSONFields(facilityProfile);
 
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`,
@@ -250,6 +251,7 @@ class FacilityRepository {
             .groupBy("doctor.id")
             .limit(10)
             .getRawMany();
+          result.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           if (doctors.length > 0) result = doctors;
 
@@ -583,7 +585,7 @@ class FacilityRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
-
+        result.forEach((obj) => this.utilityService.parseJSONFields(obj));
         const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
@@ -875,6 +877,7 @@ class FacilityRepository {
             .andWhere("slug.sluggable_type = 'Facility'")
             .andWhere("facility.status_id = 1")
             .getRawOne();
+          this.utilityService.parseJSONFields(facilityProfile);
 
           if (facilityProfile) result = facilityProfile;
 
@@ -1234,7 +1237,9 @@ class FacilityRepository {
             .groupBy("facility.id")
             .limit(10)
             .getRawMany();
-
+          facilitiesArr.forEach((obj) =>
+            this.utilityService.parseJSONFields(obj)
+          );
           facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
             return {
               ...facility,

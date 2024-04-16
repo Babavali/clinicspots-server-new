@@ -1769,6 +1769,8 @@ class DoctorService {
             )
             .getRawOne();
 
+          this.utilityService.parseJSONFields(doctor);
+
           doctor.specializations =
             await this.doctorRepo.getDoctorSpecializations(doctor?.id);
 
@@ -2160,7 +2162,6 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
-      console.log(redisKey);
 
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
@@ -2188,79 +2189,82 @@ class DoctorService {
         doctor.facilitySlug = [...new Set(doctor.facilitySlug)];
 
         doctor.awards = _.uniqBy(
-          doctor?.awards,
-          (obj: { name: string; year: string }) => obj.name
+          Array.isArray(doctor?.awards) ? doctor?.awards : [],
+          (obj: { name: string }) => obj.name
         );
 
-        for (const award of doctor?.awards) {
-          award.year = award?.year
-            ? await this.convertYearToNumber(award?.year)
-            : null;
-        }
-
-        doctor.patientStories = _.uniqBy(
-          doctor?.patient_stories,
-          function (obj: { title: string; url: string; description: string }) {
-            return obj.title;
+        for (const award of doctor?.awards || []) {
+          if (typeof award === "object" && award.year) {
+            award.year = await this.convertYearToNumber(award.year);
           }
-        ).map((stories) => {
-          if (stories.url || stories.title || stories.description)
-            return {
-              url: stories.url,
-              title: stories.title,
-              description: stories.description,
-            };
-        });
-
+        }
         doctor.registrations = _.uniqBy(
-          doctor?.registrations,
-          (obj: {
-            council_name: string;
-            year_registered: string;
-            registration_number: string;
-          }) => obj.registration_number
+          Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+          (obj: { registration_number: string }) => obj.registration_number
         );
 
-        for (const registration of doctor?.registrations) {
-          registration.year_registered = registration?.year_registered
-            ? await this.convertYearToNumber(registration?.year_registered)
-            : null;
+        for (const registration of doctor?.registrations || []) {
+          if (
+            typeof registration === "object" &&
+            registration.year_registered
+          ) {
+            registration.year_registered = await this.convertYearToNumber(
+              registration.year_registered
+            );
+          }
         }
 
         doctor.educations = _.uniqBy(
-          doctor?.educations,
-          (obj: {
-            field_of_study: string;
-            course: string;
-            college: string;
-            graduation_year: string;
-          }) => obj.course
+          Array.isArray(doctor?.educations) ? doctor?.educations : [],
+          (obj: { course: string }) => obj.course
         );
 
-        for (const education of doctor?.educations) {
-          education.graduation_year = education?.graduation_year
-            ? await this.convertYearToNumber(education?.graduation_year)
-            : null;
+        for (const education of doctor?.educations || []) {
+          if (typeof education === "object" && education.graduation_year) {
+            education.graduation_year = await this.convertYearToNumber(
+              education.graduation_year
+            );
+          }
         }
 
         doctor.experience = _.uniqBy(
-          doctor?.experience,
-          (obj: {
-            role: string;
-            organization: string;
-            started_at: string;
-            ended_at: string;
-          }) => obj.organization
+          Array.isArray(doctor?.experience) ? doctor?.experience : [],
+          (obj: { organization: string }) => obj.organization
         );
 
-        for (const experience of doctor?.experience) {
-          experience.started_at = experience?.started_at
-            ? await this.convertYearToNumber(experience?.started_at)
-            : null;
-          experience.ended_at = experience?.ended_at
-            ? await this.convertYearToNumber(experience?.ended_at)
-            : null;
+        for (const experience of doctor?.experience || []) {
+          if (typeof experience === "object") {
+            experience.started_at = experience.started_at
+              ? await this.convertYearToNumber(experience.started_at)
+              : null;
+            experience.ended_at = experience.ended_at
+              ? await this.convertYearToNumber(experience.ended_at)
+              : null;
+          }
         }
+
+        // Filter and get unique patient stories by title
+        doctor.patientStories = _.uniqBy(
+          Array.isArray(doctor?.patient_stories) ? doctor?.patient_stories : [],
+          (story: { title: string; url: string; description: string }) =>
+            story.title
+        )
+          .map((story) => {
+            if (
+              typeof story === "object" &&
+              (story.url !== null ||
+                story.title !== null ||
+                story.description !== null)
+            ) {
+              return {
+                url: story.url,
+                title: story.title,
+                description: story.description,
+              };
+            }
+            return null;
+          })
+          .filter((story) => story !== null); // Filter out null entries
 
         const specializations = await this.doctorRepo.getDoctorSpecializations(
           doctor?.id
@@ -2712,7 +2716,7 @@ class DoctorService {
                 let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                   firstLevelAreaIds[i]
                 );
-                areaIds.push(...secondLevelAreaIds);
+                if (secondLevelAreaIds) areaIds.push(...secondLevelAreaIds);
               }
             }
 
