@@ -197,7 +197,17 @@ class DoctorService {
             xPublicUrl
           );
           doctor.memberships = [...new Set(doctor.memberships)];
-          doctor.educationsArr = [...new Set(doctor.educationsArr)];
+          // Check if doctor.educationsArr is a string
+          if (typeof doctor.educationsArr === "string") {
+            // Parse the string into an array of objects
+            doctor.educationsArr = JSON.parse(doctor.educationsArr);
+          }
+
+          // Ensure doctor.educationsArr is an array
+          if (Array.isArray(doctor.educationsArr)) {
+            // Get unique values in the array
+            doctor.educationsArr = [...new Set(doctor.educationsArr)];
+          }
 
           doctor.experience = _.uniqBy(
             doctor?.experience,
@@ -1772,66 +1782,72 @@ class DoctorService {
           doctor.specializations =
             await this.doctorRepo.getDoctorSpecializations(doctor?.id);
 
-          doctor.memberships = [...new Set(doctor.memberships)];
+          if (typeof doctor.memberships === "string") {
+            // Parse the string into an array of objects
+            doctor.memberships = JSON.parse(doctor.memberships);
+          }
+
+          // Ensure doctor.memberships is an array
+          if (Array.isArray(doctor.memberships)) {
+            // Get unique values in the array
+            doctor.memberships = [...new Set(doctor.memberships)];
+          }
 
           doctor.awards = _.uniqBy(
-            doctor?.awards,
-            (obj: { name: string; year: string }) => obj.name
-          ).map((award) => {
-            return {
-              name: award.name,
-              year: award.year,
-            };
-          });
+            Array.isArray(doctor?.awards) ? doctor?.awards : [],
+            (obj: { name: string }) => obj.name
+          );
+
+          for (const award of doctor?.awards || []) {
+            if (typeof award === "object" && award.year) {
+              award.year = await this.convertYearToNumber(award.year);
+            }
+          }
 
           doctor.registrations = _.uniqBy(
-            doctor?.registrations,
-            (obj: {
-              council_name: string;
-              year_registered: string;
-              registration_number: string;
-            }) => obj.registration_number
-          ).map((registration) => {
-            return {
-              council_name: registration.council_name,
-              year_registered: registration.year_registered,
-              registration_number: registration.registration_number,
-            };
-          });
+            Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+            (obj: { registration_number: string }) => obj.registration_number
+          );
+
+          for (const registration of doctor?.registrations || []) {
+            if (
+              typeof registration === "object" &&
+              registration.year_registered
+            ) {
+              registration.year_registered = await this.convertYearToNumber(
+                registration.year_registered
+              );
+            }
+          }
 
           doctor.educations = _.uniqBy(
-            doctor?.educations,
-            (obj: {
-              field_of_study: string;
-              course: string;
-              college: string;
-              graduation_year: string;
-            }) => obj.course
-          ).map((education) => {
-            return {
-              field_of_study: education.field_of_study,
-              course: education.course,
-              college: education.college,
-              graduation_year: education.graduation_year,
-            };
-          });
+            Array.isArray(doctor?.educations) ? doctor?.educations : [],
+            (obj: { course: string }) => obj.course
+          );
+
+          for (const education of doctor?.educations || []) {
+            if (typeof education === "object" && education.graduation_year) {
+              education.graduation_year = await this.convertYearToNumber(
+                education.graduation_year
+              );
+            }
+          }
 
           doctor.experience = _.uniqBy(
-            doctor?.experience,
-            (obj: {
-              role: string;
-              organization: string;
-              started_at: string;
-              ended_at: string;
-            }) => obj.organization
-          ).map((experience) => {
-            return {
-              role: experience.role,
-              organization: experience.organization,
-              started_at: experience.started_at,
-              ended_at: experience.ended_at,
-            };
-          });
+            Array.isArray(doctor?.experience) ? doctor?.experience : [],
+            (obj: { organization: string }) => obj.organization
+          );
+
+          for (const experience of doctor?.experience || []) {
+            if (typeof experience === "object") {
+              experience.started_at = experience.started_at
+                ? await this.convertYearToNumber(experience.started_at)
+                : null;
+              experience.ended_at = experience.ended_at
+                ? await this.convertYearToNumber(experience.ended_at)
+                : null;
+            }
+          }
 
           doctor.visits = _.uniqBy(
             doctor?.visits,
@@ -1853,6 +1869,13 @@ class DoctorService {
               city_slug: facility.city_slug,
             };
           });
+          console.log(
+            doctor?.awards,
+            doctor?.educations,
+            doctor?.specializations,
+            doctor?.visits,
+            doctor?.memberships
+          );
 
           const awards_data = await this.stringifyArray(
             doctor?.awards,

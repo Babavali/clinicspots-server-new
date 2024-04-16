@@ -427,6 +427,20 @@ export default class UtilityService {
     }
   }
 
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      } else if (typeof obj[key] === "object") {
+        this.parseJSONFields(obj[key]); // Recursively parse nested objects
+      }
+    }
+  }
+
   async generateAnswer(question) {
     try {
       return await generateAnswer(question);
