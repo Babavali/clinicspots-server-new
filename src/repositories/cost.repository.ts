@@ -29,6 +29,7 @@ import {
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
   protected locationRepo = container.cradle.locationRepo;
+  protected utilityService = container.cradle.utilityService;
 
   async getCostFromServiceIds(serviceIds: number[]) {
     try {
@@ -110,6 +111,9 @@ class CostRepository {
                 { locId: cityIds }
               )
               .getRawMany();
+            allCostPages.forEach((obj) =>
+              this.utilityService.parseJSONFields(obj)
+            );
           } else {
             allCostPages = await getQueryManager()
               .createQueryBuilder(Page, "page")
@@ -123,6 +127,10 @@ class CostRepository {
               .where("page.type = 'custom_cost_page' AND page.is_active = 1")
               .andWhere("cost.location_type = 'Country'")
               .getRawMany();
+
+            allCostPages.forEach((obj) =>
+              this.utilityService.parseJSONFields(obj)
+            );
           }
 
           let costCategoryPages: any[] = [];
@@ -220,6 +228,7 @@ class CostRepository {
               }
             }
           }
+
           if (costCategoryPages.length > 0) {
             await redisClient.set(
               `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country?.id}`,
@@ -325,6 +334,8 @@ class CostRepository {
               { locId: countryId }
             )
             .getRawMany();
+
+          costPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
           if (costPages.length === 0) {
             return [];
           }
@@ -492,6 +503,8 @@ class CostRepository {
               )
               .getRawMany();
           }
+          costPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
+
           if (costPages.length === 0) {
             return [];
           }

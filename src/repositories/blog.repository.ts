@@ -10,7 +10,9 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
+import { container } from "../loaders/container";
 class BlogRepository {
+  protected utilityService = container.cradle.utilityService;
   async getBlogBySlug(blogSlug: string) {
     try {
       if (blogSlug) {
@@ -89,6 +91,8 @@ class BlogRepository {
               "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
             )
             .getRawOne();
+
+          this.utilityService.parseJSONFields(blogPage);
 
           await redisClient.set(
             `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`,
@@ -181,6 +185,8 @@ class BlogRepository {
             )
             .where("blog.page_id = :pageId AND blog.status_id = 1", { pageId })
             .getRawOne();
+
+          this.utilityService.parseJSONFields(blogPage);
 
           await redisClient.set(
             `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`,
@@ -446,13 +452,15 @@ class BlogRepository {
             "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
           );
 
-        const blogs = await blogListing
+        let blogs = await blogListing
           .where("blog.status_id = 1")
           .groupBy("blog.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .orderBy("blog.created_at", "DESC")
           .getRawMany();
+
+        blogs.forEach((blog) => this.utilityService.parseJSONFields(blog));
 
         const total = await blogListing.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
@@ -475,7 +483,7 @@ class BlogRepository {
 
   async blogRss() {
     try {
-      return await getQueryManager()
+      const blogRss = await getQueryManager()
         .createQueryBuilder(Blog, "blog")
         .select([
           "blog.id AS id",
@@ -503,6 +511,10 @@ class BlogRepository {
         .limit(10)
         .orderBy("blog.created_at", "DESC")
         .getRawMany();
+
+      blogRss.forEach((blog) => this.utilityService.parseJSONFields(blog));
+
+      return blogRss;
     } catch (err: any) {
       handleDbException(err);
     }

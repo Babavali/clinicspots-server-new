@@ -33,6 +33,7 @@ class PatientStoryService {
   protected costRepo = container.cradle.costRepository;
   protected cityRepo = container.cradle.cityRepository;
   protected locationRepo = container.cradle.locationRepo;
+  protected utilityService = container.cradle.utilityService;
 
   async patientStoryListing(
     xPublicUrl: string,
@@ -729,6 +730,10 @@ class PatientStoryService {
           .orderBy("question.created_at", "DESC")
           .where("question.status_id = 1 and answer.status_id = 1")
           .execute();
+
+        questions.forEach((question) =>
+          this.utilityService.parseJSONFields(question)
+        );
 
         related_questions.questions_count = questions?.length;
         related_questions.label = `Question and Answers (${questions.length})`;

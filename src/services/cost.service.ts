@@ -54,6 +54,7 @@ class CostService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected stateRepo = container.cradle.stateRepository;
   protected quesAnsService = container.cradle.quesAnsService;
+  protected utilityService = container.cradle.utilityService;
 
   async costCategoryListingPage(
     customPage: Page | undefined,
@@ -84,6 +85,7 @@ class CostService {
         category,
         country
       );
+      console.log(pages);
 
       const result: any[] = [];
       pages.map((page) => {
@@ -331,6 +333,7 @@ class CostService {
       const countryData = await this.countryRepository.getCountryById(
         slugs?.sluggable_id
       );
+
       const categories = await this.costRepository.getCostCountryListingPage(
         slugs
       );
@@ -1161,6 +1164,8 @@ class CostService {
             })
             .getRawOne();
 
+          this.utilityService.parseJSONFields(customFacilityListing);
+
           let custom_facility_listing_ids = [];
 
           if (customFacilityListing) {
@@ -1456,6 +1461,7 @@ class CostService {
               is_active: 1,
             })
             .getRawOne();
+          this.utilityService.parseJSONFields(customDoctorListing);
 
           let custom_doctor_listing_ids = [];
 

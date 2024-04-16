@@ -22,6 +22,7 @@ import { generateAnswer } from "../utils/scripts/generateAnswer";
 class QuestionAnswerRepository {
   protected specRepo = container.cradle.specializationRepo;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected utilityService = container.cradle.utilityService;
 
   async submitQuestion(body: Question & User & { question_id: number }) {
     try {
@@ -170,6 +171,10 @@ class QuestionAnswerRepository {
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
 
+        resultedQuestions.forEach((question) =>
+          this.utilityService.parseJSONFields(question)
+        );
+
         const total = await Questions.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
         await redisClient.set(
@@ -246,6 +251,11 @@ class QuestionAnswerRepository {
             .where("question.status_id = 1 and answer.status_id = 1")
             .limit(5)
             .execute();
+
+          Questions.forEach((question) =>
+            this.utilityService.parseJSONFields(question)
+          );
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(Questions),
@@ -324,6 +334,10 @@ class QuestionAnswerRepository {
             .limit(questionCount)
             .getRawMany();
 
+          Questions.forEach((question) =>
+            this.utilityService.parseJSONFields(question)
+          );
+
           await redisClient.set(
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_IDS}#${categoryIds}`,
             JSON.stringify(Questions),
@@ -399,6 +413,10 @@ class QuestionAnswerRepository {
             .orderBy("answer.created_at", "DESC")
             .limit(questionCount)
             .getRawMany();
+
+          Questions.forEach((question) =>
+            this.utilityService.parseJSONFields(question)
+          );
 
           await redisClient.set(
             `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.TAG_IDS}#${tagIds}`,
@@ -535,6 +553,8 @@ class QuestionAnswerRepository {
             .andWhere("question.status_id = 1")
             .groupBy("question.id")
             .getRawOne();
+
+          this.utilityService.parseJSONFields(question);
 
           if (question) {
             result = question;
