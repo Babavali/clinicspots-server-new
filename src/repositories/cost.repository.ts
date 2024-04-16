@@ -220,6 +220,7 @@ class CostRepository {
               }
             }
           }
+
           if (costCategoryPages.length > 0) {
             await redisClient.set(
               `${REDIS_KEYS.COST_CATEGORY_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${category?.id}:${ASSISTED_KEYS.COUNTRY_ID}#${country?.id}`,

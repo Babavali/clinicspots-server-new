@@ -1007,8 +1007,6 @@ class DoctorRepository {
       const redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}`;
       const cacheResults = await redisClient.get(redisKey);
 
-      console.log(redisKey);
-
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
 
