@@ -270,7 +270,7 @@ class DoctorRepository {
               .leftJoin("doctor.doctor_visits", "docVisits")
               .leftJoin("docVisits.facility", "docFacility");
 
-            if (firstLevelAreaIds.length > 0) {
+            if (firstLevelAreaIds?.length > 0) {
               let areaIds: number[] = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
@@ -745,7 +745,7 @@ class DoctorRepository {
                 )
                 .leftJoin("doctor.doctor_visits", "docVisits")
                 .leftJoin("docVisits.facility", "docFacility");
-              if (firstLevelAreaIds.length > 0) {
+              if (firstLevelAreaIds?.length > 0) {
                 let areaIds: number[] = [...firstLevelAreaIds];
                 for (let i = 0; i < firstLevelAreaIds.length; i++) {
                   let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
