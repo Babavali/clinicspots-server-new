@@ -2708,10 +2708,10 @@ class DoctorService {
               );
               firstLevelAreaIds = firstLevelAreaIds.splice(0, 5);
             }
+            let areaIds: number[] = [];
 
-            let areaIds: number[] = [...firstLevelAreaIds];
-
-            if (firstLevelAreaIds.length > 0) {
+            if (firstLevelAreaIds?.length > 0) {
+              areaIds = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                   firstLevelAreaIds[i]
