@@ -12,7 +12,6 @@ import {
 import { Area } from "../entity/area.entity";
 import { Slug } from "../entity/slug.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
-import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
 import { GetAreaEntity, GetSpecEntity } from "../types/GetEntity.type";
 import { ENTITY } from "../utils/enums/entity.enum";
@@ -22,7 +21,6 @@ import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class AreaRepository {
-  private utilityService = container.cradle.utilityService;
   async getAreaBySlug(areaSlug: string | undefined): Promise<GetAreaEntity> {
     try {
       let result: GetAreaEntity = null;
@@ -55,7 +53,7 @@ class AreaRepository {
             .where("slug.slug = :areaSlug", { areaSlug })
             .getRawOne();
 
-          this.utilityService.parseJSONFields(area);
+          this.parseJSONFields(area);
 
           if (area) {
             result = area;
@@ -426,7 +424,7 @@ class AreaRepository {
             .having("COUNT(DISTINCT doc.id) > 3")
             .getRawMany();
 
-          areas.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          areas.forEach((obj) => this.parseJSONFields(obj));
 
           if (areas.length > 0) result = areas;
 
@@ -439,6 +437,18 @@ class AreaRepository {
       return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 

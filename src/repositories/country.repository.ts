@@ -652,7 +652,7 @@ class CountryRepository {
 
           const services = await servicesQB.limit(10).getRawMany();
 
-          services.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          services.forEach((obj) => this.parseJSONFields(obj));
 
           if (services?.length > 0) result = services;
 
@@ -665,6 +665,18 @@ class CountryRepository {
       return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 

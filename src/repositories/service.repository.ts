@@ -59,7 +59,7 @@ class ServiceRepository {
             .andWhere("sluggable_type = 'Service'")
             .getRawOne();
 
-          this.utilityService.parseJSONFields(slug);
+          this.parseJSONFields(slug);
 
           await redis.set(
             `${REDIS_KEYS.SERVICE_BY_SLUG}:${ASSISTED_KEYS.SERVICE_SLUG}#${serviceSlug}`,
@@ -75,6 +75,18 @@ class ServiceRepository {
       return null;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 

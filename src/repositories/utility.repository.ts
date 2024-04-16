@@ -5,7 +5,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Page, View } from "../entity";
+import { View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
@@ -120,23 +120,23 @@ class UtilityRepository {
     }
   }
 
-  async getCustomDoctorsFromURLs(urls: string[]) {
-    try {
-      const doctors = await getQueryManager()
-        .createQueryBuilder(Page, "page")
-        .select([
-          "page.url AS url",
-          "page.meta_data AS meta_data",
-          "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
-        ])
-        .where("page.url IN (:...urls)", { urls })
-        .getRawMany();
-      doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
-      return doctors;
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
+  // async getCustomDoctorsFromURLs(urls: string[]) {
+  //   try {
+  //     const doctors = await getQueryManager()
+  //       .createQueryBuilder(Page, "page")
+  //       .select([
+  //         "page.url AS url",
+  //         "page.meta_data AS meta_data",
+  //         "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
+  //       ])
+  //       .where("page.url IN (:...urls)", { urls })
+  //       .getRawMany();
+  //     doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
+  //     return doctors;
+  //   } catch (err: any) {
+  //     handleDbException(err);
+  //   }
+  // }
 
   async getViewCount(
     entityId: number,
