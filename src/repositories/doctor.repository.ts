@@ -400,9 +400,9 @@ class DoctorRepository {
           .addOrderBy("doctor.start_year", "ASC")
           .getRawMany();
 
-        ResultedDoctors.forEach((obj) =>
-          this.utilityService.parseJSONFields(obj)
-        );
+        // ResultedDoctors.forEach((obj) =>
+        //   this.utilityService.parseJSONFields(obj)
+        // );
 
         const ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
@@ -798,9 +798,9 @@ class DoctorRepository {
           .addOrderBy("doctor.start_year", "ASC")
           .getRawMany();
 
-        ResultedDoctors.forEach((obj) =>
-          this.utilityService.parseJSONFields(obj)
-        );
+        // ResultedDoctors.forEach((obj) =>
+        //   this.utilityService.parseJSONFields(obj)
+        // );
         const ResultedDoctorIds = _.map(ResultedDoctors, "id");
 
         let doctorsArr: any = [];
@@ -951,7 +951,7 @@ class DoctorRepository {
             .limit(5)
             .getRawMany();
 
-          blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           blogPages.forEach((blog) => {
             result.push({
@@ -1095,7 +1095,7 @@ class DoctorRepository {
           .andWhere("doctor.status_id = 1")
           .getRawOne();
 
-        doctor.forEach((obj) => this.utilityService.parseJSONFields(obj));
+        this.utilityService.parseJSONFields(doctor);
 
         await redisClient.set(redisKey, JSON.stringify(doctor), {
           EX: EXPIRY.TWO_DAYS,
@@ -1147,9 +1147,9 @@ class DoctorRepository {
               "slug.sluggable_type = 'Specialization'"
             )
             .getRawMany();
-          specializations.forEach((obj) =>
-            this.utilityService.parseJSONFields(obj)
-          );
+          // specializations.forEach((obj) =>
+          //   this.utilityService.parseJSONFields(obj)
+          // );
           if (specializations.length > 0) result = specializations;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -1202,7 +1202,7 @@ class DoctorRepository {
             )
             .getRawMany();
 
-          services.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          // services.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           if (services.length > 0) result = services;
 
@@ -1251,7 +1251,7 @@ class DoctorRepository {
             }
           )
           .getRawOne();
-        this.utilityService.parseJSONFields(ratings);
+        // this.utilityService.parseJSONFields(ratings);
 
         await redisClient.set(
           `${REDIS_KEYS.DOCTOR_RATING}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
@@ -1293,7 +1293,7 @@ class DoctorRepository {
           )
           .getRawMany();
 
-        citations.forEach((obj) => this.utilityService.parseJSONFields(obj));
+        // citations.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
         await redisClient.set(
           `${REDIS_KEYS.DOCTOR_CITATION}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
@@ -1394,7 +1394,7 @@ class DoctorRepository {
             .where("doctor.id = :id", { id })
             .getRawOne();
 
-          this.utilityService.parseJSONFields(result);
+          // this.utilityService.parseJSONFields(result);
 
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
@@ -1447,7 +1447,7 @@ class DoctorRepository {
         .orderBy("answer.created_at", "DESC");
       if (limit) answers.limit(limit);
       answers = await answers.getRawMany();
-      answers.forEach((obj) => this.utilityService.parseJSONFields(obj));
+      // answers.forEach((obj) => this.utilityService.parseJSONFields(obj));
       await redisClient.set(
         `${REDIS_KEYS.DOCTOR_ANSWERS}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}${
           limit ? `:${ASSISTED_KEYS.LIMIT}#${limit}` : ""
@@ -1493,7 +1493,7 @@ class DoctorRepository {
             { phone }
           )
           .getRawOne();
-        this.utilityService.parseJSONFields(doctor);
+        // this.utilityService.parseJSONFields(doctor);
         if (doctor)
           await redisClient.set(redisKey, JSON.stringify(doctor), {
             EX: EXPIRY.THIRTY_DAYS, //30 days
@@ -1649,7 +1649,7 @@ class DoctorRepository {
           .andWhere("doctor.promotion = 1")
           .getRawMany();
 
-        result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+        // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
         if (result)
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -1715,7 +1715,7 @@ class DoctorRepository {
         .andWhere(`actionables.created_at <= '${endDate}'`);
 
       const result = await actionablesQB.getRawMany();
-      result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+      // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return result;
     } catch (error: any) {
       handleDbException(error);
