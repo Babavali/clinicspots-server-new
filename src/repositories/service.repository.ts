@@ -29,9 +29,7 @@ import {
 } from "../types/GetEntity.type";
 import { sendRedisResponse } from "../utils/index.util";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
-import { container } from "../loaders/container";
 class ServiceRepository {
-  protected utilityService = container.cradle.utilityService;
   async getServiceBySlug(serviceSlug: string): Promise<GetServiceEntity> {
     try {
       if (serviceSlug) {

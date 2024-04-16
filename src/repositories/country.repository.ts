@@ -35,7 +35,6 @@ import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { container } from "../loaders/container";
 class CountryRepository {
   protected categoryRepo = container.cradle.categoryRepo;
-  protected utilityService = container.cradle.utilityService;
 
   async getCountryBySlug(slug: string): Promise<GetCountryEntity> {
     try {

@@ -14,7 +14,6 @@ import moment from "moment";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
-  protected utilityService = container.cradle.utilityService;
   async addClick(body: {
     entity_id: number;
     entity_type: string;
