@@ -53,6 +53,8 @@ class AreaRepository {
             .where("slug.slug = :areaSlug", { areaSlug })
             .getRawOne();
 
+          this.parseJSONFields(area);
+
           if (area) {
             result = area;
           }
@@ -422,6 +424,8 @@ class AreaRepository {
             .having("COUNT(DISTINCT doc.id) > 3")
             .getRawMany();
 
+          areas.forEach((obj) => this.parseJSONFields(obj));
+
           if (areas.length > 0) result = areas;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -433,6 +437,18 @@ class AreaRepository {
       return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 
