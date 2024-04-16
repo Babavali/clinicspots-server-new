@@ -2,6 +2,7 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { Employee, Media, PatientStory, Slug } from "../entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
+import { container } from "../loaders/container";
 import { redisClient } from "../loaders/redis";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
@@ -9,6 +10,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 
 class PatientStoryRepository {
+  protected utilityService = container.cradle.utilityService;
   async getPatientStoryListing(pageOptionsDto: PageOptionsDto) {
     try {
       const cacheResults = await redisClient.get(
@@ -56,6 +58,10 @@ class PatientStoryRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
+
+        patientStories.forEach((patientStory) =>
+          this.utilityService.parseJSONFields(patientStory)
+        );
 
         const total = await patientStoryList.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
@@ -170,6 +176,8 @@ class PatientStoryRepository {
             "slug.sluggable_id = patient_story.id and slug.sluggable_type = 'PatientStory'"
           )
           .getRawOne();
+
+        this.utilityService.parseJSONFields(patientStory);
 
         if (patientStory)
           await redisClient.set(

@@ -435,8 +435,6 @@ export default class UtilityService {
         } catch (error) {
           // Do nothing if parsing fails
         }
-      } else if (typeof obj[key] === "object") {
-        this.parseJSONFields(obj[key]); // Recursively parse nested objects
       }
     }
   }
