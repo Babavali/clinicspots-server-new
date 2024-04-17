@@ -330,6 +330,7 @@ class BlogRepository {
               langCode: lang_code,
             })
             .getRawOne();
+          this.utilityService.parseJSONFields(translatedBlog);
 
           if (translatedBlog?.id) result = translatedBlog;
           await redisClient.set(redisKey, JSON.stringify(result), {
