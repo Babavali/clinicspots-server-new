@@ -1,7 +1,6 @@
 {
   "name": "clinicspots-server-new",
   "version": "1.0.0",
-  "type": "module",
   "description": "Clinicspots Backend",
   "main": "build/app.js",
   "scripts": {
