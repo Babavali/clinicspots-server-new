@@ -252,7 +252,7 @@ class FacilityRepository {
             .groupBy("doctor.id")
             .limit(10)
             .getRawMany();
-          result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           if (doctors.length > 0) result = doctors;
 
