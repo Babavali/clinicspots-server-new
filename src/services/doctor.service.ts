@@ -2330,11 +2330,12 @@ class DoctorService {
           youtube_profile_link: doctor?.youtube_profile_link,
           youtube_link: doctor?.youtube_link,
         };
-
+        console.log(doctor.facilitySlug);
         const docFacilities = await this.getDoctorFacilities(
           doctor?.facilitySlug,
           serializedDoctor.id
         );
+        console.log(docFacilities);
         const doctorAutomatedFaqs = await this.getAutomatedFaqs(
           serializedDoctor,
           docFacilities
@@ -3256,7 +3257,9 @@ class DoctorService {
                   facilityId: facility?.id,
                 })
                 .getRawMany();
-
+              doctorVisits.forEach((visit) =>
+                this.utilityService.parseJSONFields(visit)
+              );
               doctorVisits = doctorVisits.map((obj) => {
                 return {
                   on_call: obj.on_call === 1 ? true : false,
