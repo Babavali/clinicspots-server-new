@@ -2,7 +2,7 @@ import "reflect-metadata";
 import _ from "lodash";
 import { DataSource } from "typeorm";
 
-const rootDir = process.env.NODE_ENV === "development" ? "src" : "build";
+const rootDir = "build";
 
 export const AppDataSource = new DataSource({
   type: "mysql",
