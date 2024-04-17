@@ -3,7 +3,8 @@ import { Page } from "../entity/page.entity";
 import { AppDataSource } from "../loaders/dataSource";
 import Logger from "../loaders/logger";
 import { Translation } from "../entity";
-
+import { container } from "../loaders/container";
+const utilityService = container.cradle.utilityService;
 export default async function (
   req: Request,
   _res: Response,
@@ -13,10 +14,11 @@ export default async function (
     if (req.header("previousurl")) {
       const urlComponents = new URL(req.header("previousurl")!);
       //@ts-ignore
-      req.previousURL = `${urlComponents?.pathname}${urlComponents.searchParams.get("page")
-        ? `?page=${urlComponents.searchParams.get("page")}`
-        : "" || ""
-        }`;
+      req.previousURL = `${urlComponents?.pathname}${
+        urlComponents.searchParams.get("page")
+          ? `?page=${urlComponents.searchParams.get("page")}`
+          : "" || ""
+      }`;
     }
 
     if (req.header("X-PUBLIC-URL")) {
@@ -24,10 +26,11 @@ export default async function (
       Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
       /** Fetching only page query parameter */
       //@ts-ignore
-      req.xPublicUrl = `${urlComponents?.pathname}${urlComponents.searchParams.get("page")
-        ? `?page=${urlComponents.searchParams.get("page")}`
-        : "" || ""
-        }`;
+      req.xPublicUrl = `${urlComponents?.pathname}${
+        urlComponents.searchParams.get("page")
+          ? `?page=${urlComponents.searchParams.get("page")}`
+          : "" || ""
+      }`;
 
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
@@ -39,9 +42,9 @@ export default async function (
             urlComponents.pathname.length - 1
           ) === "/"
             ? urlComponents.pathname.substring(
-              0,
-              urlComponents.pathname.length - 1
-            )
+                0,
+                urlComponents.pathname.length - 1
+              )
             : urlComponents.pathname;
 
         const page = await AppDataSource.createQueryBuilder()
@@ -66,6 +69,8 @@ export default async function (
               { langCode: req.query?.lang_code, pageId: page.id }
             )
             .getOne();
+
+          utilityService.parseJSONFields(translatedPage);
         }
 
         if (translatedPage && page) {

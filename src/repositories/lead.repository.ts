@@ -46,6 +46,8 @@ class LeadRepository {
             })
             .getRawMany();
 
+          result.forEach((obj) => this.parseJSONFields(obj));
+
           await redisClient.set(
             `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_IDS}#${templateIds}`,
             JSON.stringify(result),
@@ -61,6 +63,18 @@ class LeadRepository {
       return [];
     } catch (err: any) {
       throw handleDbException(err);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 
