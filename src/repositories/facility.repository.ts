@@ -223,6 +223,7 @@ class FacilityRepository {
               "media.name AS media",
               "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
               "JSON_ARRAYAGG(docedu.course) AS educations",
+              "doctor.promotion AS promotion",
             ])
             .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
             .innerJoin(

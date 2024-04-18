@@ -1095,7 +1095,16 @@ class FacilityService {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
-              visiting_hours: doctor.visiting_hours?.display,
+              visiting_hours: {
+                Mon: doctor.visiting_hours?.display?.Mon,
+                Tue: doctor.visiting_hours?.display?.Tue,
+                Wed: doctor.visiting_hours?.display?.Wed,
+                Thu: doctor.visiting_hours?.display?.Thu,
+                Fri: doctor.visiting_hours?.display?.Fri,
+                Sat: doctor.visiting_hours?.display?.Sat,
+                Sun: doctor.visiting_hours?.display?.Sun,
+                ...doctor.visiting_hours?.display,
+              },
               availability: this.getAvailabilityAttribute(
                 doctor.visiting_hours
               ),
