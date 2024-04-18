@@ -125,7 +125,9 @@ class CostRepository {
               .andWhere("cost.location_type = 'Country'")
               .getRawMany();
           }
-
+          allCostPages.forEach((page) =>
+            this.utilityService.parseJSONFields(page)
+          );
           let costCategoryPages: any[] = [];
 
           for (let costPage of allCostPages) {
@@ -330,7 +332,9 @@ class CostRepository {
           if (costPages.length === 0) {
             return [];
           }
-
+          costPages.forEach((page) =>
+            this.utilityService.parseJSONFields(page)
+          );
           await redisClient.set(
             `${REDIS_KEYS.COUTNRY_CATEGORY_IDS}:${ASSISTED_KEYS.COUNTRY_ID}#${countryId}`,
             JSON.stringify(costPages),
