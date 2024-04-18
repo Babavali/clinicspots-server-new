@@ -48,6 +48,7 @@ export default ({ app }: { app: Application }) => {
     "https://www.clinicspots.com",
     "https://www.dev.clinicspots.com",
     "https://api.app.clinicspots.com",
+    "https://test.clinicspots.com",
   ];
   app.use(
     cors({
