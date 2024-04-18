@@ -29,6 +29,7 @@ import {
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
   protected locationRepo = container.cradle.locationRepo;
+  protected utilityService = container.cradle.utilityService;
 
   async getCostFromServiceIds(serviceIds: number[]) {
     try {
@@ -496,6 +497,9 @@ class CostRepository {
           if (costPages.length === 0) {
             return [];
           }
+          costPages.forEach((page) =>
+            this.utilityService.parseJSONFields(page)
+          );
           let categoriesOfCostPages: string[] = [];
           for (const costPage of costPages) {
             if (costPage?.meta_data?.category?.id)
