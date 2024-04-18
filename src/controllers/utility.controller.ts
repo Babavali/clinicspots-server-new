@@ -17,6 +17,7 @@ class UtilityController {
     this.sendEmail = this.sendEmail.bind(this);
     this.getFacilityLeads = this.getFacilityLeads.bind(this);
     this.generateAnswer = this.generateAnswer.bind(this);
+    this.rateAnswer = this.rateAnswer.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -95,6 +96,22 @@ class UtilityController {
   async generateAnswer(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.generateAnswer(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async rateAnswer(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.rateAnswer(
+        parseInt(req.params.answerId as string, 10),
+        req.body
+      );
       return sendResponse(
         res,
         { success: true, data: result },

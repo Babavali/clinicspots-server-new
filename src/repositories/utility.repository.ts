@@ -12,6 +12,8 @@ import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { Review } from "../entity/review.entity";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -172,6 +174,25 @@ class UtilityRepository {
       return viewQB.getRawOne();
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async rateAnswer(answerId: number, body: any) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(Review)
+        .values({
+          ...body,
+          entity_id: answerId,
+          entity_type: REVIEW_ENTITY_TYPE.ANSWER,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 }

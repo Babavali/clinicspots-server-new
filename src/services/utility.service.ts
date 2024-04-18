@@ -21,6 +21,8 @@ import { validationRulesFacilityListing } from "../utils/validationRules";
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { generateAnswer } from "../utils/scripts/generateAnswer";
+import { Rating } from "../utils/enums/rating.enum";
+import BadRequestException from "../exceptions/badRequest.exception";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -453,6 +455,25 @@ export default class UtilityService {
         latitude,
         longitudet
       );
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async rateAnswer(answerId: number, body: any) {
+    try {
+      if (
+        body.rating === Rating.ONE ||
+        body.rating === Rating.TWO ||
+        body.rating === Rating.THREE ||
+        body.rating === Rating.FOUR ||
+        body.rating === Rating.FIVE
+      )
+        await this.utilityRepository.rateAnswer(answerId, body);
+      else {
+        throw new BadRequestException({ message: "Invalid Rating" });
+      }
+      return true;
     } catch (err: any) {
       throw err;
     }
