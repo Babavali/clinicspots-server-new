@@ -2330,12 +2330,10 @@ class DoctorService {
           youtube_profile_link: doctor?.youtube_profile_link,
           youtube_link: doctor?.youtube_link,
         };
-        console.log(doctor.facilitySlug);
         const docFacilities = await this.getDoctorFacilities(
           doctor?.facilitySlug,
           serializedDoctor.id
         );
-        console.log(docFacilities);
         const doctorAutomatedFaqs = await this.getAutomatedFaqs(
           serializedDoctor,
           docFacilities
