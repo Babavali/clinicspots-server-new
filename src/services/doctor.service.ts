@@ -2162,6 +2162,7 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
+      console.log(redisKey);
 
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
@@ -3152,6 +3153,7 @@ class DoctorService {
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
+        console.log(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
@@ -3211,7 +3213,8 @@ class DoctorService {
               if (facility?.landmark && fullAddress.length === 0)
                 fullAddress = `${facility?.landmark}`;
               visitingFacility.full_address = fullAddress;
-              visitingFacility.calling_number = facility?.phone;
+              visitingFacility.calling_number =
+                facility?.phone || facility?.emergency_number;
               visitingFacility.map_link =
                 facility?.latitude && facility?.longitude
                   ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
