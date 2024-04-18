@@ -508,6 +508,9 @@ class CostRepository {
           if (costPages.length === 0) {
             return [];
           }
+          costPages.forEach((page) =>
+            this.utilityService.parseJSONFields(page)
+          );
           let categoriesOfCostPages: string[] = [];
           for (const costPage of costPages) {
             if (costPage?.meta_data?.category?.id)
