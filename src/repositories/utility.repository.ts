@@ -156,14 +156,25 @@ class UtilityRepository {
         .andWhere("view.type = :type", { type });
 
       let startDate;
+      let endDate;
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment(filteringObj.date)
+          .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment()
+          .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
-      viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
+      viewQB = viewQB
+        .andWhere(`view.date >= '${startDate}'`)
+        .andWhere(`view.date <= '${endDate}'`);
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
