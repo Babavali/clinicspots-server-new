@@ -266,6 +266,7 @@ class LeadService {
       }
       if (flag === 1 && process.env.NODE_ENV === "production") {
         const customerEmail = "alper.dentafly@gmail.com";
+        const cc = "mrigank@clinicspots.com";
         const leadService = new EmailService();
         const from = "support@clinicspots.com";
         const to = customerEmail;
@@ -300,7 +301,7 @@ class LeadService {
           (isCounterPresent && isCounterPresent.count < 50)
         ) {
           await leadService
-            .sendMail(from, to, subject, html)
+            .sendMail(from, to, subject, html, null, cc)
             .then(async (_res) => {
               if (!isCounterPresent) {
                 await getQueryManager()
