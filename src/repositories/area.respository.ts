@@ -322,7 +322,7 @@ class AreaRepository {
             );
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
-            if (nearByAreaIds.length > 0)
+            if (nearByAreaIds?.length > 0)
               areaArray = await getQueryManager()
                 .createQueryBuilder(Area, "area")
                 .select([

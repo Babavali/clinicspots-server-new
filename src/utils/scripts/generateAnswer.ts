@@ -1,5 +1,6 @@
 import { default as axios } from "axios";
 import Connection from "./connection";
+import { attachQuestionCategory } from "./attachCategory";
 // import { format } from "date-fns";
 
 export async function generateAnswer(question) {
@@ -144,10 +145,14 @@ export async function generateAnswer(question) {
             });
           flag = 1;
         }
+
+        const updatedQuestion = await Connection.select("*")
+          .from("questions")
+          .where("questions.id", "=", question.id);
+        attachQuestionCategory(updatedQuestion[0]);
         // })
         //       );
       }
-      console.log("Done!!!!!!");
       return humanizedResponse.data.data;
     }
     //   offset += limit;

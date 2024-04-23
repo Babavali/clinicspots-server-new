@@ -48,6 +48,7 @@ export default ({ app }: { app: Application }) => {
     "https://www.dev.clinicspots.com",
     "https://test.clinicspots.com",
     "https://api.app.clinicspots.com",
+    "https://test.clinicspots.com",
   ];
 
   // Add localhost origins to the allowedOrigins array
