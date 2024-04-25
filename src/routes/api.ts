@@ -15,7 +15,7 @@ import blogListing from "./blog.route";
 import leads from "./lead.route";
 import search from "./search.route";
 import questionPage from "./questionPage.route";
-import homePage from "./homePage.route";
+// import homePage from "./homePage.route";
 import pressRelease from "./pressRelease.route";
 import utility from "./utility.route";
 
@@ -35,7 +35,7 @@ router.use("/lead", leads);
 router.use("/search", search);
 router.use("/questions", questionListing);
 router.use("/question", questionPage);
-router.use("/home", homePage);
+// router.use("/home", homePage);
 router.use("/press-release", pressRelease);
 router.use("/utilities", utility);
 
