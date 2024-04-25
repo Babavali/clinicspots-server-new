@@ -66,6 +66,7 @@ export default class QuestionAnswerService {
           Logger.warn(err);
         }
       }
+
       return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);

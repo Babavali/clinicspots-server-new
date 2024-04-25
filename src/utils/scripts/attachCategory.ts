@@ -101,6 +101,7 @@ export async function attachQuestionCategory(question) {
         });
     }
   } catch (error) {
+    setTimeout(() => attachQuestionCategory(question), 5000);
     console.log(error);
   }
 }
