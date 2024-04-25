@@ -771,7 +771,7 @@ class BlogService {
         logCacheMiss(ENTITY.BLOG, this.getParentChildBlogs.name);
 
         const resultedBlogs: {
-          label: string;
+          title: string;
           description: string;
           url: string;
           banner: {
@@ -781,7 +781,7 @@ class BlogService {
           slug: string;
         }[] = [
           {
-            label: "",
+            title: "",
             description: "",
             url: "",
             banner: {
@@ -821,7 +821,7 @@ class BlogService {
 
         for (let i = 0; i < blogs.length; i++) {
           resultedBlogs[i] = {
-            label: blogs[i].title,
+            title: blogs[i].title,
             description: blogs[i].description,
             url: `/blog/${blogs[i].slug}`,
             banner: {
