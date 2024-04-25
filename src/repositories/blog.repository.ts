@@ -1,12 +1,5 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import {
-  Blog,
-  Categorizable,
-  Doctor,
-  Faq,
-  Slug,
-  Translation,
-} from "../entity";
+import { Blog, Categorizable, Doctor, Faq, Slug, Translation } from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -17,7 +10,9 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
+import { container } from "../loaders/container";
 class BlogRepository {
+  protected utilityService = container.cradle.utilityService;
   async getBlogBySlug(blogSlug: string) {
     try {
       if (blogSlug) {
@@ -96,6 +91,8 @@ class BlogRepository {
               "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
             )
             .getRawOne();
+
+          this.utilityService.parseJSONFields(blogPage);
 
           await redisClient.set(
             `${REDIS_KEYS.BLOG_BY_SLUG}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}`,
@@ -188,6 +185,8 @@ class BlogRepository {
             )
             .where("blog.page_id = :pageId AND blog.status_id = 1", { pageId })
             .getRawOne();
+
+          this.utilityService.parseJSONFields(blogPage);
 
           await redisClient.set(
             `${REDIS_KEYS.REDIRECTED_BLOG}:${ASSISTED_KEYS.PAGE_ID}#${pageId}`,
@@ -331,6 +330,7 @@ class BlogRepository {
               langCode: lang_code,
             })
             .getRawOne();
+          this.utilityService.parseJSONFields(translatedBlog);
 
           if (translatedBlog?.id) result = translatedBlog;
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -453,13 +453,15 @@ class BlogRepository {
             "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
           );
 
-        const blogs = await blogListing
+        let blogs = await blogListing
           .where("blog.status_id = 1")
           .groupBy("blog.id")
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .orderBy("blog.created_at", "DESC")
           .getRawMany();
+
+        blogs.forEach((blog) => this.utilityService.parseJSONFields(blog));
 
         const total = await blogListing.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
@@ -475,6 +477,45 @@ class BlogRepository {
 
         return result;
       }
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async blogRss() {
+    try {
+      const blogRss = await getQueryManager()
+        .createQueryBuilder(Blog, "blog")
+        .select([
+          "blog.id AS id",
+          "blog.title AS title",
+          "blog.description AS description",
+          "blog.body AS body",
+          "slug.slug AS slug",
+          "blog.created_at AS created_at",
+          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
+        ])
+        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+        .leftJoin(
+          "blog.categorizable",
+          "categorizable",
+          "categorizable.categorizable_type='Blog'"
+        )
+        .leftJoin("categorizable.category", "category")
+        .innerJoin(
+          "category.slug",
+          "category_slug",
+          "category_slug.sluggable_type = 'Category'"
+        )
+        .where("blog.status_id = 1")
+        .groupBy("blog.id")
+        .limit(10)
+        .orderBy("blog.created_at", "DESC")
+        .getRawMany();
+
+      blogRss.forEach((blog) => this.utilityService.parseJSONFields(blog));
+
+      return blogRss;
     } catch (err: any) {
       handleDbException(err);
     }

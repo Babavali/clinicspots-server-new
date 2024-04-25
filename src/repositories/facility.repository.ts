@@ -41,11 +41,12 @@ import LooseObject from "../types/LooseObject";
 import { Actionables } from "../entity/actionables.entity";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
-
+  protected utilityService = container.cradle.utilityService;
   async addReview(facilityId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
@@ -126,6 +127,7 @@ class FacilityRepository {
             .andWhere("facility.status_id = 1")
             .andWhere("slug.sluggable_type = 'Facility'")
             .getRawOne();
+          this.utilityService.parseJSONFields(facilityProfile);
 
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`,
@@ -222,6 +224,7 @@ class FacilityRepository {
               "media.name AS media",
               "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
               "JSON_ARRAYAGG(docedu.course) AS educations",
+              "doctor.promotion AS promotion",
             ])
             .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
             .innerJoin(
@@ -250,6 +253,7 @@ class FacilityRepository {
             .groupBy("doctor.id")
             .limit(10)
             .getRawMany();
+          doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
           if (doctors.length > 0) result = doctors;
 
@@ -410,12 +414,56 @@ class FacilityRepository {
     }
   }
 
+  async searchFacilityById(id: string) {
+    try {
+      if (id) {
+        const redisKey = `${REDIS_KEYS.SEARCH_FACILITIES}:${ASSISTED_KEYS.FACILITY_ID}#${id}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchFacilityById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchFacilityById.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "facility.id AS id",
+              "facility.name AS name",
+              "facility.type AS type",
+              "media.name AS media",
+              "facility.emergency_number AS emergency_number",
+              "fphone.phone AS phone",
+            ])
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = facility.id AND media.entity_type = 'Facility'"
+            )
+            .leftJoin("facility.phones", "fphone")
+            .where("facility.id = :id", { id })
+            .getRawOne();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return result || {};
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getFacilityRatings(facilityId: number) {
     try {
       if (facilityId) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
         );
+
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getFacilityRatings.name);
           return JSON.parse(cacheResults);
@@ -539,7 +587,7 @@ class FacilityRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
-
+        result.forEach((obj) => this.utilityService.parseJSONFields(obj));
         const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
@@ -787,7 +835,7 @@ class FacilityRepository {
               "JSON_ARRAYAGG(JSON_OBJECT('method', `payment_method`.`method`)) AS payment_methods",
               "JSON_ARRAYAGG(JSON_OBJECT('name',`accreditator`.`name`,'abbreviation', `accreditator`.`abbreviation`,'url',`accreditator`.`website`,'media',`accreditator`.`media_url`)) AS accreditations",
               "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
-              "facility.youtube_link AS youtube_link"
+              "facility.youtube_link AS youtube_link",
             ])
             .addSelect(
               "(select Count(DISTINCT(dv.doctor_id)) from doctor_visits dv where dv.facility_id = facility.id)",
@@ -831,6 +879,7 @@ class FacilityRepository {
             .andWhere("slug.sluggable_type = 'Facility'")
             .andWhere("facility.status_id = 1")
             .getRawOne();
+          this.utilityService.parseJSONFields(facilityProfile);
 
           if (facilityProfile) result = facilityProfile;
 
@@ -850,10 +899,7 @@ class FacilityRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
-        .select([
-          "facility.type AS type",
-          "facility.id AS id"
-        ])
+        .select(["facility.type AS type", "facility.id AS id"])
         .innerJoin(
           Slug,
           "slug",
@@ -868,28 +914,46 @@ class FacilityRepository {
 
   async searchFacilities(keyword: string) {
     try {
-      return await getQueryManager()
-        .createQueryBuilder(Facility, "facility")
-        .select([
-          "facility.id AS id",
-          "facility.name AS name",
-          "facility.type AS type",
-          "city.name AS city_name",
-          "slug.slug AS slug",
-          "area.name AS area_name"
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
-        )
-        .leftJoin("facility.city", "city", "city.id = facility.city_id")
-        .leftJoin("facility.area", "area", "area.id = facility.area_id")
-        .where("facility.name LIKE :keyword AND facility.status_id = 1", {
-          keyword: `${keyword}%`,
-        })
-        .limit(5)
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_FACILITIES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchFacilities.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchFacilities.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(Facility, "facility")
+            .select([
+              "facility.id AS id",
+              "facility.name AS name",
+              "facility.type AS type",
+              "city.name AS city_name",
+              "slug.slug AS slug",
+              "area.name AS area_name",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+            )
+            .leftJoin("facility.city", "city", "city.id = facility.city_id")
+            .leftJoin("facility.area", "area", "area.id = facility.area_id")
+            .where("facility.name LIKE :keyword AND facility.status_id = 1", {
+              keyword: `${keyword}%`,
+            })
+            .limit(5)
+            .getRawMany();
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }
@@ -1175,7 +1239,9 @@ class FacilityRepository {
             .groupBy("facility.id")
             .limit(10)
             .getRawMany();
-
+          facilitiesArr.forEach((obj) =>
+            this.utilityService.parseJSONFields(obj)
+          );
           facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
             return {
               ...facility,
@@ -1391,7 +1457,11 @@ class FacilityRepository {
           name: string;
         }[] = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
-          .select(["slug.slug AS slug", "category.name AS name", "category.id AS id"])
+          .select([
+            "slug.slug AS slug",
+            "category.name AS name",
+            "category.id AS id",
+          ])
           .innerJoin(
             DoctorVisit,
             "docVisit",
@@ -1454,7 +1524,7 @@ class FacilityRepository {
         serviceIds =
           serviceIds?.concat(
             parseInt(customPage?.meta_data?.query_parameters?.services, 10) ||
-            []
+              []
           ) || [];
         specializationIds =
           specializationIds?.concat(
@@ -1544,14 +1614,14 @@ class FacilityRepository {
     filteringObj: FilteringObj
   ) {
     try {
-      let actionablesQB = getQueryManager()
+      let actionablesQB = freegetQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(
           "actionables.entity_id = :facilityId AND actionables.entity_type = :type",
           { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
         )
-        .andWhere("actionables.button_type = :buttonType", { buttonType })
+        .andWhere("actionables.button_type = :buttonType", { buttonType });
 
       let startDate;
       let endDate;
@@ -1564,16 +1634,13 @@ class FacilityRepository {
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment()
-          .startOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment()
-          .endOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
-      actionablesQB = actionablesQB.andWhere(`actionables.created_at >= '${startDate}'`)
-        .andWhere(`actionables.created_at <= '${endDate}'`)
+      actionablesQB = actionablesQB
+        .andWhere(`actionables.created_at >= '${startDate}'`)
+        .andWhere(`actionables.created_at <= '${endDate}'`);
 
       return await actionablesQB.getRawMany();
     } catch (error: any) {

@@ -53,6 +53,7 @@ class CostService {
   protected locationRepo = container.cradle.locationRepo;
   protected specializationRepo = container.cradle.specializationRepo;
   protected stateRepo = container.cradle.stateRepository;
+  protected quesAnsService = container.cradle.quesAnsService;
 
   async costCategoryListingPage(
     customPage: Page | undefined,
@@ -83,6 +84,7 @@ class CostService {
         category,
         country
       );
+      console.log(pages);
 
       const result: any[] = [];
       pages.map((page) => {
@@ -133,9 +135,8 @@ class CostService {
           [category?.name]: `/cost-list/${category}/${country.slug}`,
         },
         faqs: await this.getCostCategoryListingFaqs(category),
-        related_questions: await this.getCostCategoryListingRelatedQuestions(
-          category
-        ),
+        related_questions:
+          await this.quesAnsService.relatedQuestionsByCategoryId(category),
         countries: await this.getCountries(),
         categories: await this.CostCategoryListingCategories(),
         lead_templates:
@@ -492,9 +493,7 @@ class CostService {
           customPage?.meta_data?.path_params?.service_id
         ),
         related_questions:
-          await this.categoryRepository.getCategoryRelatedQuestions(
-            categoryData?.id
-          ),
+          await this.quesAnsService.relatedQuestionsByCategoryId(categoryData),
         related_blogs: await this.categoryRepository.getBlogsByCategoryId(
           categoryData?.id
         ),
@@ -1065,7 +1064,7 @@ class CostService {
         main_content: customPage?.meta_data?.main_content,
         bottom_content: customPage?.meta_data?.bottom_content,
         leadTemplates:
-          customPage?.meta_data?.main_content.match(
+          customPage?.meta_data?.main_content?.match(
             "/%##LEAD_FORM=([1-9][0-9]*)##%/"
           ) || [],
         cost_blocks: customPage?.meta_data?.cost_blocks,
@@ -1086,9 +1085,7 @@ class CostService {
           customPage?.meta_data
         ),
         related_questions:
-          await this.categoryRepository.getCategoryRelatedQuestions(
-            categoryData?.id
-          ),
+          await this.quesAnsService.relatedQuestionsByCategoryId(categoryData),
         related_blogs: await this.categoryRepository.getBlogsByCategoryId(
           categoryData?.id
         ),

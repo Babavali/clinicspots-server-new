@@ -14,6 +14,8 @@ class SearchController {
     this.searchSpecialities = this.searchSpecialities.bind(this);
     this.searchLocations = this.searchLocations.bind(this);
     this.searchExactSlug = this.searchExactSlug.bind(this);
+    this.searchDoctorById = this.searchDoctorById.bind(this);
+    this.searchFacilityById = this.searchFacilityById.bind(this);
   }
 
   async search(req: CustomRequest, res: Response) {
@@ -85,6 +87,38 @@ class SearchController {
         keyword as string,
         city as string,
         state as string
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchDoctorById(req: CustomRequest, res: Response) {
+    try {
+      const doctorId = req.params?.id;
+      const result = await this.searchService.searchDoctorById(
+        doctorId as string
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchFacilityById(req: CustomRequest, res: Response) {
+    try {
+      const doctorId = req.params?.id;
+      const result = await this.searchService.searchFacilityById(
+        doctorId as string
       );
       return sendResponse(
         res,

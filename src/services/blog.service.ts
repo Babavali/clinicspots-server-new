@@ -194,34 +194,51 @@ class BlogService {
         );
         blog.category_ids = _.map(blog.categories, "id");
 
-        blog.tag = blog.tag?.filter((tag) => tag.tag_id != null);
-        blog.tag = _.uniqBy(
-          blog?.tag,
-          (obj: { tag_id: number; tag: string; type: string; id: number }) =>
-            obj.tag
-        ).map((tag) => {
-          return {
-            id: tag.id,
-            tag: tag.tag,
-            type: tag.type,
-          };
-        });
+        // Convert blog.tag to an array and filter out null entries
+        blog.tag = (Array.isArray(blog?.tag) ? blog.tag : []).filter(
+          (tag) => tag?.tag_id !== null
+        );
 
-        if (blog?.doctor) {
+        // Apply _.uniqBy to get unique tags by tag name
+        blog.tag = _.uniqBy(
+          blog?.tag || [],
+          (obj: { id: number; tag: string; type: string; tag_id: number }) =>
+            obj?.tag
+        )
+          .map((tag) => {
+            // Check if tag is an object before accessing its properties
+            if (typeof tag === "object") {
+              // Return a modified tag object without the 'tag_id' property
+              return {
+                id: tag.id,
+                tag: tag.tag,
+                type: tag.type,
+              };
+            }
+            // Return null if the tag is not valid
+            return null;
+          })
+          .filter((tag) => tag !== null); // Filter out null entries
+
+        if (typeof blog?.doctor === "object") {
           blog.doctor.educations = _.uniqBy(
-            blog.doctor?.educations,
+            blog.doctor?.educations || [], // Ensure educations is an array
             (obj: {
-              field_of_study: string;
-              course: string;
               college: string;
+              course: string;
               graduation_year: string;
             }) => obj.course
           );
 
-          for (const education of blog?.doctor?.educations) {
-            education.graduation_year = convertYearToNumber(
-              education?.graduation_year
-            );
+          // Iterate over educations to convert graduation_year to number
+          for (const education of blog.doctor?.educations || []) {
+            // Check if education is an object before accessing its properties
+            if (typeof education === "object" && education.graduation_year) {
+              // Convert graduation_year to number
+              education.graduation_year = convertYearToNumber(
+                education.graduation_year
+              );
+            }
           }
         }
 
@@ -246,10 +263,13 @@ class BlogService {
               : null,
             url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
             educations:
-              blog?.doctor?.educations[0]?.course ||
-              blog?.doctor?.educations[0]?.college ||
-              blog?.doctor?.educations[0]?.year
-                ? blog?.doctor?.educations
+              blog?.doctor?.educations?.length &&
+              blog.doctor.educations.length > 0
+                ? blog.doctor.educations[0].course ||
+                  blog.doctor.educations[0].college ||
+                  blog.doctor.educations[0].year
+                  ? blog.doctor.educations
+                  : []
                 : [],
             display_picture: blog?.doctor?.doctor_image
               ? {
@@ -844,6 +864,39 @@ class BlogService {
       }
     } catch (err: any) {
       throw err;
+    }
+  }
+
+  async blogRss() {
+    try {
+      const blogs = await this.blogRepo.blogRss();
+      if (blogs) {
+        return await Promise.all(
+          blogs.map(async (blog) => {
+            blog.category = _.uniqBy(
+              blog.category,
+              (obj: { name: string; slug: string; id: number }) => obj.name
+            ).map((category) => {
+              return {
+                name: category.name,
+                slug: category.slug,
+                id: category.id,
+              };
+            });
+
+            return {
+              url: `/blog/${blog.slug}`,
+              title: blog.title,
+              description: blog.description,
+              body: blog.body,
+              categories: _.map(blog.category, "name"),
+              created_at: formatDate(new Date(blog.created_at)),
+            };
+          })
+        );
+      }
+    } catch (error) {
+      throw error;
     }
   }
 }

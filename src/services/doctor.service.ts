@@ -429,6 +429,11 @@ class DoctorService {
           service,
           specializationOrService
         ),
+        entity: await this.utilityService.getEntity(
+          null,
+          specialization,
+          service
+        ),
         related_cost_pages: await this.getRelatedCostPages(
           service,
           specialization,
@@ -1764,6 +1769,8 @@ class DoctorService {
             )
             .getRawOne();
 
+          this.utilityService.parseJSONFields(doctor);
+
           doctor.specializations =
             await this.doctorRepo.getDoctorSpecializations(doctor?.id);
 
@@ -2046,12 +2053,12 @@ class DoctorService {
   }
 
   async convertYearToNumber(year: string) {
-    if (year) {
+    if (year && typeof year === "string") {
       const base64Year = year?.toString().substring(14);
       const numberYear = Buffer.from(base64Year, "base64").toString("ascii");
       return numberYear;
     } else {
-      return "";
+      return year || "";
     }
   }
 
@@ -2155,8 +2162,16 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
-      const cacheResults = await redisClient.get(redisKey);
+      console.log(redisKey);
 
+      const cacheResults = await redisClient.get(redisKey);
+      const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
+      await this.utilityService.updateViewCountInRedisCache(
+        doctor.id,
+        ENTITY.DOCTOR,
+        VIEWS_TYPE.VIEW,
+        previousURL || xPublicUrl
+      );
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorBySlug.name);
 
@@ -2164,13 +2179,6 @@ class DoctorService {
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorBySlug.name);
         let customPage = page;
-        const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
-        await this.utilityService.updateViewCountInRedisCache(
-          doctor.id,
-          ENTITY.DOCTOR,
-          VIEWS_TYPE.VIEW,
-          previousURL || xPublicUrl
-        );
 
         if (!doctor?.id) {
           throw new NotFound({ message: "Doctor not found or published" });
@@ -2182,78 +2190,82 @@ class DoctorService {
         doctor.facilitySlug = [...new Set(doctor.facilitySlug)];
 
         doctor.awards = _.uniqBy(
-          doctor?.awards,
-          (obj: { name: string; year: string }) => obj.name
+          Array.isArray(doctor?.awards) ? doctor?.awards : [],
+          (obj: { name: string }) => obj.name
         );
-        for (const award of doctor?.awards) {
-          award.year = award?.year
-            ? await this.convertYearToNumber(award?.year)
-            : null;
-        }
 
-        doctor.patientStories = _.uniqBy(
-          doctor?.patient_stories,
-          function (obj: { title: string; url: string; description: string }) {
-            return obj.title;
+        for (const award of doctor?.awards || []) {
+          if (typeof award === "object" && award.year) {
+            award.year = await this.convertYearToNumber(award.year);
           }
-        ).map((stories) => {
-          if (stories.url || stories.title || stories.description)
-            return {
-              url: stories.url,
-              title: stories.title,
-              description: stories.description,
-            };
-        });
-
+        }
         doctor.registrations = _.uniqBy(
-          doctor?.registrations,
-          (obj: {
-            council_name: string;
-            year_registered: string;
-            registration_number: string;
-          }) => obj.registration_number
+          Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+          (obj: { registration_number: string }) => obj.registration_number
         );
 
-        for (const registration of doctor?.registrations) {
-          registration.year_registered = registration?.year_registered
-            ? await this.convertYearToNumber(registration?.year_registered)
-            : null;
+        for (const registration of doctor?.registrations || []) {
+          if (
+            typeof registration === "object" &&
+            registration.year_registered
+          ) {
+            registration.year_registered = await this.convertYearToNumber(
+              registration.year_registered
+            );
+          }
         }
 
         doctor.educations = _.uniqBy(
-          doctor?.educations,
-          (obj: {
-            field_of_study: string;
-            course: string;
-            college: string;
-            graduation_year: string;
-          }) => obj.course
+          Array.isArray(doctor?.educations) ? doctor?.educations : [],
+          (obj: { course: string }) => obj.course
         );
 
-        for (const education of doctor?.educations) {
-          education.graduation_year = education?.graduation_year
-            ? await this.convertYearToNumber(education?.graduation_year)
-            : null;
+        for (const education of doctor?.educations || []) {
+          if (typeof education === "object" && education.graduation_year) {
+            education.graduation_year = await this.convertYearToNumber(
+              education.graduation_year
+            );
+          }
         }
 
         doctor.experience = _.uniqBy(
-          doctor?.experience,
-          (obj: {
-            role: string;
-            organization: string;
-            started_at: string;
-            ended_at: string;
-          }) => obj.organization
+          Array.isArray(doctor?.experience) ? doctor?.experience : [],
+          (obj: { organization: string }) => obj.organization
         );
 
-        for (const experience of doctor?.experience) {
-          experience.started_at = experience?.started_at
-            ? await this.convertYearToNumber(experience?.started_at)
-            : null;
-          experience.ended_at = experience?.ended_at
-            ? await this.convertYearToNumber(experience?.ended_at)
-            : null;
+        for (const experience of doctor?.experience || []) {
+          if (typeof experience === "object") {
+            experience.started_at = experience.started_at
+              ? await this.convertYearToNumber(experience.started_at)
+              : null;
+            experience.ended_at = experience.ended_at
+              ? await this.convertYearToNumber(experience.ended_at)
+              : null;
+          }
         }
+
+        // Filter and get unique patient stories by title
+        doctor.patientStories = _.uniqBy(
+          Array.isArray(doctor?.patient_stories) ? doctor?.patient_stories : [],
+          (story: { title: string; url: string; description: string }) =>
+            story.title
+        )
+          .map((story) => {
+            if (
+              typeof story === "object" &&
+              (story.url !== null ||
+                story.title !== null ||
+                story.description !== null)
+            ) {
+              return {
+                url: story.url,
+                title: story.title,
+                description: story.description,
+              };
+            }
+            return null;
+          })
+          .filter((story) => story !== null); // Filter out null entries
 
         const specializations = await this.doctorRepo.getDoctorSpecializations(
           doctor?.id
@@ -2319,7 +2331,6 @@ class DoctorService {
           youtube_profile_link: doctor?.youtube_profile_link,
           youtube_link: doctor?.youtube_link,
         };
-
         const docFacilities = await this.getDoctorFacilities(
           doctor?.facilitySlug,
           serializedDoctor.id
@@ -2697,15 +2708,15 @@ class DoctorService {
               );
               firstLevelAreaIds = firstLevelAreaIds.splice(0, 5);
             }
+            let areaIds: number[] = [];
 
-            let areaIds: number[] = [...firstLevelAreaIds];
-
-            if (firstLevelAreaIds.length > 0) {
+            if (firstLevelAreaIds?.length > 0) {
+              areaIds = [...firstLevelAreaIds];
               for (let i = 0; i < firstLevelAreaIds.length; i++) {
                 let secondLevelAreaIds = await this.areaRepo.getNearByAreaIds(
                   firstLevelAreaIds[i]
                 );
-                areaIds.push(...secondLevelAreaIds);
+                if (secondLevelAreaIds) areaIds.push(...secondLevelAreaIds);
               }
             }
 
@@ -3142,6 +3153,7 @@ class DoctorService {
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
+        console.log(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
@@ -3201,7 +3213,8 @@ class DoctorService {
               if (facility?.landmark && fullAddress.length === 0)
                 fullAddress = `${facility?.landmark}`;
               visitingFacility.full_address = fullAddress;
-              visitingFacility.calling_number = facility?.phone;
+              visitingFacility.calling_number =
+                facility?.phone || facility?.emergency_number;
               visitingFacility.map_link =
                 facility?.latitude && facility?.longitude
                   ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
@@ -3245,7 +3258,9 @@ class DoctorService {
                   facilityId: facility?.id,
                 })
                 .getRawMany();
-
+              doctorVisits.forEach((visit) =>
+                this.utilityService.parseJSONFields(visit)
+              );
               doctorVisits = doctorVisits.map((obj) => {
                 return {
                   on_call: obj.on_call === 1 ? true : false,
@@ -3760,7 +3775,6 @@ class DoctorService {
                 return url?.sluggable_type === "City";
               })[0]?.slug
             }`;
-
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [cityUrl],

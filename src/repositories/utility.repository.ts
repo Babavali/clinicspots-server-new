@@ -5,12 +5,13 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Page, View } from "../entity";
+import { View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -25,7 +26,7 @@ class UtilityRepository {
     try {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
-      return await getQueryManager()
+      return await freegetQueryManager()
         .createQueryBuilder()
         .insert()
         .into(Actionables)
@@ -119,21 +120,23 @@ class UtilityRepository {
     }
   }
 
-  async getCustomDoctorsFromURLs(urls: string[]) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder(Page, "page")
-        .select([
-          "page.url AS url",
-          "page.meta_data AS meta_data",
-          "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
-        ])
-        .where("page.url IN (:...urls)", { urls })
-        .getRawMany();
-    } catch (err: any) {
-      handleDbException(err);
-    }
-  }
+  // async getCustomDoctorsFromURLs(urls: string[]) {
+  //   try {
+  //     const doctors = await getQueryManager()
+  //       .createQueryBuilder(Page, "page")
+  //       .select([
+  //         "page.url AS url",
+  //         "page.meta_data AS meta_data",
+  //         "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
+  //       ])
+  //       .where("page.url IN (:...urls)", { urls })
+  //       .getRawMany();
+  //     doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
+  //     return doctors;
+  //   } catch (err: any) {
+  //     handleDbException(err);
+  //   }
+  // }
 
   async getViewCount(
     entityId: number,
@@ -143,7 +146,7 @@ class UtilityRepository {
     url?: string | null
   ) {
     try {
-      let viewQB = getQueryManager()
+      let viewQB = freegetQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
@@ -153,14 +156,25 @@ class UtilityRepository {
         .andWhere("view.type = :type", { type });
 
       let startDate;
+      let endDate;
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment(filteringObj.date)
+          .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment()
+          .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
-      viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
+      viewQB = viewQB
+        .andWhere(`view.date >= '${startDate}'`)
+        .andWhere(`view.date <= '${endDate}'`);
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
