@@ -311,7 +311,7 @@ class DoctorService {
                       logger.error(err);
                     }),
             slug: doctor?.doctorSlug,
-            city_id: doctor?.city_id,
+            city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
             bio: await this.getDoctorBioById(doctor.id),
             text_info: doctor?.custom_page_meta?.text_info,
