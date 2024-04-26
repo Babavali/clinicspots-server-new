@@ -2162,7 +2162,6 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
-      console.log(redisKey);
 
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
