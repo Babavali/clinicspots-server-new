@@ -313,7 +313,7 @@ class DoctorService {
             slug: doctor?.doctorSlug,
             city_id: doctor?.city_id,
             url: `/doctor/${doctor?.doctorSlug}`,
-            bio: await this.getDoctorBioById(doctor.id),
+            bio: null,
             text_info: doctor?.custom_page_meta?.text_info,
             // TODO (Cache and make it more optimize)
             auto_text_info: await this.getDoctorTextInfo(doctor),
