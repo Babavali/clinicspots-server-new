@@ -311,7 +311,7 @@ class DoctorService {
                       logger.error(err);
                     }),
             slug: doctor?.doctorSlug,
-            city_id: doctor?.city_id,
+            city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
             bio: null,
             text_info: doctor?.custom_page_meta?.text_info,
@@ -2162,7 +2162,6 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
-      console.log(redisKey);
 
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);

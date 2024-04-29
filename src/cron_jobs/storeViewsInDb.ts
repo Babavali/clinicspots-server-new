@@ -40,7 +40,6 @@ async function storeViewsInDb() {
           viewCount.view_count = 0;
         }
         if (count && parseInt(count, 10) !== 0) {
-          console.log(parseInt(count, 10), parseInt(viewCount.view_count, 10));
           let updatedCount =
             parseInt(count, 10) + parseInt(viewCount.view_count, 10);
           const view = {
@@ -56,7 +55,6 @@ async function storeViewsInDb() {
           viewsArr.push(view);
         }
       }
-      console.log(viewsArr);
       redisClient.del(key);
     }
     if (viewsArr.length > 0) {
