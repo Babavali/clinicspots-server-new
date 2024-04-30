@@ -334,7 +334,7 @@ class DoctorService {
               doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor.id),
-            services: await this.fetchDoctorServices(doctor.id),
+            services: null,
             facilities:
               pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
                 ? await this.getFacilitiesVisited(
