@@ -56,7 +56,11 @@ export async function generateAnswer(question) {
             uid: "za52QgcqlZJF0gp7KEdz",
             pid: "lC53NngzPdqolwFxUNG0",
             data: {
-              prompt: `${response.data.choices[0].message.content}`,
+              prompt:
+                response.data.choices[0].message.content.includes("<p>") &&
+                response.data.choices[0].message.content.includes("</p>")
+                  ? `${response.data.choices[0].message.content}`
+                  : `<p>${response.data.choices[0].message.content}</p>`,
               standardGoals: {
                 contentFocus: "Informational",
                 engagementLevel: "Medium",
