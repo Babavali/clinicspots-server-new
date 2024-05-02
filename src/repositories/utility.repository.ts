@@ -5,7 +5,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { View } from "../entity";
+import { Media, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
@@ -183,6 +183,49 @@ class UtilityRepository {
       return viewQB.getRawOne();
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async getMediaByEntity(
+    entityId: number,
+    entityType: string,
+    purpose?: string
+  ) {
+    try {
+      const mediaQB = getQueryManager()
+        .createQueryBuilder(Media, "media")
+        .select("media.name AS media")
+        .where(
+          "media.entity_id = :entityId AND media.entity_type = :entityType",
+          {
+            entityId,
+            entityType,
+          }
+        );
+      if (purpose) {
+        mediaQB.andWhere("media.purpose = :purpose", { purpose });
+      }
+      return await mediaQB.getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getSlugByEntity(entityId: number, entityType: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select("slug.slug AS slug")
+        .where(
+          "slug.sluggable_id = :entityId AND slug.sluggable_type = :entityType",
+          {
+            entityId,
+            entityType,
+          }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

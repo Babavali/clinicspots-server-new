@@ -62,7 +62,23 @@ class BlogService {
             VIEWS_TYPE.VIEW,
             null
           );
-
+          blog.banner_name = (
+            await this.utilityRepo.getMediaByEntity(
+              blog.id,
+              "Blog",
+              "blog_banner"
+            )
+          )?.media;
+          blog.doctor.doctor_image = (
+            await this.utilityRepo.getMediaByEntity(
+              blog.doctor.id,
+              "Doctor",
+              "display_picture"
+            )
+          )?.media;
+          blog.slug = (
+            await this.utilityRepo.getSlugByEntity(blog.id, "Blog")
+          )?.slug;
           return {
             url: `/blog/${blog.slug}`,
             title: blog.title,
@@ -178,7 +194,25 @@ class BlogService {
         if (!blog?.id) {
           throw new NotFound({ message: "Page not found" });
         }
-
+        blog.slug = blogSlug;
+        blog.banner_name = (
+          await this.utilityRepo.getMediaByEntity(
+            blog.id,
+            "Blog",
+            "blog_banner"
+          )
+        )?.media;
+        blog.doctor.doctor_image = (
+          await this.utilityRepo.getMediaByEntity(
+            blog.doctor.id,
+            "Doctor",
+            "display_picture"
+          )
+        )?.media;
+        blog.tag = (await this.blogRepo.getBlogTags(blog.id))?.tag;
+        blog.author = (
+          await this.blogRepo.getBlogAuthor(blog.author_id)
+        )?.author;
         blog.categories = _.uniqBy(
           blog?.categories,
           (obj: { name: string; slug: string; id: number }) => obj.name
