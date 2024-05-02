@@ -15,7 +15,4 @@ router.get("/get-leads", docController.getDoctorLeads);
 //@ts-ignore
 router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
 
-// Routes unrelated to doctor_slug
-router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
-
 export default router;
