@@ -1935,7 +1935,22 @@ class DoctorService {
             },
           };
           let bio = [];
-          const bioAttribute = Modules[doctor.bio];
+          const bioAttributeKeys = Object.keys(Modules);
+          let randomKey;
+
+          // Check if doctor.bio exists and is not empty
+          if (doctor.bio && doctor.bio.trim() !== "") {
+            // Use doctor.bio if available
+            randomKey = doctor.bio;
+          } else {
+            // Otherwise, select a random bio attribute
+            randomKey =
+              bioAttributeKeys[
+                Math.floor(Math.random() * bioAttributeKeys.length)
+              ];
+          }
+
+          const bioAttribute = Modules[randomKey];
 
           bio = bioAttribute?.intro
             ? bioAttribute.intro
