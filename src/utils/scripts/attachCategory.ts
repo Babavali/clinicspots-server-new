@@ -3,7 +3,9 @@ import Connection from "./connection";
 
 export async function attachQuestionCategory(question) {
   try {
-    let categories = await Connection.select("*").from("categories");
+    let categories = await Connection.select("*")
+      .from("categories")
+      .where("categories.id", "!=", 60);
     categories = categories.map((category) => category.name);
 
     const customPrompt = `Title: ${question.title}
