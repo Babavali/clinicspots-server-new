@@ -85,7 +85,6 @@ class CostService {
         category,
         country
       );
-      console.log(pages);
 
       const result: any[] = [];
       pages.map((page) => {

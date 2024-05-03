@@ -311,9 +311,9 @@ class DoctorService {
                       logger.error(err);
                     }),
             slug: doctor?.doctorSlug,
-            city_id: doctor?.city_id,
+            city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
-            bio: await this.getDoctorBioById(doctor.id),
+            bio: null,
             text_info: doctor?.custom_page_meta?.text_info,
             // TODO (Cache and make it more optimize)
             auto_text_info: await this.getDoctorTextInfo(doctor),
@@ -334,7 +334,7 @@ class DoctorService {
               doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
             experience: this.getDoctorExperience(doctor?.start_year),
             specializations: await this.fetchDoctorSpecializations(doctor.id),
-            services: await this.fetchDoctorServices(doctor.id),
+            services: null,
             facilities:
               pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
                 ? await this.getFacilitiesVisited(
@@ -2162,7 +2162,6 @@ class DoctorService {
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
       }
-      console.log(redisKey);
 
       const cacheResults = await redisClient.get(redisKey);
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);

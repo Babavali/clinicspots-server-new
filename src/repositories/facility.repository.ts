@@ -558,16 +558,20 @@ class FacilityRepository {
             await this.categoryRepo.getSpecializationIdsByCategoryId(
               category.id
             );
-
-          doctors = doctors
-            .leftJoin(
-              SpecializationOwner,
-              "so",
-              "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
-              { specializationIds }
-            )
-            .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
-            .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
+          if (specializationIds.length > 0)
+            doctors = doctors
+              .leftJoin(
+                SpecializationOwner,
+                "so",
+                "so.specialization_owners_id = doctor.id AND so.specialization_owners_type = 'Doctor' AND so.specialization_id IN (:...specializationIds)",
+                { specializationIds }
+              )
+              .innerJoin(
+                Specialization,
+                "spec",
+                "spec.id = so.specialization_id"
+              )
+              .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
         } else {
           doctors
             .leftJoin(
@@ -586,6 +590,7 @@ class FacilityRepository {
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
+
         result.forEach((obj) => this.utilityService.parseJSONFields(obj));
         const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
