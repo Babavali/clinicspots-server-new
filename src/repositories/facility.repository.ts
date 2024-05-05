@@ -3,8 +3,10 @@ import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
+  Area,
   Categorizable,
   Category,
+  City,
   Doctor,
   DoctorEducation,
   DoctorVisit,
@@ -42,6 +44,7 @@ import { Actionables } from "../entity/actionables.entity";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -606,6 +609,163 @@ class FacilityRepository {
 
         return new PageDto(result, pageMetaDto);
       }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getFacilityByUUIDKey(facilityKey: string) {
+    try {
+      if (facilityKey) {
+        const redisKey = `${REDIS_KEYS.FACILITY_WIDGET_KEY}:${ASSISTED_KEYS.KEY}#${facilityKey}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getFacilityByUUIDKey.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getFacilityByUUIDKey.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKeys")
+            .select([
+              "facilityWidgetKeys.facility_id AS facility_id",
+              "facility",
+              "city",
+              // "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+              "facility_city",
+              "facility_area",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "city_slug.slug AS city_slug",
+            ])
+            .innerJoin(
+              Facility,
+              "facility",
+              "facility.id = facilityWidgetKeys.facility_id"
+            )
+            .leftJoin(
+              "facility.media",
+              "media",
+              "media.entity_type = 'Facility' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin(City, "city", "city.id = facility.city_id")
+            .leftJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+            )
+            // .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+            // .leftJoin(
+            //   Facility,
+            //   "facility",
+            //   "docVisit.facility_id = facility.id"
+            // )
+            // .leftJoin(
+            //   "facility.slug",
+            //   "facilitySlug",
+            //   "facilitySlug.sluggable_type = 'Facility'"
+            // )
+            .leftJoin(
+              City,
+              "facility_city",
+              "facility_city.id = facility.city_id"
+            )
+            .leftJoin(
+              Area,
+              "facility_area",
+              "facility_area.id = facility.area_id"
+            )
+            .where("facilityWidgetKeys.key = :facilityKey", { facilityKey })
+            .getRawOne();
+          this.utilityService.parseJSONFields(result);
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getFacilityListedUrls(facilityId: number) {
+    try {
+      const stringifiedFacilityId = JSON.stringify(facilityId);
+      const res = await getQueryManager()
+        .createQueryBuilder(Page, "pages")
+        .select("JSON_ARRAYAGG(pages.url) as url")
+        .where(
+          "JSON_CONTAINS(json_extract(meta_data, '$.ordered_facilities[*].id'), :facilityId)",
+          { facilityId: stringifiedFacilityId }
+        )
+        .getRawOne();
+      this.utilityService.parseJSONFields(res);
+      return res;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getFacilityActionables(
+    facilityId: number,
+    buttonType: string | null,
+    filteringObj: FilteringObj,
+    url?: string | null
+  ) {
+    try {
+      let actionablesQB = freegetQueryManager()
+        .createQueryBuilder(Actionables, "actionables")
+        .select("actionables.id")
+        .where(
+          "actionables.entity_id = :facilityId AND actionables.entity_type = :type",
+          { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
+        );
+
+      if (buttonType) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.button_type = :buttonType",
+          { buttonType }
+        );
+      }
+
+      if (url) {
+        actionablesQB = actionablesQB.andWhere(
+          `actionables.url = 'https://www.clinicspots.com${url}'`
+        );
+      }
+
+      let startDate;
+      let endDate;
+      if (filteringObj.date) {
+        startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+      } else {
+        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+      }
+      actionablesQB = actionablesQB
+        .andWhere(`actionables.created_at >= '${startDate}'`)
+        .andWhere(`actionables.created_at <= '${endDate}'`);
+
+      const result = await actionablesQB.getRawMany();
+
+      // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+      return result;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -1613,45 +1773,45 @@ class FacilityRepository {
     }
   }
 
-  async getFacilityActionables(
-    facilityId: number,
-    buttonType: string,
-    filteringObj: FilteringObj
-  ) {
-    try {
-      let actionablesQB = freegetQueryManager()
-        .createQueryBuilder(Actionables, "actionables")
-        .select("actionables.id")
-        .where(
-          "actionables.entity_id = :facilityId AND actionables.entity_type = :type",
-          { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
-        )
-        .andWhere("actionables.button_type = :buttonType", { buttonType });
+  // async getFacilityActionables(
+  //   facilityId: number,
+  //   buttonType: string,
+  //   filteringObj: FilteringObj
+  // ) {
+  //   try {
+  //     let actionablesQB = freegetQueryManager()
+  //       .createQueryBuilder(Actionables, "actionables")
+  //       .select("actionables.id")
+  //       .where(
+  //         "actionables.entity_id = :facilityId AND actionables.entity_type = :type",
+  //         { facilityId, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
+  //       )
+  //       .andWhere("actionables.button_type = :buttonType", { buttonType });
 
-      let startDate;
-      let endDate;
-      if (filteringObj.date) {
-        startDate = moment(filteringObj.date)
-          .startOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+  //     let startDate;
+  //     let endDate;
+  //     if (filteringObj.date) {
+  //       startDate = moment(filteringObj.date)
+  //         .startOf("month")
+  //         .format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment(filteringObj.date)
-          .endOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
-      } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+  //       endDate = moment(filteringObj.date)
+  //         .endOf("month")
+  //         .format("YYYY-MM-DD HH:mm:ss");
+  //     } else {
+  //       startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
-      }
-      actionablesQB = actionablesQB
-        .andWhere(`actionables.created_at >= '${startDate}'`)
-        .andWhere(`actionables.created_at <= '${endDate}'`);
+  //       endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+  //     }
+  //     actionablesQB = actionablesQB
+  //       .andWhere(`actionables.created_at >= '${startDate}'`)
+  //       .andWhere(`actionables.created_at <= '${endDate}'`);
 
-      return await actionablesQB.getRawMany();
-    } catch (error: any) {
-      handleDbException(error);
-    }
-  }
+  //     return await actionablesQB.getRawMany();
+  //   } catch (error: any) {
+  //     handleDbException(error);
+  //   }
+  // }
 }
 
 export default FacilityRepository;

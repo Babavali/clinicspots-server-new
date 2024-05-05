@@ -1704,13 +1704,9 @@ class DoctorRepository {
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment(filteringObj.date)
-          .startOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment(filteringObj.date)
-          .endOf("month")
-          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
       actionablesQB = actionablesQB
         .andWhere(`actionables.created_at >= '${startDate}'`)

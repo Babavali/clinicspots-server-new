@@ -13,6 +13,7 @@ class AnalyticsController {
 
   constructor() {
     this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
+    this.getFacilityAnalytics = this.getFacilityAnalytics.bind(this);
   }
 
   async getDoctorAnalytics(
