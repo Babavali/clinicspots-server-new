@@ -50,6 +50,8 @@ import UtilityController from "../controllers/utility.controller";
 import AuthController from "../controllers/auth.controller";
 import AuthService from "../services/auth.service";
 import MessageService from "../services/message.service";
+import AnalyticsService from "../services/analytics.service";
+import AnalyticsController from "../controllers/analytics.controller";
 
 const registrations = {
   /**
@@ -94,6 +96,7 @@ const registrations = {
   utilityService: asClass(UtilityService).classic().singleton(),
   authService: asClass(AuthService).classic().singleton(),
   messageService: asClass(MessageService).classic().singleton(),
+  analyticsService: asClass(AnalyticsService).classic().singleton(),
 
   /**
    * Controllers
@@ -112,6 +115,7 @@ const registrations = {
   pressReleaseController: asClass(PressReleaseController).classic().singleton(),
   utilityController: asClass(UtilityController).classic().singleton(),
   authController: asClass(AuthController).classic().singleton(),
+  analyticsController: asClass(AnalyticsController).classic().singleton(),
 
   /**
    * Helpers

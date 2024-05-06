@@ -56,6 +56,7 @@ class FacilityService {
   protected serviceRepo = container.cradle.serviceRepository;
   protected quesAnsService = container.cradle.quesAnsService;
   protected utilityService = container.cradle.utilityService;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async addReview(facilitySlug: string, body: Review) {
     try {
