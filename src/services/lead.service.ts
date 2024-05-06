@@ -249,29 +249,30 @@ class LeadService {
         }
       }
 
-      const turkeyLocations = [
-        "ankara",
-        "istanbul",
-        "bursa",
-        "antalya",
-        "izmir",
-        "turkey",
-      ];
-      let flag = 0;
-      const urlWords = body?.source_url.toLowerCase().split(/\W+/);
-      for (let word of urlWords) {
-        if (turkeyLocations.includes(word)) {
-          flag = 1;
+      if (body.category_id === 10 || body.category_id === 11) {
+        const turkeyLocations = [
+          "ankara",
+          "istanbul",
+          "bursa",
+          "antalya",
+          "izmir",
+          "turkey",
+        ];
+        let flag = 0;
+        const urlWords = body?.source_url.toLowerCase().split(/\W+/);
+        for (let word of urlWords) {
+          if (turkeyLocations.includes(word)) {
+            flag = 1;
+          }
         }
-      }
-      if (flag === 1 && process.env.NODE_ENV === "production") {
-        const customerEmail = "alper.dentafly@gmail.com";
-        const cc = "mrigank@clinicspots.com";
-        const leadService = new EmailService();
-        const from = "support@clinicspots.com";
-        const to = customerEmail;
-        const subject = "Hey! you just got a lead";
-        const html = `Hello doctor!!<br>
+        if (flag === 1 && process.env.NODE_ENV === "production") {
+          const customerEmail = "alper.dentafly@gmail.com";
+          const cc = "mrigank@clinicspots.com";
+          const leadService = new EmailService();
+          const from = "support@clinicspots.com";
+          const to = customerEmail;
+          const subject = "Hey! you just got a lead";
+          const html = `Hello doctor!!<br>
             You have received a new enquiry from ClinicSpots. Kindly connect with the enquirer as soon as possible.<br>
             Below are the details submitted by the enquirer:<br>
             <br>
@@ -285,57 +286,58 @@ class LeadService {
             Thank You,<br>
             Team ClinicSpots`;
 
-        const isCounterPresent = await getQueryManager()
-          .createQueryBuilder(Counter, "counter")
-          .where(
-            "MONTH(created_at) = MONTH(now()) AND YEAR(created_at) = YEAR(now())"
-          )
-          .andWhere("identifier = :customerEmail", {
-            customerEmail,
-          })
-          .andWhere("type = 'Lead'")
-          .getOne();
-
-        if (
-          !isCounterPresent ||
-          (isCounterPresent && isCounterPresent.count < 50)
-        ) {
-          await leadService
-            .sendMail(from, to, subject, html, null, cc)
-            .then(async (_res) => {
-              if (!isCounterPresent) {
-                await getQueryManager()
-                  .createQueryBuilder()
-                  .insert()
-                  .into(Counter)
-                  .values({
-                    count: 1,
-                    identifier: customerEmail,
-                    type: "Lead",
-                    //@ts-ignore
-                    meta_data: { leadSharingCountry: "Turkey" },
-                    created_at: new Date(),
-                    updated_at: new Date(),
-                  })
-                  .updateEntity(false)
-                  .execute();
-              } else {
-                await getQueryManager()
-                  .createQueryBuilder()
-                  .update(Counter)
-                  .set({
-                    count: isCounterPresent.count + 1,
-                    updated_at: new Date(),
-                  })
-                  .where("id = :id", { id: isCounterPresent.id })
-                  .execute();
-              }
-              Logger.debug("EMAIL SENT");
-              body.is_reserved = 1;
+          const isCounterPresent = await getQueryManager()
+            .createQueryBuilder(Counter, "counter")
+            .where(
+              "MONTH(created_at) = MONTH(now()) AND YEAR(created_at) = YEAR(now())"
+            )
+            .andWhere("identifier = :customerEmail", {
+              customerEmail,
             })
-            .catch((err) => {
-              Logger.alert("ERROR", err);
-            });
+            .andWhere("type = 'Lead'")
+            .getOne();
+
+          if (
+            !isCounterPresent ||
+            (isCounterPresent && isCounterPresent.count < 50)
+          ) {
+            await leadService
+              .sendMail(from, to, subject, html, null, cc)
+              .then(async (_res) => {
+                if (!isCounterPresent) {
+                  await getQueryManager()
+                    .createQueryBuilder()
+                    .insert()
+                    .into(Counter)
+                    .values({
+                      count: 1,
+                      identifier: customerEmail,
+                      type: "Lead",
+                      //@ts-ignore
+                      meta_data: { leadSharingCountry: "Turkey" },
+                      created_at: new Date(),
+                      updated_at: new Date(),
+                    })
+                    .updateEntity(false)
+                    .execute();
+                } else {
+                  await getQueryManager()
+                    .createQueryBuilder()
+                    .update(Counter)
+                    .set({
+                      count: isCounterPresent.count + 1,
+                      updated_at: new Date(),
+                    })
+                    .where("id = :id", { id: isCounterPresent.id })
+                    .execute();
+                }
+                Logger.debug("EMAIL SENT");
+                body.is_reserved = 1;
+              })
+              .catch((err) => {
+                Logger.alert("ERROR", err);
+              });
+          }
         }
       }
 
