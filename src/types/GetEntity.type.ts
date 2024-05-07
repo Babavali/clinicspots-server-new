@@ -30,7 +30,11 @@ export type GetCostEntity =
   | null;
 
 export type GetCityEntity =
-  | ({ is_top_city: number; state_id: number } & _BaseEntity)
+  | ({
+      is_top_city: number;
+      state_id: number;
+      country_slug: string;
+    } & _BaseEntity)
   | null;
 
 export type GetStateEntity = ({ country_id: number } & _BaseEntity) | null;

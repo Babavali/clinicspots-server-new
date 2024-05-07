@@ -633,22 +633,39 @@ class CategoryRepository {
 
   async searchCategories(keyword: string) {
     try {
-      const specializations = await getQueryManager()
-        .createQueryBuilder(Category, "category")
-        .select([
-          "category.id AS id",
-          "category.name AS name",
-          "slug.slug AS slug",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
-        )
-        .where("category.name LIKE :keyword", { keyword: `%${keyword}%` })
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_CATEGORIES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return specializations;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchCategories.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchCategories.name);
+          const categories = await getQueryManager()
+            .createQueryBuilder(Category, "category")
+            .select([
+              "category.id AS id",
+              "category.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+            )
+            .where("category.name LIKE :keyword", { keyword: `%${keyword}%` })
+            .getRawMany();
+
+          if (categories)
+            await redisClient.set(redisKey, JSON.stringify(categories), {
+              EX: EXPIRY.SEVEN_DAYS, //30 days
+            });
+
+          return categories;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }

@@ -1,4 +1,4 @@
-import { appendFileSync } from "fs";
+import { appendFileSync, truncateSync } from "fs";
 import fs from "fs";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Question } from "../entity";
@@ -66,6 +66,8 @@ export async function sendQuestionsOnMail() {
         endDate: yesterdayEnd,
       })
       .getRawMany();
+
+    truncateSync("./questions.csv");
 
     questions.forEach((question) => {
       const { id, body, created_at } = question;

@@ -46,6 +46,8 @@ class LeadRepository {
             })
             .getRawMany();
 
+          result.forEach((obj) => this.parseJSONFields(obj));
+
           await redisClient.set(
             `${REDIS_KEYS.LEAD_TEMPLATES}:${ASSISTED_KEYS.TEMPLATE_IDS}#${templateIds}`,
             JSON.stringify(result),
@@ -61,6 +63,18 @@ class LeadRepository {
       return [];
     } catch (err: any) {
       throw handleDbException(err);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 
@@ -233,9 +247,19 @@ class LeadRepository {
         }
 
         if (!filteringObj?.lead_date_from && !filteringObj?.lead_date_to) {
-          leads.andWhere("lead.created_at > :created_at", {
-            created_at: moment().subtract(1, "month").startOf("month").toDate(),
-          });
+          const startDate = moment()
+            .subtract(1, "month")
+            .startOf("month")
+            .toDate();
+          const endDate = moment().subtract(1, "month").endOf("month").toDate();
+
+          leads.andWhere(
+            "lead.created_at >= :start_date AND lead.created_at <= :end_date",
+            {
+              start_date: startDate,
+              end_date: endDate,
+            }
+          );
         }
 
         if (filteringObj?.lead_date_from) {

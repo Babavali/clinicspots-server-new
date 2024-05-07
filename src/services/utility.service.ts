@@ -11,10 +11,16 @@ import path from "path";
 import { readHTML } from "../utils/readHtml";
 import Handlebars from "handlebars";
 import { FACILITY_LISTING_TYPE } from "../utils/listingType.util";
-import { GetSlugEntity } from "../types/GetEntity.type";
+import {
+  GetCategoryEntity,
+  GetServiceEntity,
+  GetSlugEntity,
+  GetSpecEntity,
+} from "../types/GetEntity.type";
 import { validationRulesFacilityListing } from "../utils/validationRules";
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
+import { generateAnswer } from "../utils/scripts/generateAnswer";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -345,6 +351,48 @@ export default class UtilityService {
     }
   }
 
+  async getEntity(
+    category: GetCategoryEntity,
+    spec: GetSpecEntity,
+    service: GetServiceEntity
+  ) {
+    try {
+      let categoryObj;
+      let type;
+      let specializationObj;
+      let serviceObj;
+      if (category) {
+        type = ENTITY.CATEGORY;
+        categoryObj = await this.categoryRepo.getCategoryById(category?.id);
+      } else if (spec) {
+        categoryObj = (
+          await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
+        )?.[0];
+        type = ENTITY.SPECIALIZATION;
+        specializationObj = await this.specializationRepo.getSpecializationById(
+          spec.id
+        );
+      } else if (service) {
+        categoryObj = (
+          await this.serviceRepo.getCategoriesByServiceId(service.id)
+        )?.[0];
+        type = ENTITY.SERVICE;
+        serviceObj = await this.serviceRepo.getServiceById(service.id);
+      }
+
+      return {
+        name:
+          categoryObj?.name ||
+          specializationObj?.name ||
+          serviceObj?.name ||
+          null,
+        entityType: type?.toLowerCase() || null,
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   async updateViewCountInRedisCache(
     entityId: number,
     entityType: string,
@@ -353,19 +401,19 @@ export default class UtilityService {
   ) {
     try {
       xPublicUrl = xPublicUrl.replace(/\?.*$/, "");
-      const viewCount = await this.utilityRepository.getViewCount(
-        entityId,
-        entityType,
-        viewType,
-        null,
-        xPublicUrl
-      );
+      // const viewCount = await this.utilityRepository.getViewCount(
+      //   entityId,
+      //   entityType,
+      //   viewType,
+      //   null,
+      //   xPublicUrl
+      // );
 
       // Incerment the view count in redis and update the same in db using cron job
       const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
 
       let currentViewCount = parseInt(
-        (await redisClient.get(viewCacheKey)) || viewCount?.view_count || 0,
+        (await redisClient.get(viewCacheKey)) || "0",
         10
       );
 
@@ -375,6 +423,26 @@ export default class UtilityService {
         EX: EXPIRY.TWO_DAYS,
       });
     } catch (err) {
+      throw err;
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
+    }
+  }
+
+  async generateAnswer(question) {
+    try {
+      return await generateAnswer(question);
+    } catch (err: any) {
       throw err;
     }
   }

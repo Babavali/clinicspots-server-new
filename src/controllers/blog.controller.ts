@@ -12,6 +12,7 @@ class BlogController {
   constructor() {
     this.blogPage = this.blogPage.bind(this);
     this.blogListing = this.blogListing.bind(this);
+    this.blogRss = this.blogRss.bind(this);
   }
 
   async blogPage(req: CustomRequest, res: Response) {
@@ -48,6 +49,20 @@ class BlogController {
         pageOptionsDto,
         req.device.type
       );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async blogRss(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.blogService.blogRss();
 
       return sendResponse(
         res,

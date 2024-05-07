@@ -66,6 +66,7 @@ export default class QuestionAnswerService {
           Logger.warn(err);
         }
       }
+
       return submittedQuestion;
     } catch (err: any) {
       Logger.error(err);
@@ -116,6 +117,7 @@ export default class QuestionAnswerService {
       const questionData = {
         id: question.id,
         title: question.title,
+        date: question.updated_at,
         body: question.body,
         slug: question.slug,
         anonymity: question.anonymity === 1 ? true : false,
@@ -658,6 +660,7 @@ export default class QuestionAnswerService {
               last_update_text: `Answered on ${formatDate(
                 new Date(obj.updated_at)
               )}`,
+              date: obj.updated_at,
               author: {
                 author_type: obj.author_type,
                 full_name:

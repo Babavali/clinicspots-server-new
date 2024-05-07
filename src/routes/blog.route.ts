@@ -4,6 +4,8 @@ const router = Router();
 
 const blogController = container.cradle.blogController;
 //@ts-ignore
-
 router.get("/", blogController.blogListing);
+
+//@ts-ignore
+router.get("/rss", blogController.blogRss);
 export default router;
