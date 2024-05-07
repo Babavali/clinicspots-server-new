@@ -1,0 +1,78 @@
+import { appendFileSync, truncateSync } from "fs";
+import fs from "fs";
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Question } from "../entity";
+import moment from "moment";
+import EmailService from "../services/email.service";
+import { User } from "../entity/user.entity";
+const Users = (id, body, created_at) => {
+  // Remove special characters from the body
+  const sanitizedBody = body
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const csv = `${id},${sanitizedBody},${created_at}\n`; // Construct a CSV row
+  try {
+    appendFileSync("./questions.csv", csv); // Append the CSV row to the file
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+function sendMail() {
+  const emailService = new EmailService();
+  const from = "support@clinicspots.com";
+  const to = "mrigank@clinicspots.com";
+  //   const cc = "priyanka@clinicspots.com";
+
+  // Get the current date and format it as YYYY-MM-DD
+  const currentDate = new Date().toISOString().slice(0, 10);
+
+  // Append the current date to the subject
+  const subject = `Questions for ${currentDate}`;
+
+  const html = `Here are your questions in CSV format.`;
+  const attachment = [
+    {
+      filename: "questions.csv",
+      content: fs.createReadStream("./questions.csv"), // Path to your CSV file
+    },
+  ];
+
+  emailService.sendMail(from, to, subject, html, attachment);
+}
+
+export async function sendEmailNewsletter() {
+  try {
+    // const yesterdayStart = moment()
+    //   .subtract(1, "day")
+    //   .startOf("day")
+    //   .format("YYYY-MM-DD HH:mm:ss");
+    // const yesterdayEnd = moment()
+    //   .subtract(1, "day")
+    //   .endOf("day")
+    //   .format("YYYY-MM-DD HH:mm:ss");
+
+    const users = await getQueryManager()
+      .createQueryBuilder(User, "user")
+      .select(["user"])
+      //   .where("question.created_at >= :startDate", {
+      //     startDate: yesterdayStart,
+      //   })
+
+      .getRawMany();
+    console.log(users);
+
+    // truncateSync("./questions.csv");
+
+    // questions.forEach((question) => {
+    //   const { id, body, created_at } = question;
+    //   Users(id, body, created_at);
+    // });
+
+    // console.log("CSV creation successful!");
+    // sendMail();
+  } catch (error) {
+    console.log("Error fetching or processing data:", error);
+  }
+}

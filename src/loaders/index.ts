@@ -8,6 +8,7 @@ import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 import { FreeAppDataSource } from "./freedataSource";
+import { sendEmailNewsletter } from "../cron_jobs/sendEmailNewsletter";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -44,6 +45,7 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
+  sendEmailNewsletter();
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
       //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
