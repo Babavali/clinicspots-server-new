@@ -3329,7 +3329,6 @@ class DoctorService {
 
       let calls = 0;
       let enquiries = 0;
-      let leads: any;
       let specializations: any;
       let facilities: any;
       let doctorImpressionCount: any;
@@ -3402,8 +3401,17 @@ class DoctorService {
       // }
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
+        let urls = doctorListedUrls.url;
+        const urlPageMetaDto = new PageMetaDto({
+          total: urls.length,
+          pageOptionsDto,
+        });
+        urls = urls.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
         analytics = await Promise.all(
-          doctorListedUrls?.url?.map(async (url) => {
+          urls.map(async (url) => {
             callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
@@ -3474,25 +3482,7 @@ class DoctorService {
           calls += data.call_now_clicks;
           enquiries += data.enquire_now_clicks + data.submit_button_clicks;
         });
-
-        const doctorUrls = analytics.map((url) => {
-          return url.url;
-        });
-
-        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
-        leads.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const pageMetaDto = new PageMetaDto({
-          total: leads.length,
-          pageOptionsDto,
-        });
-        leads = leads.slice(
-          pageOptionsDto.skip,
-          pageOptionsDto.skip + pageOptionsDto.perPage
-        );
-        leads = new PageDto(leads, pageMetaDto);
+        analytics = new PageDto(analytics, urlPageMetaDto);
       }
 
       doctorViewCount =
@@ -3620,8 +3610,49 @@ class DoctorService {
         enquiries: enquiries || 0,
         url: analytics || [],
         facilities: facilities || [],
-        leads: leads || [],
-        leads_count: leads?.length,
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getDoctorLeadDistribution(
+    doctorKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
+
+      const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
+        doctor.doctor_id
+      );
+
+      let leads: any;
+
+      if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
+        const doctorUrls = doctorListedUrls.url.map((url) => {
+          return url;
+        });
+
+        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
+        leads.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        const pageMetaDto = new PageMetaDto({
+          total: leads.length,
+          pageOptionsDto,
+        });
+        leads = leads.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
+        leads = new PageDto(leads, pageMetaDto);
+      }
+      return {
+        ...leads,
+        leads_count: leads.data.length
       };
     } catch (error: any) {
       throw error;
