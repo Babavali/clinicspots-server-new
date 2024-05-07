@@ -152,6 +152,8 @@ export async function sendEmailNewsletter() {
         //   };
 
         //   await this.utilityService.sendEmail(payload);
+
+        //! Once the email is sent, modify the user row to save current timestamp
         // } catch (err: any) {
         //   logger.warn(err);
         // }
