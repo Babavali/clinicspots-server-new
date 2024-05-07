@@ -26,6 +26,9 @@ export class User {
   @Column()
   phone!: number;
 
+  @Column()
+  last_email_sent_at!: Date;
+
   @CreateDateColumn()
   created_at!: Date;
 
