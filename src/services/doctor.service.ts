@@ -1937,6 +1937,7 @@ class DoctorService {
           let bio = [];
           const bioAttributeKeys = Object.keys(Modules);
           let randomKey;
+          let flag = 0;
 
           // Check if doctor.bio exists and is not empty
           if (doctor.bio && doctor.bio.trim() !== "") {
@@ -1948,18 +1949,20 @@ class DoctorService {
               bioAttributeKeys[
                 Math.floor(Math.random() * bioAttributeKeys.length)
               ];
+            flag = 1;
           }
 
           const bioAttribute = Modules[randomKey];
 
-          bio = bioAttribute?.intro
-            ? bioAttribute.intro
-            : "" +
-              (awards_data ? bioAttribute?.awards : "") +
-              (education_data ? bioAttribute?.education : "") +
-              (facilities_data ? bioAttribute?.facilities : "") +
-              (membership_data ? bioAttribute?.memberships : "");
-
+          if (flag === 1)
+            bio = bioAttribute?.intro
+              ? bioAttribute.intro
+              : "" +
+                (awards_data ? bioAttribute?.awards : "") +
+                (education_data ? bioAttribute?.education : "") +
+                (facilities_data ? bioAttribute?.facilities : "") +
+                (membership_data ? bioAttribute?.memberships : "");
+          if (flag === 0) bio = randomKey;
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_BIO}:${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`,
             JSON.stringify(bio),
@@ -3652,7 +3655,7 @@ class DoctorService {
       }
       return {
         ...leads,
-        leads_count: leads.data.length
+        leads_count: leads.data.length,
       };
     } catch (error: any) {
       throw error;
