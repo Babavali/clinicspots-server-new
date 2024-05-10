@@ -42,7 +42,6 @@ export async function attachQuestionCategory(question) {
         created_at: new Date(),
         updated_at: new Date(),
       });
-      console.log(`${question.id}:${category}`);
     }
     let doctors;
     if (categoryId[0].id === 22) {

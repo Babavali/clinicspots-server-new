@@ -3158,7 +3158,6 @@ class DoctorService {
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
-        console.log(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
