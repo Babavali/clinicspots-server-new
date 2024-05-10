@@ -20,7 +20,6 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
 import { container } from "../loaders/container";
-import { Translation1 } from "../entity/translation1.entity";
 class BlogRepository {
   protected utilityService = container.cradle.utilityService;
   async getBlogBySlug(blogSlug: string) {
@@ -326,16 +325,16 @@ class BlogRepository {
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
           const translatedBlog = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation1")
+            .createQueryBuilder(Translation, "translation")
             .select([
-              "translation1.id AS id",
-              "translation1.translation AS translation",
+              "translation.id AS id",
+              "translation.translation AS translation",
             ])
             .where(
-              "translation1.translatable_type = 'Blog' AND translation1.translatable_id = :blogId",
+              "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
               { blogId }
             )
-            .andWhere("translation1.language_code = :langCode", {
+            .andWhere("translation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getRawOne();
