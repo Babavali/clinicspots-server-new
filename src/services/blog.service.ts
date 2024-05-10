@@ -284,7 +284,7 @@ class BlogService {
           body: blog.body,
           description: blog.description,
           banner: {
-            url: getImageUrl(blog?.banner_name),
+            url: blog.banner_name ? getImageUrl(blog?.banner_name) : null,
             alt_text: `Blog Banner Image`,
           },
           author: {
