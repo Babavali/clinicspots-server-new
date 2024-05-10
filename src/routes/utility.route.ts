@@ -16,4 +16,6 @@ router.post("/send-email", utilityController.sendEmail);
 router.get("/get-facility-leads", utilityController.getFacilityLeads);
 //@ts-ignore
 router.post("/generate-answer", utilityController.generateAnswer);
+//@ts-ignore
+router.post("/translate", utilityController.translate);
 export default router;

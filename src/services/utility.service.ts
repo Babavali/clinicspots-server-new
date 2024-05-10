@@ -21,6 +21,7 @@ import { validationRulesFacilityListing } from "../utils/validationRules";
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { generateAnswer } from "../utils/scripts/generateAnswer";
+import translate from "@iamtraction/google-translate";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -455,6 +456,36 @@ export default class UtilityService {
       );
     } catch (err: any) {
       throw err;
+    }
+  }
+
+  async translate(body) {
+    try {
+      //Translate text parts
+      if (!Array.isArray(body.body)) {
+        const translatedText = await translate(body.body, {
+          to: body.code,
+        });
+        return translatedText.text;
+      }
+      const translatedParts = await Promise.all(
+        body.body.map(async (part) => {
+          if (part.startsWith("<") || part.includes("https")) {
+            // Preserve HTML tags
+            return part;
+          } else {
+            // Translate text
+            const translatedText = await translate(part, { to: body.code });
+            return translatedText.text;
+          }
+        })
+      );
+
+      //Join translated parts back into HTML
+      const translatedHTML = translatedParts.join("");
+      return translatedHTML;
+    } catch (error) {
+      throw error;
     }
   }
 }
