@@ -1,0 +1,276 @@
+<html>
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Message Subject or Title</title>
+</head>
+
+<body style="
+      font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande',
+        'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+      background-color: #e5e7eb;
+    ">
+  <div style="margin-left: auto; margin-right: auto; max-width: 768px">
+    <table cellpadding="0" cellspacing="0" border="0" id="backgroundTable" style="
+          margin-bottom: 2rem;
+          background-color: white;
+          padding: 1rem 1.2rem;
+          border-radius: 12px;
+        ">
+      <!-- Logo and Image -->
+      <tr>
+        <td>
+          <img
+            src="https://images.clinicspots.com/ClinicSpots/Email/NotifyAnswerToUser/clinicspots-logo-horizontal_qeKTWZWDX.png"
+            alt="ClincSpots Logo" />
+        </td>
+        <td>
+          <p style="font-size: 1.2rem; text-align: end; color: #15803d">
+            Stay Informed!
+          </p>
+        </td>
+      </tr>
+      <!-- Hi  -->
+      <tr>
+        <td colspan="2" style="padding: 1rem 0rem">
+          <div style="
+                background-color: #0f766e;
+                color: #f9fafb;
+                margin-left: auto;
+                margin-right: auto;
+                padding: 0.4rem 0.8rem;
+                margin-bottom: 1.5rem;
+                border-radius: 20px;
+              ">
+            <p style="font-weight: 500; font-size: 1.6rem">Hello {{USER_NAME}}</p>
+            <p style="margin-top: -0.5rem">
+              This is your monthly dose of healthcare insights. To discover
+              the top doctors and hospitals in India or to get the most
+              accurate information on healthcare, ClinicSpots is a one-stop
+              solution for all your healthcare needs.
+            </p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <p style="color: gray; font-weight: 500">{{CATEGORY}} RELATED BLOGS</p>
+          <table class="responsive" style="
+                border-spacing: 0 2.5rem;
+                margin-top: -2.5rem;
+                margin-bottom: -2.5rem;
+                border-collapse: separate;
+              ">
+            <tr class="blog-row">
+              <td>
+                <a href="{{BLOG_LINK_1}}" style="text-decoration: none; color:#27272a">
+                  <img src="{{BLOG_IMAGE_1}}" alt="Blog Image" class="blog-mobile-image" style="
+                      margin-left: 0.2rem;
+                      border-radius: 10px;
+                      width: 100%;
+                    " />
+                  <p style="font-size: 1.4rem">
+                    {{BLOG_TITLE_1}}
+                  </p>
+                  <p style="margin-top: -0.5rem; margin-bottom: 1rem">
+                    {{BLOG_DESCRIPTION_1}}
+                  </p>
+                  <span style="
+                      color: #0f172a;
+                      padding: 0.6rem 1rem;
+                      border: 1px #0f172a solid;
+                      border-radius: 10px;
+                      display: inline-block;
+                    ">
+                    Read more →
+                  </span>
+              </td>
+              </a>
+            </tr>
+            <tr class="blog-row">
+              <td>
+                <a href="{{BLOG_LINK_2}}" style="text-decoration: none; color:#27272a">
+                  <img src="{{BLOG_IMAGE_2}}" alt="Blog Image" class="blog-mobile-image" style="
+                      margin-left: 0.2rem;
+                      border-radius: 10px;
+                      width: 100%;
+                    " />
+                  <p style="font-size: 1.4rem">
+                    {{BLOG_TITLE_2}}
+                  </p>
+                  <p style="margin-top: -0.5rem; margin-bottom: 1rem">
+                    {{BLOG_DESCRIPTION_2}}
+                  </p>
+                  <span style="
+                      color: #0f172a;
+                      padding: 0.6rem 1rem;
+                      border: 1px #0f172a solid;
+                      border-radius: 10px;
+                      display: inline-block;
+                    ">
+                    Read more →
+                  </span>
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <table style="margin: 2rem 0rem">
+            <tr>
+              <td>
+                <img
+                  src="https://images.clinicspots.com/ClinicSpots/Icons/costIcon_2lpj4GHo5.webp?updatedAt=1715328542157"
+                  alt="" height="100px" style="margin-right: 1rem" />
+              </td>
+              <td>
+                <p style="font-size: 1.6rem; color: #0f172a; font-weight: 600">
+                  Looking for {{COST_SERVICE_1}} in India?
+                </p>
+                <a href="{{COST_LINK_1}}" class="cost-mobile-button" style="
+                      text-decoration: none;
+                      border: 1px #0f172a solid;
+                      padding: 0.5rem;
+                      border-radius: 10px;
+                      color: white;
+                      background-color: #0f172a;
+                    ">
+                  Compare Now →
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <p style="color: gray; font-weight: 500">LATEST BLOGS</p>
+          <table class="responsive" style="
+                border-spacing: 0 2.5rem;
+                margin-top: -2.5rem;
+                border-collapse: separate;
+              ">
+            <tr class="blog-row">
+              <td>
+                <a href="{{BLOG_LINK_3}}" style="text-decoration: none; color:#27272a">
+                  <img src="{{BLOG_IMAGE_3}}" alt="Blog Image" class="blog-mobile-image" style="
+                      margin-left: 0.2rem;
+                      border-radius: 10px;
+                      width: 100%;
+                    " />
+                  <p style="font-size: 1.4em">
+                    {{BLOG_TITLE_3}}
+                  </p>
+                  <p style="margin-top: -0.5rem; margin-bottom: 1rem">
+                    {{BLOG_DESCRIPTION_3}}
+                  </p>
+                  <span style="
+                      color: #0f172a;
+                      padding: 0.6rem 1rem;
+                      border: 1px #0f172a solid;
+                      border-radius: 10px;
+                      display: inline-block;
+                    ">
+                    Read more →
+                  </span>
+                </a>
+              </td>
+            </tr>
+            <tr class="blog-row">
+              <td>
+                <a href="{{BLOG_LINK_4}}" style="text-decoration: none; color:#27272a">
+                  <img src="{{BLOG_IMAGE_4}}" alt="Blog Image" class="blog-mobile-image" style="
+                      margin-left: 0.2rem;
+                      border-radius: 10px;
+                      width: 100%;
+                    " />
+                  <p style="font-size: 1.4rem">
+                    {{BLOG_TITLE_4}}
+                  </p>
+                  <p style="margin-top: -0.5rem; margin-bottom: 1rem">
+                    {{BLOG_DESCRIPTION_4}}
+                  </p>
+                  <span style="
+                      color: #0f172a;
+                      padding: 0.6rem 1rem;
+                      border: 1px #0f172a solid;
+                      border-radius: 10px;
+                      display: inline-block;
+                    ">
+                    Read more →
+                  </span>
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <table>
+            <tr>
+              <td>
+                <img
+                  src="https://images.clinicspots.com/ClinicSpots/Icons/doctorDefaultMale_Dmtcyk9Vah.webp?updatedAt=1715332553114"
+                  alt="" height="90px" style="margin-right: 1rem" />
+              </td>
+              <td>
+                <p style="font-size: 1.4rem; color: #0f172a; font-weight: 600">
+                  Searching for the Best Doctor for {{COST_SERVICE_2}}?
+                </p>
+                <a href="{{COST_LINK_2}}" class="cost-mobile-button" style="
+                      text-decoration: none;
+                      border: 1px #0f172a solid;
+                      padding: 0.5rem;
+                      border-radius: 10px;
+                      color: white;
+                      background-color: #0f172a;
+                    ">View Doctors →
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <div style="text-align: center; color: #6b7280">
+      <p>
+        We are sorry to see you go. but you can
+        <a href="{{UNSUBSCRIBE_LINK}}" style="text-decoration: none; color: #374151; font-weight: 600">
+          unsubscribe here.
+        </a>
+      </p>
+      <p style="margin-top: -0.4rem; font-size: 0.8rem">
+        ClinicSpots, Kharghar, Navi Mumbai, Maharashtra, India
+      </p>
+      <!-- <a href="">
+          <img
+            src="https://images.clinicspots.com/ClinicSpots/Icons/twitter_DO_k11o_lL.webp"
+            alt="twitter logo"
+            height="30px"
+            style="padding: 0 0.4rem"
+        /></a> -->
+      <!-- <a href="">
+          <img
+            src="https://images.clinicspots.com/ClinicSpots/Icons/whatsapp_HW1e31Qax9.webp"
+            alt="whatsapp logo"
+            height="30px"
+            style="padding: 0 0.4rem"
+        /></a> -->
+      <a href="https://www.facebook.com/ClinicSpots/">
+        <img src="https://images.clinicspots.com/ClinicSpots/Icons/facebook_txNuBh3JyP.webp" alt="facebook logo"
+          height="30px" style="padding: 0 0.4rem" /></a>
+      <a href="https://www.youtube.com/channel/UC6RwK8yKVSIg0UaAAfpT1fw">
+        <img src="https://images.clinicspots.com/ClinicSpots/Icons/youtube_Ib3bB4vcZK.webp" alt="youtube logo"
+          height="30px" style="padding: 0 0.4rem" /></a>
+      <a href="https://www.instagram.com/clinicspots_official">
+        <img src="https://images.clinicspots.com/ClinicSpots/Icons/instagram_4s40ikQc3q.webp" alt="instagram logo"
+          height="30px" style="padding: 0 0.4rem" /></a>
+    </div>
+  </div>
+</body>
+
+</html>
