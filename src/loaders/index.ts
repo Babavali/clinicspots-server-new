@@ -45,12 +45,17 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  sendEmailNewsletter();
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
       //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
       sendNewLeadMessages();
       Logger.info("🥼 Sending Leads to Doctors!");
+    });
+
+    cron.schedule("0 0 */15 * *", () => {
+      //? Send newsletter to users
+      sendEmailNewsletter();
+      Logger.info("🥼 Sending Newsletter to Users!");
     });
 
     cron.schedule("*/2 * * * *", () => {
