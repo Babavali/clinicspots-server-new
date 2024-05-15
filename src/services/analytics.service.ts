@@ -41,7 +41,6 @@ export default class AnalyticsService {
 
       let calls = 0;
       let enquiries = 0;
-      let leads: any;
       let specializations: any;
       let facilities: any;
       let doctorImpressionCount: any;
@@ -54,8 +53,17 @@ export default class AnalyticsService {
       let callNowClicks: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
+        let urls = doctorListedUrls.url;
+        const urlPageMetaDto = new PageMetaDto({
+          total: urls.length,
+          pageOptionsDto,
+        });
+        urls = urls.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
         analytics = await Promise.all(
-          doctorListedUrls?.url?.map(async (url) => {
+          urls.map(async (url) => {
             callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
@@ -126,25 +134,7 @@ export default class AnalyticsService {
           calls += data.call_now_clicks;
           enquiries += data.enquire_now_clicks + data.submit_button_clicks;
         });
-
-        const doctorUrls = analytics.map((url) => {
-          return url.url;
-        });
-
-        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
-        leads.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const pageMetaDto = new PageMetaDto({
-          total: leads.length,
-          pageOptionsDto,
-        });
-        leads = leads.slice(
-          pageOptionsDto.skip,
-          pageOptionsDto.skip + pageOptionsDto.perPage
-        );
-        leads = new PageDto(leads, pageMetaDto);
+        analytics = new PageDto(analytics, urlPageMetaDto);
       }
 
       doctorViewCount =
@@ -272,8 +262,6 @@ export default class AnalyticsService {
         enquiries: enquiries || 0,
         url: analytics || [],
         facilities: facilities || [],
-        leads: leads || [],
-        leads_count: leads?.length,
       };
     } catch (error: any) {
       throw error;
@@ -296,9 +284,7 @@ export default class AnalyticsService {
 
       let calls = 0;
       let enquiries = 0;
-      let leads: any;
       let specializations: any;
-      let facilities: any;
       let facilityImpressionCount: any;
       let facilityViewCount: any;
       let facilityTotalClicks: any;
@@ -308,8 +294,18 @@ export default class AnalyticsService {
       let enquireNowClicks: any;
       let callNowClicks: any;
       if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+        let urls = facilityListedUrls.url;
+        const urlPageMetaDto = new PageMetaDto({
+          total: urls.length,
+          pageOptionsDto,
+        });
+        urls = urls.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
+
         analytics = await Promise.all(
-          facilityListedUrls?.url?.map(async (url) => {
+          urls.map(async (url) => {
             callNowClicks = (
               await this.facilityRepo.getFacilityActionables(
                 facility.facility_id,
@@ -377,23 +373,7 @@ export default class AnalyticsService {
           calls += data.call_now_clicks;
           enquiries += data.enquire_now_clicks + data.submit_button_clicks;
         });
-        const listedUrls = analytics.map((url) => {
-          return url.url;
-        });
-        leads = await this.getFacilityLeads(listedUrls, filteringObj, facility);
-        leads.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const pageMetaDto = new PageMetaDto({
-          total: leads.length,
-          pageOptionsDto,
-        });
-        leads = leads.slice(
-          pageOptionsDto.skip,
-          pageOptionsDto.skip + pageOptionsDto.perPage
-        );
-        leads = new PageDto(leads, pageMetaDto);
+        analytics = new PageDto(analytics, urlPageMetaDto);
       }
       facilityViewCount =
         (
@@ -423,66 +403,7 @@ export default class AnalyticsService {
           null
         )
       )?.length;
-      // facilities = await Promise.all(
-      //   doctor.facilities.map(async (facility) => {
-      //     const facilityViewCount =
-      //       (
-      //         await this.utilityRepo.getViewCount(
-      //           facility.id,
-      //           ENTITY.FACILITY,
-      //           VIEWS_TYPE.VIEW,
-      //           filteringObj,
-      //           null
-      //         )
-      //       ).view_count || 0;
-      //     const facilityImpressionCount =
-      //       (
-      //         await this.utilityRepo.getViewCount(
-      //           facility.id,
-      //           ENTITY.FACILITY,
-      //           VIEWS_TYPE.IMPRESSION,
-      //           filteringObj,
-      //           null
-      //         )
-      //       ).view_count || 0;
-      //     const callNowClicks =
-      //       (
-      //         await this.facilityRepo.getFacilityActionables(
-      //           facility.id,
-      //           "CALL_NOW",
-      //           filteringObj
-      //         )
-      //       )?.length || 0;
-      //     const enquireNowClicks =
-      //       (
-      //         await this.facilityRepo.getFacilityActionables(
-      //           facility.id,
-      //           "ENQUIRE_NOW",
-      //           filteringObj
-      //         )
-      //       )?.length || 0;
-      //     const submitButtonClicks =
-      //       (
-      //         await this.facilityRepo.getFacilityActionables(
-      //           facility.id,
-      //           "SUBMIT",
-      //           filteringObj
-      //         )
-      //       )?.length || 0;
-      //     return {
-      //       ...facility,
-      //       total_clicks:
-      //         parseInt(facilityViewCount as string, 10) +
-      //           callNowClicks +
-      //           enquireNowClicks +
-      //           submitButtonClicks || 0,
-      //       profile_views: parseInt(facilityViewCount as string, 10) || 0,
-      //       impressions: parseInt(facilityImpressionCount as string, 10) || 0,
-      //       calls: callNowClicks || 0,
-      //       enquiries: enquireNowClicks + submitButtonClicks || 0,
-      //     };
-      //   })
-      // );
+
       const doctorSpecializations =
         await this.doctorRepo.getDoctorSpecializations(facility.facility_id);
       specializations = doctorSpecializations.map((specialization) => {
@@ -508,9 +429,6 @@ export default class AnalyticsService {
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],
-        facilities: facilities || [],
-        leads: leads || [],
-        leads_count: leads?.length,
       };
     } catch (error: any) {
       throw error;

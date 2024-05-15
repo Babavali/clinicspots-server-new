@@ -146,7 +146,7 @@ class BlogService {
   }
 
   async blogPage(
-    lang_code: string = "en",
+    lang_code: string,
     customPage: Page | undefined,
     xPublicUrl: string,
     blogSlug: string,
@@ -155,7 +155,13 @@ class BlogService {
     try {
       let result;
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
-
+      // if (["ar", "de", "ru", "tr", "bn", "hi", "fr"].includes(lang_code)) {
+      //   const translation = await this.blogRepo.getTranslatedBlogById(
+      //     blog?.sluggable_id,
+      //     lang_code
+      //   );
+      //   result = translation?.translation;
+      // } else {
       if (blog) {
         await this.utilityService.updateViewCountInRedisCache(
           blog.sluggable_id,
@@ -381,16 +387,16 @@ class BlogService {
           ),
           internal_linkings: internalLinkings,
         };
-
-        await redisClient.set(
-          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
-          JSON.stringify(result),
-          {
-            EX: EXPIRY.ONE_DAY,
-          }
-        );
-        return result;
       }
+      await redisClient.set(
+        `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.ONE_DAY,
+        }
+      );
+      //}
+      return result;
     } catch (err) {
       throw err;
     }

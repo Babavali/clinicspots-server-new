@@ -965,11 +965,11 @@ class DoctorRepository {
               ].includes(pageType)
             ) {
               doctorsArr = doctorsArr.sort(
-                (a, b) => b.doctor.points - a.doctor.points
+                (a, b) => b.doctor?.points - a.doctor?.points
               );
             } else {
               doctorsArr = doctorsArr.sort(
-                (a, b) => a.doctor.start_year - b.doctor.start_year
+                (a, b) => a.doctor?.start_year - b.doctor?.start_year
               );
             }
           }

@@ -1938,20 +1938,12 @@ class DoctorService {
           const bioAttributeKeys = Object.keys(Modules);
           let randomKey;
 
-          // Check if doctor.bio exists and is not empty
-          if (doctor.bio && doctor.bio.trim() !== "") {
-            // Use doctor.bio if available
-            randomKey = doctor.bio;
-          } else {
-            // Otherwise, select a random bio attribute
-            randomKey =
-              bioAttributeKeys[
-                Math.floor(Math.random() * bioAttributeKeys.length)
-              ];
-          }
+          randomKey =
+            bioAttributeKeys[
+              Math.floor(Math.random() * bioAttributeKeys.length)
+            ];
 
           const bioAttribute = Modules[randomKey];
-
           bio = bioAttribute?.intro
             ? bioAttribute.intro
             : "" +
@@ -2287,7 +2279,6 @@ class DoctorService {
 
         const services = await this.doctorRepo.getDoctorServices(doctor?.id);
         let reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
-
         const serializedDoctor: any = {
           id: doctor?.id,
           full_name: doctor?.middle_name
@@ -3167,7 +3158,6 @@ class DoctorService {
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
-        console.log(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
@@ -3339,66 +3329,6 @@ class DoctorService {
       let submitButtonClicks: any;
       let enquireNowClicks: any;
       let callNowClicks: any;
-
-      // if (!doctorListedUrls?.url || doctorListedUrls?.url?.length === 0) {
-      //   callNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "CALL_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   enquireNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "ENQUIRE_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   submitButtonClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "SUBMIT",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   profileViews =
-      //     (
-      //       await this.utilityRepo.getViewCount(
-      //         doctor.doctor_id,
-      //         ENTITY.DOCTOR,
-      //         VIEWS_TYPE.VIEW,
-      //         filteringObj
-      //       )
-      //     ).view_count || 0;
-
-      //   analytics = {
-      //     call_now_clicks: callNowClicks || 0,
-      //     enquire_now_clicks: enquireNowClicks || 0,
-      //     submit_button_clicks: submitButtonClicks || 0,
-      //     profile_views: parseInt(profileViews as string, 10) || 0,
-      //     total_clicks:
-      //       (callNowClicks ? callNowClicks : 0) +
-      //         (enquireNowClicks ? enquireNowClicks : 0) +
-      //         (submitButtonClicks ? submitButtonClicks : 0) +
-      //         parseInt(profileViews as string, 10) || 0,
-      //     impressions:
-      //       parseInt(
-      //         (
-      //           await this.utilityRepo.getViewCount(
-      //             doctor.doctor_id,
-      //             ENTITY.DOCTOR,
-      //             VIEWS_TYPE.IMPRESSION,
-      //             filteringObj
-      //           )
-      //         ).view_count as string,
-      //         10
-      //       ) || 0,
-      //   };
-      // }
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
@@ -3652,7 +3582,7 @@ class DoctorService {
       }
       return {
         ...leads,
-        leads_count: leads.data.length
+        leads_count: leads.data.length,
       };
     } catch (error: any) {
       throw error;
