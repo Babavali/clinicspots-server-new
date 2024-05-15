@@ -14,11 +14,8 @@ class ReviewController {
 
   async addReview(req: CustomRequest, res: Response) {
     try {
-      const facilitySlug = req.params.facility_slug;
-      const result = await this.utilityService.addReview(
-        facilitySlug,
-        req.body
-      );
+      const slug = req.params.slug;
+      const result = await this.utilityService.addReview(slug, req.body);
 
       return sendResponse(
         res,
