@@ -83,4 +83,6 @@ export default {
   },
 
   google_geocoding_api: process.env.GOOGLE_GEOCODING_API,
+
+  review_microservice_base_url: process.env.REVIEW_MICROSERVICE_BASE_URL,
 };

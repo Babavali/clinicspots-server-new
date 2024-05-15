@@ -33,6 +33,22 @@ export default class UtilityService {
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
 
+  async addReview(facilitySlug: string, body) {
+    try {
+      await axios.post(
+        `${config.review_microservice_base_url}/api/site/${facilitySlug}/review`,
+        {
+          headers: {
+            "X-PUBLIC-URL": `https://www.clinicspots.com${facilitySlug}`,
+          },
+        },
+        body
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async addClick(body: {
     entity_id: number;
     entity_type: string;

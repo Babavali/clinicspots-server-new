@@ -49,6 +49,7 @@ import UtilityService from "../services/utility.service";
 import UtilityController from "../controllers/utility.controller";
 import AnalyticsService from "../services/analytics.service";
 import AnalyticsController from "../controllers/analytics.controller";
+import ReviewController from "../controllers/review.controller";
 
 const registrations = {
   /**
@@ -110,6 +111,7 @@ const registrations = {
   pressReleaseController: asClass(PressReleaseController).classic().singleton(),
   utilityController: asClass(UtilityController).classic().singleton(),
   analyticsController: asClass(AnalyticsController).classic().singleton(),
+  reviewController: asClass(ReviewController).classic().singleton(),
 
   /**
    * Helpers
