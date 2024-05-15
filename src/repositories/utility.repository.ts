@@ -5,7 +5,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Media, Slug, View } from "../entity";
+import { Media, Page, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
@@ -205,6 +205,18 @@ class UtilityRepository {
         mediaQB.andWhere("media.purpose = :purpose", { purpose });
       }
       return await mediaQB.getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getAllPagesUrls() {
+    try {
+      const result = getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select("page.url AS url")
+        .where("page.is_active = 1");
+      return await result.getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }

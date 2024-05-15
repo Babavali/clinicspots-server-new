@@ -447,6 +447,15 @@ export default class UtilityService {
     }
   }
 
+  async getAllPagesUrls() {
+    try {
+      const urls = await this.utilityRepository.getAllPagesUrls();
+      return urls?.map((url) => url.url);
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
   async getLocationFromCoordinates(latitude: string, longitudet: string) {
     try {
       return await this.utilityRepository.getLocationFromCoordinates(
