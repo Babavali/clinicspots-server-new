@@ -44,6 +44,28 @@ class AnalyticsController {
     }
   }
 
+  async getDoctorLeads(
+    req: Request & {
+      query: {
+        url: string;
+      };
+    },
+    res: Response
+  ) {
+    try {
+      const result = await this.analyticsService.getDoctorLeads([
+        req.query.url,
+      ]);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
   async getFacilityAnalytics(
     req: Request & {
       query: FilteringObj;
