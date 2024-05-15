@@ -18,6 +18,11 @@ router.get("/get-facility-leads", utilityController.getFacilityLeads);
 router.get("/get-doctor-leads", utilityController.getDoctorLeads);
 //@ts-ignore
 router.post("/generate-answer", utilityController.generateAnswer);
+router.get(
+  "/lead-distribution/:key",
+  //@ts-ignore
+  utilityController.getFacilityLeadDistribution
+);
 //@ts-ignore
 router.post("/translate", utilityController.translate);
 export default router;
