@@ -19,6 +19,7 @@ class UtilityController {
     this.generateAnswer = this.generateAnswer.bind(this);
     this.getAllPagesUrls = this.getAllPagesUrls.bind(this);
     this.translate = this.translate.bind(this);
+    this.getDoctorLeads = this.getDoctorLeads.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -81,6 +82,22 @@ class UtilityController {
   async getFacilityLeads(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.getFacilityLeads([
+        //@ts-ignore
+        req.query.url,
+      ]);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorLeads(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getDoctorLeads([
         //@ts-ignore
         req.query.url,
       ]);
