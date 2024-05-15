@@ -35,12 +35,8 @@ export default class UtilityService {
 
   async addReview(slug: string, body) {
     try {
-      console.log(
-        `${config.review_microservice_base_url}/api/site/${slug}/review`
-      );
-
       await axios.post(
-        `${config.review_microservice_base_url}/api/site/${slug}/review`,
+        `${config.review_microservice_base_url}/api/site/review/${slug}`,
         body
       );
     } catch (error) {
