@@ -48,7 +48,7 @@ import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
   protected countryRepo = container.cradle.countryRepository;
-  protected utilityService = container.cradle.utilityService;
+
   async addReview(facilityId: number | undefined, body: Review) {
     try {
       return await getQueryManager()
@@ -129,7 +129,7 @@ class FacilityRepository {
             .andWhere("facility.status_id = 1")
             .andWhere("slug.sluggable_type = 'Facility'")
             .getRawOne();
-          this.utilityService.parseJSONFields(facilityProfile);
+          this.parseJSONFields(facilityProfile);
 
           await redisClient.set(
             `${REDIS_KEYS.DOCTOR_LISTING_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_SLUG}#${facilitySlug}`,
@@ -255,7 +255,7 @@ class FacilityRepository {
             .groupBy("doctor.id")
             .limit(10)
             .getRawMany();
-          doctors.forEach((obj) => this.utilityService.parseJSONFields(obj));
+          doctors.forEach((obj) => this.parseJSONFields(obj));
 
           if (doctors.length > 0) result = doctors;
 
@@ -594,7 +594,7 @@ class FacilityRepository {
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
 
-        result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+        result.forEach((obj) => this.parseJSONFields(obj));
         const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
@@ -610,6 +610,18 @@ class FacilityRepository {
       }
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 
@@ -682,7 +694,7 @@ class FacilityRepository {
             )
             .where("facilityWidgetKeys.key = :facilityKey", { facilityKey })
             .getRawOne();
-          this.utilityService.parseJSONFields(result);
+          this.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
               EX: EXPIRY.THIRTY_DAYS, //30 days
@@ -707,7 +719,7 @@ class FacilityRepository {
           { facilityId: stringifiedFacilityId }
         )
         .getRawOne();
-      this.utilityService.parseJSONFields(res);
+      this.parseJSONFields(res);
       return res;
     } catch (error: any) {
       handleDbException(error);
@@ -763,7 +775,7 @@ class FacilityRepository {
 
       const result = await actionablesQB.getRawMany();
 
-      // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
+      // result.forEach((obj) => this.parseJSONFields(obj));
       return result;
     } catch (error: any) {
       handleDbException(error);
@@ -1043,7 +1055,7 @@ class FacilityRepository {
             .andWhere("slug.sluggable_type = 'Facility'")
             .andWhere("facility.status_id = 1")
             .getRawOne();
-          this.utilityService.parseJSONFields(facilityProfile);
+          this.parseJSONFields(facilityProfile);
 
           if (facilityProfile) result = facilityProfile;
 
@@ -1403,9 +1415,7 @@ class FacilityRepository {
             .groupBy("facility.id")
             .limit(10)
             .getRawMany();
-          facilitiesArr.forEach((obj) =>
-            this.utilityService.parseJSONFields(obj)
-          );
+          facilitiesArr.forEach((obj) => this.parseJSONFields(obj));
           facilitiesArr = facilitiesArr.map((facility: { id: number }) => {
             return {
               ...facility,

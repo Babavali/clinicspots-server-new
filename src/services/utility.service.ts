@@ -28,6 +28,7 @@ import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { generateAnswer } from "../utils/scripts/generateAnswer";
 import translate from "@iamtraction/google-translate";
+import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -38,6 +39,7 @@ export default class UtilityService {
   protected areaRepo = container.cradle.areaRepo;
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
+  protected facilityRepo = container.cradle.facilityRepo;
 
   async addClick(body: {
     entity_id: number;
@@ -102,6 +104,55 @@ export default class UtilityService {
         }
       );
     } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFacilityLeadDistribution(
+    facilityKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      const facility = await this.facilityRepo.getFacilityByUUIDKey(
+        facilityKey
+      );
+
+      const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
+        facility.facility_id
+      );
+
+      let leads: any;
+
+      if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+        const facilityUrls = facilityListedUrls.url.map((url) => {
+          return url;
+        });
+
+        leads = await this.getFacilityLeads(
+          facilityUrls,
+          filteringObj,
+          facility
+        );
+        leads.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        const pageMetaDto = new PageMetaDto({
+          total: leads.length,
+          pageOptionsDto,
+        });
+        leads = leads.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
+        leads = new PageDto(leads, pageMetaDto);
+      }
+      return {
+        ...leads,
+        leads_count: leads.data.length,
+      };
+    } catch (error: any) {
       throw error;
     }
   }
