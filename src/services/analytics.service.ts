@@ -274,7 +274,6 @@ export default class AnalyticsService {
 
       let calls = 0;
       let enquiries = 0;
-      let specializations: any;
       let facilityImpressionCount: any;
       let facilityViewCount: any;
       let facilityTotalClicks: any;
@@ -394,11 +393,11 @@ export default class AnalyticsService {
         )
       )?.length;
 
-      const doctorSpecializations =
-        await this.doctorRepo.getDoctorSpecializations(facility.facility_id);
-      specializations = doctorSpecializations.map((specialization) => {
-        return specialization?.name;
-      });
+      // const doctorSpecializations =
+      //   await this.doctorRepo.getDoctorSpecializations(facility.facility_id);
+      // specializations = doctorSpecializations.map((specialization) => {
+      //   return specialization?.name;
+      // });
 
       return {
         id: facility.facility_id,
@@ -410,8 +409,8 @@ export default class AnalyticsService {
             }
           : {},
         city_name: facility.city_name,
-        specializations:
-          specializations?.filter((value) => value !== null) || [],
+        specializations: [],
+        // specializations?.filter((value) => value !== null) || [],
         total_clicks:
           facilityTotalClicks + parseInt(facilityViewCount as string, 10) || 0,
         profile_views: parseInt(facilityViewCount as string, 10) || 0,
