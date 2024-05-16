@@ -35,7 +35,7 @@ export default class UtilityService {
 
   async addReview(slug: string, body) {
     try {
-      return await axios.post(
+      return await axios.put(
         `${config.review_microservice_base_url}/api/site/review/${slug}`,
         body
       );

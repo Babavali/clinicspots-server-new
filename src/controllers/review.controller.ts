@@ -19,7 +19,7 @@ class ReviewController {
 
       return sendResponse(
         res,
-        { success: true, data: result },
+        { success: true, data: result?.data?.data },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
