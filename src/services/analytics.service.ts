@@ -405,7 +405,7 @@ export default class AnalyticsService {
         display_picture: facility?.media
           ? {
               url: getImageUrl(facility.media, "doctor_profile_mobile"),
-              alt_text: `${facility.doctor_first_name}'s logo`,
+              alt_text: `${facility.facility_name}'s logo`,
             }
           : {},
         city_name: facility.city_name,
