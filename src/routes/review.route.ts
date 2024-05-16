@@ -4,6 +4,6 @@ const router = Router();
 
 const reviewController = container.cradle.reviewController;
 //@ts-ignore
-router.post("/:slug", reviewController.addReview);
+router.put("/:slug", reviewController.addReview);
 
 export default router;
