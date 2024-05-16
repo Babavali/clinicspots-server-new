@@ -268,7 +268,6 @@ export default class AnalyticsService {
       const facility = await this.facilityRepo.getFacilityByUUIDKey(
         facilityKey
       );
-
       const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
         facility.facility_id
       );

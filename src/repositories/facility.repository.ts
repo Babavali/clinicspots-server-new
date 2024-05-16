@@ -659,7 +659,7 @@ class FacilityRepository {
             .leftJoin(
               "facility.media",
               "media",
-              "media.entity_type = 'Facility' AND media.purpose = 'display_picture'"
+              "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
             )
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin(
