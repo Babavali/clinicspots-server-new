@@ -11,6 +11,7 @@ import moment from "moment";
 import config from "../config";
 import axios from "axios";
 import EmailService from "../services/email.service";
+import { Page } from "../entity";
 
 async function sendNewLeadMessages() {
   try {
@@ -18,32 +19,33 @@ async function sendNewLeadMessages() {
     const doctorRepo = container.cradle.doctorRepo;
     const categoryRepo = container.cradle.categoryRepo;
     const areaRepo = container.cradle.areaRepo;
-    const utilityRepo = container.cradle.utilityRepository;
     const validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
     const specializationRepo = container.cradle.specializationRepo;
     const serviceRepo = container.cradle.serviceRepository;
-    const cityRepo = container.cradle.cityRepository;
-    const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
+    // const cityRepo = container.cradle.cityRepository;
+    // const topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
     let leads:
       | {
-        id: number;
-        category_id: number;
-        source_url: string;
-      }[]
+          id: number;
+          category_id: number;
+          source_url: string;
+        }[]
       | undefined = await getQueryManager()
-        .createQueryBuilder(Lead, "lead")
-        .select([
-          "lead.id AS id",
-          "lead.enquirer_name AS enquirer_name",
-          "lead.message AS message",
-          "lead.category_id AS category_id",
-          "lead.source_url AS source_url",
-        ])
-        .where("lead.created_at > :timestamp", {
-          timestamp: moment().subtract(2, "hour").toDate(),
-        })
-        // .where("lead.id = 455020")
-        .getRawMany();
+      .createQueryBuilder(Lead, "lead")
+      .select([
+        "lead.id AS id",
+        "lead.enquirer_name AS enquirer_name",
+        "lead.message AS message",
+        "lead.category_id AS category_id",
+        "lead.source_url AS source_url",
+      ])
+      .where("lead.created_at > :timestamp", {
+        timestamp: moment().subtract(2, "hour").toDate(),
+      })
+      .andWhere("lead.lead_source NOT IN (:...source)", {
+        source: ["PPC", "PPC_MANUAL"],
+      })
+      .getRawMany();
 
     //! Replacing https://www.clinicspots.com with empty string as we have pages saved without domain
 
@@ -51,7 +53,6 @@ async function sendNewLeadMessages() {
       //@ts-ignore
       return lead?.source_url?.replace(/^https:\/\/www\.clinicspots\.com/, "");
     });
-
     urls = urls.filter((url) => {
       return url?.indexOf("clinicspots.in") === -1;
     });
@@ -110,8 +111,8 @@ async function sendNewLeadMessages() {
 
           const categories = specialization
             ? await specializationRepo.getCategoriesBySpecializationId(
-              specialization?.sluggable_id
-            )
+                specialization?.sluggable_id
+              )
             : await serviceRepo.getCategoriesByServiceId(service?.sluggable_id);
           if (categories.length > 0)
             categoryIds = categories.map((category) => {
@@ -169,8 +170,7 @@ async function sendNewLeadMessages() {
               });
               newUrls.push(...allPairs);
 
-              const customDoctorPages =
-                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+              const customDoctorPages = await getCustomDoctorsFromURLs(newUrls);
 
               const doctorIds: any = [];
               customDoctorPages?.map((page) => {
@@ -207,10 +207,11 @@ async function sendNewLeadMessages() {
             ].includes(pageType)
           ) {
             if (categoryIds) {
-              const cityUrl = `${parseUrl?.filter((url) => {
-                return url?.sluggable_type === "City";
-              })[0]?.slug
-                }`;
+              const cityUrl = `${
+                parseUrl?.filter((url) => {
+                  return url?.sluggable_type === "City";
+                })[0]?.slug
+              }`;
               let specializationsAndServices: GetSpecEntity[] = [];
               for (let i = 0; i < categoryIds.length; i++) {
                 const spec = await categoryRepo.getSpecializationsByCategoryId(
@@ -234,8 +235,7 @@ async function sendNewLeadMessages() {
 
               newUrls.push(...specServicesUrls);
 
-              const customDoctorPages =
-                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+              const customDoctorPages = await getCustomDoctorsFromURLs(newUrls);
               const doctorIds: any = [];
               customDoctorPages?.map((page) => {
                 if (page?.ordered_doctors && page?.ordered_doctors.length > 0)
@@ -271,9 +271,9 @@ async function sendNewLeadMessages() {
             ].includes(pageType)
           ) {
             if (categoryIds) {
-              const topCities = await cityRepo.getCityObjByCityIds(
-                topCityIdsIndia
-              );
+              // const topCities = await cityRepo.getCityObjByCityIds(
+              //   topCityIdsIndia
+              // );
               let specializationsAndServices: GetSpecEntity[] = [];
               for (let i = 0; i < categoryIds.length; i++) {
                 const spec = await categoryRepo.getSpecializationsByCategoryId(
@@ -289,19 +289,12 @@ async function sendNewLeadMessages() {
                 ...new Set(specializationsAndServices),
               ];
 
-              const topCityUrls = topCities.map((city) => {
-                return `${city.city_slug}`;
-              });
-
               const allPairs: any = [];
               specializationsAndServices.forEach((specialty) => {
-                topCityUrls.forEach((city) => {
-                  allPairs.push(`/${specialty?.slug}/${city}`);
-                });
+                allPairs.push(`/${specialty?.slug}/india`);
               });
               newUrls.push(...allPairs);
-              const customDoctorPages =
-                await utilityRepo.getCustomDoctorsFromURLs(newUrls);
+              const customDoctorPages = await getCustomDoctorsFromURLs(newUrls);
 
               const doctorIds: any = [];
               customDoctorPages?.map((page) => {
@@ -342,78 +335,101 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
-    const doctorRepo = container.cradle.doctorRepo;
-    const emailService = new EmailService();
-    const from = "support@clinicspots.com";
-    const to = "mrigank@clinicspots.com";
-    const subject = "Sending leads to doctors on whatsapp.";
-    const html = `
+    if (phoneNumbers.length > 0) {
+      const doctorRepo = container.cradle.doctorRepo;
+      const emailService = new EmailService();
+      const from = "support@clinicspots.com";
+      const to = "mrigank@clinicspots.com";
+      const subject = "Sending leads to doctors on whatsapp.";
+      const html = `
     Lead Details
     ${JSON.stringify(lead)}
     Doctor Details
     ${JSON.stringify(phoneNumbers)}
     `;
 
-    await emailService.sendMail(from, to, subject, html);
-    for (let index = 0; index < phoneNumbers.length; index++) {
-      const phoneNumber = phoneNumbers[index];
-      const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
+      await emailService.sendMail(from, to, subject, html);
+      for (let index = 0; index < phoneNumbers.length; index++) {
+        const phoneNumber = phoneNumbers[index];
+        const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
+        if (doctor?.doctorWidget_key) {
+          const url = `https://clinicspots.com/doctor-analytics/${doctor.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
+          console.log(url);
 
-      const url = `https://clinicspots.com/doctor-analytics/${doctor?.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
-
-      const requestBody = {
-        messaging_product: "whatsapp",
-        to: phoneNumber, // Replace with the recipient's phone number
-        type: "template",
-        template: {
-          name: "send_leads_to_doctor",
-          language: {
-            code: "en",
-          },
-          components: [
-            {
-              type: "body",
-              parameters: [
+          const requestBody = {
+            messaging_product: "whatsapp",
+            to: phoneNumber, // Replace with the recipient's phone number
+            type: "template",
+            template: {
+              name: "send_leads_to_doctor",
+              language: {
+                code: "en",
+              },
+              components: [
                 {
-                  type: "text",
-                  text: `${lead?.enquirer_name}`,
+                  type: "body",
+                  parameters: [
+                    {
+                      type: "text",
+                      text: `${lead?.enquirer_name}`,
+                    },
+                    {
+                      type: "text",
+                      text: `${lead?.message || "Contact"}`,
+                    },
+                    {
+                      type: "text",
+                      text: url,
+                    },
+                  ],
                 },
                 {
-                  type: "text",
-                  text: `${lead?.message || "Contact"}`,
-                },
-                {
-                  type: "text",
-                  text: url,
+                  type: "button",
+                  sub_type: "url",
+                  index: 0,
+                  parameters: [
+                    {
+                      type: "text",
+                      text: url,
+                    },
+                  ],
                 },
               ],
             },
-            {
-              type: "button",
-              sub_type: "url",
-              index: 0,
-              parameters: [
-                {
-                  type: "text",
-                  text: url,
-                },
-              ],
-            },
-          ],
-        },
-      };
+          };
 
-      await axios.post(
-        `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
-        requestBody,
-        {
-          headers: {
-            Authorization: `Bearer ${config.whatsapp.access_token}`,
-            "Content-Type": "application/json",
-          },
+          await axios.post(
+            `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
+            requestBody,
+            {
+              headers: {
+                Authorization: `Bearer ${config.whatsapp.access_token}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
         }
-      );
+      }
     }
+  } catch (err: any) {
+    handleDbException(err);
+  }
+}
+
+async function getCustomDoctorsFromURLs(urls: string[]) {
+  const utilityService = container.cradle.utilityService;
+  try {
+    const doctors = await getQueryManager()
+      .createQueryBuilder(Page, "page")
+      .select([
+        "page.url AS url",
+        "page.meta_data AS meta_data",
+        "json_extract(page.meta_data, '$.ordered_doctors[*].id') AS ordered_doctors",
+      ])
+      .where("page.url IN (:...urls)", { urls })
+      .getRawMany();
+    doctors.forEach((obj) => utilityService.parseJSONFields(obj));
+    return doctors;
   } catch (err: any) {
     handleDbException(err);
   }

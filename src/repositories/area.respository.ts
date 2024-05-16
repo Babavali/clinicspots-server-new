@@ -53,6 +53,8 @@ class AreaRepository {
             .where("slug.slug = :areaSlug", { areaSlug })
             .getRawOne();
 
+          this.parseJSONFields(area);
+
           if (area) {
             result = area;
           }
@@ -99,10 +101,10 @@ class AreaRepository {
           );
 
           let firstLevelAreaIds = await this.getNearByAreaIds(areaId);
+          let areaIds: number[] = [];
+          if (firstLevelAreaIds) areaIds = [...firstLevelAreaIds];
 
-          let areaIds: number[] = [...firstLevelAreaIds];
-
-          if (firstLevelAreaIds.length > 0) {
+          if (firstLevelAreaIds?.length > 0) {
             for (let i = 0; i < firstLevelAreaIds.length; i++) {
               let secondLevelAreaIds = await this.getNearByAreaIds(
                 firstLevelAreaIds[i]
@@ -272,10 +274,10 @@ class AreaRepository {
             );
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
-
-            await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
-              EX: EXPIRY.FOURTEEN_DAYS,
-            });
+            if (nearByAreaIds && nearByAreaIds.length > 0)
+              await redisClient.set(redisKey, JSON.stringify(nearByAreaIds), {
+                EX: EXPIRY.FOURTEEN_DAYS,
+              });
           }
         }
       }
@@ -320,22 +322,22 @@ class AreaRepository {
             );
 
             nearByAreaIds = nearByAreaIds?.filter((e) => e !== areaId);
-            //@ts-ignore
-            areaArray = await getQueryManager()
-              .createQueryBuilder(Area, "area")
-              .select([
-                "area.id AS id",
-                "area.name AS name",
-                "slug.slug AS slug",
-              ])
-              .innerJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
-              )
-              .where("area.id IN (:...areaIds)", { areaIds: nearByAreaIds })
-              .groupBy("area.id")
-              .getRawMany();
+            if (nearByAreaIds?.length > 0)
+              areaArray = await getQueryManager()
+                .createQueryBuilder(Area, "area")
+                .select([
+                  "area.id AS id",
+                  "area.name AS name",
+                  "slug.slug AS slug",
+                ])
+                .innerJoin(
+                  Slug,
+                  "slug",
+                  "slug.sluggable_type = 'Area' AND slug.sluggable_id = area.id"
+                )
+                .where("area.id IN (:...areaIds)", { areaIds: nearByAreaIds })
+                .groupBy("area.id")
+                .getRawMany();
 
             await redisClient.set(redisKey, JSON.stringify(areaArray), {
               EX: EXPIRY.FOURTEEN_DAYS,
@@ -422,6 +424,8 @@ class AreaRepository {
             .having("COUNT(DISTINCT doc.id) > 3")
             .getRawMany();
 
+          areas.forEach((obj) => this.parseJSONFields(obj));
+
           if (areas.length > 0) result = areas;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -433,6 +437,18 @@ class AreaRepository {
       return result;
     } catch (error: any) {
       throw handleDbException(error);
+    }
+  }
+
+  parseJSONFields(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        try {
+          obj[key] = JSON.parse(obj[key]);
+        } catch (error) {
+          // Do nothing if parsing fails
+        }
+      }
     }
   }
 
@@ -482,33 +498,49 @@ class AreaRepository {
 
   async searchAreas(keyword: string) {
     try {
-      const area = await getQueryManager()
-        .createQueryBuilder(Area, "area")
-        .select([
-          "area.id AS id",
-          "area.name AS name",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "city_slug.slug AS city_slug",
-          "state.name AS state_name",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
-        )
-        .innerJoin(City, "city", "city.id = area.city_id")
-        .innerJoin(
-          Slug,
-          "city_slug",
-          "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
-        )
-        .innerJoin(State, "state", "state.id = city.state_id")
-        .where("area.name LIKE :keyword", { keyword: `${keyword}%` })
-        .orderBy("area.name", "ASC")
-        .getRawMany();
+      if (keyword) {
+        const redisKey = `${REDIS_KEYS.SEARCH_AREAS}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        const cacheResults = await redisClient.get(redisKey);
 
-      return area;
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchAreas.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchAreas.name);
+          const area = await getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select([
+              "area.id AS id",
+              "area.name AS name",
+              "slug.slug AS slug",
+              "city.name AS city_name",
+              "city_slug.slug AS city_slug",
+              "state.name AS state_name",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+            )
+            .innerJoin(City, "city", "city.id = area.city_id")
+            .innerJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .where("area.name LIKE :keyword", { keyword: `${keyword}%` })
+            .orderBy("area.name", "ASC")
+            .getRawMany();
+          if (area)
+            await redisClient.set(redisKey, JSON.stringify(area), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return area;
+        }
+      }
     } catch (error: any) {
       handleDbException(error);
     }
@@ -516,35 +548,55 @@ class AreaRepository {
 
   async searchExactAreaByNameAndCity(keyword: string, city?: string) {
     try {
-      let qb: any = getQueryManager()
-        .createQueryBuilder(Area, "area")
-        .select([
-          "area.id AS id",
-          "area.name AS name",
-          "slug.slug AS slug",
-          "city.name AS city_name",
-          "city_slug.slug AS city_slug",
-          "state.name AS state_name",
-        ])
-        .innerJoin(
-          Slug,
-          "slug",
-          "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
-        )
-        .innerJoin(City, "city", "city.id = area.city_id")
-        .innerJoin(
-          Slug,
-          "city_slug",
-          "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
-        )
-        .innerJoin(State, "state", "state.id = city.state_id")
-        .where("area.name LIKE :area_name", { area_name: `${keyword}%` });
-      if (city)
-        qb = qb
-          .andWhere("city.name LIKE :city_name", { city_name: `%${city}%` })
-          .orderBy("area.name", "ASC")
-          .getRawMany();
-      return await qb;
+      if (keyword) {
+        let redisKey = `${REDIS_KEYS.SEARCH_EXACT_AREA_BY_CITY}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+        if (city) redisKey += `:${ASSISTED_KEYS.CITY_NAME}#${city}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.searchExactAreaByNameAndCity.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.searchExactAreaByNameAndCity.name);
+          let qb: any = getQueryManager()
+            .createQueryBuilder(Area, "area")
+            .select([
+              "area.id AS id",
+              "area.name AS name",
+              "slug.slug AS slug",
+              "city.name AS city_name",
+              "city_slug.slug AS city_slug",
+              "state.name AS state_name",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = area.id AND slug.sluggable_type = 'Area'"
+            )
+            .innerJoin(City, "city", "city.id = area.city_id")
+            .innerJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(State, "state", "state.id = city.state_id")
+            .where("area.name LIKE :area_name", { area_name: `${keyword}%` });
+          if (city)
+            qb = qb
+              .andWhere("city.name LIKE :city_name", { city_name: `%${city}%` })
+              .orderBy("area.name", "ASC")
+              .getRawMany();
+          const result = await qb;
+
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.THIRTY_DAYS, //30 days
+            });
+
+          return result;
+        }
+      }
     } catch (err: any) {
       handleDbException(err);
     }

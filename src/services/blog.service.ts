@@ -62,7 +62,23 @@ class BlogService {
             VIEWS_TYPE.VIEW,
             null
           );
-
+          blog.banner_name = (
+            await this.utilityRepo.getMediaByEntity(
+              blog.id,
+              "Blog",
+              "blog_banner"
+            )
+          )?.media;
+          blog.doctor.doctor_image = (
+            await this.utilityRepo.getMediaByEntity(
+              blog.doctor.id,
+              "Doctor",
+              "display_picture"
+            )
+          )?.media;
+          blog.slug = (
+            await this.utilityRepo.getSlugByEntity(blog.id, "Blog")
+          )?.slug;
           return {
             url: `/blog/${blog.slug}`,
             title: blog.title,
@@ -130,7 +146,7 @@ class BlogService {
   }
 
   async blogPage(
-    lang_code: string = "en",
+    lang_code: string,
     customPage: Page | undefined,
     xPublicUrl: string,
     blogSlug: string,
@@ -139,7 +155,13 @@ class BlogService {
     try {
       let result;
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
-
+      // if (["ar", "de", "ru", "tr", "bn", "hi", "fr"].includes(lang_code)) {
+      //   const translation = await this.blogRepo.getTranslatedBlogById(
+      //     blog?.sluggable_id,
+      //     lang_code
+      //   );
+      //   result = translation?.translation;
+      // } else {
       if (blog) {
         await this.utilityService.updateViewCountInRedisCache(
           blog.sluggable_id,
@@ -178,7 +200,25 @@ class BlogService {
         if (!blog?.id) {
           throw new NotFound({ message: "Page not found" });
         }
-
+        blog.slug = blogSlug;
+        blog.banner_name = (
+          await this.utilityRepo.getMediaByEntity(
+            blog.id,
+            "Blog",
+            "blog_banner"
+          )
+        )?.media;
+        blog.doctor.doctor_image = (
+          await this.utilityRepo.getMediaByEntity(
+            blog.doctor.id,
+            "Doctor",
+            "display_picture"
+          )
+        )?.media;
+        blog.tag = (await this.blogRepo.getBlogTags(blog.id))?.tag;
+        blog.author = (
+          await this.blogRepo.getBlogAuthor(blog.author_id)
+        )?.author;
         blog.categories = _.uniqBy(
           blog?.categories,
           (obj: { name: string; slug: string; id: number }) => obj.name
@@ -194,34 +234,51 @@ class BlogService {
         );
         blog.category_ids = _.map(blog.categories, "id");
 
-        blog.tag = blog.tag?.filter((tag) => tag.tag_id != null);
-        blog.tag = _.uniqBy(
-          blog?.tag,
-          (obj: { tag_id: number; tag: string; type: string; id: number }) =>
-            obj.tag
-        ).map((tag) => {
-          return {
-            id: tag.id,
-            tag: tag.tag,
-            type: tag.type,
-          };
-        });
+        // Convert blog.tag to an array and filter out null entries
+        blog.tag = (Array.isArray(blog?.tag) ? blog.tag : []).filter(
+          (tag) => tag?.tag_id !== null
+        );
 
-        if (blog?.doctor) {
+        // Apply _.uniqBy to get unique tags by tag name
+        blog.tag = _.uniqBy(
+          blog?.tag || [],
+          (obj: { id: number; tag: string; type: string; tag_id: number }) =>
+            obj?.tag
+        )
+          .map((tag) => {
+            // Check if tag is an object before accessing its properties
+            if (typeof tag === "object") {
+              // Return a modified tag object without the 'tag_id' property
+              return {
+                id: tag.id,
+                tag: tag.tag,
+                type: tag.type,
+              };
+            }
+            // Return null if the tag is not valid
+            return null;
+          })
+          .filter((tag) => tag !== null); // Filter out null entries
+
+        if (typeof blog?.doctor === "object") {
           blog.doctor.educations = _.uniqBy(
-            blog.doctor?.educations,
+            blog.doctor?.educations || [], // Ensure educations is an array
             (obj: {
-              field_of_study: string;
-              course: string;
               college: string;
+              course: string;
               graduation_year: string;
             }) => obj.course
           );
 
-          for (const education of blog?.doctor?.educations) {
-            education.graduation_year = convertYearToNumber(
-              education?.graduation_year
-            );
+          // Iterate over educations to convert graduation_year to number
+          for (const education of blog.doctor?.educations || []) {
+            // Check if education is an object before accessing its properties
+            if (typeof education === "object" && education.graduation_year) {
+              // Convert graduation_year to number
+              education.graduation_year = convertYearToNumber(
+                education.graduation_year
+              );
+            }
           }
         }
 
@@ -246,10 +303,13 @@ class BlogService {
               : null,
             url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
             educations:
-              blog?.doctor?.educations[0]?.course ||
-              blog?.doctor?.educations[0]?.college ||
-              blog?.doctor?.educations[0]?.year
-                ? blog?.doctor?.educations
+              blog?.doctor?.educations?.length &&
+              blog.doctor.educations.length > 0
+                ? blog.doctor.educations[0].course ||
+                  blog.doctor.educations[0].college ||
+                  blog.doctor.educations[0].year
+                  ? blog.doctor.educations
+                  : []
                 : [],
             display_picture: blog?.doctor?.doctor_image
               ? {
@@ -327,16 +387,16 @@ class BlogService {
           ),
           internal_linkings: internalLinkings,
         };
-
-        await redisClient.set(
-          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
-          JSON.stringify(result),
-          {
-            EX: EXPIRY.ONE_DAY,
-          }
-        );
-        return result;
       }
+      await redisClient.set(
+        `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.ONE_DAY,
+        }
+      );
+      //}
+      return result;
     } catch (err) {
       throw err;
     }
@@ -771,7 +831,7 @@ class BlogService {
         logCacheMiss(ENTITY.BLOG, this.getParentChildBlogs.name);
 
         const resultedBlogs: {
-          label: string;
+          title: string;
           description: string;
           url: string;
           banner: {
@@ -781,7 +841,7 @@ class BlogService {
           slug: string;
         }[] = [
           {
-            label: "",
+            title: "",
             description: "",
             url: "",
             banner: {
@@ -821,7 +881,7 @@ class BlogService {
 
         for (let i = 0; i < blogs.length; i++) {
           resultedBlogs[i] = {
-            label: blogs[i].title,
+            title: blogs[i].title,
             description: blogs[i].description,
             url: `/blog/${blogs[i].slug}`,
             banner: {
@@ -844,6 +904,39 @@ class BlogService {
       }
     } catch (err: any) {
       throw err;
+    }
+  }
+
+  async blogRss() {
+    try {
+      const blogs = await this.blogRepo.blogRss();
+      if (blogs) {
+        return await Promise.all(
+          blogs.map(async (blog) => {
+            blog.category = _.uniqBy(
+              blog.category,
+              (obj: { name: string; slug: string; id: number }) => obj.name
+            ).map((category) => {
+              return {
+                name: category.name,
+                slug: category.slug,
+                id: category.id,
+              };
+            });
+
+            return {
+              url: `/blog/${blog.slug}`,
+              title: blog.title,
+              description: blog.description,
+              body: blog.body,
+              categories: _.map(blog.category, "name"),
+              created_at: formatDate(new Date(blog.created_at)),
+            };
+          })
+        );
+      }
+    } catch (error) {
+      throw error;
     }
   }
 }
