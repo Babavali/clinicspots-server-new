@@ -3330,66 +3330,6 @@ class DoctorService {
       let enquireNowClicks: any;
       let callNowClicks: any;
 
-      // if (!doctorListedUrls?.url || doctorListedUrls?.url?.length === 0) {
-      //   callNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "CALL_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   enquireNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "ENQUIRE_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   submitButtonClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "SUBMIT",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   profileViews =
-      //     (
-      //       await this.utilityRepo.getViewCount(
-      //         doctor.doctor_id,
-      //         ENTITY.DOCTOR,
-      //         VIEWS_TYPE.VIEW,
-      //         filteringObj
-      //       )
-      //     ).view_count || 0;
-
-      //   analytics = {
-      //     call_now_clicks: callNowClicks || 0,
-      //     enquire_now_clicks: enquireNowClicks || 0,
-      //     submit_button_clicks: submitButtonClicks || 0,
-      //     profile_views: parseInt(profileViews as string, 10) || 0,
-      //     total_clicks:
-      //       (callNowClicks ? callNowClicks : 0) +
-      //         (enquireNowClicks ? enquireNowClicks : 0) +
-      //         (submitButtonClicks ? submitButtonClicks : 0) +
-      //         parseInt(profileViews as string, 10) || 0,
-      //     impressions:
-      //       parseInt(
-      //         (
-      //           await this.utilityRepo.getViewCount(
-      //             doctor.doctor_id,
-      //             ENTITY.DOCTOR,
-      //             VIEWS_TYPE.IMPRESSION,
-      //             filteringObj
-      //           )
-      //         ).view_count as string,
-      //         10
-      //       ) || 0,
-      //   };
-      // }
-
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
         const urlPageMetaDto = new PageMetaDto({

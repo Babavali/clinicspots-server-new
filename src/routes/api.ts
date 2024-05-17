@@ -18,6 +18,7 @@ import questionPage from "./questionPage.route";
 import homePage from "./homePage.route";
 import pressRelease from "./pressRelease.route";
 import utility from "./utility.route";
+import authentication from "./auth.route";
 import analytics from "./analytics.route";
 import reviewMicroService from "./review.route";
 
@@ -42,5 +43,6 @@ router.use("/questions", questionListing);
 router.use("/review", reviewMicroService);
 router.use("/search", search);
 router.use("/utilities", utility);
+router.use("/auth", authentication);
 
 export default router;

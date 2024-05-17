@@ -47,6 +47,9 @@ import PressReleaseRepository from "../repositories/pressRelease.repository";
 import UtilityRepository from "../repositories/utility.repository";
 import UtilityService from "../services/utility.service";
 import UtilityController from "../controllers/utility.controller";
+import AuthController from "../controllers/auth.controller";
+import AuthService from "../services/auth.service";
+import MessageService from "../services/message.service";
 import AnalyticsService from "../services/analytics.service";
 import AnalyticsController from "../controllers/analytics.controller";
 import ReviewController from "../controllers/review.controller";
@@ -92,6 +95,8 @@ const registrations = {
   homeService: asClass(HomeService).classic().singleton(),
   pressReleaseService: asClass(PressReleaseService).classic().singleton(),
   utilityService: asClass(UtilityService).classic().singleton(),
+  authService: asClass(AuthService).classic().singleton(),
+  messageService: asClass(MessageService).classic().singleton(),
   analyticsService: asClass(AnalyticsService).classic().singleton(),
 
   /**
@@ -110,6 +115,7 @@ const registrations = {
   homeController: asClass(HomeController).classic().singleton(),
   pressReleaseController: asClass(PressReleaseController).classic().singleton(),
   utilityController: asClass(UtilityController).classic().singleton(),
+  authController: asClass(AuthController).classic().singleton(),
   analyticsController: asClass(AnalyticsController).classic().singleton(),
   reviewController: asClass(ReviewController).classic().singleton(),
 

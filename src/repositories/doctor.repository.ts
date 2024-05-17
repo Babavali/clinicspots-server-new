@@ -805,7 +805,9 @@ class DoctorRepository {
         let ResultedDoctorIds = _.map(ResultedDoctors, "id");
         ResultedDoctorIds = ResultedDoctorIds.slice(
           pageOptionsDto.skip,
-          count ? pageOptionsDto?.perPage - count : pageOptionsDto?.perPage
+          count
+            ? pageOptionsDto.skip + pageOptionsDto?.perPage - count
+            : pageOptionsDto.skip + pageOptionsDto?.perPage
         );
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
