@@ -20,6 +20,7 @@ import pressRelease from "./pressRelease.route";
 import utility from "./utility.route";
 import authentication from "./auth.route";
 import analytics from "./analytics.route";
+import reviewMicroService from "./review.route";
 
 router.use("/analytics", analytics);
 router.use("/blog", blogPage);
@@ -39,6 +40,7 @@ router.use("/patient-stories", patientStoryLisiting);
 router.use("/press-release", pressRelease);
 router.use("/question", questionPage);
 router.use("/questions", questionListing);
+router.use("/review", reviewMicroService);
 router.use("/search", search);
 router.use("/utilities", utility);
 router.use("/auth", authentication);

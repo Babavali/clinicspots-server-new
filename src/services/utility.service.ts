@@ -41,6 +41,17 @@ export default class UtilityService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
 
+  async addReview(slug: string, body) {
+    try {
+      return await axios.put(
+        `${config.review_microservice_base_url}/api/site/review/${slug}`,
+        body
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async addClick(body: {
     entity_id: number;
     entity_type: string;

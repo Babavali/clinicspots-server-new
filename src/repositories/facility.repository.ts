@@ -629,6 +629,7 @@ class FacilityRepository {
     try {
       if (facilityKey) {
         const redisKey = `${REDIS_KEYS.FACILITY_WIDGET_KEY}:${ASSISTED_KEYS.KEY}#${facilityKey}`;
+
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
@@ -658,7 +659,7 @@ class FacilityRepository {
             .leftJoin(
               "facility.media",
               "media",
-              "media.entity_type = 'Facility' AND media.purpose = 'display_picture'"
+              "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
             )
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin(
