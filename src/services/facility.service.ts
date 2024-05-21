@@ -1594,7 +1594,7 @@ class FacilityService {
             area
           ),
           internal_linkings: internalLinkings,
-          youtube_details: customPage?.youtube_details,
+          youtube_details: customPage?.youtube_details || {},
         };
 
         await redisClient.set(redisKey, JSON.stringify(listingResult), {

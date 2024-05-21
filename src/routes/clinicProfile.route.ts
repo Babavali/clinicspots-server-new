@@ -13,7 +13,5 @@ router.get(
 );
 //@ts-ignore
 router.get("/:facility_slug/reviews", clinicController.getReviews);
-//@ts-ignore
-router.post("/:facility_slug/review", clinicController.addReview);
 
 export default router;
