@@ -52,6 +52,17 @@ export default class UtilityService {
     }
   }
 
+  async generateReviewUsingGPT(slug: string, tags: string[]) {
+    try {
+      return await axios.post(
+        `${config.review_microservice_base_url}/api/site/review/generate-review/${slug}`,
+        { tags }
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async addClick(body: {
     entity_id: number;
     entity_type: string;

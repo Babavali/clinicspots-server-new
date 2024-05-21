@@ -6,4 +6,7 @@ const reviewController = container.cradle.reviewController;
 //@ts-ignore
 router.put("/:slug", reviewController.addReview);
 
+//@ts-ignore
+router.post("/generate-review/:slug", reviewController.generateReviewUsingGPT);
+
 export default router;
