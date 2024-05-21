@@ -161,7 +161,6 @@ class BlogService {
           lang_code
         );
         result = translation?.translation;
-        console.log(result);
       }
       if (!result) {
         if (blog) {
