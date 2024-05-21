@@ -161,7 +161,9 @@ class BlogService {
           lang_code
         );
         result = translation?.translation;
-      } else {
+        console.log(result);
+      }
+      if (!result) {
         if (blog) {
           await this.utilityService.updateViewCountInRedisCache(
             blog.sluggable_id,
