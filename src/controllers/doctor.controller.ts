@@ -97,7 +97,8 @@ class DoctorController {
         req.query?.lang_code as string,
         filteringObj,
         req.device.type,
-        req.query.is_new
+        req.query.is_new,
+        parseInt(req.query.docCount as string, 10)
       );
 
       return sendResponse(

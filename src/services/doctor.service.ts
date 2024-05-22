@@ -13,7 +13,6 @@ import {
   Service,
   Slug,
   Specialization,
-  Translation,
 } from "../entity";
 import { getImageUrl } from "./image.service";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -45,6 +44,7 @@ import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
+import { Translation1 } from "../entity/translation1.entity";
 
 type MetaData = {
   service?: string;
@@ -116,9 +116,22 @@ class DoctorService {
     langCode: string = "en",
     filteringObj: FilteringObj,
     deviceType: string,
-    isNew = 0
+    isNew = 0,
+    docCount = 0
   ) {
     try {
+      // if (["ar", "fr", "de", "tr", "bn", "ru", "hi"].includes(langCode)) {
+      //   const translation = await this.getDoctorTranslated(
+      //     customPage?.id,
+      //     langCode
+      //   );
+      //   const content = await translation?.translation;
+      //   content.doctors.data = content.doctors.data.slice(
+      //     pageOptionsDto.skip,
+      //     pageOptionsDto.skip + pageOptionsDto?.perPage
+      //   );
+      //   return content;
+      // } else {
       let specialization: GetSpecEntity = null;
       let service: GetServiceEntity = null;
       let doctors: any = [];
@@ -178,13 +191,21 @@ class DoctorService {
           isNew
         );
       else {
-        doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
-          customPage,
-          { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto,
-          langCode,
-          isNew
-        );
+        doctors = docCount
+          ? await this.doctorRepo.getAllDoctorListing(
+              customPage,
+              { specializationOrService, countryOrCity, area, pageType },
+              pageOptionsDto,
+              docCount
+            )
+          : await this.doctorRepo.getDoctorListingWithoutFilter(
+              customPage,
+              { specializationOrService, countryOrCity, area, pageType },
+              pageOptionsDto,
+              langCode,
+              isNew,
+              docCount
+            );
       }
       let ratingsTotal: number = 0;
       let ratingsCount: number = 0;
@@ -444,22 +465,24 @@ class DoctorService {
         internal_linkings: internalLinkings,
         youtube_details: customPage?.youtube_details || {},
       };
+      //}
     } catch (error: any) {
       throw error;
     }
   }
 
-  async getDoctorTranslated(docId: number, langCode: string) {
+  async getDoctorTranslated(docId: number | undefined, langCode: string) {
     const doc = await getQueryManager()
-      .createQueryBuilder(Translation, "translation")
-      .select(["translation.translation AS translation"])
+      .createQueryBuilder(Translation1, "translation1")
+      .select(["translation1.translation AS translation"])
       .where(
-        "translation.translatable_id = :docId AND translation.translatable_type = 'Doctor'",
+        "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
         { docId }
       )
-      .andWhere("translation.language_code = :langCode", { langCode })
+      .andWhere("translation1.language_code = :langCode", { langCode })
       .getRawOne();
 
+    this.utilityService.parseJSONFields(doc);
     if (doc?.translation) return doc;
     else return null;
   }
