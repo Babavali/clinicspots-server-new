@@ -37,9 +37,6 @@ export class Answer {
   @Column()
   upvotes!: number;
 
-  @Column()
-  downvotes!: number;
-
   @CreateDateColumn()
   created_at!: Date;
 

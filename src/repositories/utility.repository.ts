@@ -191,10 +191,7 @@ class UtilityRepository {
     try {
       const currentVote = await getQueryManager()
         .createQueryBuilder(Answer, "answer")
-        .select([
-          "answer.upvotes AS upvote_count",
-          "answer.downvotes AS downvote_count",
-        ])
+        .select(["answer.upvotes AS upvote_count"])
         .where("id", { id })
         .getRawOne();
 
@@ -205,11 +202,9 @@ class UtilityRepository {
           upvotes:
             body === Rating.UPVOTE
               ? currentVote.upvote_count + 1
-              : currentVote.upvote_count,
-          downvotes:
-            body === Rating.DOWNVOTE
-              ? currentVote.downvote_count + 1
-              : currentVote.downvote_count,
+              : currentVote.upvote_count <= 0
+              ? currentVote.upvote_count
+              : currentVote.upvote_count - 1,
           updated_at: new Date(),
         })
         .where({
