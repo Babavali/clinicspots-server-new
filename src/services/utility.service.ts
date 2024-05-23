@@ -756,18 +756,12 @@ export default class UtilityService {
     }
   }
 
-  async rateAnswer(answerId: number, body: any) {
+  async voteAnswer(answerId: number, type: string) {
     try {
-      if (
-        body.rating === Rating.ONE ||
-        body.rating === Rating.TWO ||
-        body.rating === Rating.THREE ||
-        body.rating === Rating.FOUR ||
-        body.rating === Rating.FIVE
-      )
-        await this.utilityRepository.rateAnswer(answerId, body);
+      if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
+        await this.utilityRepository.voteAnswer(answerId, type);
       else {
-        throw new BadRequestException({ message: "Invalid Rating" });
+        throw new BadRequestException({ message: "Invalid Reaction Type" });
       }
       return true;
     } catch (err: any) {

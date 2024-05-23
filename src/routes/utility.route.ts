@@ -19,7 +19,7 @@ router.get("/get-doctor-leads", utilityController.getDoctorLeads);
 //@ts-ignore
 router.post("/generate-answer", utilityController.generateAnswer);
 //@ts-ignore
-router.post("/rate-answer/:answerId", utilityController.rateAnswer);
+router.post("/vote-answer/:answerId", utilityController.voteAnswer);
 router.get(
   "/lead-distribution/:key",
   //@ts-ignore

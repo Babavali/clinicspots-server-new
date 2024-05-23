@@ -5,15 +5,14 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Media, Slug, View } from "../entity";
+import { Answer, Media, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
-import { Review } from "../entity/review.entity";
-import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Rating } from "../utils/enums/rating.enum";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -188,18 +187,33 @@ class UtilityRepository {
     }
   }
 
-  async rateAnswer(answerId: number, body: any) {
+  async voteAnswer(id: number, body: any) {
     try {
+      const currentVote = await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select([
+          "answer.upvotes AS upvote_count",
+          "answer.downvotes AS downvote_count",
+        ])
+        .where("id", { id })
+        .getRawOne();
+
       return await getQueryManager()
         .createQueryBuilder()
-        .insert()
-        .into(Review)
-        .values({
-          ...body,
-          entity_id: answerId,
-          entity_type: REVIEW_ENTITY_TYPE.ANSWER,
-          created_at: new Date(),
+        .update(Answer)
+        .set({
+          upvotes:
+            body === Rating.UPVOTE
+              ? currentVote.upvote_count + 1
+              : currentVote.upvote_count,
+          downvotes:
+            body === Rating.DOWNVOTE
+              ? currentVote.downvote_count + 1
+              : currentVote.downvote_count,
           updated_at: new Date(),
+        })
+        .where({
+          id,
         })
         .execute();
     } catch (err: any) {

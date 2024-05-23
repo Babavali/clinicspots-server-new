@@ -19,7 +19,7 @@ class UtilityController {
     this.sendEmail = this.sendEmail.bind(this);
     this.getFacilityLeads = this.getFacilityLeads.bind(this);
     this.generateAnswer = this.generateAnswer.bind(this);
-    this.rateAnswer = this.rateAnswer.bind(this);
+    this.voteAnswer = this.voteAnswer.bind(this);
     this.translate = this.translate.bind(this);
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
     this.getFacilityLeadDistribution =
@@ -171,11 +171,11 @@ class UtilityController {
     }
   }
 
-  async rateAnswer(req: CustomRequest, res: Response) {
+  async voteAnswer(req: CustomRequest, res: Response) {
     try {
-      const result = await this.utilityService.rateAnswer(
+      const result = await this.utilityService.voteAnswer(
         parseInt(req.params.answerId as string, 10),
-        req.body
+        req.body.type
       );
       return sendResponse(
         res,
