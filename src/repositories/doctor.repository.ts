@@ -1402,7 +1402,7 @@ class DoctorRepository {
             );
           } else {
             doctorsArr = doctorsArr.sort(
-              (a, b) => a.doctor.start_year - b.doctor.start_year
+              (a, b) => a.doctor?.start_year - b.doctor?.start_year
             );
           }
         }
