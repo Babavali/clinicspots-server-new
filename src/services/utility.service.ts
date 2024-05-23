@@ -27,6 +27,8 @@ import {
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { generateAnswer } from "../utils/scripts/generateAnswer";
+import { Rating } from "../utils/enums/rating.enum";
+import BadRequestException from "../exceptions/badRequest.exception";
 import translate from "@iamtraction/google-translate";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 
@@ -758,6 +760,19 @@ export default class UtilityService {
         latitude,
         longitudet
       );
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async voteAnswer(answerId: number, type: string) {
+    try {
+      if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
+        await this.utilityRepository.voteAnswer(answerId, type);
+      else {
+        throw new BadRequestException({ message: "Invalid Reaction Type" });
+      }
+      return true;
     } catch (err: any) {
       throw err;
     }

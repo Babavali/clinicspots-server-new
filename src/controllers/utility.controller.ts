@@ -20,6 +20,7 @@ class UtilityController {
     this.getFacilityLeads = this.getFacilityLeads.bind(this);
     this.generateAnswer = this.generateAnswer.bind(this);
     this.getAllPagesUrls = this.getAllPagesUrls.bind(this);
+    this.voteAnswer = this.voteAnswer.bind(this);
     this.translate = this.translate.bind(this);
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
     this.getFacilityLeadDistribution =
@@ -174,6 +175,22 @@ class UtilityController {
   async translate(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.translate(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async voteAnswer(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.voteAnswer(
+        parseInt(req.params.answerId as string, 10),
+        req.body.type
+      );
       return sendResponse(
         res,
         { success: true, data: result },
