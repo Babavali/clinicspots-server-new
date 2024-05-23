@@ -1,5 +1,6 @@
 import { default as axios } from "axios";
 import Connection from "./connection";
+import { attachQuestionCategory } from "./attachCategory";
 // import { format } from "date-fns";
 
 export async function generateAnswer(question) {
@@ -55,7 +56,11 @@ export async function generateAnswer(question) {
             uid: "za52QgcqlZJF0gp7KEdz",
             pid: "lC53NngzPdqolwFxUNG0",
             data: {
-              prompt: `${response.data.choices[0].message.content}`,
+              prompt:
+                response.data.choices[0].message.content.includes("<p>") &&
+                response.data.choices[0].message.content.includes("</p>")
+                  ? `${response.data.choices[0].message.content}`
+                  : `<p>${response.data.choices[0].message.content}</p>`,
               standardGoals: {
                 contentFocus: "Informational",
                 engagementLevel: "Medium",
@@ -144,10 +149,14 @@ export async function generateAnswer(question) {
             });
           flag = 1;
         }
+
+        const updatedQuestion = await Connection.select("*")
+          .from("questions")
+          .where("questions.id", "=", question.id);
+        attachQuestionCategory(updatedQuestion[0]);
         // })
         //       );
       }
-      console.log("Done!!!!!!");
       return humanizedResponse.data.data;
     }
     //   offset += limit;

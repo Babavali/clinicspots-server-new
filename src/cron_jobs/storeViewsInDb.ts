@@ -5,11 +5,12 @@ import { View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { dataSource } from "../core/dataLayes/manager";
+import { container } from "../loaders/container";
 // import EmailService from "../services/email.service";
 
 async function storeViewsInDb() {
   try {
-    // const slugRepo = container.cradle.slugRepo;
+    const utilityRepo = container.cradle.utilityRepository;
     const redisKeys = await redisClient.keys("PROFILE_VIEWS:ENTITY_ID#*");
     const viewsArr: any[] = [];
 
@@ -28,10 +29,21 @@ async function storeViewsInDb() {
 
       if (match) {
         const count = await redisClient.get(key);
-
+        let viewCount = await utilityRepo.getViewCount(
+          parseInt(match[1], 10),
+          match[2],
+          match[3],
+          null,
+          match[4]
+        );
+        if (!viewCount.view_count) {
+          viewCount.view_count = 0;
+        }
         if (count && parseInt(count, 10) !== 0) {
+          let updatedCount =
+            parseInt(count, 10) + parseInt(viewCount.view_count, 10);
           const view = {
-            count: count ? parseInt(JSON.parse(count), 10) : 0,
+            count: updatedCount,
             created_at: new Date(),
             updated_at: new Date(),
             entityId: parseInt(match[1], 10),
@@ -43,6 +55,7 @@ async function storeViewsInDb() {
           viewsArr.push(view);
         }
       }
+      redisClient.del(key);
     }
     if (viewsArr.length > 0) {
       await insertOrUpdateView(viewsArr);

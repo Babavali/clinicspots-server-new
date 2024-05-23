@@ -114,6 +114,17 @@ export default class SearchService {
     }
   }
 
+  async searchAssociatedFacilitiesByDoctorId(id: number) {
+    try {
+      const facilities =
+        await this.docrepo.searchAssociatedFacilitiesByDoctorId(id);
+      return facilities;
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
   async searchDoctors(keyword: string) {
     try {
       return this.docrepo.searchDoctors(keyword);

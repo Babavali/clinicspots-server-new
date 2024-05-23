@@ -1,5 +1,14 @@
 import { getQueryManager } from "../core/dataLayes/manager";
-import { Blog, Categorizable, Doctor, Faq, Slug, Translation } from "../entity";
+import {
+  Blog,
+  Categorizable,
+  Doctor,
+  Employee,
+  Faq,
+  Slug,
+  Taggable,
+  Translation,
+} from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
@@ -33,7 +42,7 @@ class BlogRepository {
               "blog.id AS id",
               "blog.type AS type",
               "blog.title AS title",
-              "slug.slug AS slug",
+              //"slug.slug AS slug",
               "blog.description AS description",
               "blog.body AS body",
               "blog.meta_data AS meta_data",
@@ -41,17 +50,17 @@ class BlogRepository {
               "blog.created_at AS created_at",
               "blog.status_id AS status_id",
               "blog.author_id AS author_id",
-              "banner.name AS banner_name",
+              //"banner.name AS banner_name",
               "doctor.id AS doctor_id",
-              "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-              "JSON_OBJECT('slug',docSlug.slug, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+              //"JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
+              "JSON_OBJECT('slug',docSlug.slug,'id',doctor.id, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year)))) AS doctor",
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS categories",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
             .leftJoin("blog.slug", "slug", "slug.slug = :blogSlug", {
               blogSlug,
             })
-            .leftJoin("blog.employee", "employee")
+            //.leftJoin("blog.employee", "employee")
             .leftJoin("blog.doctor", "doctor")
             .leftJoin(
               Slug,
@@ -64,11 +73,11 @@ class BlogRepository {
               "categorizable",
               "categorizable.categorizable_type='Blog'"
             )
-            .leftJoin(
-              "blog.media",
-              "banner",
-              "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
-            )
+            // .leftJoin(
+            //   "blog.media",
+            //   "banner",
+            //   "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+            // )
             .leftJoin("categorizable.category", "category")
             .innerJoin(
               "category.slug",
@@ -81,11 +90,11 @@ class BlogRepository {
               "taggable.taggable_type='Blog'"
             )
             .leftJoin("taggable.tag", "tag")
-            .leftJoin(
-              "doctor.media",
-              "media",
-              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-            )
+            // .leftJoin(
+            //   "doctor.media",
+            //   "media",
+            //   "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            // )
             .where("blog.status_id = 1")
             .andWhere(
               "slug.sluggable_id = blog.id and slug.sluggable_type = 'Blog'"
@@ -140,12 +149,12 @@ class BlogRepository {
               "blog.status_id AS status_id",
               "blog.author_id AS author_id",
               "blog.meta_data AS meta_data",
-              "banner.name AS banner_name",
+              // "banner.name AS banner_name",
               "doctor.id AS doctor_id",
               "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-              "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+              "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year)))) AS doctor",
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS CATEGORY",
-              "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
+              //"JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
             .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
             .leftJoin("blog.employee", "employee")
@@ -161,28 +170,28 @@ class BlogRepository {
               "categorizable",
               "categorizable.categorizable_type='Blog'"
             )
-            .leftJoin(
-              "blog.media",
-              "banner",
-              "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
-            )
+            // .leftJoin(
+            //   "blog.media",
+            //   "banner",
+            //   "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+            // )
             .leftJoin("categorizable.category", "category")
             .leftJoin(
               "category.slug",
               "category_slug",
               "category_slug.sluggable_type = 'Category'"
             )
-            .leftJoin(
-              "blog.taggable",
-              "taggable",
-              "taggable.taggable_type='Blog'"
-            )
-            .leftJoin("taggable.tag", "tag")
-            .leftJoin(
-              "doctor.media",
-              "media",
-              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
-            )
+            // .leftJoin(
+            //   "blog.taggable",
+            //   "taggable",
+            //   "taggable.taggable_type='Blog'"
+            // )
+            // .leftJoin("taggable.tag", "tag")
+            // .leftJoin(
+            //   "doctor.media",
+            //   "media",
+            //   "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            // )
             .where("blog.page_id = :pageId AND blog.status_id = 1", { pageId })
             .getRawOne();
 
@@ -299,7 +308,7 @@ class BlogRepository {
   }
 
   async getTranslatedBlogById(
-    blogId: number,
+    blogId: number | undefined,
     lang_code: string
   ): Promise<Translation | null> {
     try {
@@ -315,7 +324,6 @@ class BlogRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
-
           const translatedBlog = await getQueryManager()
             .createQueryBuilder(Translation, "translation")
             .select([
@@ -411,18 +419,18 @@ class BlogRepository {
             "blog.id AS id",
             "blog.title AS title",
             "blog.description AS description",
-            "slug.slug AS slug",
+            //"slug.slug AS slug",
             "blog.author_id AS author_id",
             "blog.author_type AS author_type",
-            "banner.name AS banner_name",
+            //"banner.name AS banner_name",
             "blog.type AS type",
             "blog.created_at AS created_at",
             "blog.updated_at AS updated_at",
             "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
-            "JSON_OBJECT('slug',docSlug.slug,'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website,  'gender', doctor.gender, 'experience', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'role', docexperience.role, 'organisation', docexperience.organisation))), 'doctor_image', media.name) AS doctor",
+            "JSON_OBJECT('id',doctor.id,'slug',docSlug.slug,'first_name', doctor.first_name, 'last_name', doctor.last_name,  'gender', doctor.gender) AS doctor",
             "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
           ])
-          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+          //.leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
           .leftJoin("blog.employee", "employee")
           .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
           .leftJoin(
@@ -430,28 +438,27 @@ class BlogRepository {
             "docSlug",
             "docSlug.sluggable_type = 'Doctor'"
           )
-          .leftJoin("doctor.doctor_experience", "docexperience")
           .leftJoin(
             "blog.categorizable",
             "categorizable",
             "categorizable.categorizable_type='Blog'"
           )
-          .leftJoin(
-            "blog.media",
-            "banner",
-            "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
-          )
+          // .leftJoin(
+          //   "blog.media",
+          //   "banner",
+          //   "banner.entity_type = 'Blog' AND banner.purpose = 'blog_banner'"
+          // )
           .leftJoin("categorizable.category", "category")
           .innerJoin(
             "category.slug",
             "category_slug",
             "category_slug.sluggable_type = 'Category'"
-          )
-          .leftJoin(
-            "doctor.media",
-            "media",
-            "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
           );
+        // .leftJoin(
+        //   "doctor.media",
+        //   "media",
+        //   "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+        // );
 
         let blogs = await blogListing
           .where("blog.status_id = 1")
@@ -518,6 +525,42 @@ class BlogRepository {
       return blogRss;
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async getBlogAuthor(employeeId: number) {
+    try {
+      const employee = await getQueryManager()
+        .createQueryBuilder(Employee, "employee")
+        .select(
+          "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author"
+        )
+        .where("employee.id = :employeeId", { employeeId })
+        .getRawOne();
+      this.utilityService.parseJSONFields(employee);
+      return employee;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getBlogTags(blogId: number) {
+    try {
+      const tags = await getQueryManager()
+        .createQueryBuilder(Taggable, "taggable")
+        .select(
+          "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag"
+        )
+        .leftJoin("taggable.tag", "tag")
+        .where(
+          "taggable.taggable_id = :blogId AND taggable.taggable_type ='Blog'",
+          { blogId }
+        )
+        .getRawOne();
+      this.utilityService.parseJSONFields(tags);
+      return tags;
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

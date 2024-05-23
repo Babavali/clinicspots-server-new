@@ -24,6 +24,7 @@ class DoctorController {
     this.getReviews = this.getReviews.bind(this);
     this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
+    this.getDoctorLeadDistribution = this.getDoctorLeadDistribution.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -96,7 +97,8 @@ class DoctorController {
         req.query?.lang_code as string,
         filteringObj,
         req.device.type,
-        req.query.is_new
+        req.query.is_new,
+        parseInt(req.query.docCount as string, 10)
       );
 
       return sendResponse(
@@ -159,9 +161,37 @@ class DoctorController {
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+        perPage: parseInt(req.query?.per_page as string, 10) || 5,
       });
       const result = await this.doctorService.getDoctorAnalytics(
+        req?.params?.key,
+        filteringObj,
+        pageOptionsDto
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorLeadDistribution(
+    req: Request & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
+    try {
+      const filteringObj = attachFilter(req.query);
+      const pageOptionsDto = new PageOptionsDto({
+        page: parseInt(req.query?.page as string, 10) || 1,
+        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+      });
+      const result = await this.doctorService.getDoctorLeadDistribution(
         req?.params?.key,
         filteringObj,
         pageOptionsDto

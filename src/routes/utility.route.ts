@@ -15,7 +15,16 @@ router.post("/send-email", utilityController.sendEmail);
 //@ts-ignore
 router.get("/get-facility-leads", utilityController.getFacilityLeads);
 //@ts-ignore
+router.get("/get-doctor-leads", utilityController.getDoctorLeads);
+//@ts-ignore
 router.post("/generate-answer", utilityController.generateAnswer);
 //@ts-ignore
 router.post("/rate-answer/:answerId", utilityController.rateAnswer);
+router.get(
+  "/lead-distribution/:key",
+  //@ts-ignore
+  utilityController.getFacilityLeadDistribution
+);
+//@ts-ignore
+router.post("/translate", utilityController.translate);
 export default router;

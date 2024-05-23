@@ -5,7 +5,9 @@ import {
   sendExceptionResponse,
   sendResponse,
 } from "../utils/responses.util";
-import { CustomRequest } from "../utils/type";
+import { CustomRequest, FilteringObj } from "../utils/type";
+import attachFilter from "../utils/attachFilter.util";
+import { PageOptionsDto } from "../dtos";
 class UtilityController {
   protected utilityService = container.cradle.utilityService;
   constructor() {
@@ -18,6 +20,10 @@ class UtilityController {
     this.getFacilityLeads = this.getFacilityLeads.bind(this);
     this.generateAnswer = this.generateAnswer.bind(this);
     this.rateAnswer = this.rateAnswer.bind(this);
+    this.translate = this.translate.bind(this);
+    this.getDoctorLeads = this.getDoctorLeads.bind(this);
+    this.getFacilityLeadDistribution =
+      this.getFacilityLeadDistribution.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -77,6 +83,36 @@ class UtilityController {
     }
   }
 
+  async getFacilityLeadDistribution(
+    req: Request & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
+    try {
+      const filteringObj = attachFilter(req.query);
+      const pageOptionsDto = new PageOptionsDto({
+        page: parseInt(req.query?.page as string, 10) || 1,
+        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+      });
+      const result = await this.utilityService.getFacilityLeadDistribution(
+        //@ts-ignore
+        req?.params?.key,
+        filteringObj,
+        pageOptionsDto
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      //@ts-ignore
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
   async getFacilityLeads(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.getFacilityLeads([
@@ -93,9 +129,38 @@ class UtilityController {
     }
   }
 
+  async getDoctorLeads(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getDoctorLeads([
+        //@ts-ignore
+        req.query.url,
+      ]);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
   async generateAnswer(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.generateAnswer(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async translate(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.translate(req.body);
       return sendResponse(
         res,
         { success: true, data: result },

@@ -18,7 +18,7 @@
     "release:minor": "standard-version --release-as minor",
     "release:patch": "standard-version --release-as patch",
     "release:major": "standard-version --release-as major",
-    "copy-files": "copyfiles -u 1 src/*/.html src/*/.css build/"
+    "copy-files": "copyfiles -u 1 src/**/*.html src/**/*.css build/"
   },
   "husky": {
     "hooks": {
@@ -27,6 +27,7 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@iamtraction/google-translate": "^2.0.1",
     "@joi/date": "^2.1.0",
     "@treblle/express": "^0.0.7",
     "algoliasearch": "^4.14.3",
@@ -44,6 +45,7 @@
     "express-device": "^0.4.2",
     "handlebars": "^4.7.8",
     "joi": "^17.7.0",
+    "jsonwebtoken": "^9.0.2",
     "knex": "^3.1.0",
     "lodash": "^4.17.21",
     "mysql": "^2.18.1",

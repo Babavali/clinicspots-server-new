@@ -5,7 +5,7 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { View } from "../entity";
+import { Media, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
@@ -158,14 +158,25 @@ class UtilityRepository {
         .andWhere("view.type = :type", { type });
 
       let startDate;
+      let endDate;
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment(filteringObj.date)
+          .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
       } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        startDate = moment()
+          .startOf("month")
+          .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
-      viewQB = viewQB.andWhere(`view.date = '${startDate}'`);
+      viewQB = viewQB
+        .andWhere(`view.date >= '${startDate}'`)
+        .andWhere(`view.date <= '${endDate}'`);
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
@@ -193,6 +204,49 @@ class UtilityRepository {
         .execute();
     } catch (err: any) {
       throw handleDbException(err);
+    }
+  }
+
+  async getMediaByEntity(
+    entityId: number,
+    entityType: string,
+    purpose?: string
+  ) {
+    try {
+      const mediaQB = getQueryManager()
+        .createQueryBuilder(Media, "media")
+        .select("media.name AS media")
+        .where(
+          "media.entity_id = :entityId AND media.entity_type = :entityType",
+          {
+            entityId,
+            entityType,
+          }
+        );
+      if (purpose) {
+        mediaQB.andWhere("media.purpose = :purpose", { purpose });
+      }
+      return await mediaQB.getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getSlugByEntity(entityId: number, entityType: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select("slug.slug AS slug")
+        .where(
+          "slug.sluggable_id = :entityId AND slug.sluggable_type = :entityType",
+          {
+            entityId,
+            entityType,
+          }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

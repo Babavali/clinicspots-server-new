@@ -59,6 +59,8 @@ export default async function (
           })
           .getOne();
 
+        utilityService.parseJSONFields(page);
+
         let translatedPage;
         if (req.query?.lang_code && page?.id) {
           translatedPage = await AppDataSource.createQueryBuilder()
