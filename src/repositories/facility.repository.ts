@@ -634,11 +634,8 @@ class FacilityRepository {
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.AREA, this.getFacilityByUUIDKey.name);
-
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.AREA, this.getFacilityByUUIDKey.name);
           const result = await getQueryManager()
             .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKeys")
             .select([
@@ -673,17 +670,6 @@ class FacilityRepository {
               "slug",
               "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
             )
-            // .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-            // .leftJoin(
-            //   Facility,
-            //   "facility",
-            //   "docVisit.facility_id = facility.id"
-            // )
-            // .leftJoin(
-            //   "facility.slug",
-            //   "facilitySlug",
-            //   "facilitySlug.sluggable_type = 'Facility'"
-            // )
             .leftJoin(
               City,
               "facility_city",

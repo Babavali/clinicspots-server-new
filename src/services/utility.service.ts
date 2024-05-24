@@ -579,13 +579,12 @@ export default class UtilityService {
             FACILITY_LISTING_TYPE.HOSPITAL_CATEGORY_CITY_LISTING.valueOf(),
           ].includes(pageType)
         ) {
+          const cityUrl = `/${
+            parseUrl?.filter((url) => {
+              return url?.sluggable_type === "City";
+            })[0]?.slug
+          }`;
           if (categoryIds.length > 0) {
-            // const cityUrl = `/${
-            //   parseUrl?.filter((url) => {
-            //     return url?.sluggable_type === "City";
-            //   })[0]?.slug
-            // }`;
-
             // const categoryIdsAndAreaOrCityUrlLeads =
             //   await this.leadRepo.getLeadsByUrlAndCategoryIds(
             //     [cityUrl],
@@ -604,6 +603,8 @@ export default class UtilityService {
             });
 
             newUrls.push(...hospitalListingUrls);
+          } else {
+            newUrls.push(cityUrl);
           }
         } else if (
           [
@@ -637,6 +638,8 @@ export default class UtilityService {
         isAreaPage,
         filteringObj
       );
+      console.log(newUrls);
+
       leads.push(...urlLeads);
 
       const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));

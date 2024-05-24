@@ -305,12 +305,14 @@ class AreaRepository {
         } else {
           logCacheMiss(ENTITY.AREA, this.getNearByAreaIds.name);
 
-          const area = await getQueryManager()
+          let area = await getQueryManager()
             .createQueryBuilder(Area, "area")
             .select(["area.metadata AS metadata"])
 
             .where("area.id = :areaId", { areaId })
             .getRawOne();
+
+          this.parseJSONFields(area);
 
           if (area?.metadata) {
             let nearByAreaIds: number[] = [];
