@@ -54,11 +54,11 @@ export default class UtilityService {
     }
   }
 
-  async generateReviewUsingGPT(slug: string, tags: string[]) {
+  async generateReviewUsingGPT(slug: string, body: any) {
     try {
       return await axios.post(
         `${config.review_microservice_base_url}/api/site/review/generate-review/${slug}`,
-        { tags }
+        body
       );
     } catch (error) {
       throw error;
