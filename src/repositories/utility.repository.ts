@@ -217,12 +217,12 @@ class UtilityRepository {
     }
   }
 
-  async verifyUser(userId: number) {
+  async verifyUser(phone: string) {
     try {
       const user = await getQueryManager()
         .createQueryBuilder(User, "user")
         .select("user.phone_verified_at AS phone_verified_at")
-        .where("id = :userId", { userId })
+        .where("phone LIKE :phone", { phone })
         .getRawOne();
 
       if (!user?.phone_verified_at)
@@ -232,7 +232,7 @@ class UtilityRepository {
           .set({
             phone_verified_at: new Date(),
           })
-          .where("id = :userId", { userId })
+          .where("phone LIKE :phone", { phone })
           .execute();
     } catch (err: any) {
       throw handleDbException(err);

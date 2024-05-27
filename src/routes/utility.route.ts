@@ -30,5 +30,5 @@ router.get("/all-pages-urls", utilityController.getAllPagesUrls);
 //@ts-ignore
 router.post("/translate", utilityController.translate);
 //@ts-ignore
-router.patch("/verify-user/:userId", utilityController.verifyUser);
+router.patch("/verify-user", utilityController.verifyUser);
 export default router;

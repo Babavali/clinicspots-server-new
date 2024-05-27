@@ -808,11 +808,9 @@ export default class UtilityService {
     }
   }
 
-  async verifyUser(userId: number) {
+  async verifyUser(phone: string) {
     try {
-      return (await this.utilityRepository.verifyUser(userId))?.affected === 1
-        ? "Verified"
-        : "Already Verified";
+      return (await this.utilityRepository.verifyUser(phone))?.affected || 0;
     } catch (err: any) {
       throw err;
     }
