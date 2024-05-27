@@ -13,6 +13,7 @@ import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { Rating } from "../utils/enums/rating.enum";
+import { User } from "../entity/user.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -211,6 +212,28 @@ class UtilityRepository {
           id,
         })
         .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async verifyUser(userId: number) {
+    try {
+      const user = await getQueryManager()
+        .createQueryBuilder(User, "user")
+        .select("user.phone_verified_at AS phone_verified_at")
+        .where("id = :userId", { userId })
+        .getRawOne();
+
+      if (!user?.phone_verified_at)
+        return await getQueryManager()
+          .createQueryBuilder()
+          .update(User)
+          .set({
+            phone_verified_at: new Date(),
+          })
+          .where("id = :userId", { userId })
+          .execute();
     } catch (err: any) {
       throw handleDbException(err);
     }

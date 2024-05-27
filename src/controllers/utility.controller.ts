@@ -24,6 +24,7 @@ class UtilityController {
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
     this.getFacilityLeadDistribution =
       this.getFacilityLeadDistribution.bind(this);
+    this.verifyUser = this.verifyUser.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -161,6 +162,21 @@ class UtilityController {
   async translate(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.translate(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async verifyUser(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.verifyUser(
+        parseInt(req.params.userId, 10)
+      );
       return sendResponse(
         res,
         { success: true, data: result },
