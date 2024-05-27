@@ -807,4 +807,14 @@ export default class UtilityService {
       throw error;
     }
   }
+
+  async verifyUser(userId: number) {
+    try {
+      return (await this.utilityRepository.verifyUser(userId))?.affected === 1
+        ? "Verified"
+        : "Already Verified";
+    } catch (err: any) {
+      throw err;
+    }
+  }
 }
