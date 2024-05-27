@@ -436,6 +436,35 @@ export default class UtilityService {
       // Remove route /hospital
       urls = urls.filter((path) => path !== "/hospital");
       newUrls.push(`/${facilityObj?.slug}`);
+      const facilitySpecializations =
+        await this.facilityRepo.getSpecializationsOfFacilityByFacilityId(
+          facilityObj?.facility_id
+        );
+
+      const facilityServices =
+        await this.facilityRepo.getServicesOfFacilityByFacilityId(
+          facilityObj?.facility_id
+        );
+
+      const categories =
+        facilitySpecializations.length > 0
+          ? await Promise.all(
+              facilitySpecializations.map(async (specialization) => {
+                return this.specializationRepo.getCategoriesBySpecializationId(
+                  specialization?.id
+                );
+              })
+            )
+          : await Promise.all(
+              facilityServices.map(async (service) => {
+                return this.serviceRepo.getCategoriesByServiceId(service?.id);
+              })
+            );
+      categoryIds = categories.flatMap((subArray) =>
+        subArray.map((item) => item.id)
+      );
+
+      categoryIds = [...new Set(categoryIds)];
 
       for (const url of urls) {
         newUrls.push(url);
@@ -487,9 +516,11 @@ export default class UtilityService {
 
         categories = categories.filter((item) => item !== null);
 
-        categoryIds = categories.map((category) => {
-          return category?.id;
-        });
+        categoryIds.push(
+          ...categories.map((category) => {
+            return category?.id;
+          })
+        );
 
         //* If area page then append nearby areas to the urls to find the leads
         if (
@@ -529,48 +560,15 @@ export default class UtilityService {
 
           newUrls.push(...nearByAreaUrls);
 
-          // const constructOnlyCityAndAreaUrl = (
-          //   segments: GetSlugEntity[] | undefined
-          // ): string => {
-          //   // Filter out segments other than City and Area
-          //   const citySegment = segments?.find(
-          //     (segment) => segment?.sluggable_type === "City"
-          //   );
-          //   const areaSegment = segments?.find(
-          //     (segment) => segment?.sluggable_type === "Area"
-          //   );
-
-          //   // Ensure both City and Area segments are present
-          //   return citySegment && areaSegment
-          //     ? `/${citySegment.slug}/${areaSegment.slug}`
-          //     : "";
-          // };
-          // const constructNearbyAreaUrl = (parentUrl, areaObject) => {
-          //   return `/${parentUrl}/${areaObject?.slug}`;
-          // };
-
-          // const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
-          //   constructNearbyAreaUrl(
-          //     parseUrl?.find((url) => {
-          //       return url?.sluggable_type === "City";
-          //     })?.slug,
-          //     areaObject
-          //   )
-          // );
-
-          // if (categoryIds.length > 0) {
-          //   const categoryIdsAndAreaOrCityUrlLeads =
-          //     await this.leadRepo.getLeadsByUrlAndCategoryIds(
-          //       [
-          //         ...cityAndNearByAreaUrls,
-          //         constructOnlyCityAndAreaUrl(parseUrl),
-          //       ],
-          //       categoryIds,
-          //       filteringObj
-          //     );
-          //   //@ts-ignore
-          //   leads.push(...categoryIdsAndAreaOrCityUrlLeads);
-          // }
+          if (categoryIds.length > 0) {
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                newUrls,
+                categoryIds,
+                filteringObj
+              );
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+          }
         } else if (
           [
             FACILITY_LISTING_TYPE.CLINIC_CITY_LISTING.valueOf(),
@@ -585,14 +583,13 @@ export default class UtilityService {
             })[0]?.slug
           }`;
           if (categoryIds.length > 0) {
-            // const categoryIdsAndAreaOrCityUrlLeads =
-            //   await this.leadRepo.getLeadsByUrlAndCategoryIds(
-            //     [cityUrl],
-            //     categoryIds,
-            //     filteringObj
-            //   );
-            // //@ts-ignore
-            // leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+            const categoryIdsAndAreaOrCityUrlLeads =
+              await this.leadRepo.getLeadsByUrlAndCategoryIds(
+                [cityUrl],
+                categoryIds,
+                filteringObj
+              );
+            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
 
             const citySegment = parseUrl?.find(
               (segment) => segment?.sluggable_type === "City"
@@ -638,7 +635,6 @@ export default class UtilityService {
         isAreaPage,
         filteringObj
       );
-      console.log(newUrls);
 
       leads.push(...urlLeads);
 
