@@ -174,9 +174,7 @@ class UtilityController {
 
   async verifyUser(req: CustomRequest, res: Response) {
     try {
-      const result = await this.utilityService.verifyUser(
-        parseInt(req.params.userId, 10)
-      );
+      const result = await this.utilityService.verifyUser(req.body.phone);
       return sendResponse(
         res,
         { success: true, data: result },
