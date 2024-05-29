@@ -118,6 +118,7 @@ export default class QuestionAnswerService {
         id: question.id,
         title: question.title,
         date: question.updated_at,
+        published_on: question.published_on,
         body: question.body,
         slug: question.slug,
         anonymity: question.anonymity === 1 ? true : false,
