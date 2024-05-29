@@ -714,10 +714,8 @@ export default class UtilityService {
         (await redisClient.get(viewCacheKey)) || "0",
         10
       );
-      console.log({ currentViewCount }, await redisClient.get(viewCacheKey));
 
       currentViewCount++;
-      console.log({ currentViewCount });
 
       await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
         EX: EXPIRY.TWO_DAYS,

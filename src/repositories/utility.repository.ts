@@ -148,14 +148,6 @@ class UtilityRepository {
     url?: string | null
   ) {
     try {
-      console.log("getViewCount", {
-        entityId,
-        entityType,
-        type,
-        filteringObj,
-        url,
-      });
-
       let viewQB = freegetQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
@@ -191,7 +183,6 @@ class UtilityRepository {
       }
 
       const view = await viewQB.getRawOne();
-      console.log({ view });
 
       return view;
     } catch (err: any) {
