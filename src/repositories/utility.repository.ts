@@ -5,12 +5,15 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Media, Slug, View } from "../entity";
+import { Page } from "../entity";
+import { Answer, Media, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
+import { Rating } from "../utils/enums/rating.enum";
+import { User } from "../entity/user.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -185,6 +188,57 @@ class UtilityRepository {
     }
   }
 
+  async voteAnswer(id: number, body: any) {
+    try {
+      const currentVote = await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select(["answer.upvotes AS upvote_count"])
+        .where("id", { id })
+        .getRawOne();
+
+      return await getQueryManager()
+        .createQueryBuilder()
+        .update(Answer)
+        .set({
+          upvotes:
+            body === Rating.UPVOTE
+              ? currentVote.upvote_count + 1
+              : currentVote.upvote_count <= 0
+              ? currentVote.upvote_count
+              : currentVote.upvote_count - 1,
+          updated_at: new Date(),
+        })
+        .where({
+          id,
+        })
+        .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async verifyUser(phone: string) {
+    try {
+      const user = await getQueryManager()
+        .createQueryBuilder(User, "user")
+        .select("user.phone_verified_at AS phone_verified_at")
+        .where("phone LIKE :phone", { phone })
+        .getRawOne();
+
+      if (!user?.phone_verified_at)
+        return await getQueryManager()
+          .createQueryBuilder()
+          .update(User)
+          .set({
+            phone_verified_at: new Date(),
+          })
+          .where("phone LIKE :phone", { phone })
+          .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
   async getMediaByEntity(
     entityId: number,
     entityType: string,
@@ -205,6 +259,18 @@ class UtilityRepository {
         mediaQB.andWhere("media.purpose = :purpose", { purpose });
       }
       return await mediaQB.getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getAllPagesUrls() {
+    try {
+      const result = getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select("page.url AS url")
+        .where("page.is_active = 1");
+      return await result.getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }

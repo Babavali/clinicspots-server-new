@@ -33,7 +33,7 @@ class ReviewController {
       const slug = req.params.slug;
       const result = await this.utilityService.generateReviewUsingGPT(
         slug,
-        req.body.tags
+        req.body
       );
 
       return sendResponse(

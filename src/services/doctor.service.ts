@@ -3792,7 +3792,7 @@ class DoctorService {
             const topCities = [`/${doctorObj?.city_slug}`] || [];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                topCities,
+                [...topCities, url],
                 categoryIds,
                 filteringObj
               );
@@ -3811,11 +3811,25 @@ class DoctorService {
         filteringObj
       );
       leads.push(...urlLeads);
-      const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
 
-      return Array.from(uniqueLeadsSet).map((id) =>
-        leads.find((lead: { id: number }) => lead.id === id)
+      // Use a Map to ensure unique leads by id and to store the latest created_at date for each id
+      const leadsMap: Map<number, any> = new Map();
+      for (const lead of leads) {
+        if (
+          !leadsMap.has(lead.id) ||
+          new Date(lead.created_at) > new Date(leadsMap.get(lead.id).created_at)
+        ) {
+          leadsMap.set(lead.id, lead);
+        }
+      }
+
+      // Convert the Map to an array and sort by created_at in descending order
+      const sortedUniqueLeads = Array.from(leadsMap.values()).sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
+
+      return sortedUniqueLeads;
     } catch (err: any) {
       throw err;
     }

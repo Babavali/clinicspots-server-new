@@ -24,12 +24,19 @@ export class Answer {
 
   @Column()
   author_type!: string;
+
   @Column()
   question_id!: number;
+
   @Column()
   status_id!: number;
+
   @Column()
   viewed_at!: Date;
+
+  @Column()
+  upvotes!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 

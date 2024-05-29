@@ -456,6 +456,7 @@ class QuestionAnswerRepository {
             "answer.author_id AS author_id",
             "answer.author_type AS author_type",
             "answer.updated_at AS updated_at",
+            "answer.upvotes AS upvote_count",
           ])
           .where("answer.question_id = :questionId", { questionId })
           .andWhere("answer.status_id = 1");

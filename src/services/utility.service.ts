@@ -27,6 +27,8 @@ import {
 import { FilteringObj } from "../utils/type";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { generateAnswer } from "../utils/scripts/generateAnswer";
+import { Rating } from "../utils/enums/rating.enum";
+import BadRequestException from "../exceptions/badRequest.exception";
 import translate from "@iamtraction/google-translate";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 
@@ -52,11 +54,11 @@ export default class UtilityService {
     }
   }
 
-  async generateReviewUsingGPT(slug: string, tags: string[]) {
+  async generateReviewUsingGPT(slug: string, body: any) {
     try {
       return await axios.post(
         `${config.review_microservice_base_url}/api/site/review/generate-review/${slug}`,
-        { tags }
+        body
       );
     } catch (error) {
       throw error;
@@ -743,12 +745,34 @@ export default class UtilityService {
     }
   }
 
+  async getAllPagesUrls() {
+    try {
+      const urls = await this.utilityRepository.getAllPagesUrls();
+      return urls?.map((url) => url.url);
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
   async getLocationFromCoordinates(latitude: string, longitudet: string) {
     try {
       return await this.utilityRepository.getLocationFromCoordinates(
         latitude,
         longitudet
       );
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async voteAnswer(answerId: number, type: string) {
+    try {
+      if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
+        await this.utilityRepository.voteAnswer(answerId, type);
+      else {
+        throw new BadRequestException({ message: "Invalid Reaction Type" });
+      }
+      return true;
     } catch (err: any) {
       throw err;
     }
@@ -781,6 +805,14 @@ export default class UtilityService {
       return translatedHTML;
     } catch (error) {
       throw error;
+    }
+  }
+
+  async verifyUser(phone: string) {
+    try {
+      return (await this.utilityRepository.verifyUser(phone))?.affected || 0;
+    } catch (err: any) {
+      throw err;
     }
   }
 }
