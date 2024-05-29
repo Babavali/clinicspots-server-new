@@ -613,7 +613,7 @@ class FacilityService {
             specializations:
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
             doctors: await this.getDoctorsOfFacility(facility.id),
-            ratings: await this.facilityRepo.getFacilityRatings(facility?.id),
+            ratings: await this.getFacilityRatings(facility?.id),
             reviews:
               reviews && reviews?.length > 0 && review_limit
                 ? reviews.slice(0, review_limit)
@@ -1343,6 +1343,29 @@ class FacilityService {
     }
   }
 
+  async getFacilityRatings(doctorId: number, promotedFac?: Boolean) {
+    try {
+      let ratings: {
+        average_rating: string;
+        rating_count: string;
+      } = await this.facilityRepo.getFacilityRatings(doctorId);
+      let result: {
+        average_rating: number;
+        rating_count: number;
+      } = {
+        average_rating: 0,
+        rating_count: 0,
+      };
+      promotedFac
+        ? (result.average_rating = 5.0)
+        : (result.average_rating = parseFloat(ratings.average_rating));
+      result.rating_count = parseInt(ratings.rating_count);
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async listing(
     customPage: Page | undefined,
     xPublicUrl: string,
@@ -1420,9 +1443,7 @@ class FacilityService {
                   xPublicUrl
                 );
 
-                const rating = await this.facilityRepo.getFacilityRatings(
-                  facility?.id
-                );
+                const rating = await this.getFacilityRatings(facility?.id);
 
                 if (rating?.average_rating) {
                   ratingsTotal += rating?.average_rating * rating?.rating_count;
@@ -1573,7 +1594,7 @@ class FacilityService {
             area
           ),
           internal_linkings: internalLinkings,
-          youtube_details: customPage?.youtube_details,
+          youtube_details: customPage?.youtube_details || {},
         };
 
         await redisClient.set(redisKey, JSON.stringify(listingResult), {
