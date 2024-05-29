@@ -694,11 +694,22 @@ export default class UtilityService {
     entityId: number,
     entityType: string,
     viewType: string,
-    xPublicUrl: string
+    xPublicUrl: string,
+    page?: number
   ) {
     try {
       xPublicUrl = xPublicUrl.replace(/\?.*$/, "");
-      const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      if (page && page != 1) {
+        viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${
+          ASSISTED_KEYS.ENTITY_ID
+        }#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${
+          ASSISTED_KEYS.VIEW_TYPE
+        }#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${
+          xPublicUrl + "?page=" + page
+        }`;
+      }
+      console.log({ viewCacheKey });
 
       let currentViewCount = parseInt(
         (await redisClient.get(viewCacheKey)) || "0",
