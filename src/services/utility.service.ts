@@ -709,7 +709,6 @@ export default class UtilityService {
           xPublicUrl + "?page=" + page
         }`;
       }
-      console.log({ viewCacheKey });
 
       let currentViewCount = parseInt(
         (await redisClient.get(viewCacheKey)) || "0",
