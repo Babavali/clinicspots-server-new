@@ -50,6 +50,7 @@ class BlogRepository {
               "blog.created_at AS created_at",
               "blog.status_id AS status_id",
               "blog.author_id AS author_id",
+              "publishedLog.published_on AS published_on",
               //"banner.name AS banner_name",
               "doctor.id AS doctor_id",
               //"JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
@@ -90,6 +91,11 @@ class BlogRepository {
               "taggable.taggable_type='Blog'"
             )
             .leftJoin("taggable.tag", "tag")
+            .leftJoin(
+              "blog.publishedLog",
+              "publishedLog",
+              "publishedLog.entity_id = blog.id AND publishedLog.entity_type = 'Blog'"
+            )
             // .leftJoin(
             //   "doctor.media",
             //   "media",
