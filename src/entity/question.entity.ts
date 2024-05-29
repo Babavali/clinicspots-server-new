@@ -11,6 +11,7 @@ import {
 import { Answer } from "./answer.entity";
 import { Slug } from "./slug.entity";
 import { QuestionCategory } from "./questionCategory.entity";
+import { PublishedLogs } from "./publishedLogs";
 
 @Entity({ name: "questions" })
 export class Question {
@@ -58,4 +59,7 @@ export class Question {
     (questionCategory) => questionCategory.question
   )
   questionCategory: QuestionCategory[];
+
+  @OneToOne(() => PublishedLogs, (publishedLog) => publishedLog.blog)
+  publishedLog: PublishedLogs;
 }
