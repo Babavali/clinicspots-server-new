@@ -36,6 +36,13 @@ async function storeViewsInDb() {
           null,
           match[4]
         );
+        console.log(
+          viewCount.view_count,
+          "saved in db count",
+          count,
+          "stored in key"
+        );
+
         if (!viewCount.view_count) {
           viewCount.view_count = 0;
         }

@@ -708,13 +708,16 @@ export default class UtilityService {
 
       // Incerment the view count in redis and update the same in db using cron job
       const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      console.log({ viewCacheKey });
 
       let currentViewCount = parseInt(
         (await redisClient.get(viewCacheKey)) || "0",
         10
       );
+      console.log({ currentViewCount }, await redisClient.get(viewCacheKey));
 
       currentViewCount++;
+      console.log({ currentViewCount });
 
       await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
         EX: EXPIRY.TWO_DAYS,
