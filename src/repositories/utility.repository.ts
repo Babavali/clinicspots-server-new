@@ -162,7 +162,7 @@ class UtilityRepository {
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment(filteringObj.date)
           .endOf("month")
@@ -170,10 +170,11 @@ class UtilityRepository {
       } else {
         startDate = moment()
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
+
       viewQB = viewQB
         .andWhere(`view.date >= '${startDate}'`)
         .andWhere(`view.date <= '${endDate}'`);

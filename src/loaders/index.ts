@@ -44,7 +44,6 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  storeViewsInDb();
 
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
@@ -67,6 +66,7 @@ export default async ({ app }: { app: Application }) => {
 
     cron.schedule("0 0 * * *", () => {
       //? Store views and impressions in DB (executing every day at midnight)
+      storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
     });
   }
