@@ -1399,7 +1399,8 @@ class FacilityService {
             facility.id,
             ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
         });
 
@@ -1440,7 +1441,8 @@ class FacilityService {
                   facility.id,
                   ENTITY.FACILITY,
                   VIEWS_TYPE.IMPRESSION,
-                  xPublicUrl
+                  xPublicUrl,
+                  pageOptionsDto.page
                 );
 
                 const rating = await this.getFacilityRatings(facility?.id);
