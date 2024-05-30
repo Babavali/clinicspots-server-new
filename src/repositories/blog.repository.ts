@@ -50,10 +50,11 @@ class BlogRepository {
               "blog.created_at AS created_at",
               "blog.status_id AS status_id",
               "blog.author_id AS author_id",
+              "publishedLog.published_on AS published_on",
               //"banner.name AS banner_name",
               "doctor.id AS doctor_id",
               //"JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-              "JSON_OBJECT('slug',docSlug.slug, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year)))) AS doctor",
+              "JSON_OBJECT('slug',docSlug.slug,'id',doctor.id, 'first_name', doctor.first_name,'slug', docSlug.slug, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year)))) AS doctor",
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS categories",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
@@ -90,6 +91,11 @@ class BlogRepository {
               "taggable.taggable_type='Blog'"
             )
             .leftJoin("taggable.tag", "tag")
+            .leftJoin(
+              "blog.publishedLog",
+              "publishedLog",
+              "publishedLog.entity_id = blog.id AND publishedLog.entity_type = 'Blog'"
+            )
             // .leftJoin(
             //   "doctor.media",
             //   "media",
@@ -149,10 +155,10 @@ class BlogRepository {
               "blog.status_id AS status_id",
               "blog.author_id AS author_id",
               "blog.meta_data AS meta_data",
-              "banner.name AS banner_name",
+              // "banner.name AS banner_name",
               "doctor.id AS doctor_id",
               "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title) AS author",
-              "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year))), 'doctor_image', media.name) AS doctor",
+              "JSON_OBJECT('slug',docSlug.slug,  'first_name', doctor.first_name, 'last_name', doctor.last_name, 'title', doctor.title_name, 'url', doctor.website, 'bio', doctor.bio, 'gender', doctor.gender, 'educations', COALESCE(JSON_ARRAYAGG(JSON_OBJECT( 'course', doceducation.course, 'college', doceducation.college, 'graduation_year', doceducation.graduation_year)))) AS doctor",
               "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS CATEGORY",
               //"JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
             ])
@@ -308,7 +314,7 @@ class BlogRepository {
   }
 
   async getTranslatedBlogById(
-    blogId: number,
+    blogId: number | undefined,
     lang_code: string
   ): Promise<Translation | null> {
     try {
@@ -324,7 +330,6 @@ class BlogRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
-
           const translatedBlog = await getQueryManager()
             .createQueryBuilder(Translation, "translation")
             .select([

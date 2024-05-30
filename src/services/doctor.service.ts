@@ -13,7 +13,6 @@ import {
   Service,
   Slug,
   Specialization,
-  Translation,
 } from "../entity";
 import { getImageUrl } from "./image.service";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -45,6 +44,7 @@ import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
+import { Translation1 } from "../entity/translation1.entity";
 
 type MetaData = {
   service?: string;
@@ -116,9 +116,22 @@ class DoctorService {
     langCode: string = "en",
     filteringObj: FilteringObj,
     deviceType: string,
-    isNew = 0
+    isNew = 0,
+    docCount = 0
   ) {
     try {
+      // if (["ar", "fr", "de", "tr", "bn", "ru", "hi"].includes(langCode)) {
+      //   const translation = await this.getDoctorTranslated(
+      //     customPage?.id,
+      //     langCode
+      //   );
+      //   const content = await translation?.translation;
+      //   content.doctors.data = content.doctors.data.slice(
+      //     pageOptionsDto.skip,
+      //     pageOptionsDto.skip + pageOptionsDto?.perPage
+      //   );
+      //   return content;
+      // } else {
       let specialization: GetSpecEntity = null;
       let service: GetServiceEntity = null;
       let doctors: any = [];
@@ -178,13 +191,21 @@ class DoctorService {
           isNew
         );
       else {
-        doctors = await this.doctorRepo.getDoctorListingWithoutFilter(
-          customPage,
-          { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto,
-          langCode,
-          isNew
-        );
+        doctors = docCount
+          ? await this.doctorRepo.getAllDoctorListing(
+              customPage,
+              { specializationOrService, countryOrCity, area, pageType },
+              pageOptionsDto,
+              docCount
+            )
+          : await this.doctorRepo.getDoctorListingWithoutFilter(
+              customPage,
+              { specializationOrService, countryOrCity, area, pageType },
+              pageOptionsDto,
+              langCode,
+              isNew,
+              docCount
+            );
       }
       let ratingsTotal: number = 0;
       let ratingsCount: number = 0;
@@ -194,7 +215,8 @@ class DoctorService {
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
           doctor.memberships = [...new Set(doctor.memberships)];
           doctor.educationsArr = [...new Set(doctor.educationsArr)];
@@ -442,24 +464,26 @@ class DoctorService {
           specializationOrService
         ),
         internal_linkings: internalLinkings,
-        youtube_details: customPage?.youtube_details,
+        youtube_details: customPage?.youtube_details || {},
       };
+      //}
     } catch (error: any) {
       throw error;
     }
   }
 
-  async getDoctorTranslated(docId: number, langCode: string) {
+  async getDoctorTranslated(docId: number | undefined, langCode: string) {
     const doc = await getQueryManager()
-      .createQueryBuilder(Translation, "translation")
-      .select(["translation.translation AS translation"])
+      .createQueryBuilder(Translation1, "translation1")
+      .select(["translation1.translation AS translation"])
       .where(
-        "translation.translatable_id = :docId AND translation.translatable_type = 'Doctor'",
+        "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
         { docId }
       )
-      .andWhere("translation.language_code = :langCode", { langCode })
+      .andWhere("translation1.language_code = :langCode", { langCode })
       .getRawOne();
 
+    this.utilityService.parseJSONFields(doc);
     if (doc?.translation) return doc;
     else return null;
   }
@@ -1938,20 +1962,12 @@ class DoctorService {
           const bioAttributeKeys = Object.keys(Modules);
           let randomKey;
 
-          // Check if doctor.bio exists and is not empty
-          if (doctor.bio && doctor.bio.trim() !== "") {
-            // Use doctor.bio if available
-            randomKey = doctor.bio;
-          } else {
-            // Otherwise, select a random bio attribute
-            randomKey =
-              bioAttributeKeys[
-                Math.floor(Math.random() * bioAttributeKeys.length)
-              ];
-          }
+          randomKey =
+            bioAttributeKeys[
+              Math.floor(Math.random() * bioAttributeKeys.length)
+            ];
 
           const bioAttribute = Modules[randomKey];
-
           bio = bioAttribute?.intro
             ? bioAttribute.intro
             : "" +
@@ -2287,7 +2303,6 @@ class DoctorService {
 
         const services = await this.doctorRepo.getDoctorServices(doctor?.id);
         let reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
-
         const serializedDoctor: any = {
           id: doctor?.id,
           full_name: doctor?.middle_name
@@ -3167,7 +3182,6 @@ class DoctorService {
       if (facilitySlugs.length > 0 && docId) {
         const redisKey = `${REDIS_KEYS.DOCTOR_FACILITES}:${ASSISTED_KEYS.FACILITY_SLUGS}:${facilitySlugs}`;
         const cacheResults = await redisClient.get(redisKey);
-        console.log(redisKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.DOCTOR, this.getDoctorFacilities.name);
@@ -3339,66 +3353,6 @@ class DoctorService {
       let submitButtonClicks: any;
       let enquireNowClicks: any;
       let callNowClicks: any;
-
-      // if (!doctorListedUrls?.url || doctorListedUrls?.url?.length === 0) {
-      //   callNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "CALL_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   enquireNowClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "ENQUIRE_NOW",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   submitButtonClicks = (
-      //     await this.doctorRepo.getDoctorActionables(
-      //       doctor.doctor_id,
-      //       "SUBMIT",
-      //       filteringObj
-      //     )
-      //   )?.length;
-
-      //   profileViews =
-      //     (
-      //       await this.utilityRepo.getViewCount(
-      //         doctor.doctor_id,
-      //         ENTITY.DOCTOR,
-      //         VIEWS_TYPE.VIEW,
-      //         filteringObj
-      //       )
-      //     ).view_count || 0;
-
-      //   analytics = {
-      //     call_now_clicks: callNowClicks || 0,
-      //     enquire_now_clicks: enquireNowClicks || 0,
-      //     submit_button_clicks: submitButtonClicks || 0,
-      //     profile_views: parseInt(profileViews as string, 10) || 0,
-      //     total_clicks:
-      //       (callNowClicks ? callNowClicks : 0) +
-      //         (enquireNowClicks ? enquireNowClicks : 0) +
-      //         (submitButtonClicks ? submitButtonClicks : 0) +
-      //         parseInt(profileViews as string, 10) || 0,
-      //     impressions:
-      //       parseInt(
-      //         (
-      //           await this.utilityRepo.getViewCount(
-      //             doctor.doctor_id,
-      //             ENTITY.DOCTOR,
-      //             VIEWS_TYPE.IMPRESSION,
-      //             filteringObj
-      //           )
-      //         ).view_count as string,
-      //         10
-      //       ) || 0,
-      //   };
-      // }
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
@@ -3652,7 +3606,7 @@ class DoctorService {
       }
       return {
         ...leads,
-        leads_count: leads.data.length
+        leads_count: leads.data.length,
       };
     } catch (error: any) {
       throw error;
@@ -3839,7 +3793,7 @@ class DoctorService {
             const topCities = [`/${doctorObj?.city_slug}`] || [];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                topCities,
+                [...topCities, url],
                 categoryIds,
                 filteringObj
               );
@@ -3858,11 +3812,25 @@ class DoctorService {
         filteringObj
       );
       leads.push(...urlLeads);
-      const uniqueLeadsSet = new Set(leads.map((entry) => entry.id));
 
-      return Array.from(uniqueLeadsSet).map((id) =>
-        leads.find((lead: { id: number }) => lead.id === id)
+      // Use a Map to ensure unique leads by id and to store the latest created_at date for each id
+      const leadsMap: Map<number, any> = new Map();
+      for (const lead of leads) {
+        if (
+          !leadsMap.has(lead.id) ||
+          new Date(lead.created_at) > new Date(leadsMap.get(lead.id).created_at)
+        ) {
+          leadsMap.set(lead.id, lead);
+        }
+      }
+
+      // Convert the Map to an array and sort by created_at in descending order
+      const sortedUniqueLeads = Array.from(leadsMap.values()).sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
+
+      return sortedUniqueLeads;
     } catch (err: any) {
       throw err;
     }

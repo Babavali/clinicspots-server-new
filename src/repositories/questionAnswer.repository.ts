@@ -456,6 +456,7 @@ class QuestionAnswerRepository {
             "answer.author_id AS author_id",
             "answer.author_type AS author_type",
             "answer.updated_at AS updated_at",
+            "answer.upvotes AS upvote_count",
           ])
           .where("answer.question_id = :questionId", { questionId })
           .andWhere("answer.status_id = 1");
@@ -514,6 +515,7 @@ class QuestionAnswerRepository {
               "slug.slug AS slug",
               "question.patient_age AS patient_age",
               "question.patient_gender AS patient_gender",
+              "publishedLog.published_on AS published_on",
               "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
               "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
@@ -547,6 +549,11 @@ class QuestionAnswerRepository {
               "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
             )
             .leftJoin("taggable.tag", "tag")
+            .leftJoin(
+              "question.publishedLog",
+              "publishedLog",
+              "publishedLog.entity_id = question.id AND publishedLog.entity_type = 'Question'"
+            )
             .where("question.id = :questionId", {
               questionId: sluggable.sluggable_id,
             })

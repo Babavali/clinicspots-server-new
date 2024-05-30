@@ -354,7 +354,6 @@ async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
         const doctor = await doctorRepo.getDoctorByPhoneNumber(phoneNumber);
         if (doctor?.doctorWidget_key) {
           const url = `https://clinicspots.com/doctor-analytics/${doctor.doctorWidget_key}?source=LEADS_TO_CLIENTS_WHATSAPP`;
-          console.log(url);
 
           const requestBody = {
             messaging_product: "whatsapp",

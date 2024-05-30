@@ -5,13 +5,15 @@ import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
 import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
-import { Media, Slug, View } from "../entity";
+import { Answer, Media, Slug, View } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { Rating } from "../utils/enums/rating.enum";
+import { User } from "../entity/user.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -160,7 +162,7 @@ class UtilityRepository {
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment(filteringObj.date)
           .endOf("month")
@@ -168,10 +170,11 @@ class UtilityRepository {
       } else {
         startDate = moment()
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
+
       viewQB = viewQB
         .andWhere(`view.date >= '${startDate}'`)
         .andWhere(`view.date <= '${endDate}'`);
@@ -180,9 +183,62 @@ class UtilityRepository {
         viewQB = viewQB.andWhere("view.url =:url", { url });
       }
 
-      return viewQB.getRawOne();
+      const view = await viewQB.getRawOne();
+
+      return view;
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async voteAnswer(id: number, body: any) {
+    try {
+      const currentVote = await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select(["answer.upvotes AS upvote_count"])
+        .where("id", { id })
+        .getRawOne();
+
+      return await getQueryManager()
+        .createQueryBuilder()
+        .update(Answer)
+        .set({
+          upvotes:
+            body === Rating.UPVOTE
+              ? currentVote.upvote_count + 1
+              : currentVote.upvote_count <= 0
+              ? currentVote.upvote_count
+              : currentVote.upvote_count - 1,
+          updated_at: new Date(),
+        })
+        .where({
+          id,
+        })
+        .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async verifyUser(phone: string) {
+    try {
+      const user = await getQueryManager()
+        .createQueryBuilder(User, "user")
+        .select("user.phone_verified_at AS phone_verified_at")
+        .where("phone LIKE :phone", { phone })
+        .getRawOne();
+
+      if (!user?.phone_verified_at)
+        return await getQueryManager()
+          .createQueryBuilder()
+          .update(User)
+          .set({
+            phone_verified_at: new Date(),
+          })
+          .where("phone LIKE :phone", { phone })
+          .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 

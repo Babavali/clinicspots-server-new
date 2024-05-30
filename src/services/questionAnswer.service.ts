@@ -118,6 +118,7 @@ export default class QuestionAnswerService {
         id: question.id,
         title: question.title,
         date: question.updated_at,
+        published_on: question.published_on,
         body: question.body,
         slug: question.slug,
         anonymity: question.anonymity === 1 ? true : false,
@@ -661,6 +662,7 @@ export default class QuestionAnswerService {
                 new Date(obj.updated_at)
               )}`,
               date: obj.updated_at,
+              upvote_count: obj.upvote_count,
               author: {
                 author_type: obj.author_type,
                 full_name:

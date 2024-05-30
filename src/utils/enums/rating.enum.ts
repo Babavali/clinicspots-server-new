@@ -4,4 +4,6 @@ export enum Rating {
   THREE = 3,
   FOUR = 4,
   FIVE = 5,
+  UPVOTE = "UPVOTE",
+  DOWNVOTE = "DOWNVOTE",
 }

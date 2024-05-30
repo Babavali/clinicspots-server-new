@@ -26,4 +26,10 @@ router.get("/doctor/:id", searchController.searchDoctorById);
 
 //@ts-ignore
 router.get("/facility/:id", searchController.searchFacilityById);
+
+router.get(
+  "/get-associated-facilities/:doctor_id",
+  //@ts-ignore
+  searchController.searchAssociatedFacilitiesByDoctorId
+);
 export default router;
