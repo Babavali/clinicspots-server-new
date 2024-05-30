@@ -22,109 +22,110 @@ import { getImageUrl } from "../services/image.service";
 
 export async function sendQANewsletter() {
   try {
-    let limit = 10;
-    let offset = 0;
-    let hasMoreUsers = true;
+    // let limit = 10;
+    // let offset = 0;
+    // let hasMoreUsers = true;
 
-    while (hasMoreUsers) {
-      const users = await getQueryManager()
-        .createQueryBuilder(User, "user")
-        .select(["user.id AS id", "user.email AS email"])
-        .where("user.last_email_sent_at >= :startDate", {
-          startDate: moment()
-            .subtract(15, "day")
-            .endOf("day")
-            .format("YYYY-MM-DD HH:mm:ss"),
+    // while (hasMoreUsers) {
+    const users = await getQueryManager()
+      .createQueryBuilder(User, "user")
+      .select(["user.id AS id", "user.email AS email"])
+      .where("user.last_email_sent_at >= :startDate", {
+        startDate: moment()
+          .subtract(15, "day")
+          .endOf("day")
+          .format("YYYY-MM-DD HH:mm:ss"),
+      })
+      .orWhere("user.last_email_sent_at IS NULL")
+      .andWhere("user.id = 30494")
+      // .offset(offset)
+      // .limit(limit)
+      .getRawMany();
+
+    if (users.length === 0) {
+      // hasMoreUsers = false;
+      console.log("DONE!!!!!!!!!!!!!!!");
+      process.exit(0);
+    } else {
+      await Promise.all(
+        users.map(async (user) => {
+          const questions = await getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS question_id",
+              "question.title AS question_title",
+              "question.body AS question_body",
+              "question.patient_gender AS question_gender",
+              "question.patient_age AS question_age",
+              "answer.id AS answer_id",
+              "answer.body AS answer_body",
+              "answer.author_id AS author_id",
+              "answer.author_type AS author_type",
+              "DATE_FORMAT(answer.created_at, '%D %b,%y') AS answer_date",
+              "category.id AS category_id",
+              "category.name AS category_name",
+              "doctor.id AS doctor_id",
+              "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS doctor_full_name",
+              "employee.id AS employee_id",
+              "CONCAT(employee.first_name, COALESCE(CONCAT(' ', employee.last_name), '')) AS employee_full_name",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "spec.adjective AS doctor_specialization",
+            ])
+            .innerJoin(Answer, "answer", "answer.question_id = question.id")
+            .innerJoin(
+              QuestionCategory,
+              "questionCategory",
+              "questionCategory.question_id = question.id"
+            )
+            .leftJoin(
+              Category,
+              "category",
+              "category.id = questionCategory.category_id"
+            )
+            .leftJoin(
+              Doctor,
+              "doctor",
+              "answer.author_type = 'Doctor' AND doctor.id = answer.author_id"
+            )
+            .leftJoin(
+              SpecializationOwner,
+              "specOwner",
+              "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
+            )
+            .leftJoin(
+              Specialization,
+              "spec",
+              "spec.id = specOwner.specialization_id"
+            )
+            .leftJoin(
+              Employee,
+              "employee",
+              "answer.author_type = 'Employee' AND employee.id = answer.author_id"
+            )
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_type = 'Question' AND slug.sluggable_id = question.id"
+            )
+            .orderBy("question.updated_at", "DESC")
+            .groupBy("question.id")
+            .limit(10)
+            .getRawMany();
+
+          await sendEmail(questions, user);
         })
-        .orWhere("user.last_email_sent_at IS NULL")
-        .offset(offset)
-        .limit(limit)
-        .getRawMany();
+      );
 
-      if (users.length === 0) {
-        hasMoreUsers = false;
-        console.log("DONE!!!!!!!!!!!!!!!");
-        process.exit(0);
-      } else {
-        await Promise.all(
-          users.map(async (user) => {
-            const questions = await getQueryManager()
-              .createQueryBuilder(Question, "question")
-              .select([
-                "question.id AS question_id",
-                "question.title AS question_title",
-                "question.body AS question_body",
-                "question.patient_gender AS question_gender",
-                "question.patient_age AS question_age",
-                "answer.id AS answer_id",
-                "answer.body AS answer_body",
-                "answer.author_id AS author_id",
-                "answer.author_type AS author_type",
-                "DATE_FORMAT(answer.created_at, '%D %b,%y') AS answer_date",
-                "category.id AS category_id",
-                "category.name AS category_name",
-                "doctor.id AS doctor_id",
-                "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS doctor_full_name",
-                "employee.id AS employee_id",
-                "CONCAT(employee.first_name, COALESCE(CONCAT(' ', employee.last_name), '')) AS employee_full_name",
-                "media.name AS media",
-                "slug.slug AS slug",
-                "spec.adjective AS doctor_specialization",
-              ])
-              .innerJoin(Answer, "answer", "answer.question_id = question.id")
-              .innerJoin(
-                QuestionCategory,
-                "questionCategory",
-                "questionCategory.question_id = question.id"
-              )
-              .leftJoin(
-                Category,
-                "category",
-                "category.id = questionCategory.category_id"
-              )
-              .leftJoin(
-                Doctor,
-                "doctor",
-                "answer.author_type = 'Doctor' AND doctor.id = answer.author_id"
-              )
-              .leftJoin(
-                SpecializationOwner,
-                "specOwner",
-                "specOwner.specialization_owners_id = doctor.id AND specOwner.specialization_owners_type = 'Doctor'"
-              )
-              .leftJoin(
-                Specialization,
-                "spec",
-                "spec.id = specOwner.specialization_id"
-              )
-              .leftJoin(
-                Employee,
-                "employee",
-                "answer.author_type = 'Employee' AND employee.id = answer.author_id"
-              )
-              .leftJoin(
-                Media,
-                "media",
-                "media.entity_id = doctor.id AND media.entity_type = 'Doctor'"
-              )
-              .innerJoin(
-                Slug,
-                "slug",
-                "slug.sluggable_type = 'Question' AND slug.sluggable_id = question.id"
-              )
-              .orderBy("question.updated_at", "DESC")
-              .groupBy("question.id")
-              .limit(10)
-              .getRawMany();
-
-            await sendEmail(questions, user);
-          })
-        );
-
-        console.log(`Processed ${users.length} users from offset ${offset}`);
-        offset += limit;
-      }
+      // console.log(`Processed ${users.length} users from offset ${offset}`);
+      // offset += limit;
     }
+    // }
   } catch (error) {
     console.log("Error fetching or processing data:", error);
   }
@@ -224,7 +225,8 @@ async function sendEmail(body, user) {
     const html = handlebarsTemplate(replacements);
     const emailDetails = {
       from: `Clinicspots Support Team <${config.email.username}>`,
-      to: user.email,
+      // to: user.email,
+      to: "mrigank@clinicspots.com",
       subject: "Here is your Monthly Update From ClinicSpots",
       html,
     };
