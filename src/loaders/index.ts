@@ -9,6 +9,7 @@ import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 import { FreeAppDataSource } from "./freedataSource";
 import { sendEmailNewsletter } from "../cron_jobs/sendEmailNewsletter";
+import { sendQANewsletter } from "../cron_jobs/sendQANewsletter";
 // import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
@@ -45,6 +46,7 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
+  sendQANewsletter();
 
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
@@ -57,6 +59,12 @@ export default async ({ app }: { app: Application }) => {
       //? Send newsletter to users
       sendEmailNewsletter();
       Logger.info("🥼 Sending Newsletter to Users!");
+    });
+
+    cron.schedule("0 0 */15 * *", () => {
+      //? Send Q&A newsletter to users
+      sendQANewsletter();
+      Logger.info("🥼 Sending Q&A Newsletter to Users!");
     });
 
     cron.schedule("*/2 * * * *", () => {
