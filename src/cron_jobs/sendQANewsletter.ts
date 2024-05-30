@@ -130,6 +130,10 @@ export async function sendQANewsletter() {
   }
 }
 
+function removeHtmlTags(str) {
+  return str.replace(/<\/?[^>]+(>|$)/g, "");
+}
+
 async function sendEmail(body, user) {
   try {
     const htmlTemplate = readHTML(
@@ -158,7 +162,7 @@ async function sendEmail(body, user) {
       DOCTOR_NAME_1: `${body[0].doctor_full_name}`,
       DOCTOR_SPECIALIZATION_1: `${body[0].doctor_specialization}`,
       ANSWER_DATE_1: `${body[0].answer_date}`,
-      ANSWER_BODY_1: `${body[0].answer_body}`,
+      ANSWER_BODY_1: removeHtmlTags(`${body[0].answer_body}`),
 
       QUESTION_LINK_2: `https://www.clinicspots.com/question/${body[1].slug}`,
       QUESTION_TITLE_2: `${body[1].question_title}`,
@@ -173,7 +177,7 @@ async function sendEmail(body, user) {
       DOCTOR_NAME_2: `${body[1].doctor_full_name}`,
       DOCTOR_SPECIALIZATION_2: `${body[1].doctor_specialization}`,
       ANSWER_DATE_2: `${body[1].answer_date}`,
-      ANSWER_BODY_2: `${body[1].answer_body}`,
+      ANSWER_BODY_2: removeHtmlTags(`${body[1].answer_body}`),
 
       QUESTION_LINK_3: `https://www.clinicspots.com/question/${body[2].slug}`,
       QUESTION_TITLE_3: `${body[2].question_title}`,
@@ -188,7 +192,7 @@ async function sendEmail(body, user) {
       DOCTOR_NAME_3: `${body[2].doctor_full_name}`,
       DOCTOR_SPECIALIZATION_3: `${body[2].doctor_specialization}`,
       ANSWER_DATE_3: `${body[2].answer_date}`,
-      ANSWER_BODY_3: `${body[2].answer_body}`,
+      ANSWER_BODY_3: removeHtmlTags(`${body[2].answer_body}`),
 
       QUESTION_LINK_4: `https://www.clinicspots.com/question/${body[3].slug}`,
       QUESTION_TITLE_4: `${body[3].question_title}`,
@@ -203,7 +207,7 @@ async function sendEmail(body, user) {
       DOCTOR_NAME_4: `${body[3].doctor_full_name}`,
       DOCTOR_SPECIALIZATION_4: `${body[3].doctor_specialization}`,
       ANSWER_DATE_4: `${body[3].answer_date}`,
-      ANSWER_BODY_4: `${body[3].answer_body}`,
+      ANSWER_BODY_4: removeHtmlTags(`${body[3].answer_body}`),
 
       QUESTION_LINK_5: `https://www.clinicspots.com/question/${body[4].slug}`,
       QUESTION_TITLE_5: `${body[4].question_title}`,
@@ -218,7 +222,7 @@ async function sendEmail(body, user) {
       DOCTOR_NAME_5: `${body[4].doctor_full_name}`,
       DOCTOR_SPECIALIZATION_5: `${body[4].doctor_specialization}`,
       ANSWER_DATE_5: `${body[4].answer_date}`,
-      ANSWER_BODY_5: `${body[4].answer_body}`,
+      ANSWER_BODY_5: removeHtmlTags(`${body[4].answer_body}`),
     };
 
     const html = handlebarsTemplate(replacements);
