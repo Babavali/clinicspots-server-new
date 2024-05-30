@@ -215,7 +215,8 @@ class DoctorService {
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
           doctor.memberships = [...new Set(doctor.memberships)];
           doctor.educationsArr = [...new Set(doctor.educationsArr)];

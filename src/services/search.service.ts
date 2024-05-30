@@ -16,6 +16,7 @@ export default class SearchService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected utilityRepo = container.cradle.utilityRepository;
   protected slugRepo = container.cradle.slugRepo;
+  protected questionRepo = container.cradle.quesAnsRepository;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -58,6 +59,15 @@ export default class SearchService {
   async searchServices(keyword: string) {
     try {
       return this.serviceRepo.searchServices(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchQuestions(keyword: string) {
+    try {
+      return this.questionRepo.searchQuestions(keyword);
     } catch (err: any) {
       Logger.error(err);
       throw err;
