@@ -259,12 +259,13 @@ class AreaRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.AREA, this.getNearByAreaIds.name);
-
           const area = await getQueryManager()
             .createQueryBuilder(Area, "area")
             .select(["area.metadata AS metadata"])
             .where("id = :areaId", { areaId })
             .getRawOne();
+
+          this.parseJSONFields(area);
 
           if (area?.metadata) {
             nearByAreaIds = area.metadata?.nearby_localities?.map(
