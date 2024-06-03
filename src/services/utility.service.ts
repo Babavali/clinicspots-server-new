@@ -759,11 +759,10 @@ export default class UtilityService {
   async voteAnswer(answerId: number, type: string) {
     try {
       if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
-        await this.utilityRepository.voteAnswer(answerId, type);
+        return await this.utilityRepository.voteAnswer(answerId, type);
       else {
         throw new BadRequestException({ message: "Invalid Reaction Type" });
       }
-      return true;
     } catch (err: any) {
       throw err;
     }
