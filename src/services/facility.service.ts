@@ -115,6 +115,9 @@ class FacilityService {
           pageOptionsDto
         );
 
+        if (doctors.data.length === 0) {
+          throw new NotFound({ message: "No doctors found" });
+        }
         doctors.data.sort((a, b) => {
           if (a.info && !b.info) {
             return -1; // a should come before b
@@ -1399,7 +1402,8 @@ class FacilityService {
             facility.id,
             ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
         });
 
@@ -1440,7 +1444,8 @@ class FacilityService {
                   facility.id,
                   ENTITY.FACILITY,
                   VIEWS_TYPE.IMPRESSION,
-                  xPublicUrl
+                  xPublicUrl,
+                  pageOptionsDto.page
                 );
 
                 const rating = await this.getFacilityRatings(facility?.id);

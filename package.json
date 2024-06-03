@@ -18,7 +18,7 @@
     "release:minor": "standard-version --release-as minor",
     "release:patch": "standard-version --release-as patch",
     "release:major": "standard-version --release-as major",
-    "copy-files": "copyfiles -u 1 src/**/*.html src/**/*.css build/"
+    "copy-files": "copyfiles -u 1 src/**/*.html src/**/*.css src/utils/emails/*.html build/"
   },
   "husky": {
     "hooks": {
@@ -70,6 +70,7 @@
     "@types/node": "^16.11.10",
     "@types/nodemailer": "^6.4.4",
     "@types/redis": "^4.0.11",
+    "copyfiles": "^2.4.1",
     "husky": "^7.0.0",
     "nodemon": "^2.0.20",
     "npm-run-all": "^4.1.5",

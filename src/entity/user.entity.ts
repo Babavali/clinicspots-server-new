@@ -29,6 +29,9 @@ export class User {
   @Column()
   phone_verified_at!: string;
 
+  @Column()
+  last_email_sent_at!: Date;
+
   @CreateDateColumn()
   created_at!: Date;
 

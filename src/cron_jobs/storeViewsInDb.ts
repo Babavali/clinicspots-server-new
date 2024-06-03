@@ -36,6 +36,7 @@ async function storeViewsInDb() {
           null,
           match[4]
         );
+
         if (!viewCount.view_count) {
           viewCount.view_count = 0;
         }
