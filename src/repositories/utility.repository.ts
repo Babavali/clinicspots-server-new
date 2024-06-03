@@ -191,29 +191,33 @@ class UtilityRepository {
     }
   }
 
-  async voteAnswer(id: number, body: any) {
+  async voteAnswer(id: number, type: any) {
     try {
       const currentVote = await getQueryManager()
         .createQueryBuilder(Answer, "answer")
         .select(["answer.upvotes AS upvote_count"])
-        .where("id", { id })
+        .where("answer.id = :id", { id }) // Corrected where clause
         .getRawOne();
+
+      if (!currentVote) {
+        throw new Error(`No answer found with id ${id}`);
+      }
+
+      const newUpvoteCount =
+        type === Rating.UPVOTE
+          ? currentVote.upvote_count + 1
+          : currentVote.upvote_count <= 0
+          ? currentVote.upvote_count
+          : currentVote.upvote_count - 1;
 
       return await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
-          upvotes:
-            body === Rating.UPVOTE
-              ? currentVote.upvote_count + 1
-              : currentVote.upvote_count <= 0
-              ? currentVote.upvote_count
-              : currentVote.upvote_count - 1,
+          upvotes: newUpvoteCount,
           updated_at: new Date(),
         })
-        .where({
-          id,
-        })
+        .where("id = :id", { id }) // Corrected where clause
         .execute();
     } catch (err: any) {
       throw handleDbException(err);
