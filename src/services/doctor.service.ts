@@ -215,7 +215,8 @@ class DoctorService {
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
           doctor.memberships = [...new Set(doctor.memberships)];
           doctor.educationsArr = [...new Set(doctor.educationsArr)];
@@ -348,6 +349,7 @@ class DoctorService {
                 }
               : {},
             calling_number: doctor?.phone || doctor?.docPhone || null,
+            whatsapp_number: doctor?.whatsapp_number || null,
             memberships:
               doctor?.memberships?.length > 0 ? doctor?.memberships : [],
             emails: doctor?.email || null,
@@ -2324,6 +2326,7 @@ class DoctorService {
               }
             : {},
           calling_number: doctor?.phones[0] || doctor?.phone || null,
+          whatsapp_number: doctor?.whatsapp_number || null,
           patient_stories: doctor?.patientStories[0]?.url
             ? doctor?.patientStories
             : [],
