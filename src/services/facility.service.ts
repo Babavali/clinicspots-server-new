@@ -13,7 +13,7 @@ import {
   City,
   Accreditator,
 } from "../entity";
-import { PageOptionsDto } from "../dtos";
+import { PageMetaDto, PageOptionsDto } from "../dtos";
 import { FACILITY_LISTING_TYPE } from "../utils/listingType.util";
 import { Rating } from "../utils/enums/rating.enum";
 import { getCanonicalUrl } from "../utils/canonical.util";
@@ -40,6 +40,7 @@ enum facilityTypes {
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
+import { Translation1 } from "../entity/translation1.entity";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -1381,231 +1382,276 @@ class FacilityService {
       area: GetAreaEntity;
     },
     pageOptionsDto: PageOptionsDto,
-    deviceType: string
+    deviceType: string,
+    langCode: string = "en"
   ) {
     try {
+      let result;
       if (area && cityStateCountryId !== area?.city_id) {
         throw new NotFound({ message: "Area doesn't belong to city!" });
       }
-
-      const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
-      const cacheResults = await redisClient.get(redisKey);
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.FACILITY, this.listing.name);
-
-        JSON.parse(cacheResults).facilities.map(async (facility) => {
-          await this.utilityService.updateViewCountInRedisCache(
-            facility.id,
-            ENTITY.FACILITY,
-            VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
-          );
-        });
-
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FACILITY, this.listing.name);
-
-        const facilities = await this.facilityRepo.listing(
-          customPage,
-          {
-            category,
-            pageType,
-            cityStateCountryId,
-            area,
-          },
-          pageOptionsDto
+      if (
+        ["ar", "fr", "de", "tr", "bn", "ru", "hi", "es", "te", "ta"].includes(
+          langCode
+        )
+      ) {
+        const translation = await this.getFacilityTranslated(
+          customPage?.id,
+          langCode
         );
-
-        let serializedFacilities: LooseObject[] = [];
-        let ratingsTotal: number = 0;
-        let ratingsCount: number = 0;
-
-        if (facilities.data.length > 0) {
-          serializedFacilities = await Promise.all(
-            facilities.data.map(
-              async (
-                facility: Facility & {
-                  phone: number;
-                  page_meta: LooseObject;
-                  doctors_count: number;
-                  media: string;
-                  city_name: string;
-                  country_name: string;
-                  area: { meta_data: LooseObject };
-                }
-              ) => {
-                await this.utilityService.updateViewCountInRedisCache(
-                  facility.id,
-                  ENTITY.FACILITY,
-                  VIEWS_TYPE.IMPRESSION,
-                  xPublicUrl
-                );
-
-                const rating = await this.getFacilityRatings(facility?.id);
-
-                if (rating?.average_rating) {
-                  ratingsTotal += rating?.average_rating * rating?.rating_count;
-                  ratingsCount += rating?.rating_count;
-                }
-                return {
-                  id: facility.id,
-                  type: facility.type,
-                  name: facility.name,
-                  established_in: facility.established_in,
-                  website: facility.website,
-                  beds: facility.beds,
-                  ambulance: facility.ambulance,
-                  slug: facility.slug,
-                  calling_number:
-                    facility.phone || facility?.emergency_number || null,
-                  emergency_number: facility?.emergency_number,
-                  address_line: facility?.address_line,
-                  additional_address_line: facility?.additional_address_line,
-                  landmark: facility?.landmark,
-                  full_address_line: this.getFullAddressLine(
-                    facility?.address_line,
-                    facility?.additional_address_line,
-                    facility?.landmark
-                  ),
-                  text_info: facility.page_meta?.text_info || null,
-                  url:
-                    facility.type && facility.slug && facility.status_id == 1
-                      ? `/${lowerCase(facility.type)}/${facility.slug}`
-                      : null,
-                  doctors_count: facility.doctors_count,
-                  logo: facility?.media
-                    ? {
-                        url: getImageUrl(
-                          facility.media,
-                          "facility_profile",
-                          deviceType
-                        ),
-                        alt_text: `${facility.name}'s logo`,
-                      }
-                    : {
-                        url: null,
-                        alt_text: `${facility.name}'s logo`,
-                      },
-                  map_link:
-                    facility.latitude && facility.longitude
-                      ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility.latitude},${facility.longitude}`
-                      : null,
-                  // open_status: this.getOpenStatus(facility?.meta_data),
-                  "24x7": facility.meta_data?.["24x7"] || false,
-                  // TODO (function logic half done)
-                  open_hours: {},
-                  city: {
-                    name: facility.city_name,
-                  },
-                  area: {
-                    name: facility.area.name,
-                    nearby_localities:
-                      facility.area?.meta_data?.nearby_localities,
-                  },
-                  country: {
-                    name: facility.country_name,
-                  },
-                  // amenities: await this.getFacilityAmenity(facility.id),
-                  amenities: [],
-                  ratings: rating,
-                };
-              }
-            )
+        const content = await translation?.translation;
+        if (content) {
+          const total = content.facilities.length;
+          content.meta = new PageMetaDto({ total, pageOptionsDto });
+          content.facilities = content.facilities.slice(
+            pageOptionsDto.skip,
+            pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          result = content;
         }
-
-        const cityStateCountry = await this.getLocationById(
-          pageType,
-          cityStateCountryId,
-          area
-        );
-
-        const internalLinkings = await Promise.all([
-          this.getLocationBasedLinks(cityStateCountryId, pageType, category),
-          this.getCategoryLocationBasedLinks(
-            cityStateCountryId,
-            pageType,
-            category
-          ),
-          this.getChildCategoryLocationLinks(
-            cityStateCountryId,
-            pageType,
-            category
-          ),
-          this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
-        ]);
-
-        const listingResult = {
-          facilities: serializedFacilities,
-          ratings: {
-            average_rating:
-              Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
-            rating_count: ratingsCount,
-          },
-          listing_type: pageType,
-          meta: facilities.meta,
-          breadcrumbs: await this.getBreadcrumbsOfListing(
-            pageType,
-            category,
-            cityStateCountry
-          ),
-          faqs: await this.getRelatedFaq(category),
-          lead_form_source: {
-            category_id: category?.id || null,
-            specialization_id: null,
-            service_id: null,
-          },
-          entity: await this.utilityService.getEntity(category, null, null),
-          bottom_content: {
-            content: customPage?.meta_data?.bottom_content || null,
-            button_text:
-              customPage?.meta_data?.bottom_content_button_text || null,
-          },
-          top_content: {
-            content: customPage?.meta_data?.top_content || null,
-            button_text: customPage?.meta_data?.top_content_button_text || null,
-          },
-          page_heading: this.pageHeading(
-            customPage,
-            category,
-            cityStateCountry,
-            pageType
-          ),
-          description: this.description(
-            customPage,
-            category,
-            cityStateCountry,
-            facilities
-          ),
-          title: this.title(customPage, category, cityStateCountry, pageType),
-          content_sections: this.contentSection(pageType),
-          custom_links: this.getCustomLinks(customPage),
-          lead_templates: await this.leadTemplatesofListing(customPage),
-          canonical_url: getCanonicalUrl(xPublicUrl),
-          robots: this.robots(customPage, pageOptionsDto, facilities),
-          related_questions:
-            await this.quesAnsService.relatedQuestionsByCategoryId(category),
-          related_cost_pages: await this.relatedCostPages(
-            category,
-            cityStateCountryId,
-            pageType,
-            area
-          ),
-          internal_linkings: internalLinkings,
-          youtube_details: customPage?.youtube_details || {},
-        };
-
-        await redisClient.set(redisKey, JSON.stringify(listingResult), {
-          EX: EXPIRY.ONE_DAY,
-        });
-
-        return listingResult;
       }
+      if (!result) {
+        const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.listing.name);
+
+          JSON.parse(cacheResults).facilities.map(async (facility) => {
+            await this.utilityService.updateViewCountInRedisCache(
+              facility.id,
+              ENTITY.FACILITY,
+              VIEWS_TYPE.IMPRESSION,
+              xPublicUrl
+            );
+          });
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.listing.name);
+
+          const facilities = await this.facilityRepo.listing(
+            customPage,
+            {
+              category,
+              pageType,
+              cityStateCountryId,
+              area,
+            },
+            pageOptionsDto
+          );
+
+          let serializedFacilities: LooseObject[] = [];
+          let ratingsTotal: number = 0;
+          let ratingsCount: number = 0;
+
+          if (facilities.data.length > 0) {
+            serializedFacilities = await Promise.all(
+              facilities.data.map(
+                async (
+                  facility: Facility & {
+                    phone: number;
+                    page_meta: LooseObject;
+                    doctors_count: number;
+                    media: string;
+                    city_name: string;
+                    country_name: string;
+                    area: { meta_data: LooseObject };
+                  }
+                ) => {
+                  await this.utilityService.updateViewCountInRedisCache(
+                    facility.id,
+                    ENTITY.FACILITY,
+                    VIEWS_TYPE.IMPRESSION,
+                    xPublicUrl
+                  );
+
+                  const rating = await this.facilityRepo.getFacilityRatings(
+                    facility?.id
+                  );
+
+                  if (rating?.average_rating) {
+                    ratingsTotal +=
+                      rating?.average_rating * rating?.rating_count;
+                    ratingsCount += rating?.rating_count;
+                  }
+                  return {
+                    id: facility.id,
+                    type: facility.type,
+                    name: facility.name,
+                    established_in: facility.established_in,
+                    website: facility.website,
+                    beds: facility.beds,
+                    ambulance: facility.ambulance,
+                    slug: facility.slug,
+                    calling_number:
+                      facility.phone || facility?.emergency_number || null,
+                    emergency_number: facility?.emergency_number,
+                    address_line: facility?.address_line,
+                    additional_address_line: facility?.additional_address_line,
+                    landmark: facility?.landmark,
+                    full_address_line: this.getFullAddressLine(
+                      facility?.address_line,
+                      facility?.additional_address_line,
+                      facility?.landmark
+                    ),
+                    text_info: facility.page_meta?.text_info || null,
+                    url:
+                      facility.type && facility.slug && facility.status_id == 1
+                        ? `/${lowerCase(facility.type)}/${facility.slug}`
+                        : null,
+                    doctors_count: facility.doctors_count,
+                    logo: facility?.media
+                      ? {
+                          url: getImageUrl(
+                            facility.media,
+                            "facility_profile",
+                            deviceType
+                          ),
+                          alt_text: `${facility.name}'s logo`,
+                        }
+                      : {
+                          url: null,
+                          alt_text: `${facility.name}'s logo`,
+                        },
+                    map_link:
+                      facility.latitude && facility.longitude
+                        ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility.latitude},${facility.longitude}`
+                        : null,
+                    // open_status: this.getOpenStatus(facility?.meta_data),
+                    "24x7": facility.meta_data?.["24x7"] || false,
+                    // TODO (function logic half done)
+                    open_hours: {},
+                    city: {
+                      name: facility.city_name,
+                    },
+                    area: {
+                      name: facility.area.name,
+                      nearby_localities:
+                        facility.area?.meta_data?.nearby_localities,
+                    },
+                    country: {
+                      name: facility.country_name,
+                    },
+                    // amenities: await this.getFacilityAmenity(facility.id),
+                    amenities: [],
+                    ratings: rating,
+                  };
+                }
+              )
+            );
+          }
+
+          const cityStateCountry = await this.getLocationById(
+            pageType,
+            cityStateCountryId,
+            area
+          );
+
+          const internalLinkings = await Promise.all([
+            this.getLocationBasedLinks(cityStateCountryId, pageType, category),
+            this.getCategoryLocationBasedLinks(
+              cityStateCountryId,
+              pageType,
+              category
+            ),
+            this.getChildCategoryLocationLinks(
+              cityStateCountryId,
+              pageType,
+              category
+            ),
+            this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
+          ]);
+
+          result = {
+            facilities: serializedFacilities,
+            ratings: {
+              average_rating:
+                Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
+              rating_count: ratingsCount,
+            },
+            listing_type: pageType,
+            meta: facilities.meta,
+            breadcrumbs: await this.getBreadcrumbsOfListing(
+              pageType,
+              category,
+              cityStateCountry
+            ),
+            faqs: await this.getRelatedFaq(category),
+            lead_form_source: {
+              category_id: category?.id || null,
+              specialization_id: null,
+              service_id: null,
+            },
+            entity: await this.utilityService.getEntity(category, null, null),
+            bottom_content: {
+              content: customPage?.meta_data?.bottom_content || null,
+              button_text:
+                customPage?.meta_data?.bottom_content_button_text || null,
+            },
+            top_content: {
+              content: customPage?.meta_data?.top_content || null,
+              button_text:
+                customPage?.meta_data?.top_content_button_text || null,
+            },
+            page_heading: this.pageHeading(
+              customPage,
+              category,
+              cityStateCountry,
+              pageType
+            ),
+            description: this.description(
+              customPage,
+              category,
+              cityStateCountry,
+              facilities
+            ),
+            title: this.title(customPage, category, cityStateCountry, pageType),
+            content_sections: this.contentSection(pageType),
+            custom_links: this.getCustomLinks(customPage),
+            lead_templates: await this.leadTemplatesofListing(customPage),
+            canonical_url: getCanonicalUrl(xPublicUrl),
+            robots: this.robots(customPage, pageOptionsDto, facilities),
+            related_questions:
+              await this.quesAnsService.relatedQuestionsByCategoryId(category),
+            related_cost_pages: await this.relatedCostPages(
+              category,
+              cityStateCountryId,
+              pageType,
+              area
+            ),
+            internal_linkings: internalLinkings,
+            youtube_details: customPage?.youtube_details || {},
+          };
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.ONE_DAY,
+          });
+        }
+      }
+      return result;
     } catch (error) {
       throw error;
     }
+  }
+
+  async getFacilityTranslated(
+    facilityId: number | undefined,
+    langCode: string
+  ) {
+    const fac = await getQueryManager()
+      .createQueryBuilder(Translation1, "translation1")
+      .select(["translation1.translation AS translation"])
+      .where(
+        "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+        { facilityId }
+      )
+      .andWhere("translation1.language_code = :langCode", { langCode })
+      .getRawOne();
+
+    this.utilityService.parseJSONFields(fac);
+    if (fac?.translation) return fac;
+    else return null;
   }
 
   async getChildCategoryLocationLinks(
