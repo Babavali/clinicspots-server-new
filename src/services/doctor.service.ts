@@ -361,6 +361,7 @@ class DoctorService {
                   }
                 : {},
               calling_number: doctor?.phone || doctor?.docPhone || null,
+              whatsapp_number: doctor?.whatsapp_number || null,
               memberships:
                 doctor?.memberships?.length > 0 ? doctor?.memberships : [],
               emails: doctor?.email || null,
