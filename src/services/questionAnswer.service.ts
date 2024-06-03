@@ -662,7 +662,9 @@ export default class QuestionAnswerService {
                 new Date(obj.updated_at)
               )}`,
               date: obj.updated_at,
-              upvote_count: obj.upvote_count,
+              upvote_count: (
+                await this.questionAnswerRepo.getUpvoteCount(obj.id)
+              )?.upvote_count,
               author: {
                 author_type: obj.author_type,
                 full_name:
