@@ -42,7 +42,8 @@ class FacilityController {
           area,
         },
         pageOptionsDto,
-        req.device.type
+        req.device.type,
+        req.query?.lang_code as string
       );
 
       return sendResponse(

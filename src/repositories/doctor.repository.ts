@@ -516,7 +516,6 @@ class DoctorRepository {
             pageOptionsDto,
             langCode,
             0,
-            0,
             doctorIds,
             total
           );
@@ -569,7 +568,6 @@ class DoctorRepository {
     pageOptionsDto: PageOptionsDto,
     langCode: string = "en",
     isNew: number,
-    docCount: any,
     doctorIds?: number[],
     total?: number
   ) {
@@ -804,16 +802,12 @@ class DoctorRepository {
         //   this.utilityService.parseJSONFields(obj)
         // );
         let ResultedDoctorIds = _.map(ResultedDoctors, "id");
-        if (!docCount) {
-          ResultedDoctorIds = ResultedDoctorIds.slice(
-            pageOptionsDto.skip,
-            count
-              ? pageOptionsDto.skip + pageOptionsDto?.perPage - count
-              : pageOptionsDto.skip + pageOptionsDto?.perPage
-          );
-        } else {
-          ResultedDoctorIds = ResultedDoctorIds.slice(0, 50);
-        }
+        ResultedDoctorIds = ResultedDoctorIds.slice(
+          pageOptionsDto.skip,
+          count
+            ? pageOptionsDto.skip + pageOptionsDto?.perPage - count
+            : pageOptionsDto.skip + pageOptionsDto?.perPage
+        );
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
           // doctorsArr = getQueryManager()
