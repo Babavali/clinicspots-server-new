@@ -330,7 +330,7 @@ class BlogService {
             published_on:
               blog.published_on !== null
                 ? formatDate(new Date(blog.published_on))
-                : null,
+                : formatDate(new Date(blog.created_at)),
             category: _.map(blog.categories, "name"),
             views_count:
               (
