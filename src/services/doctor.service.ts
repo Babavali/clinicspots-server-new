@@ -40,7 +40,6 @@ import { formatDate, sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
-import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
@@ -321,25 +320,9 @@ class DoctorService {
             return {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
-              full_name:
-                langCode === "en"
-                  ? doctor?.middle_name
-                    ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                    : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`
-                  : await this.getDoctorTranslated(doctor.id, langCode)
-                      .then((res) => {
-                        if (res)
-                          return res.translation?.middle_name
-                            ? `${res.translation?.first_name} ${res.translation?.middle_name} ${res.translation?.last_name}`
-                            : `${res.translation?.first_name} ${res.translation?.last_name}`;
-                        else
-                          return doctor?.middle_name
-                            ? `${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                            : `${doctor?.first_name} ${doctor?.last_name}`;
-                      })
-                      .catch((err) => {
-                        logger.error(err);
-                      }),
+              full_name: doctor?.middle_name
+                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
+                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
               slug: doctor?.doctorSlug,
               city: { id: doctor?.city_id, name: doctor?.city_name },
               url: `/doctor/${doctor?.doctorSlug}`,
