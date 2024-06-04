@@ -285,6 +285,22 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility: { id: number }) => facility.id != null
           );
+
+          doctor.registrations = _.uniqBy(
+            Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+            (obj: { registration_number: string }) => obj.registration_number
+          );
+
+          for (const registration of doctor?.registrations || []) {
+            if (
+              typeof registration === "object" &&
+              registration.year_registered
+            ) {
+              registration.year_registered = await this.convertYearToNumber(
+                registration.year_registered
+              );
+            }
+          }
           const rating: {
             average_rating: number;
             rating_count: number;
@@ -336,6 +352,9 @@ class DoctorService {
             city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
             bio: null,
+            registrations: doctor?.registrations[0]?.registration_number
+              ? doctor?.registrations
+              : [],
             text_info: doctor?.custom_page_meta?.text_info,
             // TODO (Cache and make it more optimize)
             auto_text_info: await this.getDoctorTextInfo(doctor),
