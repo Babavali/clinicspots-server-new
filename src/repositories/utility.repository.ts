@@ -210,7 +210,7 @@ class UtilityRepository {
           ? currentVote.upvote_count
           : currentVote.upvote_count - 1;
 
-      return await getQueryManager()
+      await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
@@ -219,6 +219,7 @@ class UtilityRepository {
         })
         .where("id = :id", { id }) // Corrected where clause
         .execute();
+      return newUpvoteCount;
     } catch (err: any) {
       throw handleDbException(err);
     }
