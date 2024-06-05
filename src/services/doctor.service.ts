@@ -1452,6 +1452,16 @@ class DoctorService {
           slug: string;
         } | null = await this.cityRepo.getCityById(countryOrCityId);
 
+        const country: {
+          id: number;
+          name: string;
+          slug: string;
+        } | null = await this.countryRepo.getCountryByCityId(countryOrCityId);
+
+        if (country?.id) {
+          breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
+        }
+
         if (city?.id)
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city?.slug}`;
       } else if (
@@ -1465,6 +1475,16 @@ class DoctorService {
           name: string;
           slug: string;
         } | null = await this.cityRepo.getCityById(countryOrCityId);
+
+        const country: {
+          id: number;
+          name: string;
+          slug: string;
+        } | null = await this.countryRepo.getCountryByCityId(countryOrCityId);
+
+        if (country?.id) {
+          breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
+        }
 
         if (city?.id && area?.id) {
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city.slug}`;
