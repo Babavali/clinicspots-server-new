@@ -986,5 +986,54 @@ class CountryRepository {
       throw handleDbException(error);
     }
   }
+
+  async getCountryByCityId(cityId: number) {
+    try {
+      if (cityId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.COUNTRY, this.getCountryByCityId.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COUNTRY, this.getCountryByCityId.name);
+
+          const country = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select([
+              "country.id AS id",
+              "country.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(State, "state", "city.state_id = state.id")
+            .innerJoin(Country, "country", "state.country_id  = country.id")
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = country.id AND slug.sluggable_type = 'Country'"
+            )
+            .where("city.id = :cityId", { cityId })
+            .getRawOne();
+
+          await redisClient.set(
+            `${REDIS_KEYS.COUNTRY_BY_CITY_ID}:${ASSISTED_KEYS.CITY_ID}:${cityId}`,
+            JSON.stringify(country),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+
+          return country;
+        }
+      }
+
+      return null;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
 }
 export default CountryRepository;
