@@ -172,7 +172,6 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en",
     filteringObj: FilteringObj,
     isNew: number
   ) {
@@ -180,9 +179,9 @@ class DoctorRepository {
       let key: string = "";
 
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       }
       key = attchFilteringObjToRedisKey(key, filteringObj);
 
@@ -514,7 +513,6 @@ class DoctorRepository {
             customPage,
             { specializationOrService, countryOrCity, area, pageType },
             pageOptionsDto,
-            langCode,
             0,
             doctorIds,
             total
@@ -566,7 +564,6 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en",
     isNew: number,
     doctorIds?: number[],
     total?: number
@@ -575,9 +572,9 @@ class DoctorRepository {
       let key: string = "";
       let count = total || 0;
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       }
       if (doctorIds && doctorIds.length > 0) {
         key += `:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;

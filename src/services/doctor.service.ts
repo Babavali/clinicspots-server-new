@@ -195,7 +195,6 @@ class DoctorService {
             customPage,
             { specializationOrService, countryOrCity, area, pageType },
             pageOptionsDto,
-            langCode,
             filteringObj,
             isNew
           );
@@ -211,7 +210,6 @@ class DoctorService {
                 customPage,
                 { specializationOrService, countryOrCity, area, pageType },
                 pageOptionsDto,
-                langCode,
                 isNew
               );
         }
@@ -473,19 +471,36 @@ class DoctorService {
   }
 
   async getDoctorTranslated(docId: number | undefined, langCode: string) {
-    const doc = await getQueryManager()
-      .createQueryBuilder(Translation1, "translation1")
-      .select(["translation1.translation AS translation"])
-      .where(
-        "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
-        { docId }
-      )
-      .andWhere("translation1.language_code = :langCode", { langCode })
-      .getRawOne();
+    try {
+      const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const cacheResults = await redisClient.get(redisKey);
 
-    this.utilityService.parseJSONFields(doc);
-    if (doc?.translation) return doc;
-    else return null;
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+        const doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+            { docId }
+          )
+          .andWhere("translation1.language_code = :langCode", { langCode })
+          .getRawOne();
+
+        this.utilityService.parseJSONFields(doc);
+        await redisClient.set(redisKey, JSON.stringify(doc), {
+          EX: EXPIRY.ONE_DAY,
+        });
+        if (doc?.translation) return doc;
+        else return null;
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getSpecializationLinksByLocation(
