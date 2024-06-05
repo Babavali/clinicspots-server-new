@@ -1642,19 +1642,34 @@ class FacilityService {
     facilityId: number | undefined,
     langCode: string
   ) {
-    const fac = await getQueryManager()
-      .createQueryBuilder(Translation1, "translation1")
-      .select(["translation1.translation AS translation"])
-      .where(
-        "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
-        { facilityId }
-      )
-      .andWhere("translation1.language_code = :langCode", { langCode })
-      .getRawOne();
+    try {
+      const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const cacheResults = await redisClient.get(redisKey);
 
-    this.utilityService.parseJSONFields(fac);
-    if (fac?.translation) return fac;
-    else return null;
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+        const fac = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+            { facilityId }
+          )
+          .andWhere("translation1.language_code = :langCode", { langCode })
+          .getRawOne();
+
+        this.utilityService.parseJSONFields(fac);
+
+        if (fac?.translation) return fac;
+        else return null;
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getChildCategoryLocationLinks(
