@@ -3642,7 +3642,7 @@ class FacilityService {
       if (facilityId) {
         const fac = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
-          .select(["translation1.translation AS translation"])
+          .select("translation1.id AS id")
           .where(
             "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
             { facilityId }
