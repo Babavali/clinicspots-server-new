@@ -209,6 +209,10 @@ class UtilityRepository {
       const newUpvoteCount =
         type === Rating.UPVOTE
           ? currentVote.upvote_count + 1
+          : type === Rating.REMOVEVOTE
+          ? currentVote.upvote_count > 0
+            ? currentVote.upvote_count - 1
+            : 0
           : currentVote.upvote_count;
 
       await getQueryManager()
@@ -218,6 +222,10 @@ class UtilityRepository {
           upvotes:
             type === Rating.UPVOTE
               ? currentVote.upvote_count + 1
+              : Rating.REMOVEVOTE
+              ? currentVote.upvote_count > 0
+                ? currentVote.upvote_count - 1
+                : 0
               : currentVote.upvote_count,
           downvotes:
             type === Rating.DOWNVOTE
