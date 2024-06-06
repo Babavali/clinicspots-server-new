@@ -1625,6 +1625,9 @@ class FacilityService {
             ),
             internal_linkings: internalLinkings,
             youtube_details: customPage?.youtube_details || {},
+            is_translated: await this.getIsFacilityListingTranslated(
+              customPage?.id
+            ),
           };
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -1647,11 +1650,11 @@ class FacilityService {
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
-        logCacheHit(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+        logCacheHit(ENTITY.FACILITY, this.getFacilityTranslated.name);
 
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+        logCacheMiss(ENTITY.FACILITY, this.getFacilityTranslated.name);
         const fac = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select(["translation1.translation AS translation"])
@@ -1664,8 +1667,14 @@ class FacilityService {
 
         this.utilityService.parseJSONFields(fac);
 
-        if (fac?.translation) return fac;
-        else return null;
+        if (fac?.translation) {
+          await redisClient.set(redisKey, JSON.stringify(fac), {
+            EX: EXPIRY.ONE_DAY,
+          });
+          return fac;
+        } else {
+          return null;
+        }
       }
     } catch (error) {
       throw error;
@@ -3628,6 +3637,31 @@ class FacilityService {
       return fullAddress;
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getIsFacilityListingTranslated(facilityId: number | undefined) {
+    try {
+      if (facilityId) {
+        const fac = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+            { facilityId }
+          )
+          .getRawOne();
+
+        if (fac) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
+      throw error;
     }
   }
 }
