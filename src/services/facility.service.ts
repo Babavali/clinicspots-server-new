@@ -1403,6 +1403,7 @@ class FacilityService {
         if (content) {
           const total = content.facilities.length;
           content.meta = new PageMetaDto({ total, pageOptionsDto });
+          content.is_translated = true;
           content.facilities = content.facilities.slice(
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
