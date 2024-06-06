@@ -94,7 +94,7 @@ class DoctorController {
         },
         { customPage: req.page, xPublicUrl: req.xPublicUrl },
         pageOptionsDto,
-        req.query?.lang_code as string,
+        //req.query?.lang_code as string,
         filteringObj,
         req.device.type,
         req.query.is_new,
