@@ -1622,6 +1622,9 @@ class FacilityService {
             ),
             internal_linkings: internalLinkings,
             youtube_details: customPage?.youtube_details || {},
+            is_translated: await this.getIsFacilityListingTranslated(
+              customPage?.id
+            ),
           };
 
           await redisClient.set(redisKey, JSON.stringify(result), {
@@ -3631,6 +3634,31 @@ class FacilityService {
       return fullAddress;
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getIsFacilityListingTranslated(facilityId: number | undefined) {
+    try {
+      if (facilityId) {
+        const fac = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+            { facilityId }
+          )
+          .getRawOne();
+
+        if (fac) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
+      throw error;
     }
   }
 }
