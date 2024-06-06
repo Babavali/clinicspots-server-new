@@ -1644,11 +1644,11 @@ class FacilityService {
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
-        logCacheHit(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+        logCacheHit(ENTITY.FACILITY, this.getFacilityTranslated.name);
 
         return JSON.parse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.DOCTOR, this.getFacilityTranslated.name);
+        logCacheMiss(ENTITY.FACILITY, this.getFacilityTranslated.name);
         const fac = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select(["translation1.translation AS translation"])
@@ -1661,8 +1661,14 @@ class FacilityService {
 
         this.utilityService.parseJSONFields(fac);
 
-        if (fac?.translation) return fac;
-        else return null;
+        if (fac?.translation) {
+          await redisClient.set(redisKey, JSON.stringify(fac), {
+            EX: EXPIRY.ONE_DAY,
+          });
+          return fac;
+        } else {
+          return null;
+        }
       }
     } catch (error) {
       throw error;

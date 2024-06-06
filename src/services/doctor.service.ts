@@ -492,11 +492,14 @@ class DoctorService {
           .getRawOne();
 
         this.utilityService.parseJSONFields(doc);
-        await redisClient.set(redisKey, JSON.stringify(doc), {
-          EX: EXPIRY.ONE_DAY,
-        });
-        if (doc?.translation) return doc;
-        else return null;
+        if (doc?.translation) {
+          await redisClient.set(redisKey, JSON.stringify(doc), {
+            EX: EXPIRY.ONE_DAY,
+          });
+          return doc;
+        } else {
+          return null;
+        }
       }
     } catch (error) {
       throw error;
