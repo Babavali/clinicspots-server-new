@@ -195,7 +195,10 @@ class UtilityRepository {
     try {
       const currentVote = await getQueryManager()
         .createQueryBuilder(Answer, "answer")
-        .select(["answer.upvotes AS upvote_count"])
+        .select([
+          "answer.upvotes AS upvote_count",
+          "answer.downvotes AS downvote_count",
+        ])
         .where("answer.id = :id", { id }) // Corrected where clause
         .getRawOne();
 
@@ -206,19 +209,33 @@ class UtilityRepository {
       const newUpvoteCount =
         type === Rating.UPVOTE
           ? currentVote.upvote_count + 1
-          : currentVote.upvote_count <= 0
-          ? currentVote.upvote_count
-          : currentVote.upvote_count - 1;
+          : type === Rating.REMOVEVOTE
+          ? currentVote.upvote_count > 0
+            ? currentVote.upvote_count - 1
+            : 0
+          : currentVote.upvote_count;
 
-      return await getQueryManager()
+      await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
-          upvotes: newUpvoteCount,
+          upvotes:
+            type === Rating.UPVOTE
+              ? currentVote.upvote_count + 1
+              : Rating.REMOVEVOTE
+              ? currentVote.upvote_count > 0
+                ? currentVote.upvote_count - 1
+                : 0
+              : currentVote.upvote_count,
+          downvotes:
+            type === Rating.DOWNVOTE
+              ? currentVote.downvote_count + 1
+              : currentVote.downvote_count,
           updated_at: new Date(),
         })
         .where("id = :id", { id }) // Corrected where clause
         .execute();
+      return newUpvoteCount;
     } catch (err: any) {
       throw handleDbException(err);
     }

@@ -430,6 +430,7 @@ class DoctorRepository {
               "doctor.start_year AS start_year",
               "media.name AS media",
               "docSlug.slug AS doctorSlug",
+              "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
               "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
               "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
@@ -462,6 +463,7 @@ class DoctorRepository {
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin("doctor.doctor_education", "docEducation")
             .leftJoin("doctor.doctor_experience", "doctorExperience")
+            .leftJoin("doctor.doctor_registration", "docRegistration")
             .where("doctor.id IN (:...ResultedDoctorIds)", {
               ResultedDoctorIds,
             })
@@ -901,6 +903,7 @@ class DoctorRepository {
                   "doctor.start_year AS start_year",
                   "media.name AS media",
                   "docSlug.slug AS doctorSlug",
+                  "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
                   "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
                   "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
                   "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
@@ -941,6 +944,7 @@ class DoctorRepository {
                 .leftJoin(City, "city", "city.id = facility.city_id")
                 .leftJoin("doctor.doctor_education", "docEducation")
                 .leftJoin("doctor.doctor_experience", "doctorExperience")
+                .leftJoin("doctor.doctor_registration", "docRegistration")
                 .where("doctor.id = :doctorId", {
                   doctorId: ResultedDoctorIds[i],
                 })
@@ -1341,6 +1345,7 @@ class DoctorRepository {
               "media.name AS media",
               "docSlug.slug AS doctorSlug",
               "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+              "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
               "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
               "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
@@ -1372,6 +1377,7 @@ class DoctorRepository {
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin("doctor.doctor_education", "docEducation")
             .leftJoin("doctor.doctor_experience", "doctorExperience")
+            .leftJoin("doctor.doctor_registration", "docRegistration")
             .where("doctor.id = :doctorId", {
               doctorId: ResultedDoctorIds[i],
             })
