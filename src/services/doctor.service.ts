@@ -3097,7 +3097,7 @@ class DoctorService {
         question: {
           body: string;
           url: string;
-          meta_text: string;
+          meta_text: {};
         };
       }[] = [];
 
@@ -3117,7 +3117,7 @@ class DoctorService {
               question: {
                 body: "",
                 url: "",
-                meta_text: "",
+                meta_text: {},
               },
             };
 
@@ -3125,10 +3125,10 @@ class DoctorService {
             result.answered_on = formatDate(new Date(answer?.updated_at));
             result.question.body = answer?.question;
             result.question.url = `/question/${answer?.slug}`;
-            result.question.meta_text =
-              answer?.patient_age && answer?.patient_gender
-                ? `${answer?.patient_gender} | ${answer?.patient_age} `
-                : "";
+            result.question.meta_text = {
+              age: answer?.patient_age || null,
+              gender: answer?.patient_gender || null,
+            };
             answersArr.push(result);
           }
         );
