@@ -365,6 +365,7 @@ class DoctorService {
             educations:
               doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
             experience: this.getDoctorExperience(doctor?.start_year),
+            experiences: doctor?.experience.length > 0 ? doctor.experience : [],
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: null,
             facilities:
