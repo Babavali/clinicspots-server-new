@@ -40,7 +40,6 @@ import { formatDate, sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
-import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
@@ -113,25 +112,35 @@ class DoctorService {
       xPublicUrl,
     }: { customPage: Page | undefined; xPublicUrl: string },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en",
+    //langCode: string = "en",
     filteringObj: FilteringObj,
     deviceType: string,
     isNew = 0,
     docCount = 0
   ) {
     try {
-      // if (["ar", "fr", "de", "tr", "bn", "ru", "hi"].includes(langCode)) {
+      // let output;
+      // if (
+      //   ["ar", "fr", "de", "tr", "bn", "ru", "hi", "es", "te", "ta"].includes(
+      //     langCode
+      //   )
+      // ) {
       //   const translation = await this.getDoctorTranslated(
       //     customPage?.id,
       //     langCode
       //   );
       //   const content = await translation?.translation;
-      //   content.doctors.data = content.doctors.data.slice(
-      //     pageOptionsDto.skip,
-      //     pageOptionsDto.skip + pageOptionsDto?.perPage
-      //   );
-      //   return content;
-      // } else {
+      //   if (content) {
+      //     const total = content.doctors.data.length;
+      //     content.doctors.meta = new PageMetaDto({ total, pageOptionsDto });
+      //     content.doctors.data = content.doctors.data.slice(
+      //       pageOptionsDto.skip,
+      //       pageOptionsDto.skip + pageOptionsDto?.perPage
+      //     );
+      //     output = content;
+      //   }
+      // }
+      // if (!output) {
       let specialization: GetSpecEntity = null;
       let service: GetServiceEntity = null;
       let doctors: any = [];
@@ -186,7 +195,6 @@ class DoctorService {
           customPage,
           { specializationOrService, countryOrCity, area, pageType },
           pageOptionsDto,
-          langCode,
           filteringObj,
           isNew
         );
@@ -202,9 +210,7 @@ class DoctorService {
               customPage,
               { specializationOrService, countryOrCity, area, pageType },
               pageOptionsDto,
-              langCode,
-              isNew,
-              docCount
+              isNew
             );
       }
       let ratingsTotal: number = 0;
@@ -313,25 +319,9 @@ class DoctorService {
           return {
             id: doctor.id,
             filtered_doctor: doctor.filteredDoctor,
-            full_name:
-              langCode === "en"
-                ? doctor?.middle_name
-                  ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                  : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`
-                : await this.getDoctorTranslated(doctor.id, langCode)
-                    .then((res) => {
-                      if (res)
-                        return res.translation?.middle_name
-                          ? `${res.translation?.first_name} ${res.translation?.middle_name} ${res.translation?.last_name}`
-                          : `${res.translation?.first_name} ${res.translation?.last_name}`;
-                      else
-                        return doctor?.middle_name
-                          ? `${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                          : `${doctor?.first_name} ${doctor?.last_name}`;
-                    })
-                    .catch((err) => {
-                      logger.error(err);
-                    }),
+            full_name: doctor?.middle_name
+              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
+              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
             slug: doctor?.doctorSlug,
             city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
@@ -467,26 +457,47 @@ class DoctorService {
         internal_linkings: internalLinkings,
         youtube_details: customPage?.youtube_details || {},
       };
-      //}
+      // }
+      // return output;
     } catch (error: any) {
       throw error;
     }
   }
 
   async getDoctorTranslated(docId: number | undefined, langCode: string) {
-    const doc = await getQueryManager()
-      .createQueryBuilder(Translation1, "translation1")
-      .select(["translation1.translation AS translation"])
-      .where(
-        "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
-        { docId }
-      )
-      .andWhere("translation1.language_code = :langCode", { langCode })
-      .getRawOne();
+    try {
+      const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const cacheResults = await redisClient.get(redisKey);
 
-    this.utilityService.parseJSONFields(doc);
-    if (doc?.translation) return doc;
-    else return null;
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+        const doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+            { docId }
+          )
+          .andWhere("translation1.language_code = :langCode", { langCode })
+          .getRawOne();
+
+        this.utilityService.parseJSONFields(doc);
+        if (doc?.translation) {
+          await redisClient.set(redisKey, JSON.stringify(doc), {
+            EX: EXPIRY.ONE_DAY,
+          });
+          return doc;
+        } else {
+          return null;
+        }
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getSpecializationLinksByLocation(

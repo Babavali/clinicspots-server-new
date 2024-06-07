@@ -2,7 +2,6 @@ import { NextFunction, Request, Response } from "express";
 import { Page } from "../entity/page.entity";
 import { AppDataSource } from "../loaders/dataSource";
 import Logger from "../loaders/logger";
-import { Translation } from "../entity";
 import { container } from "../loaders/container";
 const utilityService = container.cradle.utilityService;
 export default async function (
@@ -61,24 +60,24 @@ export default async function (
 
         utilityService.parseJSONFields(page);
 
-        let translatedPage;
-        if (req.query?.lang_code && page?.id) {
-          translatedPage = await AppDataSource.createQueryBuilder()
-            .select("translations")
-            .from(Translation, "translations")
-            .where(
-              "translations.translatable_id = :pageId AND translations.translatable_type = 'Page' AND language_code = :langCode",
-              { langCode: req.query?.lang_code, pageId: page.id }
-            )
-            .getOne();
+        // let translatedPage;
+        // if (req.query?.lang_code && page?.id) {
+        //   translatedPage = await AppDataSource.createQueryBuilder()
+        //     .select("translations")
+        //     .from(Translation, "translations")
+        //     .where(
+        //       "translations.translatable_id = :pageId AND translations.translatable_type = 'Page' AND language_code = :langCode",
+        //       { langCode: req.query?.lang_code, pageId: page.id }
+        //     )
+        //     .getOne();
 
-          utilityService.parseJSONFields(translatedPage);
-        }
+        //   utilityService.parseJSONFields(translatedPage);
+        // }
 
-        if (translatedPage && page) {
-          //@ts-ignore
-          page.meta_data = translatedPage.translation;
-        }
+        // if (translatedPage && page) {
+        //   //@ts-ignore
+        //   page.meta_data = translatedPage.translation;
+        // }
         //@ts-ignore
         req.page = page;
         //@ts-ignore
