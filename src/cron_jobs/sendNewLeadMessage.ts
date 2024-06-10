@@ -338,7 +338,7 @@ async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
     if (phoneNumbers.length > 0) {
       const doctorRepo = container.cradle.doctorRepo;
       const emailService = new EmailService();
-      const from = "support@clinicspots.com";
+      const from = "support@clinicspots.info";
       const to = "mrigank@clinicspots.com";
       const subject = "Sending leads to doctors on whatsapp.";
       const html = `
