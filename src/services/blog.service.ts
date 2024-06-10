@@ -284,7 +284,6 @@ class BlogService {
               }
             }
           }
-
           const blogPage = {
             name: blog.name,
             url: `/blog/${blog.slug}`,
@@ -329,7 +328,11 @@ class BlogService {
                   },
               bio: await this.docService.getDoctorBioById(blog?.doctor_id),
             },
-            last_edit: formatDate(new Date(blog.created_at)),
+            last_edit: formatDate(new Date(blog.updated_at)),
+            published_on:
+              blog.published_on !== null
+                ? formatDate(new Date(blog.published_on))
+                : formatDate(new Date(blog.created_at)),
             category: _.map(blog.categories, "name"),
             views_count:
               (
@@ -342,18 +345,18 @@ class BlogService {
               ).view_count || 0,
           };
 
-          if (lang_code !== "en") {
-            const translatedBlog = await this.blogRepo.getTranslatedBlogById(
-              blog.id,
-              lang_code
-            );
+          // if (lang_code !== "en") {
+          //   const translatedBlog = await this.blogRepo.getTranslatedBlogById(
+          //     blog.id,
+          //     lang_code
+          //   );
 
-            if (translatedBlog?.translation) {
-              blogPage.title = translatedBlog.translation.title;
-              blogPage.description = translatedBlog.translation.description;
-              blogPage.body = translatedBlog.translation.body;
-            }
-          }
+          //   if (translatedBlog?.translation) {
+          //     blogPage.title = translatedBlog.translation.title;
+          //     blogPage.description = translatedBlog.translation.description;
+          //     blogPage.body = translatedBlog.translation.body;
+          //   }
+          // }
 
           const internalLinkings = await Promise.all([
             this.getHospitalLinks(blog?.category_ids),

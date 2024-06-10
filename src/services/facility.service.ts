@@ -116,6 +116,9 @@ class FacilityService {
           pageOptionsDto
         );
 
+        if (doctors.data.length === 0) {
+          throw new NotFound({ message: "No doctors found" });
+        }
         doctors.data.sort((a, b) => {
           if (a.info && !b.info) {
             return -1; // a should come before b

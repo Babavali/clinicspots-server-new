@@ -15,6 +15,7 @@ import { Doctor } from "./doctor.entity";
 import { Categorizable } from "./categorizable.entity";
 import { Taggable } from "./taggable.entity";
 import { Media } from "./media.entity";
+import { PublishedLogs } from "./publishedLogs";
 @Entity({ name: "blogs" })
 export class Blog {
   @PrimaryGeneratedColumn()
@@ -81,4 +82,7 @@ export class Blog {
 
   @OneToMany(() => Media, (media) => media.blog)
   media: Media[];
+
+  @OneToOne(() => PublishedLogs, (publishedLog) => publishedLog.blog)
+  publishedLog: PublishedLogs;
 }

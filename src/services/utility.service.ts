@@ -694,20 +694,21 @@ export default class UtilityService {
     entityId: number,
     entityType: string,
     viewType: string,
-    xPublicUrl: string
+    xPublicUrl: string,
+    page?: number
   ) {
     try {
       xPublicUrl = xPublicUrl.replace(/\?.*$/, "");
-      // const viewCount = await this.utilityRepository.getViewCount(
-      //   entityId,
-      //   entityType,
-      //   viewType,
-      //   null,
-      //   xPublicUrl
-      // );
-
-      // Incerment the view count in redis and update the same in db using cron job
-      const viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      let viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${ASSISTED_KEYS.ENTITY_ID}#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${ASSISTED_KEYS.VIEW_TYPE}#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}`;
+      if (page && page != 1) {
+        viewCacheKey = `${REDIS_KEYS.PROFILE_VIEWS}:${
+          ASSISTED_KEYS.ENTITY_ID
+        }#${entityId}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}:${
+          ASSISTED_KEYS.VIEW_TYPE
+        }#${viewType}:${ASSISTED_KEYS.X_PUBLIC_URL}#${
+          xPublicUrl + "?page=" + page
+        }`;
+      }
 
       let currentViewCount = parseInt(
         (await redisClient.get(viewCacheKey)) || "0",
@@ -716,7 +717,7 @@ export default class UtilityService {
 
       currentViewCount++;
 
-      await redisClient.set(viewCacheKey, JSON.stringify(currentViewCount), {
+      await redisClient.set(viewCacheKey, currentViewCount, {
         EX: EXPIRY.TWO_DAYS,
       });
     } catch (err) {
@@ -757,12 +758,15 @@ export default class UtilityService {
 
   async voteAnswer(answerId: number, type: string) {
     try {
-      if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
-        await this.utilityRepository.voteAnswer(answerId, type);
+      if (
+        type === Rating.UPVOTE ||
+        type === Rating.DOWNVOTE ||
+        type === Rating.REMOVEVOTE
+      )
+        return await this.utilityRepository.voteAnswer(answerId, type);
       else {
         throw new BadRequestException({ message: "Invalid Reaction Type" });
       }
-      return true;
     } catch (err: any) {
       throw err;
     }

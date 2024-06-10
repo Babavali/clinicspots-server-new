@@ -8,7 +8,7 @@ import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 import { FreeAppDataSource } from "./freedataSource";
-// import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
+import { sendEmailNewsletter } from "../cron_jobs/sendEmailNewsletter";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -44,12 +44,25 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
+
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
       //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
       sendNewLeadMessages();
       Logger.info("🥼 Sending Leads to Doctors!");
     });
+
+    cron.schedule("0 0 */15 * *", () => {
+      //? Send newsletter to users
+      sendEmailNewsletter();
+      Logger.info("🥼 Sending Newsletter to Users!");
+    });
+
+    // cron.schedule("0 0 */15 * *", () => {
+    //   //? Send Q&A newsletter to users
+    //   sendQANewsletter();
+    //   Logger.info("🥼 Sending Q&A Newsletter to Users!");
+    // });
 
     cron.schedule("*/2 * * * *", () => {
       //? Get updated custom pages and refresh the cache (executing every 2 minutes)

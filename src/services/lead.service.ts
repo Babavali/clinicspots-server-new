@@ -179,7 +179,7 @@ class LeadService {
       ) {
         const customerEmail = "clinicprimeistanbul@gmail.com";
         const leadService = new EmailService();
-        const from = "support@clinicspots.com";
+        const from = "support@clinicspots.info";
         const to = customerEmail;
         const subject = "Hey! you just got a lead";
         const html = `A new lead has been received, please kindly get back to the enquirer.<br>
@@ -269,7 +269,7 @@ class LeadService {
           const customerEmail = "alper.dentafly@gmail.com";
           const cc = "mrigank@clinicspots.com";
           const leadService = new EmailService();
-          const from = "support@clinicspots.com";
+          const from = "support@clinicspots.info";
           const to = customerEmail;
           const subject = "Hey! you just got a lead";
           const html = `Hello doctor!!<br>
@@ -413,7 +413,7 @@ class LeadService {
         //Email sent to support and tech email ids.
 
         const emailService = new EmailService();
-        const from = "support@clinicspots.com";
+        const from = "support@clinicspots.info";
         const to = "contribution@clinicspots.com";
         const subject = "Hey! someone enquired through Add doctor Page.";
         const html = `A new user has submitted a query, please kindly get back to them.<br>
@@ -525,7 +525,7 @@ class LeadService {
       await this.leadRepo.addPartnerLead(body);
 
       const emailService1 = new EmailService();
-      const from1 = "support@clinicspots.com";
+      const from1 = "support@clinicspots.info";
       const to1 = "contribution@clinicspots.com";
       const subject1 = "Hey! I'm interested in partnering with ClinicSpots.";
       const html1 = `A new user has shown an interest in partnering with us, please kindly get back to them..<br>
@@ -559,7 +559,7 @@ class LeadService {
       let promiseArr: any = [];
       await this.leadRepo.addContactUsLead(body);
       const emailService1 = new EmailService();
-      const from1 = "support@clinicspots.com";
+      const from1 = "support@clinicspots.info";
       const to1 = "contribution@clinicspots.com";
       const subject1 = "Hey! someone enquired through ContactUs Page.";
       const html1 = `A new user has submitted a query, please kindly get back to them.<br>
@@ -574,7 +574,7 @@ class LeadService {
       promiseArr.push(email);
 
       const emailService = new EmailService();
-      const from = "support@clinicspots.com";
+      const from = "support@clinicspots.info";
       const to = "enquire@clinicspots.com";
       const subject = "Hey! someone enquired through ContactUs Page.";
       const html = `A new user has submitted a query, please kindly get back to them.<br>

@@ -95,6 +95,32 @@ class QuestionAnswerRepository {
     }
   }
 
+  async searchQuestions(keyword: string) {
+    try {
+      const questions = await getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.body AS body",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+        )
+        .where("question.body LIKE :keyword", { keyword: `%${keyword}%` })
+        .andWhere("question.status_id = 1")
+        .orderBy("question.updated_at", "DESC")
+        .limit(10)
+        .getRawMany();
+
+      return questions;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: GetSlugEntity
@@ -435,6 +461,18 @@ class QuestionAnswerRepository {
     }
   }
 
+  async getUpvoteCount(answerId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select(["answer.upvotes AS upvote_count"])
+        .where("answer.id = :answerId", { answerId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getAnswersOfQuestion(
     questionId: number,
     pageOptionsDto: PageOptionsDto
@@ -456,7 +494,6 @@ class QuestionAnswerRepository {
             "answer.author_id AS author_id",
             "answer.author_type AS author_type",
             "answer.updated_at AS updated_at",
-            "answer.upvotes AS upvote_count",
           ])
           .where("answer.question_id = :questionId", { questionId })
           .andWhere("answer.status_id = 1");
@@ -515,6 +552,7 @@ class QuestionAnswerRepository {
               "slug.slug AS slug",
               "question.patient_age AS patient_age",
               "question.patient_gender AS patient_gender",
+              "publishedLog.published_on AS published_on",
               "JSON_ARRAYAGG(JSON_OBJECT('id', category.id, 'name', category.name, 'slug', categorySlug.slug)) AS category",
               "JSON_ARRAYAGG(JSON_OBJECT('id', answer.id, 'body', answer.body)) AS answers",
               "JSON_ARRAYAGG(JSON_OBJECT( 'tag_id', tag.id, 'tag', tag.tag, 'type', tag.owner_type, 'id', tag.owner_id)) AS tag",
@@ -548,6 +586,11 @@ class QuestionAnswerRepository {
               "taggable.taggable_id = question.id AND taggable.taggable_type='Question'"
             )
             .leftJoin("taggable.tag", "tag")
+            .leftJoin(
+              "question.publishedLog",
+              "publishedLog",
+              "publishedLog.entity_id = question.id AND publishedLog.entity_type = 'Question'"
+            )
             .where("question.id = :questionId", {
               questionId: sluggable.sluggable_id,
             })

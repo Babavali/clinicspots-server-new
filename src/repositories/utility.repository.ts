@@ -162,7 +162,7 @@ class UtilityRepository {
       if (filteringObj?.date) {
         startDate = moment(filteringObj.date)
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment(filteringObj.date)
           .endOf("month")
@@ -170,10 +170,11 @@ class UtilityRepository {
       } else {
         startDate = moment()
           .startOf("month")
-          .subtract(1, "days")
+          // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
         endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
       }
+
       viewQB = viewQB
         .andWhere(`view.date >= '${startDate}'`)
         .andWhere(`view.date <= '${endDate}'`);
@@ -182,36 +183,59 @@ class UtilityRepository {
         viewQB = viewQB.andWhere("view.url =:url", { url });
       }
 
-      return viewQB.getRawOne();
+      const view = await viewQB.getRawOne();
+
+      return view;
     } catch (err: any) {
       handleDbException(err);
     }
   }
 
-  async voteAnswer(id: number, body: any) {
+  async voteAnswer(id: number, type: any) {
     try {
       const currentVote = await getQueryManager()
         .createQueryBuilder(Answer, "answer")
-        .select(["answer.upvotes AS upvote_count"])
-        .where("id", { id })
+        .select([
+          "answer.upvotes AS upvote_count",
+          "answer.downvotes AS downvote_count",
+        ])
+        .where("answer.id = :id", { id }) // Corrected where clause
         .getRawOne();
 
-      return await getQueryManager()
+      if (!currentVote) {
+        throw new Error(`No answer found with id ${id}`);
+      }
+
+      const newUpvoteCount =
+        type === Rating.UPVOTE
+          ? currentVote.upvote_count + 1
+          : type === Rating.REMOVEVOTE
+          ? currentVote.upvote_count > 0
+            ? currentVote.upvote_count - 1
+            : 0
+          : currentVote.upvote_count;
+
+      await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
           upvotes:
-            body === Rating.UPVOTE
+            type === Rating.UPVOTE
               ? currentVote.upvote_count + 1
-              : currentVote.upvote_count <= 0
-              ? currentVote.upvote_count
-              : currentVote.upvote_count - 1,
+              : Rating.REMOVEVOTE
+              ? currentVote.upvote_count > 0
+                ? currentVote.upvote_count - 1
+                : 0
+              : currentVote.upvote_count,
+          downvotes:
+            type === Rating.DOWNVOTE
+              ? currentVote.downvote_count + 1
+              : currentVote.downvote_count,
           updated_at: new Date(),
         })
-        .where({
-          id,
-        })
+        .where("id = :id", { id }) // Corrected where clause
         .execute();
+      return newUpvoteCount;
     } catch (err: any) {
       throw handleDbException(err);
     }

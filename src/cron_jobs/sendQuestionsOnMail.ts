@@ -20,7 +20,7 @@ const Users = (id, body, created_at) => {
 
 function sendMail() {
   const emailService = new EmailService();
-  const from = "support@clinicspots.com";
+  const from = "support@clinicspots.info";
   const to = "mrigank@clinicspots.com";
   const cc = "priyanka@clinicspots.com";
 

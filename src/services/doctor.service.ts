@@ -221,7 +221,8 @@ class DoctorService {
             doctor.id,
             ENTITY.DOCTOR,
             VIEWS_TYPE.IMPRESSION,
-            xPublicUrl
+            xPublicUrl,
+            pageOptionsDto.page
           );
           doctor.memberships = [...new Set(doctor.memberships)];
           doctor.educationsArr = [...new Set(doctor.educationsArr)];
@@ -290,6 +291,22 @@ class DoctorService {
           doctor.facilities = doctor?.facilities.filter(
             (facility: { id: number }) => facility.id != null
           );
+
+          doctor.registrations = _.uniqBy(
+            Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+            (obj: { registration_number: string }) => obj.registration_number
+          );
+
+          for (const registration of doctor?.registrations || []) {
+            if (
+              typeof registration === "object" &&
+              registration.year_registered
+            ) {
+              registration.year_registered = await this.convertYearToNumber(
+                registration.year_registered
+              );
+            }
+          }
           const rating: {
             average_rating: number;
             rating_count: number;
@@ -325,6 +342,9 @@ class DoctorService {
             city: { id: doctor?.city_id, name: doctor?.city_name },
             url: `/doctor/${doctor?.doctorSlug}`,
             bio: null,
+            registrations: doctor?.registrations[0]?.registration_number
+              ? doctor?.registrations
+              : [],
             text_info: doctor?.custom_page_meta?.text_info,
             // TODO (Cache and make it more optimize)
             auto_text_info: await this.getDoctorTextInfo(doctor),
@@ -338,12 +358,14 @@ class DoctorService {
                 }
               : {},
             calling_number: doctor?.phone || doctor?.docPhone || null,
+            whatsapp_number: doctor?.whatsapp_number || null,
             memberships:
               doctor?.memberships?.length > 0 ? doctor?.memberships : [],
             emails: doctor?.email || null,
             educations:
               doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
             experience: this.getDoctorExperience(doctor?.start_year),
+            experiences: doctor?.experience.length > 0 ? doctor.experience : [],
             specializations: await this.fetchDoctorSpecializations(doctor.id),
             services: null,
             facilities:
@@ -2335,6 +2357,7 @@ class DoctorService {
               }
             : {},
           calling_number: doctor?.phones[0] || doctor?.phone || null,
+          whatsapp_number: doctor?.whatsapp_number || null,
           patient_stories: doctor?.patientStories[0]?.url
             ? doctor?.patientStories
             : [],
