@@ -14,6 +14,7 @@ import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { Rating } from "../utils/enums/rating.enum";
 import { User } from "../entity/user.entity";
+import { Appointment } from "../entity/appointment.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -251,6 +252,52 @@ class UtilityRepository {
           })
           .where("phone LIKE :phone", { phone })
           .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      let userId;
+      if (body?.phone || body?.email) {
+        let user = await getQueryManager().find(User, {
+          where: [{ phone: body?.phone }, { email: body?.email }],
+        });
+
+        userId = user[0]?.id;
+        if (!user || user.length === 0) {
+          const newUser = await getQueryManager()
+            .createQueryBuilder()
+            .insert()
+            .into(User)
+            .values({
+              email: body?.email,
+              country_id: body?.country_id,
+              phone: body?.phone,
+              created_at: new Date(),
+              updated_at: new Date(),
+            })
+            .updateEntity(false)
+            .execute();
+
+          userId = newUser?.raw?.insertId;
+        }
+
+        const appointment = await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(Appointment)
+          .values({
+            user_id: userId,
+            entity_id: body?.entity_id,
+            entity_type: body?.entity_type,
+            meta_data: body?.meta_data,
+          })
+          .execute();
+
+        return appointment?.raw?.affectedRows === 1;
+      }
     } catch (err: any) {
       throw handleDbException(err);
     }
