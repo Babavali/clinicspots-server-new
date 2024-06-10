@@ -209,7 +209,7 @@ class UtilityRepository {
       const newUpvoteCount =
         type === Rating.UPVOTE
           ? currentVote.upvote_count + 1
-          : type === Rating.REMOVEVOTE
+          : type === Rating.REMOVEUPVOTE
           ? Math.max(currentVote.upvote_count - 1, 0)
           : currentVote.upvote_count;
 

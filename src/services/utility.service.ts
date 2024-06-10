@@ -770,7 +770,7 @@ export default class UtilityService {
       if (
         type === Rating.UPVOTE ||
         type === Rating.DOWNVOTE ||
-        type === Rating.REMOVEVOTE
+        type === Rating.REMOVEUPVOTE
       )
         return await this.utilityRepository.voteAnswer(answerId, type);
       else {
