@@ -210,27 +210,20 @@ class UtilityRepository {
         type === Rating.UPVOTE
           ? currentVote.upvote_count + 1
           : type === Rating.REMOVEVOTE
-          ? currentVote.upvote_count > 0
-            ? currentVote.upvote_count - 1
-            : 0
+          ? Math.max(currentVote.upvote_count - 1, 0)
           : currentVote.upvote_count;
+
+      const newDownvoteCount =
+        type === Rating.DOWNVOTE
+          ? currentVote.downvote_count + 1
+          : currentVote.downvote_count;
 
       await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
-          upvotes:
-            type === Rating.UPVOTE
-              ? currentVote.upvote_count + 1
-              : Rating.REMOVEVOTE
-              ? currentVote.upvote_count > 0
-                ? currentVote.upvote_count - 1
-                : 0
-              : currentVote.upvote_count,
-          downvotes:
-            type === Rating.DOWNVOTE
-              ? currentVote.downvote_count + 1
-              : currentVote.downvote_count,
+          upvotes: newUpvoteCount,
+          downvotes: newDownvoteCount,
           updated_at: new Date(),
         })
         .where("id = :id", { id }) // Corrected where clause
