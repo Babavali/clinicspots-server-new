@@ -818,4 +818,12 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async bookAppointment(body) {
+    try {
+      return await this.utilityRepository.bookAppointment(body);
+    } catch (err: any) {
+      throw err;
+    }
+  }
 }
