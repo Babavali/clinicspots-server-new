@@ -465,7 +465,10 @@ class QuestionAnswerRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(Answer, "answer")
-        .select(["answer.upvotes AS upvote_count"])
+        .select([
+          "answer.upvotes AS upvote_count",
+          "answer.downvotes AS downvote_count",
+        ])
         .where("answer.id = :answerId", { answerId })
         .getRawOne();
     } catch (error: any) {
