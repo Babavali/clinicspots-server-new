@@ -77,6 +77,13 @@ export default class SearchService {
   async searchDoctorById(id: string) {
     try {
       const doctor = await this.docrepo.searchDoctorById(id);
+      const doctorSpecializations =
+        await this.utilityRepo.getDoctorSpecializations(
+          parseInt(id as string, 10)
+        );
+      const specializationsArr = doctorSpecializations.map(
+        (spec) => spec?.name
+      );
       if (doctor) {
         return {
           id: doctor.id,
@@ -89,6 +96,7 @@ export default class SearchService {
                 alt_text: `${doctor.full_name}'s logo`,
               }
             : {},
+          specializations: specializationsArr,
         };
       } else {
         return null;
