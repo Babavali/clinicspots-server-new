@@ -674,7 +674,7 @@ export default class QuestionAnswerService {
               )}`,
               date: obj.updated_at,
               upvote_count: upvotes,
-              rating: {
+              ratings: {
                 rating_count: upvotes + downvotes || 0,
                 average_rating: averageRating || 0,
               },
