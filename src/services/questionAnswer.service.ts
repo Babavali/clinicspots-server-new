@@ -662,9 +662,11 @@ export default class QuestionAnswerService {
               await this.questionAnswerRepo.getUpvoteCount(obj.id)
             )?.downvote_count;
             let averageRating: number = 0;
-            if (upvotes > 0 || downvotes > 0)
+            if (upvotes > 0 || downvotes > 0) {
               averageRating =
                 (upvotes * 5 + downvotes * 1) / (upvotes + downvotes);
+              averageRating = parseFloat(averageRating.toFixed(1));
+            }
 
             return {
               id: obj.id,
