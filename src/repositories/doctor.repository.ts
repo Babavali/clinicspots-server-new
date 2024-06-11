@@ -2455,6 +2455,23 @@ class DoctorRepository {
     }
     return doctorQueryBuilder;
   }
+
+  async getDoctorIdBySlug(docSlug: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select("doctor.id AS id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.slug = :docSlug and slug.sluggable_type = 'Doctor'",
+          { docSlug }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default DoctorRepository;
