@@ -761,7 +761,7 @@ export default class UtilityService {
       if (
         type === Rating.UPVOTE ||
         type === Rating.DOWNVOTE ||
-        type === Rating.REMOVEVOTE
+        type === Rating.REMOVEUPVOTE
       )
         return await this.utilityRepository.voteAnswer(answerId, type);
       else {
@@ -942,6 +942,14 @@ export default class UtilityService {
         facility_address: address,
         slots: dayWiseSplit,
       };
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      return await this.utilityRepository.bookAppointment(body);
     } catch (err: any) {
       throw err;
     }

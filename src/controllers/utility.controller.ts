@@ -26,6 +26,7 @@ class UtilityController {
       this.getFacilityLeadDistribution.bind(this);
     this.verifyUser = this.verifyUser.bind(this);
     this.getDoctorDetails = this.getDoctorDetails.bind(this);
+    this.bookAppointment = this.bookAppointment.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -176,6 +177,19 @@ class UtilityController {
   async verifyUser(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.verifyUser(req.body.phone);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async bookAppointment(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.bookAppointment(req.body);
       return sendResponse(
         res,
         { success: true, data: result },

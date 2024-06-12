@@ -29,6 +29,7 @@ import { redisClient } from "../loaders/redis";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { Appointment } from "../entity/appointment.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -224,28 +225,21 @@ class UtilityRepository {
       const newUpvoteCount =
         type === Rating.UPVOTE
           ? currentVote.upvote_count + 1
-          : type === Rating.REMOVEVOTE
-          ? currentVote.upvote_count > 0
-            ? currentVote.upvote_count - 1
-            : 0
+          : type === Rating.REMOVEUPVOTE
+          ? Math.max(currentVote.upvote_count - 1, 0)
           : currentVote.upvote_count;
+
+      const newDownvoteCount =
+        type === Rating.DOWNVOTE
+          ? currentVote.downvote_count + 1
+          : currentVote.downvote_count;
 
       await getQueryManager()
         .createQueryBuilder()
         .update(Answer)
         .set({
-          upvotes:
-            type === Rating.UPVOTE
-              ? currentVote.upvote_count + 1
-              : Rating.REMOVEVOTE
-              ? currentVote.upvote_count > 0
-                ? currentVote.upvote_count - 1
-                : 0
-              : currentVote.upvote_count,
-          downvotes:
-            type === Rating.DOWNVOTE
-              ? currentVote.downvote_count + 1
-              : currentVote.downvote_count,
+          upvotes: newUpvoteCount,
+          downvotes: newDownvoteCount,
           updated_at: new Date(),
         })
         .where("id = :id", { id }) // Corrected where clause
@@ -273,6 +267,52 @@ class UtilityRepository {
           })
           .where("phone LIKE :phone", { phone })
           .execute();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      let userId;
+      if (body?.phone || body?.email) {
+        let user = await getQueryManager().find(User, {
+          where: [{ phone: body?.phone }, { email: body?.email }],
+        });
+
+        userId = user[0]?.id;
+        if (!user || user.length === 0) {
+          const newUser = await getQueryManager()
+            .createQueryBuilder()
+            .insert()
+            .into(User)
+            .values({
+              email: body?.email,
+              country_id: body?.country_id,
+              phone: body?.phone,
+              created_at: new Date(),
+              updated_at: new Date(),
+            })
+            .updateEntity(false)
+            .execute();
+
+          userId = newUser?.raw?.insertId;
+        }
+
+        const appointment = await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(Appointment)
+          .values({
+            user_id: userId,
+            entity_id: body?.entity_id,
+            entity_type: body?.entity_type,
+            meta_data: body?.meta_data,
+          })
+          .execute();
+
+        return appointment?.raw?.affectedRows === 1;
+      }
     } catch (err: any) {
       throw handleDbException(err);
     }
