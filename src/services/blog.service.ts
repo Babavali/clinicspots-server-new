@@ -162,7 +162,9 @@ class BlogService {
           lang_code
         );
         result = translation?.translation;
-        result.is_translated = true;
+        if (result) {
+          result.is_translated = true;
+        }
       }
       if (!result) {
         if (blog) {
