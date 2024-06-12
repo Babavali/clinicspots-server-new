@@ -1574,7 +1574,7 @@ class DoctorService {
   }
 
   robots(
-    pageOptionsDto: PageOptionsDto,
+    _pageOptionsDto: PageOptionsDto,
     customPage: Page | undefined,
     doctors: { data: {}[] }
   ): string {
@@ -1584,7 +1584,7 @@ class DoctorService {
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+    if (doctors?.data?.length < 4) {
       return "nofollow, noindex";
     }
 
