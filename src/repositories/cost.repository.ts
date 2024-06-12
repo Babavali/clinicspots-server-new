@@ -25,6 +25,7 @@ import {
   GetCountryEntity,
   GetSlugEntity,
 } from "../types/GetEntity.type";
+import { Translation1 } from "../entity/translation1.entity";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -875,6 +876,56 @@ class CostRepository {
       }
 
       return null;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getTranslatedCostPageById(
+    costPageId: number | undefined,
+    lang_code: string
+  ): Promise<Translation1 | null> {
+    try {
+      let result: Translation1 | null = null;
+
+      if (costPageId && lang_code) {
+        const redisKey = `${REDIS_KEYS.TRANSLATED_COST_PAGE}:${ASSISTED_KEYS.COST_ID}#${costPageId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
+        if (cacheResults) {
+          logCacheHit(ENTITY.COST, this.getTranslatedCostPageById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.COST, this.getTranslatedCostPageById.name);
+          const translatedCostPage = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
+            .where(
+              "translation.translatable_type = 'Cost' AND translation.translatable_id = :costPageId",
+              { costPageId }
+            )
+            .andWhere("translation.language_code = :langCode", {
+              langCode: lang_code,
+            })
+            .getRawOne();
+          this.utilityService.parseJSONFields(translatedCostPage);
+
+          if (translatedCostPage?.id) {
+            result = translatedCostPage;
+            await redisClient.set(
+              redisKey,
+              JSON.stringify(translatedCostPage),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
+          }
+        }
+      }
+      return result;
     } catch (err: any) {
       throw handleDbException(err);
     }

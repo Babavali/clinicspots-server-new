@@ -127,7 +127,8 @@ class CostController {
         req.xPublicUrl,
         service,
         country,
-        city
+        city,
+        req.query.lang_code as string
       );
 
       return sendResponse(
@@ -146,7 +147,8 @@ class CostController {
         req.page,
         req.xPublicUrl,
         req.params?.service_slug,
-        req.params?.country_slug
+        req.params?.country_slug,
+        req.query.lang_code as string
       );
 
       return sendResponse(
