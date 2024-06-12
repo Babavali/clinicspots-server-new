@@ -423,6 +423,7 @@ class UtilityRepository {
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select([
+          "facility.name AS name",
           "facility.address_line AS address_line",
           "facility.additional_address_line AS additional_address_line",
           "facility.landmark AS landmark",

@@ -941,6 +941,7 @@ export default class UtilityService {
         doctor_specializations: specializationsArr,
         facility_address: address,
         slots: dayWiseSplit,
+        facility_name: facility.name,
       };
     } catch (err: any) {
       throw err;
