@@ -819,14 +819,6 @@ export default class UtilityService {
     }
   }
 
-  async bookAppointment(body) {
-    try {
-      return await this.utilityRepository.bookAppointment(body);
-    } catch (err: any) {
-      throw err;
-    }
-  }
-
   async getDoctorDetails(facilityId: number, docSlug: string) {
     try {
       const doctorId = await this.utilityRepository.getDoctorIdBySlug(docSlug);
@@ -958,7 +950,16 @@ export default class UtilityService {
         doctor_specializations: specializationsArr,
         facility_address: address,
         slots: dayWiseSplit,
+        facility_name: facility.name,
       };
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      return await this.utilityRepository.bookAppointment(body);
     } catch (err: any) {
       throw err;
     }

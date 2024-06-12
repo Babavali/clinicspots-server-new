@@ -26,8 +26,8 @@ class UtilityController {
     this.getFacilityLeadDistribution =
       this.getFacilityLeadDistribution.bind(this);
     this.verifyUser = this.verifyUser.bind(this);
-    this.bookAppointment = this.bookAppointment.bind(this);
     this.getDoctorDetails = this.getDoctorDetails.bind(this);
+    this.bookAppointment = this.bookAppointment.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {

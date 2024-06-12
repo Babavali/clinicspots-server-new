@@ -23,13 +23,13 @@ import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { Rating } from "../utils/enums/rating.enum";
 import { User } from "../entity/user.entity";
-import { Appointment } from "../entity/appointment.entity";
 import { GetSpecEntity } from "../types/GetEntity.type";
 import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { redisClient } from "../loaders/redis";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
+import { Appointment } from "../entity/appointment.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -435,6 +435,7 @@ class UtilityRepository {
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select([
+          "facility.name AS name",
           "facility.address_line AS address_line",
           "facility.additional_address_line AS additional_address_line",
           "facility.landmark AS landmark",
