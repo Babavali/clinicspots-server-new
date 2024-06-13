@@ -24,6 +24,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import LooseObject from "../types/LooseObject";
 import { NotFound } from "../exceptions";
 import { formatDate, getLastEditAttribute } from "../utils/index.util";
+import config from "../config";
 
 class PatientStoryService {
   protected patientStoryRepository = container.cradle.patientStoryRepository;
@@ -109,10 +110,21 @@ class PatientStoryService {
           Home: "/",
           "Patient Stories": "/patient-stories",
         },
+        robots: this.robots(patientStoryList.meta),
       };
     } catch (error) {
       throw error;
     }
+  }
+
+  robots(meta) {
+    if (config.env.node_env !== "production") {
+      return "nofollow, noindex";
+    }
+    if (meta.page > meta.page_count) {
+      return "nofollow, noindex";
+    }
+    return "follow, index";
   }
 
   async patientStoryPage(xPublicUrl: string, patientStorySlug: string) {
