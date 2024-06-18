@@ -2363,7 +2363,7 @@ class DoctorService {
             : [],
           emails: doctor?.emails[0] || null,
           phones: doctor?.phones[0] || doctor?.phone || null,
-          answers: await this.getAnswersOfDoctor(doctor?.id, 10),
+          answers: await this.getAnswersOfDoctor(doctor?.id, 5),
           memberships: doctor?.memberships[0] ? doctor?.memberships : [],
           awards: doctor?.awards[0]?.name ? doctor?.awards : [],
           registrations: doctor?.registrations[0]?.registration_number
