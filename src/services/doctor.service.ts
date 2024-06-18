@@ -465,10 +465,38 @@ class DoctorService {
           ),
           internal_linkings: internalLinkings,
           youtube_details: customPage?.youtube_details || {},
+          is_translated: await this.getIsDoctorListingTranslated(
+            customPage?.id
+          ),
         };
       }
       return output;
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getIsDoctorListingTranslated(docId: number | undefined) {
+    try {
+      if (docId) {
+        const doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select("translation1.id AS id")
+          .where(
+            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+            { docId }
+          )
+          .getRawOne();
+
+        if (doc) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
       throw error;
     }
   }
