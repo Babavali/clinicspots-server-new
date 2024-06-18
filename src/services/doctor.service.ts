@@ -133,6 +133,7 @@ class DoctorService {
         if (content) {
           const total = content.doctors.data.length;
           content.doctors.meta = new PageMetaDto({ total, pageOptionsDto });
+          content.is_translated = true;
           content.doctors.data = content.doctors.data.slice(
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
@@ -221,7 +222,8 @@ class DoctorService {
               doctor.id,
               ENTITY.DOCTOR,
               VIEWS_TYPE.IMPRESSION,
-              xPublicUrl
+              xPublicUrl,
+              pageOptionsDto.page
             );
             doctor.memberships = [...new Set(doctor.memberships)];
             doctor.educationsArr = [...new Set(doctor.educationsArr)];
