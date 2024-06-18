@@ -1484,7 +1484,7 @@ class DoctorRepository {
             .andWhere("blog.status_id = 1")
             .andWhere("blog.reviewed_by = :doctorId", { doctorId })
             .groupBy("blog.id")
-            .limit(5)
+            .limit(4)
             .getRawMany();
 
           // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
