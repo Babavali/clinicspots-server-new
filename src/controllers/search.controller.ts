@@ -38,7 +38,12 @@ class SearchController {
   async searchServices(req: CustomRequest, res: Response) {
     try {
       const keyword = req.query?.keyword;
-      const result = await this.searchService.searchServices(keyword as string);
+      const doctorId = parseInt(req.query?.doctor_id as string, 10);
+
+      const result = await this.searchService.searchServices(
+        keyword as string,
+        doctorId
+      );
       return sendResponse(
         res,
         { success: true, data: result },

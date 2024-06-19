@@ -2486,10 +2486,12 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    pageOptionsDto: PageOptionsDto,
+    _pageOptionsDto: PageOptionsDto,
     facilities: { data: string | any[] }
   ) {
     try {
+      console.log(facilities?.data?.length);
+
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
       }
@@ -2497,7 +2499,7 @@ class FacilityService {
         return customPage.meta_data.robots;
       }
 
-      if (facilities?.data?.length < 4 && pageOptionsDto.page === 1) {
+      if (facilities?.data?.length < 4) {
         return "nofollow, noindex";
       }
       return "follow, index";

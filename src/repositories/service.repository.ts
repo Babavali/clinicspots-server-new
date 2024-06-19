@@ -325,10 +325,11 @@ class ServiceRepository {
     }
   }
 
-  async searchServices(keyword: string) {
+  async searchServices(keyword: string, doctorId?: number) {
     try {
       // if (keyword) {
-      const redisKey = `${REDIS_KEYS.SEARCH_SERVICES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+      let redisKey = `${REDIS_KEYS.SEARCH_SERVICES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+      if (doctorId) redisKey += `${ASSISTED_KEYS.DOCTOR_ID}#${doctorId}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
@@ -337,27 +338,55 @@ class ServiceRepository {
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.AREA, this.searchServices.name);
-        const service = await getQueryManager()
-          .createQueryBuilder(Service, "service")
-          .select([
-            "service.id AS id",
-            "service.name AS name",
-            "slug.slug AS slug",
-          ])
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
-          )
-          .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
-          .getRawMany();
+        let services = [];
 
-        if (service)
-          await redisClient.set(redisKey, JSON.stringify(service), {
+        if (doctorId) {
+          services = await getQueryManager()
+            .createQueryBuilder(ServiceProvider, "serviceProvider")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Service,
+              "service",
+              "serviceProvider.service_id = service.id"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
+            .andWhere(
+              "serviceProvider.service_providers_id = :doctorId AND serviceProvider.service_providers_type = 'Doctor'",
+              { doctorId }
+            )
+            .getRawMany();
+        }
+        if (!doctorId || services.length === 0)
+          services = await getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'Service'"
+            )
+            .where("service.name LIKE :keyword", { keyword: `%${keyword}%` })
+            .getRawMany();
+
+        if (services.length > 0)
+          await redisClient.set(redisKey, JSON.stringify(services), {
             EX: EXPIRY.SEVEN_DAYS, //30 days
           });
 
-        return service;
+        return services;
         // }
       }
     } catch (error: any) {
