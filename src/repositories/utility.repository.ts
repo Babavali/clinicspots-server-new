@@ -475,6 +475,19 @@ class UtilityRepository {
       }
     }
   }
+
+  async getDoctorFacilities(doctorId: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "docVisit")
+        .select(["facility.name AS name", "facility.id AS id"])
+        .innerJoin(Facility, "facility", "facility.id = docVisit.facility_id")
+        .where("docVisit.doctor_id = :doctorId", { doctorId })
+        .getRawMany();
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
 }
 
 export default UtilityRepository;

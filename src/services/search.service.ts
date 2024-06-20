@@ -84,6 +84,7 @@ export default class SearchService {
       const specializationsArr = doctorSpecializations.map(
         (spec) => spec?.name
       );
+      const doctorFacilities = await this.utilityRepo.getDoctorFacilities(id);
       if (doctor) {
         return {
           id: doctor.id,
@@ -97,6 +98,7 @@ export default class SearchService {
               }
             : {},
           specializations: specializationsArr,
+          facilities: doctorFacilities,
         };
       } else {
         return null;
