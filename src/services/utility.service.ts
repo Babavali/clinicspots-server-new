@@ -662,17 +662,17 @@ export default class UtilityService {
         type = ENTITY.CATEGORY;
         categoryObj = await this.categoryRepo.getCategoryById(category?.id);
       } else if (spec) {
-        categoryObj = (
-          await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
+        // )?.[0];
         type = ENTITY.SPECIALIZATION;
         specializationObj = await this.specializationRepo.getSpecializationById(
           spec.id
         );
       } else if (service) {
-        categoryObj = (
-          await this.serviceRepo.getCategoriesByServiceId(service.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.serviceRepo.getCategoriesByServiceId(service.id)
+        // )?.[0];
         type = ENTITY.SERVICE;
         serviceObj = await this.serviceRepo.getServiceById(service.id);
       }
@@ -683,7 +683,7 @@ export default class UtilityService {
           specializationObj?.name ||
           serviceObj?.name ||
           null,
-        entityType: type?.toLowerCase() || null,
+        type: type?.toLowerCase() || null,
       };
     } catch (error: any) {
       throw error;
