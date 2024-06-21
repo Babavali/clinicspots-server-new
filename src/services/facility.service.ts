@@ -613,6 +613,7 @@ class FacilityService {
                   nearby_localities: area.meta_data?.nearby_localities,
                 }
               : null,
+            country: facility.country_name,
             amenities: await this.getFacilityAmenity(facility.id),
             specializations:
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
