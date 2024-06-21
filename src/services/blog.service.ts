@@ -19,8 +19,8 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
-import { getQueryManager } from "../core/dataLayes/manager";
 import config from "../config";
+import { getQueryManager } from "../core/dataLayes/manager";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;

@@ -613,6 +613,7 @@ class FacilityService {
                   nearby_localities: area.meta_data?.nearby_localities,
                 }
               : null,
+            country: facility.country_name,
             amenities: await this.getFacilityAmenity(facility.id),
             specializations:
               await this.facilityRepo.getSpecializationsOfFacility(facility.id),
@@ -1474,11 +1475,11 @@ class FacilityService {
                     facility?.id
                   );
 
-                  if (rating?.average_rating) {
-                    ratingsTotal +=
-                      rating?.average_rating * rating?.rating_count;
-                    ratingsCount += rating?.rating_count;
+                  if (rating?.average_rating && rating?.rating_count > 0) {
+                    ratingsTotal += rating.average_rating * rating.rating_count;
+                    ratingsCount += rating.rating_count;
                   }
+
                   return {
                     id: facility.id,
                     type: facility.type,
@@ -1571,8 +1572,10 @@ class FacilityService {
             facilities: serializedFacilities,
             ratings: {
               average_rating:
-                Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
-              rating_count: ratingsCount,
+                ratingsCount > 0
+                  ? Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100
+                  : 0,
+              rating_count: ratingsCount || 0,
             },
             listing_type: pageType,
             meta: facilities.meta,
