@@ -118,6 +118,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        req.query.lang_code as string,
         3,
         req.previousURL
       );

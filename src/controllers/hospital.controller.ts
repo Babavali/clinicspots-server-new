@@ -71,6 +71,7 @@ class HospitalController {
         req.xPublicUrl,
         facilitySlug,
         req.device.type,
+        req.query.lang_code as string,
         3
       );
 

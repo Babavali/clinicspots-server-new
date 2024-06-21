@@ -45,6 +45,7 @@ import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
+import { Translation1 } from "../entity/translation1.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1885,6 +1886,58 @@ class FacilityRepository {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async getTranslatedFacilityById(
+    facilityId: number | undefined,
+    lang_code: string
+  ): Promise<Translation1 | null> {
+    try {
+      let result: Translation1 | null = null;
+
+      if (facilityId && lang_code) {
+        const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getTranslatedFacilityById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getTranslatedFacilityById.name);
+          const translatedFacility = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
+            .where(
+              "translation.translatable_type = 'Facility' AND translation.translatable_id = :facilityId",
+              { facilityId }
+            )
+            .andWhere("translation.language_code = :langCode", {
+              langCode: lang_code,
+            })
+            .getRawOne();
+
+          this.parseJSONFields(translatedFacility);
+
+          if (translatedFacility?.id) {
+            result = translatedFacility;
+            await redisClient.set(
+              redisKey,
+              JSON.stringify(translatedFacility),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
+          }
+        }
+      }
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 

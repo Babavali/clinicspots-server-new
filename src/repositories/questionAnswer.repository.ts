@@ -9,6 +9,7 @@ import {
   Tag,
   Taggable,
 } from "../entity";
+import { Translation1 } from "../entity/translation1.entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
@@ -713,6 +714,54 @@ class QuestionAnswerRepository {
       return result;
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getTranslatedQNAById(
+    questionId: number | undefined,
+    lang_code: string
+  ): Promise<Translation1 | null> {
+    try {
+      let result: Translation1 | null = null;
+
+      if (questionId && lang_code) {
+        const redisKey = `${REDIS_KEYS.TRANSLATED_QUESTION_ANSWER}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.QA, this.getTranslatedQNAById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.QA, this.getTranslatedQNAById.name);
+          const translatedQnA = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
+            .where(
+              "translation.translatable_type = 'QA' AND translation.translatable_id = :questionId",
+              { questionId }
+            )
+            .andWhere("translation.language_code = :langCode", {
+              langCode: lang_code,
+            })
+            .getRawOne();
+
+          this.utilityService.parseJSONFields(translatedQnA);
+
+          if (translatedQnA?.id) {
+            result = translatedQnA;
+            await redisClient.set(redisKey, JSON.stringify(translatedQnA), {
+              EX: EXPIRY.ONE_DAY,
+            });
+          }
+        }
+      }
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 }
