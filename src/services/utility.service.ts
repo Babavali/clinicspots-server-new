@@ -662,17 +662,17 @@ export default class UtilityService {
         type = ENTITY.CATEGORY;
         categoryObj = await this.categoryRepo.getCategoryById(category?.id);
       } else if (spec) {
-        categoryObj = (
-          await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
+        // )?.[0];
         type = ENTITY.SPECIALIZATION;
         specializationObj = await this.specializationRepo.getSpecializationById(
           spec.id
         );
       } else if (service) {
-        categoryObj = (
-          await this.serviceRepo.getCategoriesByServiceId(service.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.serviceRepo.getCategoriesByServiceId(service.id)
+        // )?.[0];
         type = ENTITY.SERVICE;
         serviceObj = await this.serviceRepo.getServiceById(service.id);
       }
@@ -683,7 +683,7 @@ export default class UtilityService {
           specializationObj?.name ||
           serviceObj?.name ||
           null,
-        entityType: type?.toLowerCase() || null,
+        type: type?.toLowerCase() || null,
       };
     } catch (error: any) {
       throw error;
@@ -761,7 +761,7 @@ export default class UtilityService {
       if (
         type === Rating.UPVOTE ||
         type === Rating.DOWNVOTE ||
-        type === Rating.REMOVEVOTE
+        type === Rating.REMOVEUPVOTE
       )
         return await this.utilityRepository.voteAnswer(answerId, type);
       else {
@@ -805,6 +805,14 @@ export default class UtilityService {
   async verifyUser(phone: string) {
     try {
       return (await this.utilityRepository.verifyUser(phone))?.affected || 0;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      return await this.utilityRepository.bookAppointment(body);
     } catch (err: any) {
       throw err;
     }

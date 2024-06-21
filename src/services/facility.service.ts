@@ -1474,11 +1474,11 @@ class FacilityService {
                     facility?.id
                   );
 
-                  if (rating?.average_rating) {
-                    ratingsTotal +=
-                      rating?.average_rating * rating?.rating_count;
-                    ratingsCount += rating?.rating_count;
+                  if (rating?.average_rating && rating?.rating_count > 0) {
+                    ratingsTotal += rating.average_rating * rating.rating_count;
+                    ratingsCount += rating.rating_count;
                   }
+
                   return {
                     id: facility.id,
                     type: facility.type,
@@ -1571,8 +1571,10 @@ class FacilityService {
             facilities: serializedFacilities,
             ratings: {
               average_rating:
-                Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
-              rating_count: ratingsCount,
+                ratingsCount > 0
+                  ? Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100
+                  : 0,
+              rating_count: ratingsCount || 0,
             },
             listing_type: pageType,
             meta: facilities.meta,
@@ -2486,10 +2488,12 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    pageOptionsDto: PageOptionsDto,
+    _pageOptionsDto: PageOptionsDto,
     facilities: { data: string | any[] }
   ) {
     try {
+      console.log(facilities?.data?.length);
+
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
       }
@@ -2497,7 +2501,7 @@ class FacilityService {
         return customPage.meta_data.robots;
       }
 
-      if (facilities?.data?.length < 4 && pageOptionsDto.page === 1) {
+      if (facilities?.data?.length < 4) {
         return "nofollow, noindex";
       }
       return "follow, index";

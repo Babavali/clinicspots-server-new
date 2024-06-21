@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
-import { Page, Blog } from "../entity";
+import { Page, Blog, Translation } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
@@ -20,6 +20,7 @@ import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import config from "../config";
+import { getQueryManager } from "../core/dataLayes/manager";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -173,6 +174,9 @@ class BlogService {
           lang_code
         );
         result = translation?.translation;
+        if (result) {
+          result.is_translated = true;
+        }
       }
       if (!result) {
         if (blog) {
@@ -402,6 +406,7 @@ class BlogService {
               blog?.category_ids
             ),
             internal_linkings: internalLinkings,
+            is_translated: await this.getIsBlogTranslated(blog?.id),
           };
         }
         await redisClient.set(
@@ -415,6 +420,31 @@ class BlogService {
       return result;
     } catch (err) {
       throw err;
+    }
+  }
+
+  async getIsBlogTranslated(blogId: number | undefined) {
+    try {
+      if (blogId) {
+        const blog = await getQueryManager()
+          .createQueryBuilder(Translation, "translation")
+          .select("translation.id AS id")
+          .where(
+            "translation.translatable_id = :blogId AND translation.translatable_type = 'Blog'",
+            { blogId }
+          )
+          .getRawOne();
+
+        if (blog) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
+      throw error;
     }
   }
 

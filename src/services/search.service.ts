@@ -56,9 +56,9 @@ export default class SearchService {
       });
   }
 
-  async searchServices(keyword: string) {
+  async searchServices(keyword: string, doctorId?: number) {
     try {
-      return this.serviceRepo.searchServices(keyword);
+      return this.serviceRepo.searchServices(keyword, doctorId);
     } catch (err: any) {
       Logger.error(err);
       throw err;
