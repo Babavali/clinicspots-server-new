@@ -478,12 +478,27 @@ class UtilityRepository {
 
   async getDoctorFacilities(doctorId: string) {
     try {
-      return await getQueryManager()
+      const facilities = await getQueryManager()
         .createQueryBuilder(DoctorVisit, "docVisit")
-        .select(["facility.name AS name", "facility.id AS id"])
+        .select([
+          "facility.name AS name",
+          "facility.id AS id",
+          "facility.address_line AS address_line",
+          "facility.additional_address_line AS additional_address_line",
+          "facility.landmark AS landmark",
+          "JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`) AS media",
+        ])
         .innerJoin(Facility, "facility", "facility.id = docVisit.facility_id")
+        .leftJoin(
+          "facility.media",
+          "media",
+          "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+        )
         .where("docVisit.doctor_id = :doctorId", { doctorId })
         .getRawMany();
+
+      facilities.map((facility) => this.parseJSONFields(facility));
+      return facilities;
     } catch (error: any) {
       throw handleDbException(error);
     }

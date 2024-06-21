@@ -17,6 +17,7 @@ export default class SearchService {
   protected utilityRepo = container.cradle.utilityRepository;
   protected slugRepo = container.cradle.slugRepo;
   protected questionRepo = container.cradle.quesAnsRepository;
+  protected facilityService = container.cradle.facilityService;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -84,7 +85,31 @@ export default class SearchService {
       const specializationsArr = doctorSpecializations.map(
         (spec) => spec?.name
       );
-      const doctorFacilities = await this.utilityRepo.getDoctorFacilities(id);
+      let doctorFacilities: any = await this.utilityRepo.getDoctorFacilities(
+        id
+      );
+      doctorFacilities = doctorFacilities.map((facility) => {
+        facility.logo =
+          facility.media.name != null
+            ? {
+                url: getImageUrl(facility.media.name, "facility_profile"),
+                alt_text: `${facility.name}'s logo`,
+              }
+            : {};
+        facility.full_address = this.facilityService.getFullAddressLine(
+          facility.address_line,
+          facility.additional_address_line,
+          facility.landmark
+        );
+        return {
+          ..._.omit(facility, [
+            "address_line",
+            "additional_address_line",
+            "landmark",
+            "media",
+          ]),
+        };
+      });
       if (doctor) {
         return {
           id: doctor.id,
