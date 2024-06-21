@@ -1416,7 +1416,7 @@ class DoctorRepository {
             .andWhere("blog.status_id = 1")
             .andWhere("blog.reviewed_by = :doctorId", { doctorId })
             .groupBy("blog.id")
-            .limit(5)
+            .limit(4)
             .getRawMany();
 
           // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
@@ -2386,6 +2386,23 @@ class DoctorRepository {
       }
     }
     return doctorQueryBuilder;
+  }
+
+  async getDoctorIdBySlug(docSlug: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select("doctor.id AS id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.slug = :docSlug and slug.sluggable_type = 'Doctor'",
+          { docSlug }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
   }
 }
 
