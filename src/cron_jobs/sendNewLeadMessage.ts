@@ -60,6 +60,10 @@ async function sendNewLeadMessages() {
     let categoryIds: (number | undefined)[] = [];
 
     for (let i = 0; i < urls.length; i++) {
+      const lead = leads.filter((lead) => {
+        return lead?.source_url?.indexOf(urls[i]) > -1;
+      });
+
       let newUrls: any = [];
       const url = urls[i];
       const parseUrl: GetSlugEntity[] = [];
@@ -168,7 +172,7 @@ async function sendNewLeadMessages() {
                   allPairs.push(`/${specialty?.slug}/${city}`);
                 });
               });
-              newUrls.push(...allPairs);
+              newUrls.push(url, ...allPairs);
 
               const customDoctorPages = await getCustomDoctorsFromURLs(newUrls);
 
@@ -185,18 +189,19 @@ async function sendNewLeadMessages() {
                   );
 
                 const phoneNumbers = promotedDoctors?.map((doctor) => {
-                  if (doctor.whatsapp_number !== null) {
+                  if (doctor.whatsapp_number) {
                     return doctor.whatsapp_number;
                   }
                   return doctor.phone;
                 });
+
                 const filteredPhoneNumberArray = phoneNumbers?.filter(
                   (phoneNumber) => phoneNumber !== null
                 );
 
                 await sendMessageToPhoneNumbersArray(
                   filteredPhoneNumberArray,
-                  leads[i]
+                  lead
                 );
               }
             }
@@ -260,7 +265,7 @@ async function sendNewLeadMessages() {
 
                 await sendMessageToPhoneNumbersArray(
                   filteredPhoneNumberArray,
-                  leads[i]
+                  lead
                 );
               }
             }
@@ -320,7 +325,7 @@ async function sendNewLeadMessages() {
 
                 await sendMessageToPhoneNumbersArray(
                   filteredPhoneNumberArray,
-                  leads[i]
+                  lead
                 );
               }
             }
