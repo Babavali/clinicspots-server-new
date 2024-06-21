@@ -62,7 +62,7 @@ async function sendNewLeadMessages() {
     for (let i = 0; i < urls.length; i++) {
       const lead = leads.filter((lead) => {
         return lead?.source_url?.indexOf(urls[i]) > -1;
-      });
+      })[0];
 
       let newUrls: any = [];
       const url = urls[i];
@@ -340,6 +340,8 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
+    console.log(lead);
+
     if (phoneNumbers.length > 0) {
       const doctorRepo = container.cradle.doctorRepo;
       const emailService = new EmailService();
