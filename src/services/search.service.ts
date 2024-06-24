@@ -119,7 +119,7 @@ export default class SearchService {
           name: doctor.full_name,
           slug: doctor.slug,
           phone:
-            doctor?.phones.length > 0
+            doctor?.phones?.length > 0
               ? doctor.phones[0]?.replaceAll(" ", "")
               : doctor.phone || null,
           whatsapp_number: doctor.whatsapp_number || null,
