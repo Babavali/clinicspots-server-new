@@ -1886,6 +1886,7 @@ class DoctorRepository {
               "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
+              "JSON_ARRAYAGG(docPhone.phone) AS phones",
               "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
             ])
@@ -1899,10 +1900,11 @@ class DoctorRepository {
               "slug",
               "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
             )
+            .leftJoin("doctor.doctor_phone", "docPhone")
             .where("doctor.id = :id", { id })
             .getRawOne();
 
-          // this.utilityService.parseJSONFields(result);
+          this.utilityService.parseJSONFields(result);
 
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
