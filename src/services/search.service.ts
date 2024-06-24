@@ -15,6 +15,7 @@ export default class SearchService {
   protected docrepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected utilityService = container.cradle.utilityService;
   protected slugRepo = container.cradle.slugRepo;
   protected questionRepo = container.cradle.quesAnsRepository;
   protected facilityService = container.cradle.facilityService;
@@ -88,31 +89,45 @@ export default class SearchService {
       let doctorFacilities: any = await this.utilityRepo.getDoctorFacilities(
         id
       );
-      doctorFacilities = doctorFacilities.map((facility) => {
-        facility.logo =
-          facility.media.name != null
-            ? {
-                url: getImageUrl(
-                  facility.media.name,
-                  "facility_profile_desktop"
-                ),
-                alt_text: `${facility.name}'s logo`,
-              }
-            : {};
-        facility.full_address = this.facilityService.getFullAddressLine(
-          facility.address_line,
-          facility.additional_address_line,
-          facility.landmark
-        );
-        return {
-          ..._.omit(facility, [
-            "address_line",
-            "additional_address_line",
-            "landmark",
-            "media",
-          ]),
-        };
-      });
+      doctorFacilities = await Promise.all(
+        doctorFacilities.map(async (facility) => {
+          const logo =
+            facility.media.name != null
+              ? {
+                  url: getImageUrl(
+                    facility.media.name,
+                    "facility_profile_desktop"
+                  ),
+                  alt_text: `${facility.name}'s logo`,
+                }
+              : {};
+
+          const full_address = this.facilityService.getFullAddressLine(
+            facility.address_line,
+            facility.additional_address_line,
+            facility.landmark
+          );
+
+          const slots =
+            (await this.utilityService.getFacilitySlots(
+              facility.id,
+              doctor.id
+            )) || {};
+
+          return {
+            ..._.omit(facility, [
+              "address_line",
+              "additional_address_line",
+              "landmark",
+              "media",
+            ]),
+            logo,
+            full_address,
+            isSlotPresent: Object.keys(slots).length > 0 ? 1 : 0,
+          };
+        })
+      );
+
       if (doctor) {
         return {
           id: doctor.id,
