@@ -92,7 +92,10 @@ export default class SearchService {
         facility.logo =
           facility.media.name != null
             ? {
-                url: getImageUrl(facility.media.name, "doctor_profile"),
+                url: getImageUrl(
+                  facility.media.name,
+                  "facility_profile_desktop"
+                ),
                 alt_text: `${facility.name}'s logo`,
               }
             : {};
@@ -115,7 +118,8 @@ export default class SearchService {
           id: doctor.id,
           name: doctor.full_name,
           slug: doctor.slug,
-          phone: doctor.phone,
+          phone: doctor.phone || null,
+          whatsapp_number: doctor.whatsapp_number || null,
           media: doctor?.media
             ? {
                 url: getImageUrl(doctor.media, "doctor_profile", "desktop"),

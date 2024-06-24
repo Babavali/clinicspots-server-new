@@ -1886,6 +1886,7 @@ class DoctorRepository {
               "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
+              "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
             ])
             .leftJoin(
