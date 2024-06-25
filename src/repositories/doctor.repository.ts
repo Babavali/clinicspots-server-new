@@ -1382,7 +1382,10 @@ class DoctorRepository {
     }
   }
 
-  async getBlogsReviewedByDoctor(doctorId: number) {
+  async getBlogsReviewedByDoctor(
+    doctorId: number,
+    blog_limit: number | undefined
+  ) {
     try {
       let result: GetBlogEntity[] = [];
 
@@ -1397,7 +1400,7 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getBlogsReviewedByDoctor.name);
 
-          const blogPages = await getQueryManager()
+          let blogPages: any = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
               "blog.id AS id",
@@ -1415,9 +1418,13 @@ class DoctorRepository {
             .where("page.is_active = 1")
             .andWhere("blog.status_id = 1")
             .andWhere("blog.reviewed_by = :doctorId", { doctorId })
-            .groupBy("blog.id")
-            .limit(4)
-            .getRawMany();
+            .groupBy("blog.id");
+
+          if (blog_limit) {
+            blogPages = await blogPages.limit(blog_limit).getRawMany();
+          } else {
+            blogPages = await blogPages.getRawMany();
+          }
 
           // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
