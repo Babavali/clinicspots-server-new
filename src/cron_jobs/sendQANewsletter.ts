@@ -149,6 +149,7 @@ async function sendEmail(body, user) {
     const handlebarsTemplate = Handlebars.compile(htmlTemplate);
     const replacements = {
       USER: "",
+      CATEGORY: `${body[0].category_name}`,
       QUESTION_LINK_1: `https://www.clinicspots.com/question/${body[0].slug}`,
       QUESTION_TITLE_1: `${body[0].question_title}`,
       QUESTION_BODY_1: `${body[0].question_body}`,
