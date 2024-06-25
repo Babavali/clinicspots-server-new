@@ -15,8 +15,10 @@ export default class SearchService {
   protected docrepo = container.cradle.doctorRepo;
   protected facilityRepo = container.cradle.facilityRepo;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected utilityService = container.cradle.utilityService;
   protected slugRepo = container.cradle.slugRepo;
   protected questionRepo = container.cradle.quesAnsRepository;
+  protected facilityService = container.cradle.facilityService;
 
   async search(keyword: string) {
     // Connect and authenticate with your Algolia app
@@ -77,18 +79,73 @@ export default class SearchService {
   async searchDoctorById(id: string) {
     try {
       const doctor = await this.docrepo.searchDoctorById(id);
+      const doctorSpecializations =
+        await this.utilityRepo.getDoctorSpecializations(
+          parseInt(id as string, 10)
+        );
+      const specializationsArr = doctorSpecializations.map(
+        (spec) => spec?.name
+      );
+      let doctorFacilities: any = await this.utilityRepo.getDoctorFacilities(
+        id
+      );
+      doctorFacilities = await Promise.all(
+        doctorFacilities.map(async (facility) => {
+          const logo =
+            facility.media.name != null
+              ? {
+                  url: getImageUrl(
+                    facility.media.name,
+                    "facility_profile_desktop"
+                  ),
+                  alt_text: `${facility.name}'s logo`,
+                }
+              : {};
+
+          const full_address = this.facilityService.getFullAddressLine(
+            facility.address_line,
+            facility.additional_address_line,
+            facility.landmark
+          );
+
+          const slots =
+            (await this.utilityService.getFacilitySlots(
+              facility.id,
+              doctor.id
+            )) || {};
+
+          return {
+            ..._.omit(facility, [
+              "address_line",
+              "additional_address_line",
+              "landmark",
+              "media",
+            ]),
+            logo,
+            full_address,
+            isSlotPresent: Object.keys(slots).length > 0 ? 1 : 0,
+          };
+        })
+      );
+
       if (doctor) {
         return {
           id: doctor.id,
           name: doctor.full_name,
           slug: doctor.slug,
-          phone: doctor.phone,
+          phone:
+            doctor?.phones?.length > 0
+              ? doctor.phones[0]?.replaceAll(" ", "")
+              : doctor.phone || null,
+          whatsapp_number: doctor.whatsapp_number || null,
           media: doctor?.media
             ? {
                 url: getImageUrl(doctor.media, "doctor_profile", "desktop"),
                 alt_text: `${doctor.full_name}'s logo`,
               }
             : {},
+          specializations: specializationsArr,
+          facilities: doctorFacilities,
         };
       } else {
         return null;

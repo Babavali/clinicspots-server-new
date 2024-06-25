@@ -25,6 +25,7 @@ class UtilityController {
     this.getFacilityLeadDistribution =
       this.getFacilityLeadDistribution.bind(this);
     this.verifyUser = this.verifyUser.bind(this);
+    this.getDoctorDetails = this.getDoctorDetails.bind(this);
     this.bookAppointment = this.bookAppointment.bind(this);
   }
 
@@ -204,6 +205,22 @@ class UtilityController {
       const result = await this.utilityService.voteAnswer(
         parseInt(req.params.answerId as string, 10),
         req.body.type
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorDetails(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getDoctorDetails(
+        parseInt(req.params.facilityId as string, 10),
+        req.params.doctorSlug
       );
       return sendResponse(
         res,

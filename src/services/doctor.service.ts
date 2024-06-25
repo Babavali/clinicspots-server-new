@@ -74,6 +74,7 @@ class DoctorService {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
+  protected utilityRepository = container.cradle.utilityRepository;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -3299,6 +3300,7 @@ class DoctorService {
                 return obj.purpose === "logo";
               });
 
+              visitingFacility.id = facility?.id;
               visitingFacility.logo =
                 facilityLogos.length > 0
                   ? {
@@ -3310,7 +3312,6 @@ class DoctorService {
                     }
                   : {};
 
-              visitingFacility.id = facility?.id;
               visitingFacility.name = facility?.name;
               visitingFacility.url =
                 facility?.status_id === 1
@@ -3405,6 +3406,21 @@ class DoctorService {
               visitingFacility.on_call = doctorVisits[0]?.on_call;
               visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
               visitingFacility.availability = doctorVisits[0]?.availability;
+              visitingFacility.rating =
+                await this.facilityRepo.getFacilityRatings(facility?.id);
+              visitingFacility.slots = {};
+              if (facilitySlug === facSlugs.slice(0, 1)[0]) {
+                visitingFacility.slots =
+                  await this.utilityService.getFacilitySlots(
+                    facility.id,
+                    docId
+                  );
+              }
+              if (Object.keys(visitingFacility.slots).length > 0) {
+                visitingFacility.isSlotPresent = 1;
+              } else {
+                visitingFacility.isSlotPresent = 0;
+              }
 
               result.push(visitingFacility);
             }
