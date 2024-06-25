@@ -2257,12 +2257,16 @@ class DoctorService {
     doctorSlug: string,
     deviceType: string,
     review_limit?: number,
-    previousURL?: any
+    previousURL?: any,
+    blog_limit?: number
   ) {
     try {
       let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
+      }
+      if (blog_limit) {
+        redisKey += `:${ASSISTED_KEYS.BLOG_LIMIT}#${blog_limit}`;
       }
 
       const cacheResults = await redisClient.get(redisKey);
@@ -2420,7 +2424,8 @@ class DoctorService {
           specializations,
           services,
           blogs_reviewed: await this.doctorRepo.getBlogsReviewedByDoctor(
-            doctor?.id
+            doctor?.id,
+            blog_limit
           ),
           ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
           reviews:
