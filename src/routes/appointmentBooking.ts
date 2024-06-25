@@ -9,5 +9,7 @@ router.get(
   //@ts-ignore
   utilityController.getDoctorDetails
 );
+//@ts-ignore
+router.post("/", utilityController.bookAppointment);
 
 export default router;

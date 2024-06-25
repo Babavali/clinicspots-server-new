@@ -29,6 +29,5 @@ router.get(
 router.post("/translate", utilityController.translate);
 //@ts-ignore
 router.patch("/verify-user", utilityController.verifyUser);
-//@ts-ignore
-router.post("/book-appointment", utilityController.bookAppointment);
+// router.post("/book-appointment", utilityController.bookAppointment);
 export default router;
