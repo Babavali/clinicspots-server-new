@@ -1381,7 +1381,10 @@ class DoctorRepository {
     }
   }
 
-  async getBlogsReviewedByDoctor(doctorId: number) {
+  async getBlogsReviewedByDoctor(
+    doctorId: number,
+    blog_limit: number | undefined
+  ) {
     try {
       let result: GetBlogEntity[] = [];
 
@@ -1396,7 +1399,7 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getBlogsReviewedByDoctor.name);
 
-          const blogPages = await getQueryManager()
+          let blogPages: any = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
               "blog.id AS id",
@@ -1414,9 +1417,13 @@ class DoctorRepository {
             .where("page.is_active = 1")
             .andWhere("blog.status_id = 1")
             .andWhere("blog.reviewed_by = :doctorId", { doctorId })
-            .groupBy("blog.id")
-            .limit(4)
-            .getRawMany();
+            .groupBy("blog.id");
+
+          if (blog_limit) {
+            blogPages = await blogPages.limit(blog_limit).getRawMany();
+          } else {
+            blogPages = await blogPages.getRawMany();
+          }
 
           // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
@@ -1885,6 +1892,8 @@ class DoctorRepository {
               "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
+              "JSON_ARRAYAGG(docPhone.phone) AS phones",
+              "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
             ])
             .leftJoin(
@@ -1897,10 +1906,11 @@ class DoctorRepository {
               "slug",
               "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
             )
+            .leftJoin("doctor.doctor_phone", "docPhone")
             .where("doctor.id = :id", { id })
             .getRawOne();
 
-          // this.utilityService.parseJSONFields(result);
+          this.utilityService.parseJSONFields(result);
 
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {

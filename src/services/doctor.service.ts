@@ -2258,12 +2258,16 @@ class DoctorService {
     doctorSlug: string,
     deviceType: string,
     review_limit?: number,
-    previousURL?: any
+    previousURL?: any,
+    blog_limit?: number
   ) {
     try {
       let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
+      }
+      if (blog_limit) {
+        redisKey += `:${ASSISTED_KEYS.BLOG_LIMIT}#${blog_limit}`;
       }
 
       const cacheResults = await redisClient.get(redisKey);
@@ -2421,7 +2425,8 @@ class DoctorService {
           specializations,
           services,
           blogs_reviewed: await this.doctorRepo.getBlogsReviewedByDoctor(
-            doctor?.id
+            doctor?.id,
+            blog_limit
           ),
           ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
           reviews:
@@ -3280,6 +3285,7 @@ class DoctorService {
                 return obj.purpose === "logo";
               });
 
+              visitingFacility.id = facility?.id;
               visitingFacility.logo =
                 facilityLogos.length > 0
                   ? {
@@ -3291,7 +3297,6 @@ class DoctorService {
                     }
                   : {};
 
-              visitingFacility.id = facility?.id;
               visitingFacility.name = facility?.name;
               visitingFacility.url =
                 facility?.status_id === 1
@@ -3386,12 +3391,20 @@ class DoctorService {
               visitingFacility.on_call = doctorVisits[0]?.on_call;
               visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
               visitingFacility.availability = doctorVisits[0]?.availability;
-
+              visitingFacility.rating =
+                await this.facilityRepo.getFacilityRatings(facility?.id);
+              visitingFacility.slots = {};
               if (facilitySlug === facSlugs.slice(0, 1)[0]) {
-                visitingFacility.slots = await this.getFacilitySlots(
-                  facility.id,
-                  docId
-                );
+                visitingFacility.slots =
+                  await this.utilityService.getFacilitySlots(
+                    facility.id,
+                    docId
+                  );
+              }
+              if (Object.keys(visitingFacility.slots).length > 0) {
+                visitingFacility.isSlotPresent = 1;
+              } else {
+                visitingFacility.isSlotPresent = 0;
               }
 
               result.push(visitingFacility);
@@ -4050,127 +4063,6 @@ class DoctorService {
       return result;
     } catch (error: any) {
       throw error;
-    }
-  }
-
-  async getFacilitySlots(facilityId, docId) {
-    try {
-      const docVisits = await this.utilityRepository.getDoctorVisits(
-        docId,
-        facilityId
-      );
-      let dayWiseSplit = {};
-      if (docVisits.visiting_hours?.display) {
-        const display = docVisits.visiting_hours.display;
-        console.log(display);
-        const daysMapping = {
-          Mon: "Monday",
-          Tue: "Tuesday",
-          Wed: "Wednesday",
-          Thu: "Thursday",
-          Fri: "Friday",
-          Sat: "Saturday",
-          Sun: "Sunday",
-        };
-        for (const key in display) {
-          if (display.hasOwnProperty(key)) {
-            const [days, time] = [key, display[key]];
-            const splittedTime: any[] = [];
-            time.forEach((range) => {
-              const [start, end] = range.split(" - ");
-              let current = parseTime(start);
-              const endTime = parseTime(end);
-              while (current <= endTime) {
-                splittedTime.push(`${formatTime(current)}`);
-                current = new Date(current.getTime() + 30 * 60000);
-              }
-            });
-
-            function parseTime(timeStr) {
-              const period = timeStr.slice(-2);
-              // Extract time without the period
-              let time = timeStr.slice(0, -2);
-              let [hours, minutes] = time.split(":").map(Number);
-
-              if (period === "pm" && hours !== 12) hours += 12;
-              if (period === "am" && hours === 12) hours = 0;
-              minutes = minutes || 0;
-
-              const date = new Date();
-              date.setHours(hours, minutes, 0, 0);
-
-              return date;
-            }
-
-            function formatTime(date) {
-              let hours = date.getHours();
-              let minutes = date.getMinutes();
-              const period = hours >= 12 ? "pm" : "am";
-
-              hours = hours % 12 || 12;
-              minutes = minutes < 10 ? "0" + minutes : minutes;
-
-              return `${hours}:${minutes} ${period}`;
-            }
-
-            // Split days by the hyphen to handle ranges (e.g., Mon-Sat)
-            const [startDay, endDay] = days.split("-");
-
-            // If there's no endDay, it means the schedule is for a single day
-            if (!endDay) {
-              dayWiseSplit[daysMapping[startDay]] = splittedTime;
-            } else {
-              let recording = false;
-              for (const day in daysMapping) {
-                if (day === startDay) {
-                  recording = true;
-                }
-                if (recording) {
-                  dayWiseSplit[daysMapping[day]] = splittedTime;
-                }
-                if (day === endDay) {
-                  recording = false;
-                }
-              }
-            }
-          }
-        }
-
-        function reorderDays(dayWiseSplit) {
-          let count = 0;
-          const daysOfWeek = [
-            "Sunday",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-          ];
-          const today = new Date();
-
-          const orderedDays = [
-            ...daysOfWeek.slice(today.getDay()),
-            ...daysOfWeek.slice(0, today.getDay()),
-          ];
-
-          const reorderedSplit = {};
-          orderedDays.forEach((day) => {
-            if (dayWiseSplit[day] && count < 4) {
-              reorderedSplit[day] = dayWiseSplit[day];
-              count++;
-            }
-          });
-
-          return reorderedSplit;
-        }
-
-        dayWiseSplit = reorderDays(dayWiseSplit);
-      }
-      console.log(dayWiseSplit);
-      return dayWiseSplit;
-    } catch (err: any) {
-      throw err;
     }
   }
 
