@@ -43,6 +43,146 @@ export default class UtilityService {
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
 
+  async getFacilitySlots(facilityId, docId) {
+    try {
+      const docVisits = await this.utilityRepository.getDoctorVisits(
+        docId,
+        facilityId
+      );
+      let dayWiseSplit = {};
+      if (docVisits.visiting_hours?.display) {
+        const display = docVisits.visiting_hours.display;
+        const daysMapping = {
+          Mon: "Monday",
+          Tue: "Tuesday",
+          Wed: "Wednesday",
+          Thu: "Thursday",
+          Fri: "Friday",
+          Sat: "Saturday",
+          Sun: "Sunday",
+        };
+        for (const key in display) {
+          if (display.hasOwnProperty(key)) {
+            const [days, time] = [key, display[key]];
+            const splittedTime: any[] = [];
+            time.forEach((range) => {
+              const [start, end] = range.split(" - ");
+              let current = parseTime(start);
+              const endTime = parseTime(end);
+
+              while (current <= endTime) {
+                splittedTime.push(`${formatTime(current)}`);
+                current = new Date(current.getTime() + 30 * 60000);
+              }
+            });
+
+            function parseTime(timeStr) {
+              timeStr = timeStr.toLowerCase();
+              const period = timeStr.slice(-2);
+              // Extract time without the period
+              let time = timeStr.slice(0, -2);
+              let [hours, minutes] = time.split(":").map(Number);
+
+              if (period === "pm" && hours !== 12) hours += 12;
+              if (period === "am" && hours === 12) hours = 0;
+              minutes = minutes || 0;
+
+              const date = new Date();
+              date.setHours(hours, minutes, 0, 0);
+
+              return date;
+            }
+
+            function formatTime(date) {
+              let hours = date.getHours();
+              let minutes = date.getMinutes();
+              const period = hours >= 12 ? "pm" : "am";
+
+              hours = hours % 12 || 12;
+              minutes = minutes < 10 ? "0" + minutes : minutes;
+
+              return `${hours}:${minutes} ${period}`;
+            }
+
+            // Split days by the hyphen to handle ranges (e.g., Mon-Sat)
+            const [startDay, endDay] = days.split("-");
+
+            // If there's no endDay, it means the schedule is for a single day
+            if (!endDay) {
+              dayWiseSplit[daysMapping[startDay]] = splittedTime;
+            } else {
+              let recording = false;
+              for (const day in daysMapping) {
+                if (day === startDay) {
+                  recording = true;
+                }
+                if (recording) {
+                  dayWiseSplit[daysMapping[day]] = splittedTime;
+                }
+                if (day === endDay) {
+                  recording = false;
+                }
+              }
+            }
+          }
+        }
+
+        function reorderDays(dayWiseSplit) {
+          let count = 0;
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const today = new Date();
+
+          const orderedDays = [
+            ...daysOfWeek.slice(today.getDay()),
+            ...daysOfWeek.slice(0, today.getDay()),
+          ];
+
+          const reorderedSplit = {};
+          orderedDays.forEach((day) => {
+            if (dayWiseSplit[day] && count < 6) {
+              const date = getNextDate(day);
+              reorderedSplit[date] = dayWiseSplit[day];
+              count++;
+            }
+          });
+
+          return reorderedSplit;
+        }
+
+        function getNextDate(dayOfWeek) {
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const resultDate = new Date();
+          const today = resultDate.getDay();
+          const targetDay = daysOfWeek.indexOf(dayOfWeek);
+          const dayDifference = (targetDay - today + 7) % 7;
+          resultDate.setDate(resultDate.getDate() + dayDifference);
+          return resultDate.toISOString().split("T")[0]; // Format: YYYY-MM-DD
+        }
+
+        dayWiseSplit = reorderDays(dayWiseSplit);
+      }
+      return dayWiseSplit;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
   async addReview(slug: string, body) {
     try {
       return await axios.put(
@@ -662,17 +802,17 @@ export default class UtilityService {
         type = ENTITY.CATEGORY;
         categoryObj = await this.categoryRepo.getCategoryById(category?.id);
       } else if (spec) {
-        categoryObj = (
-          await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.specializationRepo.getCategoriesBySpecializationId(spec.id)
+        // )?.[0];
         type = ENTITY.SPECIALIZATION;
         specializationObj = await this.specializationRepo.getSpecializationById(
           spec.id
         );
       } else if (service) {
-        categoryObj = (
-          await this.serviceRepo.getCategoriesByServiceId(service.id)
-        )?.[0];
+        // categoryObj = (
+        //   await this.serviceRepo.getCategoriesByServiceId(service.id)
+        // )?.[0];
         type = ENTITY.SERVICE;
         serviceObj = await this.serviceRepo.getServiceById(service.id);
       }
@@ -683,7 +823,7 @@ export default class UtilityService {
           specializationObj?.name ||
           serviceObj?.name ||
           null,
-        entityType: type?.toLowerCase() || null,
+        type: type?.toLowerCase() || null,
       };
     } catch (error: any) {
       throw error;
@@ -758,12 +898,15 @@ export default class UtilityService {
 
   async voteAnswer(answerId: number, type: string) {
     try {
-      if (type === Rating.UPVOTE || type === Rating.DOWNVOTE)
-        await this.utilityRepository.voteAnswer(answerId, type);
+      if (
+        type === Rating.UPVOTE ||
+        type === Rating.DOWNVOTE ||
+        type === Rating.REMOVEUPVOTE
+      )
+        return await this.utilityRepository.voteAnswer(answerId, type);
       else {
         throw new BadRequestException({ message: "Invalid Reaction Type" });
       }
-      return true;
     } catch (err: any) {
       throw err;
     }
@@ -803,6 +946,196 @@ export default class UtilityService {
     try {
       return (await this.utilityRepository.verifyUser(phone))?.affected || 0;
     } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async getDoctorDetails(facilityId: number, docSlug: string) {
+    try {
+      const doctorId = await this.utilityRepository.getDoctorIdBySlug(docSlug);
+      const doctor_specializations =
+        await this.utilityRepository.getDoctorSpecializations(doctorId.id);
+      const specializationsArr = doctor_specializations.map(
+        (spec) => spec?.name
+      );
+      const facility = await this.utilityRepository.getFacilityAddress(
+        facilityId
+      );
+      const address = this.getFullAddressLine(
+        facility?.address_line,
+        facility?.additional_address_line,
+        facility?.landmark
+      );
+      const docVisits = await this.utilityRepository.getDoctorVisits(
+        doctorId.id,
+        facilityId
+      );
+      let dayWiseSplit = {};
+      if (docVisits?.visiting_hours?.display) {
+        const display = docVisits.visiting_hours.display;
+        const daysMapping = {
+          Mon: "Monday",
+          Tue: "Tuesday",
+          Wed: "Wednesday",
+          Thu: "Thursday",
+          Fri: "Friday",
+          Sat: "Saturday",
+          Sun: "Sunday",
+        };
+        for (const key in display) {
+          if (display.hasOwnProperty(key)) {
+            const [days, time] = [key, display[key]];
+            const splittedTime: any[] = [];
+            time.forEach((range) => {
+              const [start, end] = range.split(" - ");
+              let current = parseTime(start);
+              const endTime = parseTime(end);
+              while (current <= endTime) {
+                splittedTime.push(`${formatTime(current)}`);
+                current = new Date(current.getTime() + 30 * 60000);
+              }
+            });
+
+            function parseTime(timeStr) {
+              const period = timeStr.slice(-2);
+              // Extract time without the period
+              let time = timeStr.slice(0, -2);
+              let [hours, minutes] = time.split(":").map(Number);
+
+              if (period === "pm" && hours !== 12) hours += 12;
+              if (period === "am" && hours === 12) hours = 0;
+              minutes = minutes || 0;
+
+              const date = new Date();
+              date.setHours(hours, minutes, 0, 0);
+
+              return date;
+            }
+
+            function formatTime(date) {
+              let hours = date.getHours();
+              let minutes = date.getMinutes();
+              const period = hours >= 12 ? "pm" : "am";
+
+              hours = hours % 12 || 12;
+              minutes = minutes < 10 ? "0" + minutes : minutes;
+
+              return `${hours}:${minutes} ${period}`;
+            }
+
+            // Split days by the hyphen to handle ranges (e.g., Mon-Sat)
+            const [startDay, endDay] = days.split("-");
+
+            // If there's no endDay, it means the schedule is for a single day
+            if (!endDay) {
+              dayWiseSplit[daysMapping[startDay]] = splittedTime;
+            } else {
+              let recording = false;
+              for (const day in daysMapping) {
+                if (day === startDay) {
+                  recording = true;
+                }
+                if (recording) {
+                  dayWiseSplit[daysMapping[day]] = splittedTime;
+                }
+                if (day === endDay) {
+                  recording = false;
+                }
+              }
+            }
+          }
+        }
+
+        function reorderDays(dayWiseSplit) {
+          let count = 0;
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const today = new Date();
+
+          const orderedDays = [
+            ...daysOfWeek.slice(today.getDay()),
+            ...daysOfWeek.slice(0, today.getDay()),
+          ];
+
+          const reorderedSplit = {};
+          orderedDays.forEach((day) => {
+            if (dayWiseSplit[day] && count < 6) {
+              const date = getNextDate(day);
+              reorderedSplit[date] = dayWiseSplit[day];
+              count++;
+            }
+          });
+
+          return reorderedSplit;
+        }
+
+        function getNextDate(dayOfWeek) {
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const resultDate = new Date();
+          const today = resultDate.getDay();
+          const targetDay = daysOfWeek.indexOf(dayOfWeek);
+          const dayDifference = (targetDay - today + 7) % 7;
+          resultDate.setDate(resultDate.getDate() + dayDifference);
+          return resultDate.toISOString().split("T")[0]; // Format: YYYY-MM-DD
+        }
+
+        dayWiseSplit = reorderDays(dayWiseSplit);
+      }
+      return {
+        doctor_specializations: specializationsArr,
+        facility_address: address,
+        slots: dayWiseSplit,
+        facility_name: facility.name,
+      };
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  async bookAppointment(body) {
+    try {
+      return await this.utilityRepository.bookAppointment(body);
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
+  getFullAddressLine(
+    address_line: string,
+    additional_address_line: string,
+    landmark: string
+  ) {
+    try {
+      let fullAddress = address_line ? address_line : " ";
+
+      if (additional_address_line && fullAddress.length > 0)
+        fullAddress = `${fullAddress}, ${additional_address_line}`;
+
+      if (additional_address_line && fullAddress.length === 0)
+        fullAddress = `${additional_address_line}`;
+
+      if (landmark && fullAddress.length > 0)
+        fullAddress = `${fullAddress}, ${landmark}`;
+
+      if (landmark && fullAddress.length === 0) fullAddress = `${landmark}`;
+
+      return fullAddress;
+    } catch (err) {
       throw err;
     }
   }

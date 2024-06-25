@@ -120,7 +120,7 @@ export default class QuestionAnswerService {
         date: question.updated_at,
         published_on: question.published_on,
         body: question.body,
-        slug: question.slug,
+        slug: question.slug.slug,
         anonymity: question.anonymity === 1 ? true : false,
         source_url: question.source_url,
         status:
@@ -654,6 +654,19 @@ export default class QuestionAnswerService {
                 return specialization?.name;
               }
             );
+            const upvotes = (
+              await this.questionAnswerRepo.getUpvoteCount(obj.id)
+            )?.upvote_count;
+
+            const downvotes = (
+              await this.questionAnswerRepo.getUpvoteCount(obj.id)
+            )?.downvote_count;
+            let averageRating: number = 0;
+            if (upvotes > 0 || downvotes > 0) {
+              averageRating =
+                (upvotes * 5 + downvotes * 1) / (upvotes + downvotes);
+              averageRating = parseFloat(averageRating.toFixed(1));
+            }
 
             return {
               id: obj.id,
@@ -662,7 +675,11 @@ export default class QuestionAnswerService {
                 new Date(obj.updated_at)
               )}`,
               date: obj.updated_at,
-              upvote_count: obj.upvote_count,
+              upvote_count: upvotes,
+              ratings: {
+                rating_count: upvotes + downvotes || 0,
+                average_rating: averageRating || 0,
+              },
               author: {
                 author_type: obj.author_type,
                 full_name:

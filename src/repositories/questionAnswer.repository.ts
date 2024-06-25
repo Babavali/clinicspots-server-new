@@ -95,6 +95,32 @@ class QuestionAnswerRepository {
     }
   }
 
+  async searchQuestions(keyword: string) {
+    try {
+      const questions = await getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.body AS body",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+        )
+        .where("question.body LIKE :keyword", { keyword: `%${keyword}%` })
+        .andWhere("question.status_id = 1")
+        .orderBy("question.updated_at", "DESC")
+        .limit(10)
+        .getRawMany();
+
+      return questions;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async questionListing(
     pageOptionsDto: PageOptionsDto,
     categoryObj?: GetSlugEntity
@@ -435,6 +461,21 @@ class QuestionAnswerRepository {
     }
   }
 
+  async getUpvoteCount(answerId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Answer, "answer")
+        .select([
+          "answer.upvotes AS upvote_count",
+          "answer.downvotes AS downvote_count",
+        ])
+        .where("answer.id = :answerId", { answerId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getAnswersOfQuestion(
     questionId: number,
     pageOptionsDto: PageOptionsDto
@@ -456,7 +497,6 @@ class QuestionAnswerRepository {
             "answer.author_id AS author_id",
             "answer.author_type AS author_type",
             "answer.updated_at AS updated_at",
-            "answer.upvotes AS upvote_count",
           ])
           .where("answer.question_id = :questionId", { questionId })
           .andWhere("answer.status_id = 1");

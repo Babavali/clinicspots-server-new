@@ -1,9 +1,10 @@
-import { appendFileSync, truncateSync } from "fs";
+import { appendFileSync, writeFileSync } from "fs";
 import fs from "fs";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Question } from "../entity";
 import moment from "moment";
 import EmailService from "../services/email.service";
+
 const Users = (id, body, created_at) => {
   // Remove special characters from the body
   const sanitizedBody = body
@@ -20,7 +21,7 @@ const Users = (id, body, created_at) => {
 
 function sendMail() {
   const emailService = new EmailService();
-  const from = "support@clinicspots.com";
+  const from = "support@clinicspots.info";
   const to = "mrigank@clinicspots.com";
   const cc = "priyanka@clinicspots.com";
 
@@ -67,7 +68,8 @@ export async function sendQuestionsOnMail() {
       })
       .getRawMany();
 
-    truncateSync("./questions.csv");
+    // Ensure the file exists and is truncated
+    writeFileSync("./questions.csv", "");
 
     questions.forEach((question) => {
       const { id, body, created_at } = question;

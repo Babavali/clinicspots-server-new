@@ -40,7 +40,6 @@ import { formatDate, sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import config from "../config";
 import { COUNTRY_ID } from "../utils/enums/location.enum";
-import logger from "../loaders/logger";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
@@ -75,6 +74,7 @@ class DoctorService {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
+  protected utilityRepository = container.cradle.utilityRepository;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -120,372 +120,443 @@ class DoctorService {
     docCount = 0
   ) {
     try {
-      // if (["ar", "fr", "de", "tr", "bn", "ru", "hi"].includes(langCode)) {
-      //   const translation = await this.getDoctorTranslated(
-      //     customPage?.id,
-      //     langCode
-      //   );
-      //   const content = await translation?.translation;
-      //   content.doctors.data = content.doctors.data.slice(
-      //     pageOptionsDto.skip,
-      //     pageOptionsDto.skip + pageOptionsDto?.perPage
-      //   );
-      //   return content;
-      // } else {
-      let specialization: GetSpecEntity = null;
-      let service: GetServiceEntity = null;
-      let doctors: any = [];
-      let metaData: MetaData = {
-        service: "",
-        specialization: "",
-        category: "",
-        city: "",
-        country: "",
-        area: "",
-        type_text: "",
-        geo_text: "",
-      };
-
+      let output;
       if (
-        [
-          DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
-          DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
-          DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-        ].includes(pageType)
+        ["ar", "fr", "de", "tr", "bn", "ru", "hi", "es", "te", "ta"].includes(
+          langCode
+        )
       ) {
-        specialization = await this.specializationRepo.getSpecializationById(
-          specializationOrService?.sluggable_id
+        const translation = await this.getDoctorTranslated(
+          customPage?.id,
+          langCode
         );
-      } else if (
-        [
-          DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-          DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
-          DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
-        ].includes(pageType)
-      ) {
-        service = await this.serviceRepo.getServiceById(
-          specializationOrService?.sluggable_id
-        );
+        const content = await translation?.translation;
+        if (content) {
+          const total = content.doctors.data.length;
+          content.doctors.meta = new PageMetaDto({ total, pageOptionsDto });
+          content.is_translated = true;
+          content.doctors.data = content.doctors.data.slice(
+            pageOptionsDto.skip,
+            pageOptionsDto.skip + pageOptionsDto?.perPage
+          );
+          output = content;
+        }
       }
+      if (!output) {
+        let specialization: GetSpecEntity = null;
+        let service: GetServiceEntity = null;
+        let doctors: any = [];
+        let metaData: MetaData = {
+          service: "",
+          specialization: "",
+          category: "",
+          city: "",
+          country: "",
+          area: "",
+          type_text: "",
+          geo_text: "",
+        };
 
-      metaData = await this.setMetaData({
-        specialization,
-        service,
-        metaData,
-        specializationOrService,
-        countryOrCityId: countryOrCity,
-        area,
-        pageType,
-      });
-      const filters = Object.values(filteringObj).filter(
-        (value) => value !== undefined
-      ).length;
-
-      if (filters > 0)
-        doctors = await this.doctorRepo.getDoctorListingWithFilter(
-          customPage,
-          { specializationOrService, countryOrCity, area, pageType },
-          pageOptionsDto,
-          langCode,
-          filteringObj,
-          isNew
-        );
-      else {
-        doctors = docCount
-          ? await this.doctorRepo.getAllDoctorListing(
-              customPage,
-              { specializationOrService, countryOrCity, area, pageType },
-              pageOptionsDto,
-              docCount
-            )
-          : await this.doctorRepo.getDoctorListingWithoutFilter(
-              customPage,
-              { specializationOrService, countryOrCity, area, pageType },
-              pageOptionsDto,
-              langCode,
-              isNew,
-              docCount
-            );
-      }
-      let ratingsTotal: number = 0;
-      let ratingsCount: number = 0;
-      const result: any = await Promise.all(
-        doctors.data.map(async (doctor) => {
-          await this.utilityService.updateViewCountInRedisCache(
-            doctor.id,
-            ENTITY.DOCTOR,
-            VIEWS_TYPE.IMPRESSION,
-            xPublicUrl,
-            pageOptionsDto.page
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          ].includes(pageType)
+        ) {
+          specialization = await this.specializationRepo.getSpecializationById(
+            specializationOrService?.sluggable_id
           );
-          doctor.memberships = [...new Set(doctor.memberships)];
-          doctor.educationsArr = [...new Set(doctor.educationsArr)];
-
-          doctor.experience = _.uniqBy(
-            doctor?.experience,
-            (obj: {
-              role: string;
-              organization: string;
-              started_at: string;
-              ended_at: string;
-            }) => obj.organization
-          ).map((experience) => {
-            return {
-              role: experience.role,
-              organization: experience.organization,
-              started_at: experience.started_at,
-              ended_at: experience.ended_at,
-            };
-          });
-
-          doctor.awards = _.uniqBy(
-            doctor?.awards,
-            (obj: { name: string; year: string }) => obj.name
-          ).map((award) => {
-            return {
-              name: award.name,
-              year: award.year,
-            };
-          });
-
-          doctor.facilities = _.uniqBy(
-            doctor?.facilities,
-            (obj: {
-              id: number;
-              name: string;
-              type: string;
-              slug: string;
-              status_id: number;
-              area_id: number;
-              city_id: number;
-              latitude: number;
-              longitude: number;
-              fee: number;
-              on_call: boolean;
-              city_name: string;
-              visiting_hours: string;
-            }) => obj.slug
-          ).map((facility) => {
-            return {
-              id: facility.id,
-              name: facility.name,
-              type: facility.type,
-              slug: facility.slug,
-              status_id: facility.status_id,
-              area_id: facility.area_id,
-              city_name: facility.city_name,
-              city_id: facility.city_id,
-              latitude: facility.latitude,
-              longitude: facility.longitude,
-              fee: facility.fee,
-              on_call: facility.on_call,
-              visiting_hours: facility.visiting_hours,
-            };
-          });
-          doctor.facilities = doctor?.facilities.filter(
-            (facility: { id: number }) => facility.id != null
+        } else if (
+          [
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
+            DOCTOR_LISTING_TYPE.SERVICE_COUNTRY.valueOf(),
+          ].includes(pageType)
+        ) {
+          service = await this.serviceRepo.getServiceById(
+            specializationOrService?.sluggable_id
           );
-          const rating: {
-            average_rating: number;
-            rating_count: number;
-          } = await this.getDoctorRatings(
-            doctor?.id,
-            Boolean(doctor?.promotion)
-          );
+        }
 
-          if (rating?.average_rating) {
-            ratingsTotal += rating?.average_rating * rating?.rating_count;
-            ratingsCount += rating?.rating_count;
-          }
-
-          const answers = await this.getAnswersOfDoctor(doctor?.id);
-          const answer: {
-            answer_count: number;
-            answer_url: string | null;
-          } = {
-            answer_count: answers.length,
-            answer_url:
-              answers.length > 4
-                ? `/doctor/${doctor?.doctorSlug}/questions`
-                : null,
-          };
-
-          return {
-            id: doctor.id,
-            filtered_doctor: doctor.filteredDoctor,
-            full_name:
-              langCode === "en"
-                ? doctor?.middle_name
-                  ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                  : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`
-                : await this.getDoctorTranslated(doctor.id, langCode)
-                    .then((res) => {
-                      if (res)
-                        return res.translation?.middle_name
-                          ? `${res.translation?.first_name} ${res.translation?.middle_name} ${res.translation?.last_name}`
-                          : `${res.translation?.first_name} ${res.translation?.last_name}`;
-                      else
-                        return doctor?.middle_name
-                          ? `${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                          : `${doctor?.first_name} ${doctor?.last_name}`;
-                    })
-                    .catch((err) => {
-                      logger.error(err);
-                    }),
-            slug: doctor?.doctorSlug,
-            city: { id: doctor?.city_id, name: doctor?.city_name },
-            url: `/doctor/${doctor?.doctorSlug}`,
-            bio: null,
-            text_info: doctor?.custom_page_meta?.text_info,
-            // TODO (Cache and make it more optimize)
-            auto_text_info: await this.getDoctorTextInfo(doctor),
-            gender: doctor?.gender,
-            promotion: Boolean(doctor?.promotion),
-            website: doctor?.website,
-            display_picture: doctor?.media
-              ? {
-                  url: getImageUrl(doctor.media, "doctor_listing", deviceType),
-                  alt_text: `${doctor.first_name}'s logo`,
-                }
-              : {},
-            calling_number: doctor?.phone || doctor?.docPhone || null,
-            memberships:
-              doctor?.memberships?.length > 0 ? doctor?.memberships : [],
-            emails: doctor?.email || null,
-            educations:
-              doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
-            experience: this.getDoctorExperience(doctor?.start_year),
-            specializations: await this.fetchDoctorSpecializations(doctor.id),
-            services: null,
-            facilities:
-              pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
-                ? await this.getFacilitiesVisited(
-                    doctor.id,
-                    doctor?.facilities,
-                    countryOrCity,
-                    area
-                  )
-                : await this.getFacilitiesVisited(
-                    doctor.id,
-                    doctor?.facilities
-                  ),
-            ratings: rating,
-            answers: answer,
-          };
-        })
-      );
-
-      const internalLinkings = await Promise.all([
-        // this.getNearbyAreaLinks(
-        //   metaData,
-        //   service,
-        //   specialization,
-        //   area,
-        //   pageType
-        // ),
-        this.getSpecializationLinksByLocation(
-          service,
-          specialization,
-          countryOrCity,
-          pageType
-        ),
-        this.getListingLocationBasedLinks(
-          service,
-          specialization,
-          countryOrCity,
-          pageType
-        ),
-        this.getServiceBasedLinks(
-          service,
-          specialization,
-          pageType,
-          countryOrCity
-        ),
-        this.getRelatedSpecializationLocationLinks(
+        metaData = await this.setMetaData({
           specialization,
           service,
-          countryOrCity,
-          pageType,
-          area
-        ),
-      ]);
-
-      return {
-        doctors: {
-          data: result,
-          meta: doctors.meta,
-        },
-        ratings: {
-          average_rating: Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
-          rating_count: ratingsCount,
-        },
-        listing_type: pageType,
-        title: this.getListingPageTitle(customPage, metaData),
-        page_heading: this.getPageHeading(customPage, metaData),
-        description: this.getListingPageDescription(
-          customPage,
           metaData,
-          pageType
-        ),
-        robots: this.robots(pageOptionsDto, customPage, doctors),
-        canonical_url: getCanonicalUrl(xPublicUrl),
-        top_content: customPage?.meta_data?.top_content || null,
-        bottom_content: customPage?.meta_data?.bottom_content || null,
-        lead_templates: await this.getListingLeadTemplates(customPage),
-        content_sections: {
-          heading: `More about ${service?.name || specialization?.name}`,
-          sections: [],
-        },
-        breadcrumbs: await this.getBreadcrumbsOfListing(
-          metaData,
-          pageType,
           specializationOrService,
-          countryOrCity,
-          area
-        ),
-        lead_form_source: await this.getLeadFormSource(specialization, service),
-        custom_links: await this.getCustomListingLinks(customPage),
-        related_faqs: await this.getListingFaqs(specializationOrService),
-        related_questions: await this.getRelatedQuestions(
-          specialization,
-          service,
-          specializationOrService
-        ),
-        entity: await this.utilityService.getEntity(
-          null,
-          specialization,
-          service
-        ),
-        related_cost_pages: await this.getRelatedCostPages(
-          service,
-          specialization,
+          countryOrCityId: countryOrCity,
+          area,
           pageType,
-          countryOrCity,
-          specializationOrService
-        ),
-        internal_linkings: internalLinkings,
-        youtube_details: customPage?.youtube_details || {},
-      };
-      //}
+        });
+        const filters = Object.values(filteringObj).filter(
+          (value) => value !== undefined
+        ).length;
+
+        if (filters > 0)
+          doctors = await this.doctorRepo.getDoctorListingWithFilter(
+            customPage,
+            { specializationOrService, countryOrCity, area, pageType },
+            pageOptionsDto,
+            filteringObj,
+            isNew
+          );
+        else {
+          doctors = docCount
+            ? await this.doctorRepo.getAllDoctorListing(
+                customPage,
+                { specializationOrService, countryOrCity, area, pageType },
+                pageOptionsDto,
+                docCount
+              )
+            : await this.doctorRepo.getDoctorListingWithoutFilter(
+                customPage,
+                { specializationOrService, countryOrCity, area, pageType },
+                pageOptionsDto,
+                isNew
+              );
+        }
+        let ratingsTotal: number = 0;
+        let ratingsCount: number = 0;
+        const result: any = await Promise.all(
+          doctors.data.map(async (doctor) => {
+            await this.utilityService.updateViewCountInRedisCache(
+              doctor.id,
+              ENTITY.DOCTOR,
+              VIEWS_TYPE.IMPRESSION,
+              xPublicUrl,
+              pageOptionsDto.page
+            );
+            doctor.memberships = [...new Set(doctor.memberships)];
+            doctor.educationsArr = [...new Set(doctor.educationsArr)];
+
+            doctor.experience = _.uniqBy(
+              doctor?.experience,
+              (obj: {
+                role: string;
+                organization: string;
+                started_at: string;
+                ended_at: string;
+              }) => obj.organization
+            ).map((experience) => {
+              return {
+                role: experience.role,
+                organization: experience.organization,
+                started_at: experience.started_at,
+                ended_at: experience.ended_at,
+              };
+            });
+
+            doctor.awards = _.uniqBy(
+              doctor?.awards,
+              (obj: { name: string; year: string }) => obj.name
+            ).map((award) => {
+              return {
+                name: award.name,
+                year: award.year,
+              };
+            });
+
+            doctor.facilities = _.uniqBy(
+              doctor?.facilities,
+              (obj: {
+                id: number;
+                name: string;
+                type: string;
+                slug: string;
+                status_id: number;
+                area_id: number;
+                city_id: number;
+                latitude: number;
+                longitude: number;
+                fee: number;
+                on_call: boolean;
+                city_name: string;
+                visiting_hours: string;
+              }) => obj.slug
+            ).map((facility) => {
+              return {
+                id: facility.id,
+                name: facility.name,
+                type: facility.type,
+                slug: facility.slug,
+                status_id: facility.status_id,
+                area_id: facility.area_id,
+                city_name: facility.city_name,
+                city_id: facility.city_id,
+                latitude: facility.latitude,
+                longitude: facility.longitude,
+                fee: facility.fee,
+                on_call: facility.on_call,
+                visiting_hours: facility.visiting_hours,
+              };
+            });
+            doctor.facilities = doctor?.facilities.filter(
+              (facility: { id: number }) => facility.id != null
+            );
+
+            doctor.registrations = _.uniqBy(
+              Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+              (obj: { registration_number: string }) => obj.registration_number
+            );
+
+            for (const registration of doctor?.registrations || []) {
+              if (
+                typeof registration === "object" &&
+                registration.year_registered
+              ) {
+                registration.year_registered = await this.convertYearToNumber(
+                  registration.year_registered
+                );
+              }
+            }
+            const rating: {
+              average_rating: number;
+              rating_count: number;
+            } = await this.getDoctorRatings(
+              doctor?.id,
+              Boolean(doctor?.promotion)
+            );
+
+            if (rating?.average_rating) {
+              ratingsTotal += rating?.average_rating * rating?.rating_count;
+              ratingsCount += rating?.rating_count;
+            }
+
+            const answers = await this.getAnswersOfDoctor(doctor?.id);
+            const answer: {
+              answer_count: number;
+              answer_url: string | null;
+            } = {
+              answer_count: answers.length,
+              answer_url:
+                answers.length > 4
+                  ? `/doctor/${doctor?.doctorSlug}/questions`
+                  : null,
+            };
+
+            return {
+              id: doctor.id,
+              filtered_doctor: doctor.filteredDoctor,
+              full_name: doctor?.middle_name
+                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
+                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+              slug: doctor?.doctorSlug,
+              city: { id: doctor?.city_id, name: doctor?.city_name },
+              url: `/doctor/${doctor?.doctorSlug}`,
+              bio: null,
+              registrations: doctor?.registrations[0]?.registration_number
+                ? doctor?.registrations
+                : [],
+              text_info: doctor?.custom_page_meta?.text_info,
+              // TODO (Cache and make it more optimize)
+              auto_text_info: await this.getDoctorTextInfo(doctor),
+              gender: doctor?.gender,
+              promotion: Boolean(doctor?.promotion),
+              website: doctor?.website,
+              display_picture: doctor?.media
+                ? {
+                    url: getImageUrl(
+                      doctor.media,
+                      "doctor_listing",
+                      deviceType
+                    ),
+                    alt_text: `${doctor.first_name}'s logo`,
+                  }
+                : {},
+              calling_number: doctor?.phone || doctor?.docPhone || null,
+              whatsapp_number: doctor?.whatsapp_number || null,
+              memberships:
+                doctor?.memberships?.length > 0 ? doctor?.memberships : [],
+              emails: doctor?.email || null,
+              educations:
+                doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
+              experience: this.getDoctorExperience(doctor?.start_year),
+              experiences:
+                doctor?.experience.length > 0 ? doctor.experience : [],
+              specializations: await this.fetchDoctorSpecializations(doctor.id),
+              services: null,
+              facilities:
+                pageType.indexOf("city") > -1 || pageType.indexOf("area") > -1
+                  ? await this.getFacilitiesVisited(
+                      doctor.id,
+                      doctor?.facilities,
+                      countryOrCity,
+                      area
+                    )
+                  : await this.getFacilitiesVisited(
+                      doctor.id,
+                      doctor?.facilities
+                    ),
+              ratings: rating,
+              answers: answer,
+            };
+          })
+        );
+
+        const internalLinkings = await Promise.all([
+          // this.getNearbyAreaLinks(
+          //   metaData,
+          //   service,
+          //   specialization,
+          //   area,
+          //   pageType
+          // ),
+          this.getSpecializationLinksByLocation(
+            service,
+            specialization,
+            countryOrCity,
+            pageType
+          ),
+          this.getListingLocationBasedLinks(
+            service,
+            specialization,
+            countryOrCity,
+            pageType
+          ),
+          this.getServiceBasedLinks(
+            service,
+            specialization,
+            pageType,
+            countryOrCity
+          ),
+          this.getRelatedSpecializationLocationLinks(
+            specialization,
+            service,
+            countryOrCity,
+            pageType,
+            area
+          ),
+        ]);
+
+        return {
+          doctors: {
+            data: result,
+            meta: doctors.meta,
+          },
+          ratings: {
+            average_rating:
+              Math.ceil(100 * (ratingsTotal / ratingsCount)) / 100,
+            rating_count: ratingsCount,
+          },
+          listing_type: pageType,
+          title: this.getListingPageTitle(customPage, metaData),
+          page_heading: this.getPageHeading(customPage, metaData),
+          description: this.getListingPageDescription(
+            customPage,
+            metaData,
+            pageType
+          ),
+          robots: this.robots(pageOptionsDto, customPage, doctors),
+          canonical_url: getCanonicalUrl(xPublicUrl),
+          top_content: customPage?.meta_data?.top_content || null,
+          bottom_content: customPage?.meta_data?.bottom_content || null,
+          lead_templates: await this.getListingLeadTemplates(customPage),
+          content_sections: {
+            heading: `More about ${service?.name || specialization?.name}`,
+            sections: [],
+          },
+          breadcrumbs: await this.getBreadcrumbsOfListing(
+            metaData,
+            pageType,
+            specializationOrService,
+            countryOrCity,
+            area
+          ),
+          lead_form_source: await this.getLeadFormSource(
+            specialization,
+            service
+          ),
+          custom_links: await this.getCustomListingLinks(customPage),
+          related_faqs: await this.getListingFaqs(specializationOrService),
+          related_questions: await this.getRelatedQuestions(
+            specialization,
+            service,
+            specializationOrService
+          ),
+          entity: await this.utilityService.getEntity(
+            null,
+            specialization,
+            service
+          ),
+          related_cost_pages: await this.getRelatedCostPages(
+            service,
+            specialization,
+            pageType,
+            countryOrCity,
+            specializationOrService
+          ),
+          internal_linkings: internalLinkings,
+          youtube_details: customPage?.youtube_details || {},
+          is_translated: await this.getIsDoctorListingTranslated(
+            customPage?.id
+          ),
+        };
+      }
+      return output;
     } catch (error: any) {
       throw error;
     }
   }
 
-  async getDoctorTranslated(docId: number | undefined, langCode: string) {
-    const doc = await getQueryManager()
-      .createQueryBuilder(Translation1, "translation1")
-      .select(["translation1.translation AS translation"])
-      .where(
-        "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
-        { docId }
-      )
-      .andWhere("translation1.language_code = :langCode", { langCode })
-      .getRawOne();
+  async getIsDoctorListingTranslated(docId: number | undefined) {
+    try {
+      if (docId) {
+        const doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select("translation1.id AS id")
+          .where(
+            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+            { docId }
+          )
+          .getRawOne();
 
-    this.utilityService.parseJSONFields(doc);
-    if (doc?.translation) return doc;
-    else return null;
+        if (doc) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorTranslated(docId: number | undefined, langCode: string) {
+    try {
+      const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.DOCTOR, this.getDoctorTranslated.name);
+        const doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select(["translation1.translation AS translation"])
+          .where(
+            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+            { docId }
+          )
+          .andWhere("translation1.language_code = :langCode", { langCode })
+          .getRawOne();
+
+        this.utilityService.parseJSONFields(doc);
+        if (doc?.translation) {
+          await redisClient.set(redisKey, JSON.stringify(doc), {
+            EX: EXPIRY.ONE_DAY,
+          });
+          return doc;
+        } else {
+          return null;
+        }
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getSpecializationLinksByLocation(
@@ -1542,7 +1613,7 @@ class DoctorService {
   }
 
   robots(
-    pageOptionsDto: PageOptionsDto,
+    _pageOptionsDto: PageOptionsDto,
     customPage: Page | undefined,
     doctors: { data: {}[] }
   ): string {
@@ -1552,7 +1623,7 @@ class DoctorService {
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-    if (doctors?.data?.length < 4 && pageOptionsDto.page === 1) {
+    if (doctors?.data?.length < 4) {
       return "nofollow, noindex";
     }
 
@@ -2186,12 +2257,16 @@ class DoctorService {
     doctorSlug: string,
     deviceType: string,
     review_limit?: number,
-    previousURL?: any
+    previousURL?: any,
+    blog_limit?: number
   ) {
     try {
       let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_SLUG}:${doctorSlug}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
       if (review_limit) {
         redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
+      }
+      if (blog_limit) {
+        redisKey += `:${ASSISTED_KEYS.BLOG_LIMIT}#${blog_limit}`;
       }
 
       const cacheResults = await redisClient.get(redisKey);
@@ -2325,12 +2400,13 @@ class DoctorService {
               }
             : {},
           calling_number: doctor?.phones[0] || doctor?.phone || null,
+          whatsapp_number: doctor?.whatsapp_number || null,
           patient_stories: doctor?.patientStories[0]?.url
             ? doctor?.patientStories
             : [],
           emails: doctor?.emails[0] || null,
           phones: doctor?.phones[0] || doctor?.phone || null,
-          answers: await this.getAnswersOfDoctor(doctor?.id, 10),
+          answers: await this.getAnswersOfDoctor(doctor?.id, 5),
           memberships: doctor?.memberships[0] ? doctor?.memberships : [],
           awards: doctor?.awards[0]?.name ? doctor?.awards : [],
           registrations: doctor?.registrations[0]?.registration_number
@@ -2348,7 +2424,8 @@ class DoctorService {
           specializations,
           services,
           blogs_reviewed: await this.doctorRepo.getBlogsReviewedByDoctor(
-            doctor?.id
+            doctor?.id,
+            blog_limit
           ),
           ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
           reviews:
@@ -3207,6 +3284,7 @@ class DoctorService {
                 return obj.purpose === "logo";
               });
 
+              visitingFacility.id = facility?.id;
               visitingFacility.logo =
                 facilityLogos.length > 0
                   ? {
@@ -3218,7 +3296,6 @@ class DoctorService {
                     }
                   : {};
 
-              visitingFacility.id = facility?.id;
               visitingFacility.name = facility?.name;
               visitingFacility.url =
                 facility?.status_id === 1
@@ -3313,6 +3390,21 @@ class DoctorService {
               visitingFacility.on_call = doctorVisits[0]?.on_call;
               visitingFacility.visiting_hours = doctorVisits[0]?.visiting_hours;
               visitingFacility.availability = doctorVisits[0]?.availability;
+              visitingFacility.rating =
+                await this.facilityRepo.getFacilityRatings(facility?.id);
+              visitingFacility.slots = {};
+              if (facilitySlug === facSlugs.slice(0, 1)[0]) {
+                visitingFacility.slots =
+                  await this.utilityService.getFacilitySlots(
+                    facility.id,
+                    docId
+                  );
+              }
+              if (Object.keys(visitingFacility.slots).length > 0) {
+                visitingFacility.isSlotPresent = 1;
+              } else {
+                visitingFacility.isSlotPresent = 0;
+              }
 
               result.push(visitingFacility);
             }

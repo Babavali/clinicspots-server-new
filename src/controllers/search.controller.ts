@@ -18,6 +18,7 @@ class SearchController {
     this.searchFacilityById = this.searchFacilityById.bind(this);
     this.searchAssociatedFacilitiesByDoctorId =
       this.searchAssociatedFacilitiesByDoctorId.bind(this);
+    this.searchQuestions = this.searchQuestions.bind(this);
   }
 
   async search(req: CustomRequest, res: Response) {
@@ -37,7 +38,12 @@ class SearchController {
   async searchServices(req: CustomRequest, res: Response) {
     try {
       const keyword = req.query?.keyword;
-      const result = await this.searchService.searchServices(keyword as string);
+      const doctorId = parseInt(req.query?.doctor_id as string, 10);
+
+      const result = await this.searchService.searchServices(
+        keyword as string,
+        doctorId
+      );
       return sendResponse(
         res,
         { success: true, data: result },
@@ -121,6 +127,22 @@ class SearchController {
       const doctorId = req.params?.id;
       const result = await this.searchService.searchFacilityById(
         doctorId as string
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchQuestions(req: CustomRequest, res: Response) {
+    try {
+      const keyword = req.query?.keyword;
+      const result = await this.searchService.searchQuestions(
+        keyword as string
       );
       return sendResponse(
         res,

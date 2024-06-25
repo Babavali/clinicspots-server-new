@@ -172,7 +172,6 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en",
     filteringObj: FilteringObj,
     isNew: number
   ) {
@@ -180,9 +179,9 @@ class DoctorRepository {
       let key: string = "";
 
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       }
       key = attchFilteringObjToRedisKey(key, filteringObj);
 
@@ -420,6 +419,7 @@ class DoctorRepository {
               "doctor.gender AS gender",
               "doctor.email AS email",
               "doctor.phone AS docPhone",
+              "doctor.whatsapp_number AS whatsapp_number",
               "docPhone.phone AS phone",
               "doctor.website AS website",
               "doctor.bio AS bio",
@@ -430,6 +430,7 @@ class DoctorRepository {
               "doctor.start_year AS start_year",
               "media.name AS media",
               "docSlug.slug AS doctorSlug",
+              "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
               "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
               "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
@@ -462,6 +463,7 @@ class DoctorRepository {
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin("doctor.doctor_education", "docEducation")
             .leftJoin("doctor.doctor_experience", "doctorExperience")
+            .leftJoin("doctor.doctor_registration", "docRegistration")
             .where("doctor.id IN (:...ResultedDoctorIds)", {
               ResultedDoctorIds,
             })
@@ -514,8 +516,6 @@ class DoctorRepository {
             customPage,
             { specializationOrService, countryOrCity, area, pageType },
             pageOptionsDto,
-            langCode,
-            0,
             0,
             doctorIds,
             total
@@ -567,9 +567,7 @@ class DoctorRepository {
       pageType: string;
     },
     pageOptionsDto: PageOptionsDto,
-    langCode: string = "en",
     isNew: number,
-    docCount: any,
     doctorIds?: number[],
     total?: number
   ) {
@@ -577,9 +575,9 @@ class DoctorRepository {
       let key: string = "";
       let count = total || 0;
       if (area?.id) {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.AREA_ID}#${area.id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       } else {
-        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+        key = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.SPECIALIZATION_OR_SERVICE}#${specializationOrService?.sluggable_type}#${specializationOrService?.slug}#${specializationOrService?.sluggable_id}:${ASSISTED_KEYS.COUNTRY_ID_OR_CITY_ID}#${countryOrCity}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
       }
       if (doctorIds && doctorIds.length > 0) {
         key += `:${ASSISTED_KEYS.DOCTOR_IDS}#${doctorIds}`;
@@ -783,98 +781,47 @@ class DoctorRepository {
             .orWhere("doctor.id IN (:...orderedDoctorIds)", {
               orderedDoctorIds,
             });
-          // if (pageOptionsDto?.page === 1)
-          //   doctors = doctors.orWhere("doctor.id IN (:...orderedDoctorIds)", {
-          //     orderedDoctorIds,
-          //   });
         }
 
         if (doctorIds && doctorIds?.length > 0) {
           doctors.andWhere("doctor.id NOT IN (:...doctorIds)", { doctorIds });
         }
-        let ResultedDoctors = await doctors
+        let ResultedDoctors: any = doctors
           .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
           // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
           .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
-          .groupBy("doctor.id")
-          .addOrderBy("doctor.start_year", "ASC")
-          .getRawMany();
+          .groupBy("doctor.id");
 
-        // ResultedDoctors.forEach((obj) =>
-        //   this.utilityService.parseJSONFields(obj)
-        // );
-        let ResultedDoctorIds = _.map(ResultedDoctors, "id");
-        if (!docCount) {
-          ResultedDoctorIds = ResultedDoctorIds.slice(
-            pageOptionsDto.skip,
-            count
-              ? pageOptionsDto.skip + pageOptionsDto?.perPage - count
-              : pageOptionsDto.skip + pageOptionsDto?.perPage
+        if (
+          [
+            DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+            DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+          ].includes(pageType) &&
+          area
+        ) {
+          firstLevelAreaIds = [...firstLevelAreaIds, area.id];
+          ResultedDoctors = ResultedDoctors.addOrderBy(
+            `field(facility.area_id, ${firstLevelAreaIds}) DESC, doctor.start_year`
           );
         } else {
-          ResultedDoctorIds = ResultedDoctorIds.slice(0, 50);
+          ResultedDoctors = ResultedDoctors.addOrderBy(
+            "doctor.start_year",
+            "ASC"
+          );
         }
+
+        ResultedDoctors = await ResultedDoctors.getRawMany();
+
+        let ResultedDoctorIds = _.map(ResultedDoctors, "id");
+
+        ResultedDoctorIds = ResultedDoctorIds.slice(
+          pageOptionsDto.skip,
+          count
+            ? pageOptionsDto.skip + pageOptionsDto?.perPage - count
+            : pageOptionsDto.skip + pageOptionsDto?.perPage
+        );
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
-          // doctorsArr = getQueryManager()
-          //   .createQueryBuilder(Doctor, "doctor")
-          //   .select([
-          //     "doctor.id AS id",
-          //     "0 AS filteredDoctor ",
-          //     "doctor.title_name AS title_name",
-          //     "doctor.first_name AS first_name",
-          //     "doctor.middle_name AS middle_name",
-          //     "doctor.last_name AS last_name",
-          //     "doctor.gender AS gender",
-          //     "doctor.email AS email",
-          //     "doctor.phone AS docPhone",
-          //     "docPhone.phone AS phone",
-          //     "doctor.website AS website",
-          //     "doctor.bio AS bio",
-          //     "doctor.autogenerated_bio AS autogenerated_bio",
-          //     "doctor.promotion AS promotion",
-          //     "doctor.city_id AS city_id",
-          //     "city.name AS city_name",
-          //     "doctor.start_year AS start_year",
-          //     "media.name AS media",
-          //     "docSlug.slug AS doctorSlug",
-          //     "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
-          //     "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
-          //     "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
-          //     "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
-          //   ])
-          //   .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
-          //   .leftJoin(
-          //     Media,
-          //     "media",
-          //     "media.entity_id = doctor.id AND media.entity_type = :type",
-          //     { type: REVIEW_ENTITY_TYPE.DOCTOR }
-          //   )
-          //   .innerJoin(
-          //     "doctor.slug",
-          //     "docSlug",
-          //     "docSlug.sluggable_type = 'Doctor'"
-          //   )
-          //   .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-          //   // *left join and not inner join as sometimes doctors are promoted even if they don't have facility
-          //   .leftJoin(
-          //     Facility,
-          //     "facility",
-          //     "docVisit.facility_id = facility.id"
-          //   )
-          //   .leftJoin(
-          //     "facility.slug",
-          //     "facilitySlug",
-          //     "facilitySlug.sluggable_type = 'Facility'"
-          //   )
-          //   .leftJoin(City, "city", "city.id = facility.city_id")
-          //   .leftJoin("doctor.doctor_education", "docEducation")
-          //   .leftJoin("doctor.doctor_experience", "doctorExperience")
-          //   .where("doctor.id IN (:...ResultedDoctorIds)", {
-          //     ResultedDoctorIds,
-          //   })
-          //   .andWhere("doctor.status_id = 1");
-
           for (let i = 0; i < ResultedDoctorIds.length; i++) {
             const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.DOCTOR_ID}#${ResultedDoctorIds[i]}}`;
             const cacheResults = await redis.get(redisKey);
@@ -898,6 +845,7 @@ class DoctorRepository {
                   "doctor.gender AS gender",
                   "doctor.email AS email",
                   "doctor.phone AS docPhone",
+                  "doctor.whatsapp_number AS whatsapp_number",
                   "docPhone.phone AS phone",
                   "doctor.website AS website",
                   "doctor.bio AS bio",
@@ -908,6 +856,7 @@ class DoctorRepository {
                   "doctor.start_year AS start_year",
                   "media.name AS media",
                   "docSlug.slug AS doctorSlug",
+                  "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
                   "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
                   "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
                   "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
@@ -948,6 +897,7 @@ class DoctorRepository {
                 .leftJoin(City, "city", "city.id = facility.city_id")
                 .leftJoin("doctor.doctor_education", "docEducation")
                 .leftJoin("doctor.doctor_experience", "doctorExperience")
+                .leftJoin("doctor.doctor_registration", "docRegistration")
                 .where("doctor.id = :doctorId", {
                   doctorId: ResultedDoctorIds[i],
                 })
@@ -965,45 +915,23 @@ class DoctorRepository {
               (a, b) =>
                 orderedDoctorIds.indexOf(b.id) - orderedDoctorIds.indexOf(a.id)
             );
-          } else {
-            if (
-              [
-                DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-                DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-              ].includes(pageType)
-            ) {
-              doctorsArr = doctorsArr.sort(
-                (a, b) => b.doctor?.points - a.doctor?.points
-              );
-            } else {
-              doctorsArr = doctorsArr.sort(
-                (a, b) => a.doctor?.start_year - b.doctor?.start_year
-              );
-            }
           }
-
-          // if (orderedDoctorIds.length > 0) {
-          //   doctorsArr = doctorsArr.orderBy(
-          //     `field(doctor.id, ${ResultedDoctorIds})`
+          // else {
+          // if (
+          //   [
+          //     DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
+          //     DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
+          //   ].includes(pageType)
+          // ) {
+          //   doctorsArr = doctorsArr.sort(
+          //     (a, b) => b.doctor?.points - a.doctor?.points
           //   );
           // } else {
-          //   if (
-          //     [
-          //       DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
-          //       DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
-          //     ].includes(pageType)
-          //   )
-          //     doctorsArr = doctorsArr.orderBy("doctor.points", "DESC");
-          //   else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
+          //   doctorsArr = doctorsArr.sort(
+          //     (a, b) => a.doctor?.start_year - b.doctor?.start_year
+          //   );
           // }
-
-          // doctorsArr = await doctorsArr
-          //   .groupBy("doctor.id")
-          //   .offset(pageOptionsDto?.skip)
-          //   .limit(
-          //     count ? pageOptionsDto?.perPage - count : pageOptionsDto?.perPage
-          //   )
-          //   .execute();
+          // }
 
           doctorsArr.forEach((obj) => this.utilityService.parseJSONFields(obj));
           doctorsArr = doctorsArr.map((doctor: Doctor) => {
@@ -1336,6 +1264,7 @@ class DoctorRepository {
               "doctor.gender AS gender",
               "doctor.email AS email",
               "doctor.phone AS docPhone",
+              "doctor.whatsapp_number AS whatsapp_number",
               "docPhone.phone AS phone",
               "doctor.website AS website",
               "doctor.bio AS bio",
@@ -1347,6 +1276,7 @@ class DoctorRepository {
               "media.name AS media",
               "docSlug.slug AS doctorSlug",
               "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+              "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
               "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
               "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
@@ -1378,6 +1308,7 @@ class DoctorRepository {
             .leftJoin(City, "city", "city.id = facility.city_id")
             .leftJoin("doctor.doctor_education", "docEducation")
             .leftJoin("doctor.doctor_experience", "doctorExperience")
+            .leftJoin("doctor.doctor_registration", "docRegistration")
             .where("doctor.id = :doctorId", {
               doctorId: ResultedDoctorIds[i],
             })
@@ -1451,7 +1382,10 @@ class DoctorRepository {
     }
   }
 
-  async getBlogsReviewedByDoctor(doctorId: number) {
+  async getBlogsReviewedByDoctor(
+    doctorId: number,
+    blog_limit: number | undefined
+  ) {
     try {
       let result: GetBlogEntity[] = [];
 
@@ -1466,7 +1400,7 @@ class DoctorRepository {
         } else {
           logCacheMiss(ENTITY.CATEGORY, this.getBlogsReviewedByDoctor.name);
 
-          const blogPages = await getQueryManager()
+          let blogPages: any = await getQueryManager()
             .createQueryBuilder(Blog, "blog")
             .select([
               "blog.id AS id",
@@ -1484,9 +1418,13 @@ class DoctorRepository {
             .where("page.is_active = 1")
             .andWhere("blog.status_id = 1")
             .andWhere("blog.reviewed_by = :doctorId", { doctorId })
-            .groupBy("blog.id")
-            .limit(5)
-            .getRawMany();
+            .groupBy("blog.id");
+
+          if (blog_limit) {
+            blogPages = await blogPages.limit(blog_limit).getRawMany();
+          } else {
+            blogPages = await blogPages.getRawMany();
+          }
 
           // blogPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
 
@@ -1572,6 +1510,7 @@ class DoctorRepository {
             "doctor.info AS info",
             "doctor.autogenerated_bio AS autogenerated_bio",
             "doctor.phone AS phone",
+            "doctor.whatsapp_number AS whatsapp_number",
             "doctor.city_id AS city_id",
             "doctor.website AS website",
             "doctor.bio AS bio",
@@ -1954,6 +1893,8 @@ class DoctorRepository {
               "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
+              "JSON_ARRAYAGG(docPhone.phone) AS phones",
+              "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
             ])
             .leftJoin(
@@ -1966,10 +1907,11 @@ class DoctorRepository {
               "slug",
               "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
             )
+            .leftJoin("doctor.doctor_phone", "docPhone")
             .where("doctor.id = :id", { id })
             .getRawOne();
 
-          // this.utilityService.parseJSONFields(result);
+          this.utilityService.parseJSONFields(result);
 
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
@@ -2454,6 +2396,23 @@ class DoctorRepository {
       }
     }
     return doctorQueryBuilder;
+  }
+
+  async getDoctorIdBySlug(docSlug: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select("doctor.id AS id")
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.slug = :docSlug and slug.sluggable_type = 'Doctor'",
+          { docSlug }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
   }
 }
 
