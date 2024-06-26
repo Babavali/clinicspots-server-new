@@ -528,7 +528,7 @@ class DoctorRepository {
         }
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
+          EX: EXPIRY.ONE_DAY,
         });
 
         return result;
