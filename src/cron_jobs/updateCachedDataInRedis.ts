@@ -33,15 +33,11 @@ async function updateCacheDataInRedis(xPublicUrl: string) {
         : "/doctors";
 
     //   if (match) {
-    const publicUrl =
-      entity === "/doctors"
-        ? `https://www.clinicspots.com${xPublicUrl}`
-        : `https://www.clinicspots.com${entity}${xPublicUrl}`;
     await axios.get(
       `${config.app.backend_host}/api/site${entity}${xPublicUrl}?is_new=1`,
       {
         headers: {
-          "X-PUBLIC-URL": publicUrl,
+          "X-PUBLIC-URL": `https://www.clinicspots.com${xPublicUrl}`,
         },
       }
     );
