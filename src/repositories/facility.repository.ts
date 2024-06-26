@@ -586,17 +586,17 @@ class FacilityRepository {
             .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
             .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
         }
-        doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
-
-        let result = await doctors
+        doctors = doctors
+          .where("dv.facility_id = :facilityId", { facilityId })
           .andWhere("doctor.status_id = 1")
-          .groupBy("doctor.id")
+          .groupBy("doctor.id");
+
+        const total = (await doctors.getRawMany()).length;
+        let result = await doctors
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
-
         result.forEach((obj) => this.parseJSONFields(obj));
-        const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
         await redisClient.set(
