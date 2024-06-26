@@ -1254,7 +1254,8 @@ class FacilityRepository {
       cityStateCountryId: number;
       area: GetAreaEntity;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    isNew = 0
   ) {
     try {
       let key: string = `${REDIS_KEYS.FACILITY_LISTING}`;
@@ -1272,7 +1273,9 @@ class FacilityRepository {
       }
 
       key += `:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
-
+      if (isNew == 1) {
+        await redisClient.del(key);
+      }
       const cacheResults = await redisClient.get(key);
 
       if (cacheResults) {

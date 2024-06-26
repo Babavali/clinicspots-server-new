@@ -26,8 +26,10 @@ async function updateCacheDataInRedis(xPublicUrl: string) {
     //     )?.page_url;
     //   }
     const entity =
-      xPublicUrl.indexOf("hospitals") > -1 || xPublicUrl.indexOf("clinics") > -1
-        ? ""
+      xPublicUrl.indexOf("hospitals") > -1
+        ? "/hospitals"
+        : xPublicUrl.indexOf("clinics") > -1
+        ? "/clinics"
         : "/doctors";
 
     //   if (match) {

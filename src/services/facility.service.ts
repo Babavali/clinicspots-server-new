@@ -1386,6 +1386,7 @@ class FacilityService {
     },
     pageOptionsDto: PageOptionsDto,
     deviceType: string,
+    isNew = 0,
     langCode: string = "en"
   ) {
     try {
@@ -1416,8 +1417,10 @@ class FacilityService {
       }
       if (!result) {
         const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
+        if (isNew == 1) {
+          await redisClient.del(redisKey);
+        }
         const cacheResults = await redisClient.get(redisKey);
-
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.listing.name);
 
@@ -1442,7 +1445,8 @@ class FacilityService {
               cityStateCountryId,
               area,
             },
-            pageOptionsDto
+            pageOptionsDto,
+            isNew
           );
 
           let serializedFacilities: LooseObject[] = [];
