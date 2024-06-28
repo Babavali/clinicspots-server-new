@@ -48,6 +48,7 @@ import { SORTING } from "../utils/enums/sorting.enum";
 import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
+import { ProfileEntities } from "../entity/profileEntities.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -2270,6 +2271,21 @@ class DoctorRepository {
         )
         .groupBy("doctor.id")
         .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorAboutSection(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(ProfileEntities, "profileEntity")
+        .select("content AS content")
+        .where(
+          "entity_id = :doctorId AND entity_type='Doctor' AND status_id=1",
+          { doctorId }
+        )
+        .getRawOne();
     } catch (error: any) {
       handleDbException(error);
     }
