@@ -2233,6 +2233,47 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
+
+  async getSalesEmpDoctorActivity(doctorProfileIds: number, date: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+          "COUNT(DISTINCT answer.id) AS answer_count",
+          "COUNT(DISTINCT review.id) AS review_count",
+        ])
+        .leftJoin(
+          Answer,
+          "answer",
+          "answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.created_at >= :startDate AND answer.created_at <= :endDate",
+          {
+            startDate: `${date} 00:00:00`,
+            endDate: `${date} 23:59:59`,
+          }
+        )
+        .leftJoin(
+          Review,
+          "review",
+          "review.entity_id  = doctor.id AND review.entity_type = 'Doctor' AND review.created_at >= :startDate AND review.created_at <= :endDate",
+          {
+            startDate: `${date} 00:00:00`,
+            endDate: `${date} 23:59:59`,
+          }
+        )
+        .where(
+          "doctor.is_mobile_app_user = 1 AND doctor.status_id = 1 AND doctor.id IN (:...doctorProfileIds)",
+          { doctorProfileIds }
+        )
+        .groupBy("doctor.id")
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
   //* For Mobile App
   //! Do not edit
   async getAreaDoctorIds(areaId: number, serviceId: number, doctorId: number) {
