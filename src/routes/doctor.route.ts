@@ -22,4 +22,6 @@ router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
 
 router.get("/lead-distribution/:key", docController.getDoctorLeadDistribution);
 
+router.post("/doctor-activity", docController.getDoctorActivity);
+
 export default router;
