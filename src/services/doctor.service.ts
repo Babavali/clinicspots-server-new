@@ -4097,6 +4097,9 @@ class DoctorService {
             return activity;
           }
         });
+        doctorActivity = doctorActivity?.filter((activity) => {
+          return activity !== undefined;
+        });
         activityBreakdown[dates[j]] = doctorActivity;
       }
       return {
