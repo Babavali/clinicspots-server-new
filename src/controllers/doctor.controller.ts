@@ -26,6 +26,7 @@ class DoctorController {
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
     this.getDoctorLeadDistribution = this.getDoctorLeadDistribution.bind(this);
     this.getReviewedBlogs = this.getReviewedBlogs.bind(this);
+    this.getDoctorActivity = this.getDoctorActivity.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -242,6 +243,24 @@ class DoctorController {
         3,
         undefined,
         undefined
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorActivity(req: Request, res: Response) {
+    try {
+      const filteringObj = attachFilter(req.body.filteringObj);
+      const result = await this.doctorService.getDoctorActivity(
+        req.body,
+        filteringObj
       );
 
       return sendResponse(
