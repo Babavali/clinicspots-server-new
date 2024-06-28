@@ -4090,7 +4090,7 @@ class DoctorService {
         doctorActivity = doctorActivity?.map((activity) => {
           activity.answer_count = parseInt(activity.answer_count as string, 10);
           activity.review_count = parseInt(activity.review_count as string, 10);
-          if (activity.answer_count !== 0 && activity.review_count !== 0) {
+          if (activity.answer_count !== 0 || activity.review_count !== 0) {
             totalAnswerCount += parseInt(activity.answer_count as string, 10);
             totalReviewCount += parseInt(activity.review_count as string, 10);
             return activity;
