@@ -49,6 +49,7 @@ import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { ProfileEntities } from "../entity/profileEntities.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -2230,6 +2231,21 @@ class DoctorRepository {
       const result = await actionablesQB.getRawMany();
       // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return result;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorAboutSection(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(ProfileEntities, "profileEntity")
+        .select("content AS content")
+        .where(
+          "entity_id = :doctorId AND entity_type='Doctor' AND status_id=1",
+          { doctorId }
+        )
+        .getRawOne();
     } catch (error: any) {
       handleDbException(error);
     }
