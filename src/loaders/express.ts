@@ -46,6 +46,7 @@ export default ({ app }: { app: Application }) => {
   let allowedOrigins = [
     "http://localhost:*", // Allow all localhost ports
     "https://*.clinicspots.com", // Allow any subdomain under clinicspots.com
+    "https://clinicspots.com", // Allow any subdomain under clinicspots.com
     "https://*.dev.clinicspots.com", // Allow any subdomain under dev.clinicspots.com
     "https://*.api.clinicspots.com", // Allow any subdomain under api.clinicspots.com
     "https://*.app.clinicspots.com", // Allow any subdomain under app.clinicspots.com
