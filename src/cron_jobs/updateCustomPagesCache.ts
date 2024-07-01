@@ -37,7 +37,7 @@ async function updateCustomPagesCache() {
         }
       }
     } catch (err) {
-      logger.error(`ERROR Storing Lead: ${err}`);
+      logger.error(`ERROR clearing cache of page: ${err}`);
     }
   });
 
