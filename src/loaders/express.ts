@@ -44,13 +44,13 @@ export default ({ app }: { app: Application }) => {
    * Enable Cross Origin Resource Sharing to all origins by default
    */
   let allowedOrigins = [
-    "http://localhost:3000",
-    "https://www.clinicspots.com",
-    "https://www.dev.clinicspots.com",
-    "https://newapi.clinicspots.com",
-    "https://newapi.dev.clinicspots.com",
-    "https://api.app.clinicspots.com",
+    "http://localhost:*", // Allow all localhost ports
+    "https://*.clinicspots.com", // Allow any subdomain under clinicspots.com
+    "https://*.dev.clinicspots.com", // Allow any subdomain under dev.clinicspots.com
+    "https://*.api.clinicspots.com", // Allow any subdomain under api.clinicspots.com
+    "https://*.app.clinicspots.com", // Allow any subdomain under app.clinicspots.com
   ];
+
   app.use(
     cors({
       credentials: true,
