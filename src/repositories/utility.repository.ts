@@ -489,6 +489,7 @@ class UtilityRepository {
           "facility.additional_address_line AS additional_address_line",
           "facility.landmark AS landmark",
           "JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`) AS media",
+          "docVisit.fee AS fee",
         ])
         .innerJoin(Facility, "facility", "facility.id = docVisit.facility_id")
         .leftJoin(

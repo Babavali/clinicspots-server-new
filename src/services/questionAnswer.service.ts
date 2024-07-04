@@ -35,6 +35,7 @@ export default class QuestionAnswerService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected cityRepo = container.cradle.cityRepository;
   protected utilityService = container.cradle.utilityService;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async submitQuestion(
     body: Question & User & { question_id: number; phone_country: string }
@@ -142,6 +143,26 @@ export default class QuestionAnswerService {
       const answersArr = await this.getAnswersOfQuestion(
         question.id,
         pageOptionsDto
+      );
+      answersArr.data = await Promise.all(
+        answersArr.data.map(async (answer) => {
+          if ((answer.author.author_type = "Doctor")) {
+            const facility = (
+              await this.utilityRepo.getDoctorFacilities(
+                answer.author.author_id
+              )
+            )[0];
+            if (facility) {
+              facility.full_address = this.utilityService.getFullAddressLine(
+                facility.address_line,
+                facility.additional_address_line,
+                facility.landmark
+              );
+            }
+            answer.facility = facility;
+          }
+          return answer;
+        })
       );
 
       const internalLinkings = await Promise.all([
@@ -682,6 +703,7 @@ export default class QuestionAnswerService {
               },
               author: {
                 author_type: obj.author_type,
+                author_id: obj.author_id,
                 full_name:
                   obj.author_type === "Doctor"
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`

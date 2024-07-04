@@ -626,6 +626,7 @@ class FacilityService {
                 ? reviews
                 : null,
             youtube_link: facility?.youtube_link,
+            country_code: facility.country_code,
           };
           const accreditations = [
             ..._.map(facility?.accreditations, "abbreviation"),
