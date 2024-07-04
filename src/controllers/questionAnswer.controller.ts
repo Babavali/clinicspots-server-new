@@ -85,7 +85,8 @@ class QuestionAnswerController {
       const result = await this.quesAnsService.questionPage(
         req.xPublicUrl,
         questionSlug,
-        pageOptionsDto
+        pageOptionsDto,
+        req.query.lang_code as string
       );
 
       return sendResponse(
