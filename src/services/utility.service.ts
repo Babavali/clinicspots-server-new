@@ -1001,9 +1001,10 @@ export default class UtilityService {
               // Extract time without the period
               let time = timeStr.slice(0, -2);
               let [hours, minutes] = time.split(":").map(Number);
-
-              if (period === "pm" && hours !== 12) hours += 12;
-              if (period === "am" && hours === 12) hours = 0;
+              if ((period === "pm" || period === "PM") && hours !== 12)
+                hours += 12;
+              if ((period === "am" || period === "AM") && hours === 12)
+                hours = 0;
               minutes = minutes || 0;
 
               const date = new Date();

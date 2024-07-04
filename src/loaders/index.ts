@@ -8,7 +8,6 @@ import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 import { FreeAppDataSource } from "./freedataSource";
-import { sendEmailNewsletter } from "../cron_jobs/sendEmailNewsletter";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -52,11 +51,11 @@ export default async ({ app }: { app: Application }) => {
       Logger.info("🥼 Sending Leads to Doctors!");
     });
 
-    cron.schedule("0 0 */15 * *", () => {
-      //? Send newsletter to users
-      sendEmailNewsletter();
-      Logger.info("🥼 Sending Newsletter to Users!");
-    });
+    // cron.schedule("0 0 */15 * *", () => {
+    //   //? Send newsletter to users
+    //   sendEmailNewsletter();
+    //   Logger.info("🥼 Sending Newsletter to Users!");
+    // });
 
     // cron.schedule("0 0 */15 * *", () => {
     //   //? Send Q&A newsletter to users

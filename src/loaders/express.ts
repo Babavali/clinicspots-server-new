@@ -43,6 +43,32 @@ export default ({ app }: { app: Application }) => {
   /*
    * Enable Cross Origin Resource Sharing to all origins by default
    */
+  // let allowedOrigins = [
+  //   "http://localhost:*", // Allow all localhost ports
+  //   "https://*.clinicspots.com", // Allow any subdomain under clinicspots.com
+  //   "https://clinicspots.com", // Allow any subdomain under clinicspots.com
+  //   "https://*.dev.clinicspots.com", // Allow any subdomain under dev.clinicspots.com
+  //   "https://*.api.clinicspots.com", // Allow any subdomain under api.clinicspots.com
+  //   "https://*.app.clinicspots.com", // Allow any subdomain under app.clinicspots.com
+  // ];
+
+  // app.use(
+  //   cors({
+  //     credentials: true,
+  //     origin: function (origin, callback) {
+  //       // allow requests with no origin
+  //       // (like mobile apps or curl requests)
+  //       if (!origin) return callback(null, true);
+  //       if (!allowedOrigins.includes(origin)) {
+  //         const msg =
+  //           "The CORS policy for this site does not " +
+  //           "allow access from the specified Origin.";
+  //         return callback(new Error(msg), false);
+  //       }
+  //       return callback(null, true);
+  //     },
+  //   })
+  // );
   app.use(
     cors({
       credentials: true,

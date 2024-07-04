@@ -49,6 +49,7 @@ import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { ProfileEntities } from "../entity/profileEntities.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -528,7 +529,7 @@ class DoctorRepository {
         }
 
         await redisClient.set(key, JSON.stringify(result), {
-          EX: isNew ? EXPIRY.FOURTEEN_DAYS : EXPIRY.ONE_DAY,
+          EX: EXPIRY.ONE_DAY,
         });
 
         return result;
@@ -2230,6 +2231,62 @@ class DoctorRepository {
       const result = await actionablesQB.getRawMany();
       // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return result;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorAboutSection(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(ProfileEntities, "profileEntity")
+        .select("content AS content")
+        .where(
+          "entity_id = :doctorId AND entity_type='Doctor' AND status_id=1",
+          { doctorId }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getSalesEmpDoctorActivity(doctorProfileIds: number, date: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+          "COUNT(DISTINCT answer.id) AS answer_count",
+          "COUNT(DISTINCT review.id) AS review_count",
+        ])
+        .leftJoin(
+          Answer,
+          "answer",
+          "answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.created_at >= :startDate AND answer.created_at <= :endDate",
+          {
+            startDate: `${date} 00:00:00`,
+            endDate: `${date} 23:59:59`,
+          }
+        )
+        .leftJoin(
+          Review,
+          "review",
+          "review.entity_id  = doctor.id AND review.entity_type = 'Doctor' AND review.created_at >= :startDate AND review.created_at <= :endDate",
+          {
+            startDate: `${date} 00:00:00`,
+            endDate: `${date} 23:59:59`,
+          }
+        )
+        .where(
+          "doctor.is_mobile_app_user = 1 AND doctor.status_id = 1 AND doctor.id IN (:...doctorProfileIds)",
+          { doctorProfileIds }
+        )
+        .groupBy("doctor.id")
+        .getRawMany();
     } catch (error: any) {
       handleDbException(error);
     }
