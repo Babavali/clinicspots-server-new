@@ -1104,6 +1104,7 @@ class FacilityRepository {
               "facility.about AS about",
               "facility.meta_data AS meta_data",
               "facility.country_id AS country_id",
+              "country.code AS country_code",
               "fphone.phone AS phone",
               "facility.meta_data AS meta_data",
               "slug.slug AS slug",
