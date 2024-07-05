@@ -7,6 +7,7 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import {
   Answer,
+  Country,
   DoctorVisit,
   Facility,
   Media,
@@ -490,6 +491,7 @@ class UtilityRepository {
           "facility.landmark AS landmark",
           "JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`) AS media",
           "docVisit.fee AS fee",
+          "country.code AS country_code",
         ])
         .innerJoin(Facility, "facility", "facility.id = docVisit.facility_id")
         .leftJoin(
@@ -497,6 +499,7 @@ class UtilityRepository {
           "media",
           "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
         )
+        .leftJoin(Country, "country", "facility.country_id = country.id")
         .where("docVisit.doctor_id = :doctorId", { doctorId })
         .getRawMany();
 
