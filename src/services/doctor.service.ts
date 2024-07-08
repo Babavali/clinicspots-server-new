@@ -273,6 +273,7 @@ class DoctorService {
                 on_call: boolean;
                 city_name: string;
                 visiting_hours: string;
+                country_code: string;
               }) => obj.slug
             ).map((facility) => {
               return {
@@ -289,6 +290,7 @@ class DoctorService {
                 fee: facility.fee,
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
+                country_code: facility.country_code,
               };
             });
             doctor.facilities = doctor?.facilities.filter(

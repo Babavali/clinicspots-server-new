@@ -1466,6 +1466,7 @@ class FacilityService {
                     media: string;
                     city_name: string;
                     country_name: string;
+                    country_code:string;
                     area: { meta_data: LooseObject };
                   }
                 ) => {
@@ -1542,6 +1543,7 @@ class FacilityService {
                     },
                     country: {
                       name: facility.country_name,
+                      code:facility.country_code
                     },
                     // amenities: await this.getFacilityAmenity(facility.id),
                     amenities: [],
