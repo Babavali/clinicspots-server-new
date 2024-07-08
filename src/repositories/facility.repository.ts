@@ -541,6 +541,7 @@ class FacilityRepository {
             "media.name AS media",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(docedu.course) AS educations",
+            "city.id AS city_id",
           ])
           .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
           .leftJoin(
@@ -555,7 +556,8 @@ class FacilityRepository {
             "slug",
             "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
           )
-          .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+          .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
+          .leftJoin(City, "city", "city.id = doctor.city_id");
 
         if (category?.id) {
           const specializationIds =
