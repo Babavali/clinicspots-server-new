@@ -1470,6 +1470,7 @@ class FacilityRepository {
               "slug.slug AS slug",
               "city.name AS city_name",
               "country.name AS country_name",
+              "country.code AS country_code",
               "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
             ])
             .addSelect(
