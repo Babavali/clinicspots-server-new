@@ -1005,6 +1005,7 @@ class CountryRepository {
             .createQueryBuilder(City, "city")
             .select([
               "country.id AS id",
+              "country.code AS code",
               "country.name AS name",
               "slug.slug AS slug",
             ])
