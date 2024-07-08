@@ -2245,6 +2245,7 @@ class DoctorService {
             on_call: facility.on_call,
             availability:
               this.getAvailabilityAttribute(facility?.visiting_hours) || null,
+            country_code: facility.country_code,
           };
         });
         return await Promise.all(result);
