@@ -84,6 +84,12 @@ export class Doctor {
   @Column()
   whatsapp_number!: string;
 
+  @Column()
+  call_now_status!: number;
+
+  @Column()
+  book_appointment_status!: number;
+
   @CreateDateColumn()
   created_at!: Date;
 

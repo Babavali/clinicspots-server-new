@@ -336,6 +336,8 @@ class DoctorService {
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
@@ -2398,6 +2400,8 @@ class DoctorService {
             : await this.getDoctorBioById(doctor.id),
           info: doctor?.info ? doctor?.info : null,
           promotion: Boolean(doctor?.promotion),
+          call_now_status: doctor?.call_now_status,
+          book_appointment_status: doctor?.book_appointment_status,
           website: doctor?.website,
           display_picture: doctor?.media
             ? {

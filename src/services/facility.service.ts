@@ -389,7 +389,7 @@ class FacilityService {
       facility.logo =
         Logo.length > 0
           ? {
-              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              url: getImageUrl(Logo?.[0]?.name),
               alt_text: `${facility.name}'s logo`,
             }
           : {};
@@ -539,11 +539,7 @@ class FacilityService {
           facility.logo =
             facilityLogos.length > 0
               ? {
-                  url: getImageUrl(
-                    facilityLogos[0]?.name,
-                    "facility_profile",
-                    deviceType
-                  ),
+                  url: getImageUrl(facilityLogos[0]?.name),
                   alt_text: `${facility.name}'s logo`,
                 }
               : {};
@@ -555,7 +551,7 @@ class FacilityService {
           )
             .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
             .map((media) => ({
-              url: getImageUrl(media?.name, "facility_profile", deviceType),
+              url: getImageUrl(media?.name),
               alt_text: `${facility?.name}'s Images`,
             }));
 
@@ -1138,7 +1134,7 @@ class FacilityService {
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(doctor.media, "facility_profile_desktop"),
+                    url: getImageUrl(doctor.media),
                     alt_text: `${doctor.first_name}'s profile picture`,
                   }
                 : {},
@@ -1524,11 +1520,7 @@ class FacilityService {
                     doctors_count: facility.doctors_count,
                     logo: facility?.media
                       ? {
-                          url: getImageUrl(
-                            facility.media,
-                            "facility_profile",
-                            deviceType
-                          ),
+                          url: getImageUrl(facility.media),
                           alt_text: `${facility.name}'s logo`,
                         }
                       : {
