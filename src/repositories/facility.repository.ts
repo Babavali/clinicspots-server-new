@@ -1230,6 +1230,9 @@ class FacilityRepository {
             })
             .limit(5)
             .getRawMany();
+
+          result.forEach((obj) => this.parseJSONFields(obj));
+
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
               EX: EXPIRY.SEVEN_DAYS, //30 days
