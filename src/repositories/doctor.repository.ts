@@ -2100,7 +2100,7 @@ class DoctorRepository {
           this.utilityService.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
+              EX: EXPIRY.TWO_DAYS,
             });
 
           return result;
