@@ -219,6 +219,8 @@ class FacilityRepository {
               "doctor.website AS url",
               "doctor.gender AS gender",
               "doctor.phone AS calling_number",
+              "doctor.call_now_status AS call_now_status",
+              "doctor.book_appointment_status AS book_appointment_status",
               "docVisit.fee AS fee",
               "docVisit.on_call AS on_call",
               "docVisit.visiting_hours AS visiting_hours",
@@ -533,6 +535,8 @@ class FacilityRepository {
             "doctor.gender AS gender",
             "doctor.phone AS calling_number",
             "doctor.start_year AS start_year",
+            "doctor.call_now_status AS call_now_status",
+            "doctor.book_appointment_status AS book_appointment_status",
             "dv.fee AS fee",
             "dv.on_call AS on_call",
             "dv.visiting_hours AS visiting_hours",
@@ -686,7 +690,7 @@ class FacilityRepository {
           this.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
+              EX: EXPIRY.TWO_DAYS,
             });
 
           return result;

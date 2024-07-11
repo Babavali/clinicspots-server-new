@@ -26,6 +26,10 @@ export default class AnalyticsService {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
+      if (!doctor) {
+        throw new Error("Doctor not found");
+      }
+
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
         doctor.doctor_id
       );
@@ -268,6 +272,11 @@ export default class AnalyticsService {
       const facility = await this.facilityRepo.getFacilityByUUIDKey(
         facilityKey
       );
+
+      if (!facility) {
+        throw new Error("Facility not found");
+      }
+
       const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
         facility.facility_id
       );

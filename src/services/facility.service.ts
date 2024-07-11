@@ -129,45 +129,37 @@ class FacilityService {
           return 0;
         });
 
-        doctors.data = await Promise.all(
-          doctors.data.map(async (obj) => {
-            const country = await this.countryRepo.getCountryByCityId(
-              obj.city_id
-            );
-            return {
-              ..._.omit(obj, [
-                "first_name",
-                "last_name",
-                "specializations",
-                "educations",
-                "on_call",
-                "visiting_hours",
-                "availability",
-              ]),
-              specializations: _.uniq(obj?.specializations).join(),
-              educations: _.uniq(obj?.educations).join(),
-              on_call: obj.on_call === 1 ? true : false,
-              visiting_hours: obj?.visiting_hours?.display,
-              experience: obj?.start_year
-                ? this.getDoctorExperience(obj.start_year)
-                : null,
-              availability: this.getAvailabilityAttribute(obj?.visiting_hours),
-              full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
-              url: `/doctor/${obj?.slug}`,
-              display_picture: obj.media
-                ? {
-                    url: getImageUrl(
-                      obj?.media,
-                      "facility_profile",
-                      deviceType
-                    ),
-                    alt_text: `${obj?.first_name}'s profile picture`,
-                  }
-                : {},
-              country_code: country.code,
-            };
-          })
-        );
+        doctors.data = doctors.data.map((obj) => {
+          return {
+            ..._.omit(obj, [
+              "first_name",
+              "last_name",
+              "specializations",
+              "educations",
+              "on_call",
+              "visiting_hours",
+              "availability",
+            ]),
+            specializations: _.uniq(obj?.specializations).join(),
+            educations: _.uniq(obj?.educations).join(),
+            on_call: obj.on_call === 1 ? true : false,
+            visiting_hours: obj?.visiting_hours?.display,
+            call_now_status: obj?.call_now_status,
+            book_appointment_status: obj?.book_appointment_status,
+            experience: obj?.start_year
+              ? this.getDoctorExperience(obj.start_year)
+              : null,
+            availability: this.getAvailabilityAttribute(obj?.visiting_hours),
+            full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
+            url: `/doctor/${obj?.slug}`,
+            display_picture: obj.media
+              ? {
+                  url: getImageUrl(obj?.media),
+                  alt_text: `${obj?.first_name}'s profile picture`,
+                }
+              : {},
+          };
+        });
 
         const facilityData = await this.getProfileForDoctorsListing(
           customPage,
@@ -1108,6 +1100,8 @@ class FacilityService {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               visiting_hours: {
                 Mon: doctor.visiting_hours?.display?.Mon,
                 Tue: doctor.visiting_hours?.display?.Tue,
