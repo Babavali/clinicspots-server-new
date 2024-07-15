@@ -58,6 +58,8 @@ class FacilityService {
   protected quesAnsService = container.cradle.quesAnsService;
   protected utilityService = container.cradle.utilityService;
   protected utilityRepo = container.cradle.utilityRepository;
+  protected translationMessageBroker =
+    container.cradle.translationMessageBroker;
 
   async addReview(facilitySlug: string, body: Review) {
     try {
@@ -730,6 +732,19 @@ class FacilityService {
             await redisClient.set(redisKey, JSON.stringify(facilityResult), {
               EX: EXPIRY.TWO_DAYS,
             });
+
+            if ((await this.getIsFacilityTranslated(facility.id)) === false) {
+              const MessageAttributes = {
+                type: {
+                  DataType: "String",
+                  StringValue: "Facility Profile",
+                },
+              };
+              await this.translationMessageBroker.sendMessage(
+                facilityResult,
+                MessageAttributes
+              );
+            }
           }
         }
         return facilityResult;
@@ -1423,7 +1438,8 @@ class FacilityService {
       ) {
         const translation = await this.getFacilityTranslated(
           customPage?.id,
-          langCode
+          langCode,
+          xPublicUrl
         );
         const content = await translation?.translation;
         if (content) {
@@ -1655,13 +1671,34 @@ class FacilityService {
             internal_linkings: internalLinkings,
             youtube_details: customPage?.youtube_details || {},
             is_translated: await this.getIsFacilityListingTranslated(
-              customPage?.id
+              customPage?.id,
+              xPublicUrl
             ),
           };
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.ONE_DAY,
           });
+
+          if (
+            (await this.getIsFacilityListingTranslated(
+              customPage?.id,
+              xPublicUrl
+            )) === false
+          ) {
+            const MessageAttributes = {
+              type: {
+                DataType: "String",
+                StringValue: "Facility Listing",
+              },
+            };
+            await this.translationMessageBroker.sendMessage(
+              {
+                url: xPublicUrl,
+              },
+              MessageAttributes
+            );
+          }
         }
       }
       return result;
@@ -1672,7 +1709,8 @@ class FacilityService {
 
   async getFacilityTranslated(
     facilityId: number | undefined,
-    langCode: string
+    langCode: string,
+    url: string
   ) {
     try {
       const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
@@ -1684,16 +1722,28 @@ class FacilityService {
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.FACILITY, this.getFacilityTranslated.name);
-        const fac = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select(["translation1.translation AS translation"])
-          .where(
-            "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
-            { facilityId }
-          )
-          .andWhere("translation1.language_code = :langCode", { langCode })
-          .getRawOne();
-
+        let fac;
+        if (facilityId) {
+          fac = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation1")
+            .select(["translation1.translation AS translation"])
+            .where(
+              "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+              { facilityId }
+            )
+            .andWhere("translation1.language_code = :langCode", { langCode })
+            .getRawOne();
+        } else if (url) {
+          fac = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation1")
+            .select(["translation1.translation AS translation"])
+            .where(
+              "translation1.url = :url AND translation1.translatable_type = 'Facility Listing'",
+              { url }
+            )
+            .andWhere("translation1.language_code = :langCode", { langCode })
+            .getRawOne();
+        }
         this.utilityService.parseJSONFields(fac);
 
         if (fac?.translation) {
@@ -3671,10 +3721,14 @@ class FacilityService {
     }
   }
 
-  async getIsFacilityListingTranslated(facilityId: number | undefined) {
+  async getIsFacilityListingTranslated(
+    facilityId: number | undefined,
+    url: string
+  ) {
     try {
+      let fac;
       if (facilityId) {
-        const fac = await getQueryManager()
+        fac = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select("translation1.id AS id")
           .where(
@@ -3682,12 +3736,18 @@ class FacilityService {
             { facilityId }
           )
           .getRawOne();
-
-        if (fac) {
-          return true;
-        } else {
-          return false;
-        }
+      } else if (url) {
+        fac = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select("translation1.id AS id")
+          .where(
+            "translation1.url = :url AND translation1.translatable_type = 'Facility Listing'",
+            { url }
+          )
+          .getRawOne();
+      }
+      if (fac) {
+        return true;
       } else {
         return false;
       }

@@ -76,6 +76,8 @@ class DoctorService {
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
   protected utilityRepository = container.cradle.utilityRepository;
+  protected translationMessageBroker =
+    container.cradle.translationMessageBroker;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -129,7 +131,8 @@ class DoctorService {
       ) {
         const translation = await this.getDoctorTranslated(
           customPage?.id,
-          langCode
+          langCode,
+          xPublicUrl
         );
         const content = await translation?.translation;
         if (content) {
@@ -429,7 +432,7 @@ class DoctorService {
           ),
         ]);
 
-        return {
+        output = {
           doctors: {
             data: result,
             meta: doctors.meta,
@@ -489,9 +492,30 @@ class DoctorService {
           internal_linkings: internalLinkings,
           youtube_details: customPage?.youtube_details || {},
           is_translated: await this.getIsDoctorListingTranslated(
-            customPage?.id
+            customPage?.id,
+            xPublicUrl
           ),
         };
+
+        if (
+          (await this.getIsDoctorListingTranslated(
+            customPage?.id,
+            xPublicUrl
+          )) === false
+        ) {
+          const MessageAttributes = {
+            type: {
+              DataType: "String",
+              StringValue: "Doctor Listing",
+            },
+          };
+          await this.translationMessageBroker.sendMessage(
+            {
+              url: xPublicUrl,
+            },
+            MessageAttributes
+          );
+        }
       }
       return output;
     } catch (error: any) {
@@ -499,10 +523,11 @@ class DoctorService {
     }
   }
 
-  async getIsDoctorListingTranslated(docId: number | undefined) {
+  async getIsDoctorListingTranslated(docId: number | undefined, url: string) {
     try {
+      let doc;
       if (docId) {
-        const doc = await getQueryManager()
+        doc = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select("translation1.id AS id")
           .where(
@@ -510,12 +535,18 @@ class DoctorService {
             { docId }
           )
           .getRawOne();
-
-        if (doc) {
-          return true;
-        } else {
-          return false;
-        }
+      } else if (url) {
+        doc = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation1")
+          .select("translation1.id AS id")
+          .where(
+            "translation1.url = :url AND translation1.translatable_type = 'Doctor Listing'",
+            { url }
+          )
+          .getRawOne();
+      }
+      if (doc) {
+        return true;
       } else {
         return false;
       }
@@ -524,7 +555,11 @@ class DoctorService {
     }
   }
 
-  async getDoctorTranslated(docId: number | undefined, langCode: string) {
+  async getDoctorTranslated(
+    docId: number | undefined,
+    langCode: string,
+    url: string
+  ) {
     try {
       const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       const cacheResults = await redisClient.get(redisKey);
@@ -535,16 +570,28 @@ class DoctorService {
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorTranslated.name);
-        const doc = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select(["translation1.translation AS translation"])
-          .where(
-            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
-            { docId }
-          )
-          .andWhere("translation1.language_code = :langCode", { langCode })
-          .getRawOne();
-
+        let doc;
+        if (docId) {
+          doc = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation1")
+            .select(["translation1.translation AS translation"])
+            .where(
+              "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+              { docId }
+            )
+            .andWhere("translation1.language_code = :langCode", { langCode })
+            .getRawOne();
+        } else if (url) {
+          doc = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation1")
+            .select(["translation1.translation AS translation"])
+            .where(
+              "translation1.url = :url AND translation1.translatable_type = 'Doctor Listing'",
+              { url }
+            )
+            .andWhere("translation1.language_code = :langCode", { langCode })
+            .getRawOne();
+        }
         this.utilityService.parseJSONFields(doc);
         if (doc?.translation) {
           await redisClient.set(redisKey, JSON.stringify(doc), {
@@ -2522,6 +2569,19 @@ class DoctorService {
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.TWO_DAYS,
           });
+
+          if ((await this.getIsDoctorTranslated(doctor.id)) === false) {
+            const MessageAttributes = {
+              type: {
+                DataType: "String",
+                StringValue: "Doctor",
+              },
+            };
+            await this.translationMessageBroker.sendMessage(
+              result,
+              MessageAttributes
+            );
+          }
         }
       }
       return result;
