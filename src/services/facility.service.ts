@@ -146,6 +146,8 @@ class FacilityService {
             educations: _.uniq(obj?.educations).join(),
             on_call: obj.on_call === 1 ? true : false,
             visiting_hours: obj?.visiting_hours?.display,
+            call_now_status: obj?.call_now_status,
+            book_appointment_status: obj?.book_appointment_status,
             experience: obj?.start_year
               ? this.getDoctorExperience(obj.start_year)
               : null,
@@ -154,7 +156,7 @@ class FacilityService {
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
-                  url: getImageUrl(obj?.media, "facility_profile", deviceType),
+                  url: getImageUrl(obj?.media),
                   alt_text: `${obj?.first_name}'s profile picture`,
                 }
               : {},
@@ -381,7 +383,7 @@ class FacilityService {
       facility.logo =
         Logo.length > 0
           ? {
-              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              url: getImageUrl(Logo?.[0]?.name),
               alt_text: `${facility.name}'s logo`,
             }
           : {};
@@ -1137,6 +1139,8 @@ class FacilityService {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               visiting_hours: {
                 Mon: doctor.visiting_hours?.display?.Mon,
                 Tue: doctor.visiting_hours?.display?.Tue,
@@ -1163,7 +1167,7 @@ class FacilityService {
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(doctor.media, "facility_profile_desktop"),
+                    url: getImageUrl(doctor.media),
                     alt_text: `${doctor.first_name}'s profile picture`,
                   }
                 : {},
@@ -1549,11 +1553,7 @@ class FacilityService {
                     doctors_count: facility.doctors_count,
                     logo: facility?.media
                       ? {
-                          url: getImageUrl(
-                            facility.media,
-                            "facility_profile",
-                            deviceType
-                          ),
+                          url: getImageUrl(facility.media),
                           alt_text: `${facility.name}'s logo`,
                         }
                       : {
