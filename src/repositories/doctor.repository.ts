@@ -50,6 +50,7 @@ import { Actionables } from "../entity/actionables.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import moment from "moment";
 import { ProfileEntities } from "../entity/profileEntities.entity";
+import { Translation1 } from "../entity/translation1.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -2358,6 +2359,54 @@ class DoctorRepository {
       return { doctorIds, myPosition: MyPosition };
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getTranslatedDoctorById(
+    docId: number | undefined,
+    lang_code: string
+  ): Promise<Translation1 | null> {
+    try {
+      let result: Translation1 | null = null;
+
+      if (docId && lang_code) {
+        const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR_PROFILE}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.DOCTOR, this.getTranslatedDoctorById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.DOCTOR, this.getTranslatedDoctorById.name);
+          const translatedDoctor = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
+            .where(
+              "translation.translatable_type = 'Doctor' AND translation.translatable_id = :docId",
+              { docId }
+            )
+            .andWhere("translation.language_code = :langCode", {
+              langCode: lang_code,
+            })
+            .getRawOne();
+
+          this.utilityService.parseJSONFields(translatedDoctor);
+
+          if (translatedDoctor?.id) {
+            result = translatedDoctor;
+            await redisClient.set(redisKey, JSON.stringify(translatedDoctor), {
+              EX: EXPIRY.ONE_DAY,
+            });
+          }
+        }
+      }
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 

@@ -56,6 +56,8 @@ class CostService {
   protected stateRepo = container.cradle.stateRepository;
   protected quesAnsService = container.cradle.quesAnsService;
   protected utilityService = container.cradle.utilityService;
+  protected translationMessageBroker =
+    container.cradle.translationMessageBroker;
 
   async costCategoryListingPage(
     customPage: Page | undefined,
@@ -444,6 +446,7 @@ class CostService {
         ]);
 
         result = {
+          id: customPage?.id,
           title: await this.getTitle(customPage, country, service),
           description: await this.getDescription(customPage, country, service),
           url: customPage?.url,
@@ -526,6 +529,18 @@ class CostService {
           },
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
+        if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
+          const MessageAttributes = {
+            type: {
+              DataType: "String",
+              StringValue: "Cost",
+            },
+          };
+          await this.translationMessageBroker.sendMessage(
+            result,
+            MessageAttributes
+          );
+        }
       }
       return result;
     } catch (error) {
@@ -1050,6 +1065,7 @@ class CostService {
         ]);
 
         result = {
+          id: customPage?.id,
           title: await this.getTitle(customPage, country, service, city),
           description: await this.getDescription(
             customPage,
@@ -1144,6 +1160,18 @@ class CostService {
           },
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
+        if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
+          const MessageAttributes = {
+            type: {
+              DataType: "String",
+              StringValue: "Cost",
+            },
+          };
+          await this.translationMessageBroker.sendMessage(
+            result,
+            MessageAttributes
+          );
+        }
       }
       return result;
     } catch (error) {

@@ -19,6 +19,8 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
 import { User } from "../entity/user.entity";
+import { getQueryManager } from "../core/dataLayes/manager";
+import { Translation1 } from "../entity/translation1.entity";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -78,122 +80,168 @@ export default class QuestionAnswerService {
   async questionPage(
     xPublicUrl: string,
     questionSlug: string,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    langCode = "en"
   ) {
     try {
+      let result;
       const sluggable = await this.slugRepo.getEntityBySlug(questionSlug);
-
-      let question = await this.questionAnswerRepo.questionPage(sluggable);
-
-      if (!question) {
-        throw new NotFound({ message: "Question not found" });
+      if (
+        ["ar", "de", "ru", "tr", "bn", "hi", "fr", "es", "te", "ta"].includes(
+          langCode
+        )
+      ) {
+        const translation = await this.questionAnswerRepo.getTranslatedQNAById(
+          sluggable?.sluggable_id,
+          langCode
+        );
+        result = translation?.translation;
+        if (result) {
+          result.is_translated = true;
+        }
       }
+      if (!result) {
+        let question = await this.questionAnswerRepo.questionPage(sluggable);
 
-      question.category = _.uniqBy(
-        question?.category,
-        function (obj: { id: number; name: string; slug: string }) {
-          return obj.id;
+        if (!question) {
+          throw new NotFound({ message: "Question not found" });
         }
-      ).map((cat) => {
-        return {
-          id: cat.id,
-          name: cat.name,
-          slug: cat.slug,
-        };
-      });
 
-      question.tag = _.uniqBy(
-        question?.tag,
-        function (obj: { id: number; tag: string; tag_id: number }) {
-          return obj.id;
-        }
-      ).map((tag) => {
-        return {
-          id: tag.id,
-          tag: tag.tag,
-          tag_id: tag.tag_id,
-        };
-      });
-
-      const questionData = {
-        id: question.id,
-        title: question.title,
-        date: question.updated_at,
-        published_on: question.published_on,
-        body: question.body,
-        slug: question.slug.slug,
-        anonymity: question.anonymity === 1 ? true : false,
-        source_url: question.source_url,
-        status:
-          question.status_id === 1
-            ? "Published"
-            : question.status_id === 2
-            ? "Trashed"
-            : "Under Review",
-        meta_text:
-          question?.patient_age && question.patient_gender
-            ? `${question?.patient_gender} | ${question?.patient_age}`
-            : null,
-        answers_count: question.answers_count,
-        categories: question.category
-          ? await this.getCategoryObj(question.category)
-          : null,
-      };
-
-      const answersArr = await this.getAnswersOfQuestion(
-        question.id,
-        pageOptionsDto
-      );
-      answersArr.data = await Promise.all(
-        answersArr.data.map(async (answer) => {
-          if ((answer.author.author_type = "Doctor")) {
-            const facility = (
-              await this.utilityRepo.getDoctorFacilities(
-                answer.author.author_id
-              )
-            )[0];
-            if (facility) {
-              facility.full_address = this.utilityService.getFullAddressLine(
-                facility.address_line,
-                facility.additional_address_line,
-                facility.landmark
-              );
-            }
-            answer.facility = facility;
+        question.category = _.uniqBy(
+          question?.category,
+          function (obj: { id: number; name: string; slug: string }) {
+            return obj.id;
           }
-          return answer;
-        })
-      );
+        ).map((cat) => {
+          return {
+            id: cat.id,
+            name: cat.name,
+            slug: cat.slug,
+          };
+        });
 
-      const internalLinkings = await Promise.all([
-        this.getRelatedFacilityBasedLinks(question.category[0]),
-        this.getRelatedSpecializationLinks(),
-      ]);
+        question.tag = _.uniqBy(
+          question?.tag,
+          function (obj: { id: number; tag: string; tag_id: number }) {
+            return obj.id;
+          }
+        ).map((tag) => {
+          return {
+            id: tag.id,
+            tag: tag.tag,
+            tag_id: tag.tag_id,
+          };
+        });
 
-      return {
-        question: questionData,
-        answers_count: question.answers_count,
-        answers: { data: answersArr.data, meta: answersArr.meta },
-        title: question?.title
-          ? `${question.title.substring(0, 65)} | ClinicSpots`
-          : `${question.body.substring(0, 65)} | ClinicSpots`,
-        description: answersArr[0]?.body?.replace(/\n/g, " ").substring(0, 155),
-        canonical_url: getCanonicalUrl(xPublicUrl),
-        breadcrumbs: {
-          Home: "/",
-          Questions: "/questions",
-          [`${question.body.substring(0, 65)}`]: `/question/${question.slug}`,
-        },
-        related_blogs: await this.getRelatedBlogs(question.category[0]),
-        related_cost_pages: await this.relatedCostPages(question.category[0]),
-        internal_linkings: internalLinkings,
-        lead_form_source: {
-          category_id: question.category[0].id || null,
-          specialization_id: null,
-          service_id: null,
-        },
-      };
+        const questionData = {
+          id: question.id,
+          title: question.title,
+          date: question.updated_at,
+          published_on: question.published_on,
+          body: question.body,
+          slug: question.slug.slug,
+          anonymity: question.anonymity === 1 ? true : false,
+          source_url: question.source_url,
+          status:
+            question.status_id === 1
+              ? "Published"
+              : question.status_id === 2
+              ? "Trashed"
+              : "Under Review",
+          meta_text:
+            question?.patient_age && question.patient_gender
+              ? `${question?.patient_gender} | ${question?.patient_age}`
+              : null,
+          answers_count: question.answers_count,
+          categories: question.category
+            ? await this.getCategoryObj(question.category)
+            : null,
+        };
+
+        const answersArr = await this.getAnswersOfQuestion(
+          question.id,
+          pageOptionsDto
+        );
+        answersArr.data = await Promise.all(
+          answersArr.data.map(async (answer) => {
+            if ((answer.author.author_type = "Doctor")) {
+              const facility = (
+                await this.utilityRepo.getDoctorFacilities(
+                  answer.author.author_id
+                )
+              )[0];
+              if (facility) {
+                facility.full_address = this.utilityService.getFullAddressLine(
+                  facility.address_line,
+                  facility.additional_address_line,
+                  facility.landmark
+                );
+              }
+              answer.facility = facility;
+            }
+            return answer;
+          })
+        );
+
+        const internalLinkings = await Promise.all([
+          this.getRelatedFacilityBasedLinks(question.category[0]),
+          this.getRelatedSpecializationLinks(),
+        ]);
+
+        result = {
+          question: questionData,
+          answers_count: question.answers_count,
+          answers: { data: answersArr.data, meta: answersArr.meta },
+          title: question?.title
+            ? `${question.title.substring(0, 65)} | ClinicSpots`
+            : `${question.body.substring(0, 65)} | ClinicSpots`,
+          description: answersArr[0]?.body
+            ?.replace(/\n/g, " ")
+            .substring(0, 155),
+          canonical_url: getCanonicalUrl(xPublicUrl),
+          breadcrumbs: {
+            Home: "/",
+            Questions: "/questions",
+            [`${question.body.substring(0, 65)}`]: `/question/${question.slug}`,
+          },
+          related_blogs: await this.getRelatedBlogs(question.category[0]),
+          related_cost_pages: await this.relatedCostPages(question.category[0]),
+          internal_linkings: internalLinkings,
+          lead_form_source: {
+            category_id: question.category[0].id || null,
+            specialization_id: null,
+            service_id: null,
+          },
+          is_translated: await this.getIsQnATranslated(question.id),
+        };
+      }
+      return result;
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getIsQnATranslated(questionId: number | undefined) {
+    try {
+      if (questionId) {
+        const qna = await getQueryManager()
+          .createQueryBuilder(Translation1, "translation")
+          .select("translation.id AS id")
+          .where(
+            "translation.translatable_id = :questionId AND translation.translatable_type = 'QA'",
+            { questionId }
+          )
+          .getRawOne();
+
+        if (qna) {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (error) {
       throw error;
     }
   }

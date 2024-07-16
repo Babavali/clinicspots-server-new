@@ -36,6 +36,8 @@ class BlogService {
   protected slugRepo = container.cradle.slugRepo;
   protected utilityRepo = container.cradle.utilityRepository;
   protected utilityService = container.cradle.utilityService;
+  protected translationMessageBroker =
+    container.cradle.translationMessageBroker;
 
   async blogListing(
     xPublicUrl: string,
@@ -200,7 +202,6 @@ class BlogService {
           logCacheMiss(ENTITY.BLOG, this.blogPage.name);
 
           let blog = await this.blogRepo.getBlogBySlug(blogSlug);
-
           /**
            * If Blog not found then maybe it's deleted and redirected
            * to another Page. So, we will find into custom pages table
@@ -299,6 +300,7 @@ class BlogService {
             }
           }
           const blogPage = {
+            id: blog.id,
             name: blog.name,
             url: `/blog/${blog.slug}`,
             title: blog.title,
@@ -416,6 +418,18 @@ class BlogService {
             EX: EXPIRY.ONE_DAY,
           }
         );
+        if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
+          const MessageAttributes = {
+            type: {
+              DataType: "String",
+              StringValue: "Blog",
+            },
+          };
+          await this.translationMessageBroker.sendMessage(
+            result,
+            MessageAttributes
+          );
+        }
       }
       return result;
     } catch (err) {
