@@ -140,6 +140,7 @@ class DoctorService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
           output = content;
         }
       }
