@@ -19,6 +19,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
 import { User } from "../entity/user.entity";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -87,6 +88,13 @@ export default class QuestionAnswerService {
       if (!question) {
         throw new NotFound({ message: "Question not found" });
       }
+
+      await this.utilityService.updateViewCountInRedisCache(
+        question.id,
+        ENTITY.QA,
+        VIEWS_TYPE.VIEW,
+        xPublicUrl
+      );
 
       question.category = _.uniqBy(
         question?.category,

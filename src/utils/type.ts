@@ -26,4 +26,7 @@ export type FilteringObj = {
   page?: string;
   per_page?: string;
   start_date?: string;
+  name?: string;
+  phone?: string;
+  specialization?: string;
 };

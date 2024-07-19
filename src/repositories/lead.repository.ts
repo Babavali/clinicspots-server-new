@@ -274,6 +274,24 @@ class LeadRepository {
           });
         }
 
+        if (filteringObj?.name) {
+          leads.andWhere("lead.enquirer_name LIKE :name", {
+            name: `%${filteringObj.name}%`,
+          });
+        }
+
+        if (filteringObj?.phone) {
+          leads.andWhere("lead.enquirer_phone LIKE :phone", {
+            phone: `%${filteringObj.phone}%`,
+          });
+        }
+
+        if (filteringObj?.specialization) {
+          leads.andWhere("specialization.name LIKE :name", {
+            name: `%${filteringObj.specialization}%`,
+          });
+        }
+
         return await leads.getRawMany();
       });
 
@@ -345,6 +363,24 @@ class LeadRepository {
         if (filteringObj?.lead_date_to) {
           leads.andWhere("lead.created_at <= :end_date", {
             end_date: filteringObj.lead_date_to,
+          });
+        }
+
+        if (filteringObj?.name) {
+          leads.andWhere("lead.enquirer_name LIKE :name", {
+            name: `%${filteringObj.name}%`,
+          });
+        }
+
+        if (filteringObj?.phone) {
+          leads.andWhere("lead.enquirer_phone LIKE :phone", {
+            phone: `%${filteringObj.phone}%`,
+          });
+        }
+
+        if (filteringObj?.specialization) {
+          leads.andWhere("specialization.name LIKE :name", {
+            name: `%${filteringObj.specialization}%`,
           });
         }
         return await leads.getRawMany();
