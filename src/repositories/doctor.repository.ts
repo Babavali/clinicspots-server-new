@@ -404,8 +404,8 @@ class DoctorRepository {
         //   this.utilityService.parseJSONFields(obj)
         // );
 
-        const ResultedDoctorIds = _.map(ResultedDoctors, "id");
-
+        let ResultedDoctorIds = _.map(ResultedDoctors, "id");
+        ResultedDoctorIds = ResultedDoctorIds.filter((id) => id !== null);
         let doctorsArr: any = [];
         if (ResultedDoctorIds.length > 0) {
           doctorsArr = getQueryManager()
@@ -485,6 +485,8 @@ class DoctorRepository {
               doctorsArr = doctorsArr.orderBy("doctor.points", "DESC");
             else doctorsArr = doctorsArr.orderBy("doctor.start_year", "ASC");
           }
+
+          doctorsArr = doctorsArr;
 
           doctorsArr = await doctorsArr
             .groupBy("doctor.id")
@@ -814,7 +816,7 @@ class DoctorRepository {
         ResultedDoctors = await ResultedDoctors.getRawMany();
 
         let ResultedDoctorIds = _.map(ResultedDoctors, "id");
-
+        ResultedDoctorIds = ResultedDoctorIds.filter((id) => id !== null);
         ResultedDoctorIds = ResultedDoctorIds.slice(
           pageOptionsDto.skip,
           count
