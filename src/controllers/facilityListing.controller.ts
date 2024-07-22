@@ -43,6 +43,7 @@ class FacilityController {
         },
         pageOptionsDto,
         req.device.type,
+        parseInt(req.query.is_new as string, 10),
         req.query?.lang_code as string
       );
 

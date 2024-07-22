@@ -144,6 +144,8 @@ class FacilityService {
             educations: _.uniq(obj?.educations).join(),
             on_call: obj.on_call === 1 ? true : false,
             visiting_hours: obj?.visiting_hours?.display,
+            call_now_status: obj?.call_now_status,
+            book_appointment_status: obj?.book_appointment_status,
             experience: obj?.start_year
               ? this.getDoctorExperience(obj.start_year)
               : null,
@@ -152,7 +154,7 @@ class FacilityService {
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
-                  url: getImageUrl(obj?.media, "facility_profile", deviceType),
+                  url: getImageUrl(obj?.media),
                   alt_text: `${obj?.first_name}'s profile picture`,
                 }
               : {},
@@ -379,7 +381,7 @@ class FacilityService {
       facility.logo =
         Logo.length > 0
           ? {
-              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              url: getImageUrl(Logo?.[0]?.name),
               alt_text: `${facility.name}'s logo`,
             }
           : {};
@@ -529,11 +531,7 @@ class FacilityService {
           facility.logo =
             facilityLogos.length > 0
               ? {
-                  url: getImageUrl(
-                    facilityLogos[0]?.name,
-                    "facility_profile",
-                    deviceType
-                  ),
+                  url: getImageUrl(facilityLogos[0]?.name),
                   alt_text: `${facility.name}'s logo`,
                 }
               : {};
@@ -545,7 +543,7 @@ class FacilityService {
           )
             .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
             .map((media) => ({
-              url: getImageUrl(media?.name, "facility_profile", deviceType),
+              url: getImageUrl(media?.name),
               alt_text: `${facility?.name}'s Images`,
             }));
 
@@ -1101,6 +1099,8 @@ class FacilityService {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               visiting_hours: {
                 Mon: doctor.visiting_hours?.display?.Mon,
                 Tue: doctor.visiting_hours?.display?.Tue,
@@ -1127,7 +1127,7 @@ class FacilityService {
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(doctor.media, "facility_profile_desktop"),
+                    url: getImageUrl(doctor.media),
                     alt_text: `${doctor.first_name}'s profile picture`,
                   }
                 : {},
@@ -1387,6 +1387,7 @@ class FacilityService {
     },
     pageOptionsDto: PageOptionsDto,
     deviceType: string,
+    isNew = 0,
     langCode: string = "en"
   ) {
     try {
@@ -1412,13 +1413,16 @@ class FacilityService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
           result = content;
         }
       }
       if (!result) {
         const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
+        if (isNew == 1) {
+          await redisClient.del(redisKey);
+        }
         const cacheResults = await redisClient.get(redisKey);
-
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.listing.name);
 
@@ -1443,7 +1447,8 @@ class FacilityService {
               cityStateCountryId,
               area,
             },
-            pageOptionsDto
+            pageOptionsDto,
+            isNew
           );
 
           let serializedFacilities: LooseObject[] = [];
@@ -1508,11 +1513,7 @@ class FacilityService {
                     doctors_count: facility.doctors_count,
                     logo: facility?.media
                       ? {
-                          url: getImageUrl(
-                            facility.media,
-                            "facility_profile",
-                            deviceType
-                          ),
+                          url: getImageUrl(facility.media),
                           alt_text: `${facility.name}'s logo`,
                         }
                       : {

@@ -25,6 +25,8 @@ class DoctorController {
     this.getDoctorAnalytics = this.getDoctorAnalytics.bind(this);
     this.getDoctorLeads = this.getDoctorLeads.bind(this);
     this.getDoctorLeadDistribution = this.getDoctorLeadDistribution.bind(this);
+    this.getReviewedBlogs = this.getReviewedBlogs.bind(this);
+    this.getDoctorActivity = this.getDoctorActivity.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -119,7 +121,8 @@ class DoctorController {
         req?.params?.doctor_slug,
         req.device.type,
         3,
-        req.previousURL
+        req.previousURL,
+        4
       );
 
       return sendResponse(
@@ -138,7 +141,10 @@ class DoctorController {
         req.page,
         req.xPublicUrl,
         req?.params?.doctor_slug,
-        req.device.type
+        req.device.type,
+        undefined,
+        undefined,
+        4
       );
 
       return sendResponse(
@@ -217,6 +223,46 @@ class DoctorController {
   ) {
     try {
       const result = await this.doctorService.getDoctorLeads([req.query.url]);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getReviewedBlogs(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.doctorService.getDoctorBySlug(
+        req.page,
+        req.xPublicUrl,
+        req?.params?.doctor_slug,
+        req.device.type,
+        3,
+        undefined,
+        undefined
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorActivity(req: Request, res: Response) {
+    try {
+      const filteringObj = attachFilter(req.body.filteringObj);
+      const result = await this.doctorService.getDoctorActivity(
+        req.body,
+        filteringObj
+      );
+
       return sendResponse(
         res,
         { success: true, data: result },

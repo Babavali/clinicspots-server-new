@@ -220,6 +220,8 @@ class FacilityRepository {
               "doctor.website AS url",
               "doctor.gender AS gender",
               "doctor.phone AS calling_number",
+              "doctor.call_now_status AS call_now_status",
+              "doctor.book_appointment_status AS book_appointment_status",
               "docVisit.fee AS fee",
               "docVisit.on_call AS on_call",
               "docVisit.visiting_hours AS visiting_hours",
@@ -534,6 +536,8 @@ class FacilityRepository {
             "doctor.gender AS gender",
             "doctor.phone AS calling_number",
             "doctor.start_year AS start_year",
+            "doctor.call_now_status AS call_now_status",
+            "doctor.book_appointment_status AS book_appointment_status",
             "dv.fee AS fee",
             "dv.on_call AS on_call",
             "dv.visiting_hours AS visiting_hours",
@@ -586,17 +590,17 @@ class FacilityRepository {
             .innerJoin(Specialization, "spec", "spec.id = so.specialization_id")
             .addSelect("JSON_ARRAYAGG(spec.name) AS specializations");
         }
-        doctors = doctors.where("dv.facility_id = :facilityId", { facilityId });
-
-        let result = await doctors
+        doctors = doctors
+          .where("dv.facility_id = :facilityId", { facilityId })
           .andWhere("doctor.status_id = 1")
-          .groupBy("doctor.id")
+          .groupBy("doctor.id");
+
+        const total = (await doctors.getRawMany()).length;
+        let result = await doctors
           .offset(pageOptionsDto?.skip)
           .limit(pageOptionsDto?.perPage)
           .getRawMany();
-
         result.forEach((obj) => this.parseJSONFields(obj));
-        const total = await doctors.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
 
         await redisClient.set(
@@ -685,7 +689,7 @@ class FacilityRepository {
           this.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
-              EX: EXPIRY.THIRTY_DAYS, //30 days
+              EX: EXPIRY.TWO_DAYS,
             });
 
           return result;
@@ -1254,7 +1258,8 @@ class FacilityRepository {
       cityStateCountryId: number;
       area: GetAreaEntity;
     },
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    isNew = 0
   ) {
     try {
       let key: string = `${REDIS_KEYS.FACILITY_LISTING}`;
@@ -1272,7 +1277,9 @@ class FacilityRepository {
       }
 
       key += `:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}`;
-
+      if (isNew == 1) {
+        await redisClient.del(key);
+      }
       const cacheResults = await redisClient.get(key);
 
       if (cacheResults) {

@@ -10,6 +10,8 @@ router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 router.post("/:doctor_slug/review", docController.addReview);
 //@ts-ignore
 router.get("/:doctor_slug/reviews", docController.getReviews);
+//@ts-ignore
+router.get("/:doctor_slug/blogs", docController.getReviewedBlogs);
 
 router.get("/get-leads", docController.getDoctorLeads);
 //@ts-ignore
@@ -19,5 +21,7 @@ router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
 router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
 
 router.get("/lead-distribution/:key", docController.getDoctorLeadDistribution);
+
+router.post("/doctor-activity", docController.getDoctorActivity);
 
 export default router;

@@ -25,4 +25,5 @@ export type FilteringObj = {
   is_new?: number;
   page?: string;
   per_page?: string;
+  start_date?: string;
 };
