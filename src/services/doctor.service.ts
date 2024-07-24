@@ -335,6 +335,27 @@ class DoctorService {
                   : null,
             };
 
+            const dates = [
+              moment().subtract(1, "months").toISOString().slice(0, 10),
+              moment().subtract(2, "months").toISOString().slice(0, 10),
+              moment().subtract(3, "months").toISOString().slice(0, 10),
+            ];
+            let totalImpressions = 0;
+            for (const date of dates) {
+              const impressions =
+                (
+                  await this.utilityRepo.getViewCount(
+                    doctor.id,
+                    ENTITY.DOCTOR,
+                    VIEWS_TYPE.IMPRESSION,
+                    {
+                      date,
+                    },
+                    null
+                  )
+                ).view_count || 0;
+              totalImpressions = totalImpressions + parseInt(impressions, 10);
+            }
             return {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
@@ -353,6 +374,8 @@ class DoctorService {
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
+              verified: doctor?.verified_at ? true : false,
+              popular: totalImpressions >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
