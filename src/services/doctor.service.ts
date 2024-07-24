@@ -45,6 +45,7 @@ import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
 import { Translation1 } from "../entity/translation1.entity";
 import moment from "moment";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 
 type MetaData = {
   service?: string;
@@ -277,6 +278,8 @@ class DoctorService {
                 city_name: string;
                 visiting_hours: string;
                 country_code: string;
+                calling_number: string;
+                logo: any;
               }) => obj.slug
             ).map((facility) => {
               return {
@@ -294,11 +297,44 @@ class DoctorService {
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
                 country_code: facility.country_code,
+                calling_number: facility.calling_number,
               };
             });
             doctor.facilities = doctor?.facilities.filter(
               (facility: { id: number }) => facility.id != null
             );
+            doctor.facilities = await Promise.all(
+              doctor.facilities.map(async (facility) => {
+                const facilityMedia = (
+                  await this.utilityRepo.getMediaByEntity(
+                    facility.id,
+                    REVIEW_ENTITY_TYPE.FACILITY,
+                    "logo"
+                  )
+                )?.media;
+                facility.logo = {
+                  url: getImageUrl(facilityMedia),
+                  alt_text: `${facility.name}'s logo`,
+                };
+                return facility;
+              })
+            );
+
+            doctor.registrations = _.uniqBy(
+              Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+              (obj: { registration_number: string }) => obj.registration_number
+            );
+
+            for (const registration of doctor?.registrations || []) {
+              if (
+                typeof registration === "object" &&
+                registration.year_registered
+              ) {
+                registration.year_registered = await this.convertYearToNumber(
+                  registration.year_registered
+                );
+              }
+            }
             const rating: {
               average_rating: number;
               rating_count: number;
@@ -324,6 +360,27 @@ class DoctorService {
                   : null,
             };
 
+            const dates = [
+              moment().subtract(1, "months").toISOString().slice(0, 10),
+              moment().subtract(2, "months").toISOString().slice(0, 10),
+              moment().subtract(3, "months").toISOString().slice(0, 10),
+            ];
+            let totalImpressions = 0;
+            for (const date of dates) {
+              const impressions =
+                (
+                  await this.utilityRepo.getViewCount(
+                    doctor.id,
+                    ENTITY.DOCTOR,
+                    VIEWS_TYPE.IMPRESSION,
+                    {
+                      date,
+                    },
+                    null
+                  )
+                ).view_count || 0;
+              totalImpressions = totalImpressions + parseInt(impressions, 10);
+            }
             return {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
@@ -339,6 +396,8 @@ class DoctorService {
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
+              verified: doctor?.verified_at ? true : false,
+              popular: totalImpressions >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
@@ -2296,6 +2355,8 @@ class DoctorService {
             availability:
               this.getAvailabilityAttribute(facility?.visiting_hours) || null,
             country_code: facility.country_code,
+            calling_number: facility.calling_number,
+            logo: facility.logo,
           };
         });
         return await Promise.all(result);
