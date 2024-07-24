@@ -45,6 +45,7 @@ import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
 import { Translation1 } from "../entity/translation1.entity";
 import moment from "moment";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 
 type MetaData = {
   service?: string;
@@ -273,6 +274,8 @@ class DoctorService {
                 on_call: boolean;
                 city_name: string;
                 visiting_hours: string;
+                calling_number: string;
+                logo: any;
               }) => obj.slug
             ).map((facility) => {
               return {
@@ -289,10 +292,27 @@ class DoctorService {
                 fee: facility.fee,
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
+                calling_number: facility.calling_number,
               };
             });
             doctor.facilities = doctor?.facilities.filter(
               (facility: { id: number }) => facility.id != null
+            );
+            doctor.facilities = await Promise.all(
+              doctor.facilities.map(async (facility) => {
+                const facilityMedia = (
+                  await this.utilityRepo.getMediaByEntity(
+                    facility.id,
+                    REVIEW_ENTITY_TYPE.FACILITY,
+                    "logo"
+                  )
+                )?.media;
+                facility.logo = {
+                  url: getImageUrl(facilityMedia),
+                  alt_text: `${facility.name}'s logo`,
+                };
+                return facility;
+              })
             );
 
             doctor.registrations = _.uniqBy(
@@ -2268,6 +2288,8 @@ class DoctorService {
             on_call: facility.on_call,
             availability:
               this.getAvailabilityAttribute(facility?.visiting_hours) || null,
+            calling_number: facility.calling_number,
+            logo: facility.logo,
           };
         });
         return await Promise.all(result);
