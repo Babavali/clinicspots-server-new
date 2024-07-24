@@ -3683,25 +3683,28 @@ class DoctorService {
       let leads: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
-        const doctorUrls = doctorListedUrls.url.map((url) => {
-          return url;
-        });
-
-        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
-        leads.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const pageMetaDto = new PageMetaDto({
-          total: leads.length,
+        const doctorUrls = doctorListedUrls.url;
+        leads = await this.getDoctorLeads(
+          doctorUrls,
           pageOptionsDto,
-        });
-        leads = leads.slice(
-          pageOptionsDto.skip,
-          pageOptionsDto.skip + pageOptionsDto.perPage
+          filteringObj,
+          doctor
         );
-        leads = new PageDto(leads, pageMetaDto);
       }
+      //   leads.sort(
+      //     (a, b) =>
+      //       new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      //   );
+      //   const pageMetaDto = new PageMetaDto({
+      //     total: leads.length,
+      //     pageOptionsDto,
+      //   });
+      //   leads = leads.slice(
+      //     pageOptionsDto.skip,
+      //     pageOptionsDto.skip + pageOptionsDto.perPage
+      //   );
+      //   leads = new PageDto(leads, pageMetaDto);
+      // }
       return {
         ...leads,
         leads_count: leads.data.length,
@@ -3713,14 +3716,14 @@ class DoctorService {
 
   async getDoctorLeads(
     urls: string[],
+    pageOptionsDto,
     filteringObj?: FilteringObj,
     doctorObj?
   ) {
     try {
-      const leads: any = [];
+      //const leads: any = [];
       let newUrls: string[] = [];
       let categoryIds: (number | undefined)[] = [];
-      let isAreaPage: number = 0;
       urls = urls.filter((url) => {
         return url.indexOf("-redirected") === -1;
       });
@@ -3784,7 +3787,6 @@ class DoctorService {
         categoryIds = categories.map((category) => {
           return category?.id;
         });
-
         //* If area page then append nearby areas to the urls to find the leads
         if (
           [
@@ -3792,7 +3794,6 @@ class DoctorService {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_AREA.valueOf(),
           ].includes(pageType)
         ) {
-          isAreaPage = 1;
           const areaSlugObject = parseUrl?.find(
             (segment) => segment?.sluggable_type === "Area"
           );
@@ -3800,65 +3801,44 @@ class DoctorService {
           const nearByAreas = await this.areaRepo.getNearByAreas(
             areaSlugObject?.sluggable_id
           );
-          if (nearByAreas && nearByAreas?.length > 0) {
-            // // Function to construct a URL from the given segments
-            const constructNearbyAreaUrls = (
-              segments: Array<{ sluggable_type: string; slug: string }>
-            ): string => {
-              return `/${segments.map((segment) => segment.slug).join("/")}`;
-            };
-            // Create new URLs with nearby area slugs
-            const nearByAreaUrls = nearByAreas.map((areaObject) => {
-              const Areas = [
-                //@ts-ignore
-                ...parseUrl?.filter(
-                  (segment) => segment?.sluggable_type !== "Area"
-                ),
-                areaObject,
-              ];
-              //@ts-ignore
-              return constructNearbyAreaUrls(Areas);
-            });
-            newUrls.push(...nearByAreaUrls);
-            const constructOnlyCityAndAreaUrl = (
-              segments: GetSlugEntity[] | undefined
-            ): string => {
-              // Filter out segments other than City and Area
-              const citySegment = segments?.find(
-                (segment) => segment?.sluggable_type === "City"
-              );
-              const areaSegment = segments?.find(
-                (segment) => segment?.sluggable_type === "Area"
-              );
-              // Ensure both City and Area segments are present
-              return citySegment && areaSegment
-                ? `/${citySegment.slug}/${areaSegment.slug}`
-                : "";
-            };
-            const constructNearbyAreaUrl = (parentUrl, areaObject) => {
-              return `/${parentUrl}/${areaObject?.slug}`;
-            };
-            const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
-              constructNearbyAreaUrl(
-                parseUrl?.find((url) => {
-                  return url?.sluggable_type === "City";
-                })?.slug,
-                areaObject
-              )
-            );
-            if (categoryIds.length > 0) {
-              const categoryIdsAndAreaOrCityUrlLeads =
-                await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                  [
-                    ...cityAndNearByAreaUrls,
-                    constructOnlyCityAndAreaUrl(parseUrl),
-                  ],
-                  categoryIds,
-                  filteringObj
+
+          const constructNearbyAreaUrl = (parentUrl, areaObject) => {
+            return `${parentUrl}/${areaObject?.slug}`;
+          };
+
+          const cityAndNearByAreaUrls = nearByAreas.map((areaObject) =>
+            constructNearbyAreaUrl(
+              parseUrl?.find((url) => {
+                return url?.sluggable_type === "City";
+              })?.slug,
+              areaObject
+            )
+          );
+
+          if (categoryIds) {
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec =
+                await this.categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
                 );
-              //@ts-ignore
-              leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+              const services = await this.categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
+              );
+
+              specializationsAndServices.push(...spec, ...services);
             }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+
+            const allPairs: any = [];
+            specializationsAndServices.forEach((specialty) => {
+              cityAndNearByAreaUrls.forEach((city) => {
+                allPairs.push(`/${specialty?.slug}/${city}`);
+              });
+            });
+            newUrls.push(url, ...allPairs);
           }
         } else if (
           [
@@ -3866,20 +3846,32 @@ class DoctorService {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_CITY.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds.length > 0) {
-            const cityUrl = `/${
+          if (categoryIds) {
+            const cityUrl = `${
               parseUrl?.filter((url) => {
                 return url?.sluggable_type === "City";
               })[0]?.slug
             }`;
-            const categoryIdsAndAreaOrCityUrlLeads =
-              await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                [cityUrl],
-                categoryIds,
-                filteringObj
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec =
+                await this.categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
+                );
+              const services = await this.categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
               );
-            //@ts-ignore
-            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+              specializationsAndServices.push(...spec, ...services);
+            }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+            const specServicesUrls = specializationsAndServices.map(
+              (entity) => {
+                return `/${entity?.slug}/${cityUrl}`;
+              }
+            );
+            newUrls.push(...specServicesUrls);
           }
         } else if (
           [
@@ -3887,16 +3879,28 @@ class DoctorService {
             DOCTOR_LISTING_TYPE.SPECIALIZATION_COUNTRY.valueOf(),
           ].includes(pageType)
         ) {
-          if (categoryIds.length > 0) {
-            const topCities = [`/${doctorObj?.city_slug}`] || [];
-            const categoryIdsAndAreaOrCityUrlLeads =
-              await this.leadRepo.getLeadsByUrlAndCategoryIds(
-                [...topCities, url],
-                categoryIds,
-                filteringObj
+          if (categoryIds) {
+            let specializationsAndServices: GetSpecEntity[] = [];
+            for (let i = 0; i < categoryIds.length; i++) {
+              const spec =
+                await this.categoryRepo.getSpecializationsByCategoryId(
+                  categoryIds[i]
+                );
+              const services = await this.categoryRepo.getServicesByCategoryId(
+                categoryIds[i]
               );
-            //@ts-ignore
-            leads.push(...categoryIdsAndAreaOrCityUrlLeads);
+
+              specializationsAndServices.push(...spec, ...services);
+            }
+            specializationsAndServices = [
+              ...new Set(specializationsAndServices),
+            ];
+
+            const allPairs: any = [];
+            specializationsAndServices.forEach((specialty) => {
+              allPairs.push(`/${specialty?.slug}/india`);
+            });
+            newUrls.push(...allPairs);
           }
         }
       }
@@ -3906,29 +3910,28 @@ class DoctorService {
 
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
-        isAreaPage,
+        pageOptionsDto,
         filteringObj
       );
-      leads.push(...urlLeads);
+      //leads.push(...urlLeads);
 
       // Use a Map to ensure unique leads by id and to store the latest created_at date for each id
-      const leadsMap: Map<number, any> = new Map();
-      for (const lead of leads) {
-        if (
-          !leadsMap.has(lead.id) ||
-          new Date(lead.created_at) > new Date(leadsMap.get(lead.id).created_at)
-        ) {
-          leadsMap.set(lead.id, lead);
-        }
-      }
+      // const leadsMap: Map<number, any> = new Map();
+      // for (const lead of leads) {
+      //   if (
+      //     !leadsMap.has(lead.id) ||
+      //     new Date(lead.created_at) > new Date(leadsMap.get(lead.id).created_at)
+      //   ) {
+      //     leadsMap.set(lead.id, lead);
+      //   }
+      // }
 
       // Convert the Map to an array and sort by created_at in descending order
-      const sortedUniqueLeads = Array.from(leadsMap.values()).sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-
-      return sortedUniqueLeads;
+      // const sortedUniqueLeads = Array.from(leadsMap.values()).sort(
+      //   (a, b) =>
+      //     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      // );
+      return urlLeads;
     } catch (err: any) {
       throw err;
     }

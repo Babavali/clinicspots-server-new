@@ -81,6 +81,7 @@ export default class QuestionAnswerService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      console.log(questionSlug);
       const sluggable = await this.slugRepo.getEntityBySlug(questionSlug);
 
       let question = await this.questionAnswerRepo.questionPage(sluggable);
@@ -689,6 +690,7 @@ export default class QuestionAnswerService {
                 average_rating: averageRating || 0,
               },
               author: {
+                id: author.id,
                 author_type: obj.author_type,
                 full_name:
                   obj.author_type === "Doctor"
