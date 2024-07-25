@@ -1455,6 +1455,7 @@ class FacilityService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
           result = content;
         }
       }
