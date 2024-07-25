@@ -6,8 +6,8 @@ import LooseObject from "../types/LooseObject";
 class MessageBroker {
   private sqs: AWS.SQS;
   constructor() {
-    if (!config.sqs.queue_url) {
-      Logger.alert("Please add sqs queue URL in env variables");
+    if (!config.sqs.redis_url) {
+      Logger.alert("Please add redis queue URL in env variables");
       process.exit(0);
     }
     // Configure the region
