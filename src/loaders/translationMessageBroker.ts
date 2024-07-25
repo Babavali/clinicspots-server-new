@@ -7,7 +7,7 @@ class TranslationMessageBroker {
   private sqs: AWS.SQS;
   constructor() {
     if (!config.sqs.translation_queue_url) {
-      Logger.alert("Please add sqs queue URL in env variables");
+      Logger.alert("Please add translation queue URL in env variables");
       process.exit(0);
     }
     // Configure the region
