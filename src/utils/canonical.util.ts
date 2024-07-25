@@ -1,6 +1,6 @@
 import _ from "lodash";
 
-export function getCanonicalUrl(xPublicUrl: string) {
+export function getCanonicalUrl(xPublicUrl: string, langCode?: string) {
   try {
     xPublicUrl = _.toLower(xPublicUrl);
     // remove 0 from beginning of page number
@@ -24,13 +24,17 @@ export function getCanonicalUrl(xPublicUrl: string) {
       ) {
         const frontendHost = "https://www.clinicspots.com";
         const frontendPath = urlWithoutEndSlash.slice(0, indexOfPageString - 1);
-        return `${frontendHost}${frontendPath}`;
+        return langCode
+          ? `${frontendHost}/${langCode}/${frontendPath}`
+          : `${frontendHost}/${frontendPath}`;
       }
     }
 
     const frontendHost = "https://www.clinicspots.com";
     const frontendPath = urlWithoutEndSlash;
-    return `${frontendHost}${frontendPath}`;
+    return langCode
+      ? `${frontendHost}/${langCode}${frontendPath}`
+      : `${frontendHost}${frontendPath}`;
   } catch (error) {
     throw error;
   }

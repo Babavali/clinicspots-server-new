@@ -589,6 +589,7 @@ class FacilityService {
               established_in: facility?.established_in,
               calling_number:
                 facility?.phone || facility?.emergency_number || null,
+              whatsapp_number: facility.whatsapp_number,
               website: facility?.website,
               beds: facility?.beds,
               ambulance: facility?.ambulance,
@@ -631,6 +632,7 @@ class FacilityService {
                     nearby_localities: area.meta_data?.nearby_localities,
                   }
                 : null,
+              country: facility.country_name,
               amenities: await this.getFacilityAmenity(facility.id),
               specializations:
                 await this.facilityRepo.getSpecializationsOfFacility(
@@ -1454,6 +1456,7 @@ class FacilityService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
           result = content;
         }
       }
@@ -1536,6 +1539,7 @@ class FacilityService {
                     slug: facility.slug,
                     calling_number:
                       facility.phone || facility?.emergency_number || null,
+                    whatsapp_number: facility?.whatsapp_number,
                     emergency_number: facility?.emergency_number,
                     address_line: facility?.address_line,
                     additional_address_line: facility?.additional_address_line,

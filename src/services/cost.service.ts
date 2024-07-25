@@ -393,6 +393,7 @@ class CostService {
         result = translation?.translation;
         if (result) {
           result.is_translated = true;
+          result.canonical_url = getCanonicalUrl(xPublicUrl, lang_code);
         }
       }
       if (!result) {

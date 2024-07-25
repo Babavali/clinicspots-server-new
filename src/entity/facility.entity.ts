@@ -98,6 +98,9 @@ export class Facility {
   @Column()
   youtube_link: string;
 
+  @Column()
+  whatsapp_number!: string;
+
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)
