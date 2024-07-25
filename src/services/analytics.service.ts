@@ -377,7 +377,7 @@ export default class AnalyticsService {
         (
           await this.utilityRepo.getViewCount(
             facility.facility_id,
-            ENTITY.DOCTOR,
+            ENTITY.FACILITY,
             VIEWS_TYPE.VIEW,
             filteringObj,
             null
@@ -387,14 +387,14 @@ export default class AnalyticsService {
         (
           await this.utilityRepo.getViewCount(
             facility.facility_id,
-            ENTITY.DOCTOR,
+            ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
             filteringObj,
             null
           )
         ).view_count || 0;
       facilityTotalClicks = (
-        await this.doctorRepo.getDoctorActionables(
+        await this.facilityRepo.getFacilityActionables(
           facility.facility_id,
           null,
           filteringObj,

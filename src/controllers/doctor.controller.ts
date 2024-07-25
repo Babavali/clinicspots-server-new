@@ -223,7 +223,10 @@ class DoctorController {
     res: Response
   ) {
     try {
-      const result = await this.doctorService.getDoctorLeads([req.query.url]);
+      const result = await this.doctorService.getDoctorLeads(
+        [req.query.url],
+        undefined
+      );
       return sendResponse(
         res,
         { success: true, data: result },
