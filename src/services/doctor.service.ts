@@ -3451,7 +3451,6 @@ class DoctorService {
       let doctorTotalClicks: any;
       let productPageDoctorTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
       let customUrls: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
@@ -3494,7 +3493,7 @@ class DoctorService {
               )
             )?.length;
 
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   doctor.doctor_id,

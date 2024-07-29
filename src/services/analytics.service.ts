@@ -42,7 +42,6 @@ export default class AnalyticsService {
       let doctorViewCount: any;
       let doctorTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
       let productPageDoctorImpressionCount: any;
       let productPageDoctorViewCount: any;
       let productPageDoctorTotalClicks: any;
@@ -88,7 +87,7 @@ export default class AnalyticsService {
               )
             )?.length;
 
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   doctor.doctor_id,
@@ -330,9 +329,13 @@ export default class AnalyticsService {
       let facilityViewCount: any;
       let facilityTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
+      let productPageFacilityImpressionCount: any;
+      let productPageFacilityViewCount: any;
+      let productPageFacilityTotalClicks: any;
+      let customUrls: any;
       if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
         let urls = facilityListedUrls.url;
+        customUrls = urls;
         const urlPageMetaDto = new PageMetaDto({
           total: urls.length,
           pageOptionsDto,
@@ -368,7 +371,7 @@ export default class AnalyticsService {
                 url
               )
             )?.length;
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   facility.facility_id,
@@ -423,6 +426,19 @@ export default class AnalyticsService {
             null
           )
         ).view_count || 0;
+
+      productPageFacilityViewCount =
+        (
+          await this.utilityRepo.getViewCount(
+            facility.facility_id,
+            ENTITY.FACILITY,
+            VIEWS_TYPE.VIEW,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       facilityImpressionCount =
         (
           await this.utilityRepo.getViewCount(
@@ -433,12 +449,35 @@ export default class AnalyticsService {
             null
           )
         ).view_count || 0;
+
+      productPageFacilityImpressionCount =
+        (
+          await this.utilityRepo.getViewCount(
+            facility.facility_id,
+            ENTITY.FACILITY,
+            VIEWS_TYPE.IMPRESSION,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       facilityTotalClicks = (
         await this.facilityRepo.getFacilityActionables(
           facility.facility_id,
           null,
           filteringObj,
           null
+        )
+      )?.length;
+
+      productPageFacilityTotalClicks = (
+        await this.facilityRepo.getFacilityActionables(
+          facility.facility_id,
+          null,
+          filteringObj,
+          null,
+          customUrls
         )
       )?.length;
 
@@ -462,8 +501,15 @@ export default class AnalyticsService {
         // specializations?.filter((value) => value !== null) || [],
         total_clicks:
           facilityTotalClicks + parseInt(facilityViewCount as string, 10) || 0,
+        product_page_total_clicks:
+          productPageFacilityTotalClicks +
+            parseInt(productPageFacilityViewCount as string, 10) || 0,
         profile_views: parseInt(facilityViewCount as string, 10) || 0,
+        product_page_profile_views:
+          parseInt(productPageFacilityViewCount as string, 10) || 0,
         impressions: parseInt(facilityImpressionCount as string, 10) || 0,
+        product_page_impressions:
+          parseInt(productPageFacilityImpressionCount as string, 10) || 0,
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],
