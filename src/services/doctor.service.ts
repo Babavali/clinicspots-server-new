@@ -3445,16 +3445,18 @@ class DoctorService {
       let specializations: any;
       let facilities: any;
       let doctorImpressionCount: any;
+      let productPageDoctorImpressionCount: any;
       let doctorViewCount: any;
+      let productPageDoctorViewCount: any;
       let doctorTotalClicks: any;
+      let productPageDoctorTotalClicks: any;
       let analytics: any;
       let profileViews: any;
-      let submitButtonClicks: any;
-      let enquireNowClicks: any;
-      let callNowClicks: any;
+      let customUrls: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
+        customUrls = urls;
         const urlPageMetaDto = new PageMetaDto({
           total: urls.length,
           pageOptionsDto,
@@ -3465,7 +3467,7 @@ class DoctorService {
         );
         analytics = await Promise.all(
           urls.map(async (url) => {
-            callNowClicks = (
+            const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "CALL_NOW",
@@ -3474,7 +3476,7 @@ class DoctorService {
               )
             )?.length;
 
-            enquireNowClicks = (
+            const enquireNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "ENQUIRE_NOW",
@@ -3483,7 +3485,7 @@ class DoctorService {
               )
             )?.length;
 
-            submitButtonClicks = (
+            const submitButtonClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "SUBMIT",
@@ -3549,6 +3551,18 @@ class DoctorService {
           )
         ).view_count || 0;
 
+      productPageDoctorViewCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.VIEW,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorImpressionCount =
         (
           await this.utilityRepo.getViewCount(
@@ -3560,12 +3574,34 @@ class DoctorService {
           )
         ).view_count || 0;
 
+      productPageDoctorImpressionCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.IMPRESSION,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorTotalClicks = (
         await this.doctorRepo.getDoctorActionables(
           doctor.doctor_id,
           null,
           filteringObj,
           null
+        )
+      )?.length;
+
+      productPageDoctorTotalClicks = (
+        await this.doctorRepo.getDoctorActionables(
+          doctor.doctor_id,
+          null,
+          filteringObj,
+          null,
+          customUrls
         )
       )?.length;
 
@@ -3657,8 +3693,15 @@ class DoctorService {
           specializations?.filter((value) => value !== null) || [],
         total_clicks:
           doctorTotalClicks + parseInt(doctorViewCount as string, 10) || 0,
+        product_page_total_clicks:
+          productPageDoctorTotalClicks +
+            parseInt(productPageDoctorViewCount as string, 10) || 0,
         profile_views: parseInt(doctorViewCount as string, 10) || 0,
+        product_page_profile_views:
+          parseInt(productPageDoctorViewCount as string, 10) || 0,
         impressions: parseInt(doctorImpressionCount as string, 10) || 0,
+        product_page_impressions:
+          parseInt(productPageDoctorImpressionCount as string, 10) || 0,
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],
