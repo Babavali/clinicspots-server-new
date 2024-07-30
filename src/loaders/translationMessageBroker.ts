@@ -39,12 +39,14 @@ class TranslationMessageBroker {
   }
 
   public async receiveMessage() {
-    return this.sqs.receiveMessage({
-      QueueUrl: config.sqs.translation_queue_url!,
-      AttributeNames: ["All"], // Retrieve all message attributes
-      MessageAttributeNames: ["All"], // Retrieve all custom message attributes
-      MaxNumberOfMessages: 10,
-    });
+    return await this.sqs
+      .receiveMessage({
+        QueueUrl: config.sqs.translation_queue_url!,
+        AttributeNames: ["All"], // Retrieve all message attributes
+        MessageAttributeNames: ["All"], // Retrieve all custom message attributes
+        MaxNumberOfMessages: 10,
+      })
+      .promise();
   }
 
   public async deleteMessage(receiptHandle: string | undefined) {

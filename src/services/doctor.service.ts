@@ -2577,7 +2577,7 @@ class DoctorService {
             const MessageAttributes = {
               type: {
                 DataType: "String",
-                StringValue: "Doctor",
+                StringValue: "Doctor Profile",
               },
             };
             await this.translationMessageBroker.sendMessage(
