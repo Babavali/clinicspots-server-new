@@ -9,7 +9,7 @@ async function translateDoctorProfileResponse() {
 
   try {
     while (true) {
-      const res = await messageBroker.receiveMessage();
+      const res = await (await messageBroker.receiveMessage()).promise();
       logger.info("Fetched messages from SQS", res);
 
       if (!res.Messages || res.Messages.length === 0) {
