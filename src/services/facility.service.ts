@@ -228,7 +228,7 @@ class FacilityService {
                 metaData.facility_text
               } - ${doctorsNameArray.join(", ")}`,
           robots: this.getRobotsOfFacilityDoctorListing(customPage),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
           breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
             facilityData,
@@ -1414,7 +1414,11 @@ class FacilityService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
-          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
+          );
           result = content;
         }
       }
@@ -1620,7 +1624,7 @@ class FacilityService {
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
-            canonical_url: getCanonicalUrl(xPublicUrl),
+            canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
             robots: this.robots(customPage, pageOptionsDto, facilities),
             related_questions:
               await this.quesAnsService.relatedQuestionsByCategoryId(category),
