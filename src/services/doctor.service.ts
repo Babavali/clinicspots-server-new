@@ -144,7 +144,11 @@ class DoctorService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
-          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
+          );
           output = content;
         }
       }
@@ -496,7 +500,7 @@ class DoctorService {
             pageType
           ),
           robots: this.robots(pageOptionsDto, customPage, doctors),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
           lead_templates: await this.getListingLeadTemplates(customPage),
@@ -2644,7 +2648,7 @@ class DoctorService {
             const MessageAttributes = {
               type: {
                 DataType: "String",
-                StringValue: "Doctor",
+                StringValue: "Doctor Profile",
               },
             };
             await this.translationMessageBroker.sendMessage(
