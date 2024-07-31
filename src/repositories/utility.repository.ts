@@ -493,6 +493,31 @@ class UtilityRepository {
       throw handleDbException(error);
     }
   }
+
+  async reviewChangeChatgpt(body: any) {
+    try {
+      const customPrompts = `Paraphrase the review "${body.body}". Keep the language simple. Do not miss out to praraphrase any information mentioned in the text provided. The word count of the output must be similar to the word count of the input provided.Please provide the response without including escape characters like backslashes ("\") or newlines ("\n").`;
+      const response = await axios.post(
+        "https://api.openai.com/v1/chat/completions",
+        {
+          model: "gpt-3.5-turbo",
+          messages: [
+            { role: "system", content: "You are a helpful assistant." },
+            { role: "user", content: customPrompts },
+          ],
+        },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.CHATGPT_API_KEY}`,
+          },
+        }
+      );
+      return response.data.choices[0].message.content;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
 }
 
 export default UtilityRepository;
