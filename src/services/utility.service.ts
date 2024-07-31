@@ -1155,4 +1155,12 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async reviewChangeChatgpt(body: any) {
+    try {
+      return this.utilityRepository.reviewChangeChatgpt(body);
+    } catch (err) {
+      throw err;
+    }
+  }
 }

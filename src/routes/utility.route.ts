@@ -32,4 +32,6 @@ router.post("/translate", utilityController.translate);
 //@ts-ignore
 router.patch("/verify-user", utilityController.verifyUser);
 // router.post("/book-appointment", utilityController.bookAppointment);
+//@ts-ignore
+router.post("/review-change", utilityController.reviewChangeChatgpt);
 export default router;
