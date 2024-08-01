@@ -162,7 +162,8 @@ class UtilityRepository {
     entityType: string,
     type: string,
     filteringObj?: FilteringObj | null,
-    url?: string | null
+    url?: string | null,
+    customUrls?: any
   ) {
     try {
       let viewQB = getQueryManager()
@@ -198,6 +199,12 @@ class UtilityRepository {
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
+      }
+
+      if (customUrls) {
+        viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
+          customUrls,
+        });
       }
 
       const view = await viewQB.getRawOne();

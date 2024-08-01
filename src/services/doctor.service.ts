@@ -370,21 +370,21 @@ class DoctorService {
               moment().subtract(2, "months").toISOString().slice(0, 10),
               moment().subtract(3, "months").toISOString().slice(0, 10),
             ];
-            let totalImpressions = 0;
+            let totalViews = 0;
             for (const date of dates) {
-              const impressions =
+              const views =
                 (
                   await this.utilityRepo.getViewCount(
                     doctor.id,
                     ENTITY.DOCTOR,
-                    VIEWS_TYPE.IMPRESSION,
+                    VIEWS_TYPE.VIEW,
                     {
                       date,
                     },
                     null
                   )
                 ).view_count || 0;
-              totalImpressions = totalImpressions + parseInt(impressions, 10);
+              totalViews = totalViews + parseInt(views, 10);
             }
             return {
               id: doctor.id,
@@ -402,7 +402,7 @@ class DoctorService {
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
               verified: doctor?.verified_at ? true : false,
-              popular: totalImpressions >= 100 ? true : false,
+              popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
@@ -3591,16 +3591,17 @@ class DoctorService {
       let specializations: any;
       let facilities: any;
       let doctorImpressionCount: any;
+      let productPageDoctorImpressionCount: any;
       let doctorViewCount: any;
+      let productPageDoctorViewCount: any;
       let doctorTotalClicks: any;
+      let productPageDoctorTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
-      let submitButtonClicks: any;
-      let enquireNowClicks: any;
-      let callNowClicks: any;
+      let customUrls: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
+        customUrls = urls;
         const urlPageMetaDto = new PageMetaDto({
           total: urls.length,
           pageOptionsDto,
@@ -3611,7 +3612,7 @@ class DoctorService {
         );
         analytics = await Promise.all(
           urls.map(async (url) => {
-            callNowClicks = (
+            const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "CALL_NOW",
@@ -3620,7 +3621,7 @@ class DoctorService {
               )
             )?.length;
 
-            enquireNowClicks = (
+            const enquireNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "ENQUIRE_NOW",
@@ -3629,7 +3630,7 @@ class DoctorService {
               )
             )?.length;
 
-            submitButtonClicks = (
+            const submitButtonClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "SUBMIT",
@@ -3638,7 +3639,7 @@ class DoctorService {
               )
             )?.length;
 
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   doctor.doctor_id,
@@ -3695,6 +3696,18 @@ class DoctorService {
           )
         ).view_count || 0;
 
+      productPageDoctorViewCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.VIEW,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorImpressionCount =
         (
           await this.utilityRepo.getViewCount(
@@ -3706,12 +3719,34 @@ class DoctorService {
           )
         ).view_count || 0;
 
+      productPageDoctorImpressionCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.IMPRESSION,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorTotalClicks = (
         await this.doctorRepo.getDoctorActionables(
           doctor.doctor_id,
           null,
           filteringObj,
           null
+        )
+      )?.length;
+
+      productPageDoctorTotalClicks = (
+        await this.doctorRepo.getDoctorActionables(
+          doctor.doctor_id,
+          null,
+          filteringObj,
+          null,
+          customUrls
         )
       )?.length;
 
@@ -3803,8 +3838,15 @@ class DoctorService {
           specializations?.filter((value) => value !== null) || [],
         total_clicks:
           doctorTotalClicks + parseInt(doctorViewCount as string, 10) || 0,
+        product_page_total_clicks:
+          productPageDoctorTotalClicks +
+            parseInt(productPageDoctorViewCount as string, 10) || 0,
         profile_views: parseInt(doctorViewCount as string, 10) || 0,
+        product_page_profile_views:
+          parseInt(productPageDoctorViewCount as string, 10) || 0,
         impressions: parseInt(doctorImpressionCount as string, 10) || 0,
+        product_page_impressions:
+          parseInt(productPageDoctorImpressionCount as string, 10) || 0,
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],
@@ -3854,7 +3896,7 @@ class DoctorService {
       // }
       return {
         ...leads,
-        leads_count: leads.data.length,
+        leads_count: leads?.data.length,
       };
     } catch (error: any) {
       throw error;

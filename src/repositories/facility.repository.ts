@@ -724,7 +724,8 @@ class FacilityRepository {
     facilityId: number,
     buttonType: string | null,
     filteringObj: FilteringObj,
-    url?: string | null
+    url?: string | null,
+    customUrls?: any
   ) {
     try {
       let actionablesQB = getQueryManager()
@@ -743,9 +744,16 @@ class FacilityRepository {
       }
 
       if (url) {
-        actionablesQB = actionablesQB.andWhere(
-          `actionables.url = 'https://www.clinicspots.com${url}'`
-        );
+        actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
+          url: `%${url}`,
+        });
+      }
+
+      if (customUrls) {
+        customUrls = customUrls
+          .map((url) => `actionables.url NOT LIKE '%${url}'`)
+          .join(" AND ");
+        actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
       }
 
       let startDate;
