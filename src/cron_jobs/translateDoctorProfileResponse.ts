@@ -8,8 +8,11 @@ async function translateDoctorProfileResponse() {
   try {
     while (true) {
       const res = await (await messageBroker.receiveMessage()).promise();
+      logger.info("Fetched messages from SQS", res);
+
       if (!res.Messages || res.Messages.length === 0) {
-        break; // Exit loop if no more messages are available
+        logger.info("No more messages available");
+        break;
       }
       if (
         res.Messages &&
@@ -36,7 +39,7 @@ async function translateDoctorProfileResponse() {
       }
     }
   } catch (err) {
-    logger.error(`ERROR : ${err}`);
+    logger.error(`ERROR fetching messages: ${err}`);
   }
 }
 
