@@ -1,13 +1,13 @@
 const Connection = require("./connection");
 import _ from "lodash";
 import { ENTITY } from "../enums/entity.enum";
+import axios from "axios";
 const translationRequest = require("./translationReq");
 
 export async function translateDoctorProfile(
-  doctorProfileResponse,
+  doctorProfileSlug,
   retryCount = 0
 ) {
-  console.log(doctorProfileResponse);
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -22,7 +22,17 @@ export async function translateDoctorProfile(
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting Profile:", doctorProfileResponse.doctor.url);
+    console.log("Requesting Profile:", doctorProfileSlug);
+    let doctorProfileResponse = (
+      await axios.get(
+        `https://newapi.clinicspots.com/api/site/doctor/${doctorProfileSlug}`,
+        {
+          headers: {
+            "X-PUBLIC-URL": `https://www.clinicspots.com/doctor/${doctorProfileSlug}`,
+          },
+        }
+      )
+    ).data.data;
     const languageCodes = [
       "ar",
       "fr",
@@ -286,7 +296,7 @@ export async function translateDoctorProfile(
             return faq;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("translation2").insert({
           translatable_id: doctor.doctor.id,
           translatable_type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
           translation: doctor,
@@ -302,7 +312,7 @@ export async function translateDoctorProfile(
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateDoctorProfile(doctorProfileResponse, retryCount + 1);
+        translateDoctorProfile(doctorProfileSlug, retryCount + 1);
       }, 10000);
     }
   }

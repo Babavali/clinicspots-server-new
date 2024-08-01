@@ -513,9 +513,7 @@ class DoctorService {
             },
           };
           await this.translationMessageBroker.sendMessage(
-            {
-              url: xPublicUrl,
-            },
+            xPublicUrl,
             MessageAttributes
           );
         }
@@ -2577,11 +2575,11 @@ class DoctorService {
             const MessageAttributes = {
               type: {
                 DataType: "String",
-                StringValue: "Doctor",
+                StringValue: "Doctor Profile",
               },
             };
             await this.translationMessageBroker.sendMessage(
-              result,
+              doctorSlug,
               MessageAttributes
             );
           }

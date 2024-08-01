@@ -20,7 +20,7 @@ async function translateFacilityProfileResponse() {
           (m) => m.MessageAttributes?.type.StringValue === "Facility Profile"
         ).length > 0
       ) {
-        res.Messages.filter(
+        res.Messages = res.Messages.filter(
           (m) => m.MessageAttributes?.type.StringValue === "Facility Profile"
         );
         // Process received messages

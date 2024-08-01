@@ -1,9 +1,10 @@
 const Connection = require("./connection");
 import _ from "lodash";
 import { ENTITY } from "../enums/entity.enum";
+import axios from "axios";
 const sendTranslationRequest = require("./translationReq");
 
-export async function translateBlogs(blogResponse: any, retryCount = 0) {
+export async function translateBlogs(blogSlug: string, retryCount = 0) {
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -18,7 +19,17 @@ export async function translateBlogs(blogResponse: any, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    if (blogResponse.blog) {
+    console.log("Requesting URL :", blogSlug);
+    let blogResponse: any = await axios.get(
+      `https://newapi.clinicspots.com/api/site/blog/${blogSlug}`,
+      {
+        headers: {
+          "X-PUBLIC-URL": `https://www.clinicspots.com/blog/${blogSlug}`,
+        },
+      }
+    );
+    if (blogResponse.data.data) {
+      blogResponse = blogResponse.data.data;
       const parts = blogResponse.blog.body
         .split(/(<[^>]+>)/)
         .filter((part) => part !== "");
@@ -164,7 +175,7 @@ export async function translateBlogs(blogResponse: any, retryCount = 0) {
               })
             );
           }
-          await Connection("translations").insert({
+          await Connection("translation2").insert({
             translatable_id: blog.blog.id,
             translatable_type: _.startCase(ENTITY.BLOG.toLowerCase()),
             translation: blog,
@@ -181,7 +192,7 @@ export async function translateBlogs(blogResponse: any, retryCount = 0) {
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateBlogs(blogResponse, retryCount + 1);
+        translateBlogs(blogSlug, retryCount + 1);
       }, 10000);
     }
   }

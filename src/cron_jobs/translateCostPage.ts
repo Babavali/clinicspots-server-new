@@ -1,10 +1,8 @@
-import { container } from "../loaders/container";
 import logger from "../loaders/logger";
 import TranslationMessageBroker from "../loaders/translationMessageBroker";
 import { translateCostPage } from "../utils/scripts/translateCostPage";
 
 async function translateCostPageResponse() {
-  const utilityService = container.cradle.utilityService;
   const messageBroker = new TranslationMessageBroker();
 
   try {
@@ -20,14 +18,13 @@ async function translateCostPageResponse() {
           (m) => m.MessageAttributes?.type.StringValue === "Cost"
         ).length > 0
       ) {
-        res.Messages.filter(
+        res.Messages = res.Messages.filter(
           (m) => m.MessageAttributes?.type.StringValue === "Cost"
         );
         // Process received messages
         for (let index = 0; index < res.Messages?.length; index++) {
           const message = res.Messages[index];
           const body = JSON.parse(message.Body!);
-          utilityService.parseJSONFields(body);
           await translateCostPage(body);
           try {
             if (message)

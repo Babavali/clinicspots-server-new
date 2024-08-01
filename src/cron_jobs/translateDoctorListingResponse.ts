@@ -18,14 +18,13 @@ async function translateDoctorListingResponse() {
           (m) => m.MessageAttributes?.type.StringValue === "Doctor Listing"
         ).length > 0
       ) {
-        res.Messages.filter(
+        res.Messages = res.Messages.filter(
           (m) => m.MessageAttributes?.type.StringValue === "Doctor Listing"
         );
         // Process received messages
         for (let index = 0; index < res.Messages?.length; index++) {
           const message = res.Messages[index];
-          const urlObj = JSON.parse(message.Body!);
-          await translateDoctorListing(urlObj.url);
+          await translateDoctorListing(JSON.parse(message.Body!));
           try {
             if (message)
               await messageBroker.deleteMessage(message.ReceiptHandle);

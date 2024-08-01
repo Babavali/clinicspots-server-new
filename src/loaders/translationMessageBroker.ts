@@ -16,10 +16,7 @@ class TranslationMessageBroker {
     this.sqs = new AWS.SQS({ apiVersion: "2012-11-05" });
   }
 
-  public async sendMessage(
-    payload: LooseObject,
-    messageAttributes?: LooseObject
-  ) {
+  public async sendMessage(payload: any, messageAttributes?: LooseObject) {
     let sqsOrderData = {
       MessageBody: JSON.stringify(payload),
       MessageGroupId: "Translation",

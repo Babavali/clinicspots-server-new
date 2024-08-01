@@ -273,7 +273,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("translation2").insert({
           translatable_type: _.startCase(ENTITY.DOCTOR_LISTING.toLowerCase()),
           translation: doctorListing,
           language_code: code,
