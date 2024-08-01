@@ -1,6 +1,11 @@
 import _ from "lodash";
+import { PageOptionsDto } from "../dtos";
 
-export function getCanonicalUrl(xPublicUrl: string, langCode?: string) {
+export function getCanonicalUrl(
+  xPublicUrl: string,
+  langCode?: string,
+  pageOptionsDto?: PageOptionsDto
+) {
   try {
     xPublicUrl = _.toLower(xPublicUrl);
     // remove 0 from beginning of page number
@@ -11,7 +16,7 @@ export function getCanonicalUrl(xPublicUrl: string, langCode?: string) {
     const urlWithoutEndSlash = urlWithZeroRemoved.replace(/\/+$/, "");
 
     const indexOfPageString: number = urlWithoutEndSlash?.indexOf("page=");
-    if (indexOfPageString) {
+    if (indexOfPageString >= 0) {
       if (
         urlWithoutEndSlash.slice(
           indexOfPageString + 5,
@@ -24,17 +29,27 @@ export function getCanonicalUrl(xPublicUrl: string, langCode?: string) {
       ) {
         const frontendHost = "https://www.clinicspots.com";
         const frontendPath = urlWithoutEndSlash.slice(0, indexOfPageString - 1);
-        return langCode
-          ? `${frontendHost}/${langCode}/${frontendPath}`
-          : `${frontendHost}/${frontendPath}`;
+        let finalUrl =
+          langCode && langCode.length > 0
+            ? `${frontendHost}/${langCode}/${frontendPath}`
+            : `${frontendHost}/${frontendPath}`;
+        if (pageOptionsDto?.page && pageOptionsDto.page > 1) {
+          finalUrl += `?page=${pageOptionsDto.page}`;
+        }
+        return finalUrl;
       }
     }
 
     const frontendHost = "https://www.clinicspots.com";
     const frontendPath = urlWithoutEndSlash;
-    return langCode
-      ? `${frontendHost}/${langCode}${frontendPath}`
-      : `${frontendHost}${frontendPath}`;
+    let finalUrl =
+      langCode && langCode.length > 0
+        ? `${frontendHost}/${langCode}${frontendPath}`
+        : `${frontendHost}${frontendPath}`;
+    if (pageOptionsDto?.page && pageOptionsDto.page > 1) {
+      finalUrl += `?page=${pageOptionsDto.page}`;
+    }
+    return finalUrl;
   } catch (error) {
     throw error;
   }

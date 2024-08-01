@@ -45,6 +45,7 @@ import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
 import { Translation1 } from "../entity/translation1.entity";
 import moment from "moment";
+import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 
 type MetaData = {
   service?: string;
@@ -140,7 +141,11 @@ class DoctorService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
-          content.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
+          );
           output = content;
         }
       }
@@ -274,6 +279,8 @@ class DoctorService {
                 on_call: boolean;
                 city_name: string;
                 visiting_hours: string;
+                calling_number: string;
+                logo: any;
               }) => obj.slug
             ).map((facility) => {
               return {
@@ -290,10 +297,27 @@ class DoctorService {
                 fee: facility.fee,
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
+                calling_number: facility.calling_number,
               };
             });
             doctor.facilities = doctor?.facilities.filter(
               (facility: { id: number }) => facility.id != null
+            );
+            doctor.facilities = await Promise.all(
+              doctor.facilities.map(async (facility) => {
+                const facilityMedia = (
+                  await this.utilityRepo.getMediaByEntity(
+                    facility.id,
+                    REVIEW_ENTITY_TYPE.FACILITY,
+                    "logo"
+                  )
+                )?.media;
+                facility.logo = {
+                  url: getImageUrl(facilityMedia),
+                  alt_text: `${facility.name}'s logo`,
+                };
+                return facility;
+              })
             );
 
             doctor.registrations = _.uniqBy(
@@ -336,6 +360,27 @@ class DoctorService {
                   : null,
             };
 
+            const dates = [
+              moment().subtract(1, "months").toISOString().slice(0, 10),
+              moment().subtract(2, "months").toISOString().slice(0, 10),
+              moment().subtract(3, "months").toISOString().slice(0, 10),
+            ];
+            let totalViews = 0;
+            for (const date of dates) {
+              const views =
+                (
+                  await this.utilityRepo.getViewCount(
+                    doctor.id,
+                    ENTITY.DOCTOR,
+                    VIEWS_TYPE.VIEW,
+                    {
+                      date,
+                    },
+                    null
+                  )
+                ).view_count || 0;
+              totalViews = totalViews + parseInt(views, 10);
+            }
             return {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
@@ -354,6 +399,8 @@ class DoctorService {
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
+              verified: doctor?.verified_at ? true : false,
+              popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
@@ -451,7 +498,7 @@ class DoctorService {
             pageType
           ),
           robots: this.robots(pageOptionsDto, customPage, doctors),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
           lead_templates: await this.getListingLeadTemplates(customPage),
@@ -2246,6 +2293,8 @@ class DoctorService {
             on_call: facility.on_call,
             availability:
               this.getAvailabilityAttribute(facility?.visiting_hours) || null,
+            calling_number: facility.calling_number,
+            logo: facility.logo,
           };
         });
         return await Promise.all(result);
@@ -3750,7 +3799,7 @@ class DoctorService {
       // }
       return {
         ...leads,
-        leads_count: leads.data.length,
+        leads_count: leads?.data.length,
       };
     } catch (error: any) {
       throw error;
