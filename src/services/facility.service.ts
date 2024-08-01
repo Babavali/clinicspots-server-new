@@ -547,14 +547,33 @@ class FacilityService {
             facility.logo =
               facilityLogos.length > 0
                 ? {
-                    url: getImageUrl(
-                      facilityLogos[0]?.name,
-                      "facility_profile",
-                      deviceType
-                    ),
+                    url: getImageUrl(facilityLogos[0]?.name),
                     alt_text: `${facility.name}'s logo`,
                   }
                 : {};
+
+            // Function to filter and get facility media excluding logos
+            facility.media = _.uniqBy(
+              Array.isArray(facility?.media) ? facility?.media : [],
+              (obj) => obj.name
+            )
+              .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
+              .map((media) => ({
+                url: getImageUrl(media?.name),
+                alt_text: `${facility?.name}'s Images`,
+              }));
+
+            // Function to get unique patient stories by title and map to required format
+            facility.patientStories = _.uniqBy(
+              Array.isArray(facility?.patient_stories)
+                ? facility?.patient_stories
+                : [],
+              (story) => story.title
+            ).map((story) => ({
+              url: story.url,
+              title: story.title,
+              description: story.description,
+            }));
 
             // Function to filter and get facility media excluding logos
             facility.media = _.uniqBy(
