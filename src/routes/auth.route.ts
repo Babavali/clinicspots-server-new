@@ -12,5 +12,9 @@ router.post("/resend/otp", authController.resendOtp);
 router.post("/login", authController.login);
 //@ts-ignore
 router.post("/google-auth", authController.googleAuthentication);
+//@ts-ignore
+router.post("/user/signup", authController.userSignup);
+//@ts-ignore
+router.post("/user/login", authController.userLogin);
 
 export default router;
