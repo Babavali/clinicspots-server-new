@@ -143,6 +143,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        req.query.lang_code as string,
         undefined,
         undefined,
         4
@@ -241,7 +242,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
-        undefined,
+        req.query.lang_code as string,
         3,
         undefined,
         undefined
