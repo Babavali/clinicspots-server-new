@@ -241,6 +241,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        undefined,
         3,
         undefined,
         undefined
