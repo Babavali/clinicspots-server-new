@@ -144,6 +144,8 @@ class FacilityService {
             educations: _.uniq(obj?.educations).join(),
             on_call: obj.on_call === 1 ? true : false,
             visiting_hours: obj?.visiting_hours?.display,
+            call_now_status: obj?.call_now_status,
+            book_appointment_status: obj?.book_appointment_status,
             experience: obj?.start_year
               ? this.getDoctorExperience(obj.start_year)
               : null,
@@ -152,7 +154,7 @@ class FacilityService {
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
-                  url: getImageUrl(obj?.media, "facility_profile", deviceType),
+                  url: getImageUrl(obj?.media),
                   alt_text: `${obj?.first_name}'s profile picture`,
                 }
               : {},
@@ -226,7 +228,7 @@ class FacilityService {
                 metaData.facility_text
               } - ${doctorsNameArray.join(", ")}`,
           robots: this.getRobotsOfFacilityDoctorListing(customPage),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
           breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
             facilityData,
@@ -379,7 +381,7 @@ class FacilityService {
       facility.logo =
         Logo.length > 0
           ? {
-              url: getImageUrl(Logo?.[0]?.name, "facility_profile_desktop"),
+              url: getImageUrl(Logo?.[0]?.name),
               alt_text: `${facility.name}'s logo`,
             }
           : {};
@@ -543,14 +545,33 @@ class FacilityService {
             facility.logo =
               facilityLogos.length > 0
                 ? {
-                    url: getImageUrl(
-                      facilityLogos[0]?.name,
-                      "facility_profile",
-                      deviceType
-                    ),
+                    url: getImageUrl(facilityLogos[0]?.name),
                     alt_text: `${facility.name}'s logo`,
                   }
                 : {};
+
+            // Function to filter and get facility media excluding logos
+            facility.media = _.uniqBy(
+              Array.isArray(facility?.media) ? facility?.media : [],
+              (obj) => obj.name
+            )
+              .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
+              .map((media) => ({
+                url: getImageUrl(media?.name),
+                alt_text: `${facility?.name}'s Images`,
+              }));
+
+            // Function to get unique patient stories by title and map to required format
+            facility.patientStories = _.uniqBy(
+              Array.isArray(facility?.patient_stories)
+                ? facility?.patient_stories
+                : [],
+              (story) => story.title
+            ).map((story) => ({
+              url: story.url,
+              title: story.title,
+              description: story.description,
+            }));
 
             // Function to filter and get facility media excluding logos
             facility.media = _.uniqBy(
@@ -585,6 +606,7 @@ class FacilityService {
               established_in: facility?.established_in,
               calling_number:
                 facility?.phone || facility?.emergency_number || null,
+              whatsapp_number: facility.whatsapp_number,
               website: facility?.website,
               beds: facility?.beds,
               ambulance: facility?.ambulance,
@@ -627,6 +649,7 @@ class FacilityService {
                     nearby_localities: area.meta_data?.nearby_localities,
                   }
                 : null,
+              country: facility.country_name,
               amenities: await this.getFacilityAmenity(facility.id),
               specializations:
                 await this.facilityRepo.getSpecializationsOfFacility(
@@ -1122,6 +1145,8 @@ class FacilityService {
               specializations: _.uniq(doctor.specializations).join(),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               visiting_hours: {
                 Mon: doctor.visiting_hours?.display?.Mon,
                 Tue: doctor.visiting_hours?.display?.Tue,
@@ -1148,7 +1173,7 @@ class FacilityService {
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(doctor.media, "facility_profile_desktop"),
+                    url: getImageUrl(doctor.media),
                     alt_text: `${doctor.first_name}'s profile picture`,
                   }
                 : {},
@@ -1408,6 +1433,7 @@ class FacilityService {
     },
     pageOptionsDto: PageOptionsDto,
     deviceType: string,
+    isNew = 0,
     langCode: string = "en"
   ) {
     try {
@@ -1433,13 +1459,20 @@ class FacilityService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
+          );
           result = content;
         }
       }
       if (!result) {
         const redisKey = `${REDIS_KEYS.FACILITY_LISTING}:${ASSISTED_KEYS.X_PUBLIC_URL}#${xPublicUrl}:${ASSISTED_KEYS.PAGE_TYPE}#${pageType}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}:${ASSISTED_KEYS.DEVICE_TYPE}#${deviceType}`;
+        if (isNew == 1) {
+          await redisClient.del(redisKey);
+        }
         const cacheResults = await redisClient.get(redisKey);
-        console.log(redisKey);
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.listing.name);
 
@@ -1464,7 +1497,8 @@ class FacilityService {
               cityStateCountryId,
               area,
             },
-            pageOptionsDto
+            pageOptionsDto,
+            isNew
           );
 
           let serializedFacilities: LooseObject[] = [];
@@ -1512,6 +1546,7 @@ class FacilityService {
                     slug: facility.slug,
                     calling_number:
                       facility.phone || facility?.emergency_number || null,
+                    whatsapp_number: facility?.whatsapp_number,
                     emergency_number: facility?.emergency_number,
                     address_line: facility?.address_line,
                     additional_address_line: facility?.additional_address_line,
@@ -1529,11 +1564,7 @@ class FacilityService {
                     doctors_count: facility.doctors_count,
                     logo: facility?.media
                       ? {
-                          url: getImageUrl(
-                            facility.media,
-                            "facility_profile",
-                            deviceType
-                          ),
+                          url: getImageUrl(facility.media),
                           alt_text: `${facility.name}'s logo`,
                         }
                       : {
@@ -1638,7 +1669,7 @@ class FacilityService {
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
-            canonical_url: getCanonicalUrl(xPublicUrl),
+            canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
             robots: this.robots(customPage, pageOptionsDto, facilities),
             related_questions:
               await this.quesAnsService.relatedQuestionsByCategoryId(category),

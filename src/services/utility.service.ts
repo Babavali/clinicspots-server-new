@@ -147,13 +147,32 @@ export default class UtilityService {
 
           const reorderedSplit = {};
           orderedDays.forEach((day) => {
-            if (dayWiseSplit[day] && count < 4) {
-              reorderedSplit[day] = dayWiseSplit[day];
+            if (dayWiseSplit[day] && count < 6) {
+              const date = getNextDate(day);
+              reorderedSplit[date] = dayWiseSplit[day];
               count++;
             }
           });
 
           return reorderedSplit;
+        }
+
+        function getNextDate(dayOfWeek) {
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const resultDate = new Date();
+          const today = resultDate.getDay();
+          const targetDay = daysOfWeek.indexOf(dayOfWeek);
+          const dayDifference = (targetDay - today + 7) % 7;
+          resultDate.setDate(resultDate.getDate() + dayDifference);
+          return resultDate.toISOString().split("T")[0]; // Format: YYYY-MM-DD
         }
 
         dayWiseSplit = reorderDays(dayWiseSplit);
@@ -982,9 +1001,10 @@ export default class UtilityService {
               // Extract time without the period
               let time = timeStr.slice(0, -2);
               let [hours, minutes] = time.split(":").map(Number);
-
-              if (period === "pm" && hours !== 12) hours += 12;
-              if (period === "am" && hours === 12) hours = 0;
+              if ((period === "pm" || period === "PM") && hours !== 12)
+                hours += 12;
+              if ((period === "am" || period === "AM") && hours === 12)
+                hours = 0;
               minutes = minutes || 0;
 
               const date = new Date();
@@ -1047,13 +1067,32 @@ export default class UtilityService {
 
           const reorderedSplit = {};
           orderedDays.forEach((day) => {
-            if (dayWiseSplit[day] && count < 4) {
-              reorderedSplit[day] = dayWiseSplit[day];
+            if (dayWiseSplit[day] && count < 6) {
+              const date = getNextDate(day);
+              reorderedSplit[date] = dayWiseSplit[day];
               count++;
             }
           });
 
           return reorderedSplit;
+        }
+
+        function getNextDate(dayOfWeek) {
+          const daysOfWeek = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ];
+          const resultDate = new Date();
+          const today = resultDate.getDay();
+          const targetDay = daysOfWeek.indexOf(dayOfWeek);
+          const dayDifference = (targetDay - today + 7) % 7;
+          resultDate.setDate(resultDate.getDate() + dayDifference);
+          return resultDate.toISOString().split("T")[0]; // Format: YYYY-MM-DD
         }
 
         dayWiseSplit = reorderDays(dayWiseSplit);

@@ -1,24 +1,30 @@
+import { container } from "../loaders/container";
 import logger from "../loaders/logger";
 import MessageBroker from "../loaders/messageBroker";
 import updateCacheDataInRedis from "./updateCachedDataInRedis";
 
 async function updateCustomPagesCache() {
   const messageBroker = new MessageBroker();
+  const utilityService = container.cradle.utilityService;
   const response = (await messageBroker.receiveMessage()).promise();
 
   response.then(async (res) => {
     try {
+      console.log(res);
+
       if (res.Messages && res.Messages.length > 0) {
         // Process received messages
         for (let index = 0; index < res.Messages?.length; index++) {
           const message = res.Messages[index];
-
           logger.info(
             `Message ID: ${message.MessageId} | Source: ${message.MessageAttributes?.actionType?.StringValue}`
           );
 
           const messageAttributes = message.MessageAttributes;
           const body = JSON.parse(message.Body!);
+          utilityService.parseJSONFields(body);
+          console.log(messageAttributes?.url?.StringValue || body?.url);
+
           await updateCacheDataInRedis(
             messageAttributes?.url?.StringValue || body?.url
           );
@@ -31,7 +37,7 @@ async function updateCustomPagesCache() {
         }
       }
     } catch (err) {
-      logger.error(`ERROR Storing Lead: ${err}`);
+      logger.error(`ERROR clearing cache of page: ${err}`);
     }
   });
 

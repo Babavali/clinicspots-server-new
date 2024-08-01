@@ -44,6 +44,7 @@ import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
 import { Translation1 } from "../entity/translation1.entity";
+import moment from "moment";
 
 type MetaData = {
   service?: string;
@@ -138,6 +139,11 @@ class DoctorService {
           content.doctors.data = content.doctors.data.slice(
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
+          );
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
           );
           output = content;
         }
@@ -352,6 +358,8 @@ class DoctorService {
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
+              call_now_status: doctor?.call_now_status,
+              book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
@@ -447,7 +455,7 @@ class DoctorService {
             pageType
           ),
           robots: this.robots(pageOptionsDto, customPage, doctors),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
           lead_templates: await this.getListingLeadTemplates(customPage),
@@ -2258,7 +2266,8 @@ class DoctorService {
     deviceType: string,
     langCode = "en",
     review_limit?: number,
-    previousURL?: any
+    previousURL?: any,
+    blog_limit?: number
   ) {
     try {
       let result;
@@ -2438,7 +2447,8 @@ class DoctorService {
             specializations,
             services,
             blogs_reviewed: await this.doctorRepo.getBlogsReviewedByDoctor(
-              doctor?.id
+              doctor?.id,
+              blog_limit
             ),
             ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
             reviews:
@@ -3157,7 +3167,7 @@ class DoctorService {
         question: {
           body: string;
           url: string;
-          meta_text: string;
+          meta_text: {};
         };
       }[] = [];
 
@@ -3177,7 +3187,7 @@ class DoctorService {
               question: {
                 body: "",
                 url: "",
-                meta_text: "",
+                meta_text: {},
               },
             };
 
@@ -3185,10 +3195,10 @@ class DoctorService {
             result.answered_on = formatDate(new Date(answer?.updated_at));
             result.question.body = answer?.question;
             result.question.url = `/question/${answer?.slug}`;
-            result.question.meta_text =
-              answer?.patient_age && answer?.patient_gender
-                ? `${answer?.patient_gender} | ${answer?.patient_age} `
-                : "";
+            result.question.meta_text = {
+              age: answer?.patient_age || null,
+              gender: answer?.patient_gender || null,
+            };
             answersArr.push(result);
           }
         );
@@ -3898,7 +3908,7 @@ class DoctorService {
           ].includes(pageType)
         ) {
           if (categoryIds.length > 0) {
-            const topCities = [`/${doctorObj?.city_slug}`] || [];
+            const topCities = [`/${doctorObj?.city_slug}`];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [...topCities, url],
@@ -4102,6 +4112,51 @@ class DoctorService {
         return false;
       }
     } catch (error) {
+      throw error;
+    }
+  }
+
+  async getDoctorActivity(body: any, filteringObj: FilteringObj) {
+    try {
+      let activityBreakdown: any = {};
+      let totalReviewCount: number = 0;
+      let totalAnswerCount: number = 0;
+      let startDate = filteringObj.start_date
+        ? moment(filteringObj.start_date)
+        : moment().startOf("month");
+      let daysInMonth =
+        moment() >= moment(startDate).endOf("month")
+          ? moment(startDate).daysInMonth()
+          : moment().date();
+      let dates: any[] = [];
+      for (let i = 0; i < daysInMonth; i++) {
+        dates.push(startDate.clone().add(i, "days").format("YYYY-MM-DD"));
+      }
+      for (let j = 0; j < dates.length; j++) {
+        let doctorActivity = await this.doctorRepo.getSalesEmpDoctorActivity(
+          body.doctor_profile_ids,
+          dates[j]
+        );
+        doctorActivity = doctorActivity?.map((activity) => {
+          activity.answer_count = parseInt(activity.answer_count as string, 10);
+          activity.review_count = parseInt(activity.review_count as string, 10);
+          if (activity.answer_count !== 0 || activity.review_count !== 0) {
+            totalAnswerCount += parseInt(activity.answer_count as string, 10);
+            totalReviewCount += parseInt(activity.review_count as string, 10);
+            return activity;
+          }
+        });
+        doctorActivity = doctorActivity?.filter((activity) => {
+          return activity !== undefined;
+        });
+        activityBreakdown[dates[j]] = doctorActivity;
+      }
+      return {
+        activity_breakdown: activityBreakdown,
+        total_answers: totalAnswerCount,
+        total_reviews: totalReviewCount,
+      };
+    } catch (error: any) {
       throw error;
     }
   }

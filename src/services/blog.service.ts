@@ -19,6 +19,7 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
+import config from "../config";
 import { getQueryManager } from "../core/dataLayes/manager";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
@@ -138,12 +139,23 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: getCanonicalUrl(xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
+        robots: this.robots(blogs.meta),
       };
     } catch (error) {
       throw error;
     }
+  }
+
+  robots(meta) {
+    if (config.env.node_env !== "production") {
+      return "nofollow, noindex";
+    }
+    if (meta.page > meta.page_count) {
+      return "nofollow, noindex";
+    }
+    return "follow, index";
   }
 
   async blogPage(
@@ -164,6 +176,7 @@ class BlogService {
         result = translation?.translation;
         if (result) {
           result.is_translated = true;
+          result.canonical_url = getCanonicalUrl(xPublicUrl, lang_code);
         }
       }
       if (!result) {

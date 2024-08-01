@@ -287,6 +287,8 @@ class UtilityRepository {
             .insert()
             .into(User)
             .values({
+              first_name: body?.name?.split(" ")[0] || null,
+              last_name: body?.name?.split(" ")[1] || null,
               email: body?.email,
               country_id: body?.country_id,
               phone: body?.phone,
