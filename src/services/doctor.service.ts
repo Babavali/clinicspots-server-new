@@ -141,6 +141,11 @@ class DoctorService {
             pageOptionsDto.skip,
             pageOptionsDto.skip + pageOptionsDto?.perPage
           );
+          content.canonical_url = getCanonicalUrl(
+            xPublicUrl,
+            langCode,
+            pageOptionsDto
+          );
           output = content;
         }
       }
@@ -493,7 +498,7 @@ class DoctorService {
             pageType
           ),
           robots: this.robots(pageOptionsDto, customPage, doctors),
-          canonical_url: getCanonicalUrl(xPublicUrl),
+          canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
           lead_templates: await this.getListingLeadTemplates(customPage),
@@ -3192,7 +3197,7 @@ class DoctorService {
         question: {
           body: string;
           url: string;
-          meta_text: string;
+          meta_text: {};
         };
       }[] = [];
 
@@ -3212,7 +3217,7 @@ class DoctorService {
               question: {
                 body: "",
                 url: "",
-                meta_text: "",
+                meta_text: {},
               },
             };
 
@@ -3220,10 +3225,10 @@ class DoctorService {
             result.answered_on = formatDate(new Date(answer?.updated_at));
             result.question.body = answer?.question;
             result.question.url = `/question/${answer?.slug}`;
-            result.question.meta_text =
-              answer?.patient_age && answer?.patient_gender
-                ? `${answer?.patient_gender} | ${answer?.patient_age} `
-                : "";
+            result.question.meta_text = {
+              age: answer?.patient_age || null,
+              gender: answer?.patient_gender || null,
+            };
             answersArr.push(result);
           }
         );
@@ -3749,7 +3754,7 @@ class DoctorService {
       }
       return {
         ...leads,
-        leads_count: leads.data.length,
+        leads_count: leads?.data.length,
       };
     } catch (error: any) {
       throw error;
@@ -3933,7 +3938,7 @@ class DoctorService {
           ].includes(pageType)
         ) {
           if (categoryIds.length > 0) {
-            const topCities = [`/${doctorObj?.city_slug}`] || [];
+            const topCities = [`/${doctorObj?.city_slug}`];
             const categoryIdsAndAreaOrCityUrlLeads =
               await this.leadRepo.getLeadsByUrlAndCategoryIds(
                 [...topCities, url],
