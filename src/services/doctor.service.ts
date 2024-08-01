@@ -3709,7 +3709,7 @@ class DoctorService {
       }
       return {
         ...leads,
-        leads_count: leads.data.length,
+        leads_count: leads?.data.length,
       };
     } catch (error: any) {
       throw error;
