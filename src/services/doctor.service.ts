@@ -365,21 +365,21 @@ class DoctorService {
               moment().subtract(2, "months").toISOString().slice(0, 10),
               moment().subtract(3, "months").toISOString().slice(0, 10),
             ];
-            let totalImpressions = 0;
+            let totalViews = 0;
             for (const date of dates) {
-              const impressions =
+              const views =
                 (
                   await this.utilityRepo.getViewCount(
                     doctor.id,
                     ENTITY.DOCTOR,
-                    VIEWS_TYPE.IMPRESSION,
+                    VIEWS_TYPE.VIEW,
                     {
                       date,
                     },
                     null
                   )
                 ).view_count || 0;
-              totalImpressions = totalImpressions + parseInt(impressions, 10);
+              totalViews = totalViews + parseInt(views, 10);
             }
             return {
               id: doctor.id,
@@ -400,7 +400,7 @@ class DoctorService {
               gender: doctor?.gender,
               promotion: Boolean(doctor?.promotion),
               verified: doctor?.verified_at ? true : false,
-              popular: totalImpressions >= 100 ? true : false,
+              popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
               website: doctor?.website,
