@@ -2254,15 +2254,16 @@ class DoctorRepository {
         endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
-      } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        //}
+        // else {
+        //   startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
       }
-      actionablesQB = actionablesQB
-        .andWhere(`actionables.created_at >= '${startDate}'`)
-        .andWhere(`actionables.created_at <= '${endDate}'`);
-
       const result = await actionablesQB.getRawMany();
       // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return result;
