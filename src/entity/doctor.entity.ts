@@ -93,6 +93,9 @@ export class Doctor {
   @Column()
   is_connected!: number;
 
+  @Column()
+  gmb_review_url!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 
