@@ -440,6 +440,7 @@ class FacilityRepository {
               "media.name AS media",
               "facility.emergency_number AS emergency_number",
               "fphone.phone AS phone",
+              "facility.gmb_review_url AS gmb_review_url",
             ])
             .leftJoin(
               Media,

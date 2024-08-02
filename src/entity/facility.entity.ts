@@ -101,6 +101,9 @@ export class Facility {
   @Column()
   whatsapp_number!: string;
 
+  @Column()
+  gmb_review_url!: string;
+
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)

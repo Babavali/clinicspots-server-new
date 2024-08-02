@@ -147,6 +147,7 @@ export default class SearchService {
             : {},
           specializations: specializationsArr,
           facilities: doctorFacilities,
+          gmb_review_url: doctor.gmb_review_url,
         };
       } else {
         return null;
@@ -172,6 +173,7 @@ export default class SearchService {
                 alt_text: `${facility.name}'s logo`,
               }
             : {},
+          gmb_review_url: facility.gmb_review_url,
         };
       } else {
         return null;
