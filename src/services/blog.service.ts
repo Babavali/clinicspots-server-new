@@ -427,7 +427,7 @@ class BlogService {
             },
           };
           await this.translationMessageBroker.sendMessage(
-            result,
+            blogSlug,
             MessageAttributes
           );
         }

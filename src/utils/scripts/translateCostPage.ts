@@ -1,9 +1,10 @@
 const Connection = require("./connection");
 import _ from "lodash";
 import { ENTITY } from "../enums/entity.enum";
+import axios from "axios";
 const translationRequest = require("./translationReq");
 
-export async function translateCostPage(costPageResponse: any, retryCount = 0) {
+export async function translateCostPage(costPageUrl: any, retryCount = 0) {
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -18,7 +19,17 @@ export async function translateCostPage(costPageResponse: any, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-
+    console.log("Requesting URL :", costPageUrl);
+    let costPageResponse = (
+      await axios.get(
+        `https://newapi.dev.clinicspots.com/api/site${costPageUrl}`,
+        {
+          headers: {
+            "X-PUBLIC-URL": `https://www.clinicspots.com${costPageUrl}`,
+          },
+        }
+      )
+    ).data.data;
     const languageCodes = [
       "ar",
       "fr",
@@ -340,7 +351,7 @@ export async function translateCostPage(costPageResponse: any, retryCount = 0) {
             return links;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("translation2").insert({
           translatable_id: costPage.id,
           translatable_type: _.startCase(ENTITY.COST.toLowerCase()),
           translation: costPage,
@@ -356,7 +367,7 @@ export async function translateCostPage(costPageResponse: any, retryCount = 0) {
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateCostPage(costPageResponse, retryCount + 1);
+        translateCostPage(costPageUrl, retryCount + 1);
       }, 10000);
     }
   }

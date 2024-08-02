@@ -764,7 +764,10 @@ class FacilityService {
                 },
               };
               await this.translationMessageBroker.sendMessage(
-                facilityResult,
+                {
+                  slug: facilitySlug,
+                  type: result.type,
+                },
                 MessageAttributes
               );
             }
@@ -1722,9 +1725,7 @@ class FacilityService {
               },
             };
             await this.translationMessageBroker.sendMessage(
-              {
-                url: xPublicUrl,
-              },
+              xPublicUrl,
               MessageAttributes
             );
           }

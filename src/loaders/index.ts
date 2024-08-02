@@ -80,32 +80,32 @@ export default async ({ app }: { app: Application }) => {
       Logger.info("Translating Blogs!");
     });
 
-    cron.schedule("0 1 * * *", () => {
-      //? Translating Cost Page and Storing in DB (executing every day at 1am)
+    cron.schedule("0 2 * * *", () => {
+      //? Translating Cost Page and Storing in DB (executing every day at 2am)
       translateCostPageResponse();
       Logger.info("Translating Cost Page!");
     });
 
-    cron.schedule("0 1 * * *", () => {
-      //? Translating Doctor Listing Page and Storing in DB (executing every day at 1am)
+    cron.schedule("0 3 * * *", () => {
+      //? Translating Doctor Listing Page and Storing in DB (executing every day at 3am)
       translateDoctorListingResponse();
       Logger.info("Translating Doctor Listing Page!");
     });
 
-    cron.schedule("0 1 * * *", () => {
-      //? Translating Facility Listing Page and Storing in DB (executing every day at 1am)
+    cron.schedule("0 4 * * *", () => {
+      //? Translating Facility Listing Page and Storing in DB (executing every day at 4am)
       translateFacilityListingResponse();
       Logger.info("Translating Facility Listing Page!");
     });
 
-    cron.schedule("0 1 * * *", () => {
-      //? Translating Doctor Profile Page and Storing in DB (executing every day at 1am)
+    cron.schedule("0 5 * * *", () => {
+      //? Translating Doctor Profile Page and Storing in DB (executing every day at 5am)
       translateDoctorProfileResponse();
       Logger.info("Translating Doctor Profile Page!");
     });
 
-    cron.schedule("0 1 * * *", () => {
-      //? Translating Facility Profile Page and Storing in DB (executing every day at 1am)
+    cron.schedule("0 6 * * *", () => {
+      //? Translating Facility Profile Page and Storing in DB (executing every day at 6am)
       translateFacilityProfileResponse();
       Logger.info("Translating Facility Profile Page!");
     });

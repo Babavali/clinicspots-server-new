@@ -538,7 +538,7 @@ class CostService {
             },
           };
           await this.translationMessageBroker.sendMessage(
-            result,
+            result.url,
             MessageAttributes
           );
         }
@@ -1169,7 +1169,7 @@ class CostService {
             },
           };
           await this.translationMessageBroker.sendMessage(
-            result,
+            result.url,
             MessageAttributes
           );
         }

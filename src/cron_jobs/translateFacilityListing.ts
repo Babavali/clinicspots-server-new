@@ -8,6 +8,7 @@ async function translateFacilityListingResponse() {
   try {
     while (true) {
       const res = await (await messageBroker.receiveMessage()).promise();
+      console.log(res);
       if (!res.Messages || res.Messages.length === 0) {
         break; // Exit loop if no more messages are available
       }
@@ -18,14 +19,13 @@ async function translateFacilityListingResponse() {
           (m) => m.MessageAttributes?.type.StringValue === "Facility Listing"
         ).length > 0
       ) {
-        res.Messages.filter(
+        res.Messages = res.Messages.filter(
           (m) => m.MessageAttributes?.type.StringValue === "Facility Listing"
         );
         // Process received messages
         for (let index = 0; index < res.Messages?.length; index++) {
           const message = res.Messages[index];
-          const urlObj = JSON.parse(message.Body!);
-          await translateFacilityListing(urlObj.url);
+          await translateFacilityListing(JSON.parse(message.Body!));
           try {
             if (message)
               await messageBroker.deleteMessage(message.ReceiptHandle);

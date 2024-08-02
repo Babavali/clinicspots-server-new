@@ -1196,6 +1196,7 @@ class FacilityRepository {
 
   async getFacilityType(slug: string) {
     try {
+      console.log(slug);
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select(["facility.type AS type", "facility.id AS id"])

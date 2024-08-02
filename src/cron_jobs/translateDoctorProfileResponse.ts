@@ -1,11 +1,9 @@
-import { container } from "../loaders/container";
 import logger from "../loaders/logger";
 import TranslationMessageBroker from "../loaders/translationMessageBroker";
 import { translateDoctorProfile } from "../utils/scripts/translateDoctorProfile";
 
 async function translateDoctorProfileResponse() {
   const messageBroker = new TranslationMessageBroker();
-  const utilityService = container.cradle.utilityService;
 
   try {
     while (true) {
@@ -16,30 +14,27 @@ async function translateDoctorProfileResponse() {
         logger.info("No more messages available");
         break;
       }
-
-      // Log raw messages to verify structure
-      res.Messages.forEach((message) => {
-        console.log("Raw message:", message);
-      });
-
-      const doctorProfileMessages = res.Messages.filter(
-        (m) => m.MessageAttributes?.type?.StringValue === "Doctor Profile"
-      );
-
-      if (doctorProfileMessages.length === 0) {
-        logger.info("No 'Doctor Profile' messages found");
-        break;
-      }
-
-      for (const message of doctorProfileMessages) {
-        const body = JSON.parse(message.Body!);
-        utilityService.parseJSONFields(body);
-        await translateDoctorProfile(body);
-        try {
-          await messageBroker.deleteMessage(message.ReceiptHandle);
-          logger.info(`Message deleted: ${message.MessageId}`);
-        } catch (err) {
-          logger.error(`ERROR deleting message: ${err}`);
+      if (
+        res.Messages &&
+        res.Messages.length > 0 &&
+        res.Messages.filter(
+          (m) => m.MessageAttributes?.type.StringValue === "Doctor Profile"
+        ).length > 0
+      ) {
+        res.Messages = res.Messages.filter(
+          (m) => m.MessageAttributes?.type.StringValue === "Doctor Profile"
+        );
+        // Process received messages
+        for (let index = 0; index < res.Messages?.length; index++) {
+          const message = res.Messages[index];
+          const body = JSON.parse(message.Body!);
+          await translateDoctorProfile(body);
+          try {
+            if (message)
+              await messageBroker.deleteMessage(message.ReceiptHandle);
+          } catch (err) {
+            logger.error(`ERROR deleting message: ${err}`);
+          }
         }
       }
     }

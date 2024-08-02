@@ -559,9 +559,7 @@ class DoctorService {
             },
           };
           await this.translationMessageBroker.sendMessage(
-            {
-              url: xPublicUrl,
-            },
+            xPublicUrl,
             MessageAttributes
           );
         }
@@ -2653,7 +2651,7 @@ class DoctorService {
               },
             };
             await this.translationMessageBroker.sendMessage(
-              result,
+              doctorSlug,
               MessageAttributes
             );
           }
