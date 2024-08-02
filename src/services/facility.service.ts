@@ -1486,8 +1486,11 @@ class FacilityService {
                   );
 
                   if (rating?.average_rating && rating?.rating_count > 0) {
-                    ratingsTotal += rating.average_rating * rating.rating_count;
-                    ratingsCount += rating.rating_count;
+                    const averageRating = parseFloat(rating.average_rating);
+                    const ratingCount = parseFloat(rating.rating_count);
+
+                    ratingsTotal += averageRating * ratingCount;
+                    ratingsCount += ratingCount;
                   }
 
                   return {
