@@ -39,6 +39,9 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
   translateDoctorProfileResponse();
+  translateDoctorListingResponse();
+  translateBlogResponse();
+  translateFacilityListingResponse();
   if (process.env.NODE_ENV === "production") {
     // cron.schedule("0 */2 * * *", () => {
     //   //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
