@@ -1550,7 +1550,6 @@ class DoctorRepository {
             "JSON_ARRAYAGG(JSON_OBJECT('title',`pstory`.`title`,'description', `pstory`.`description`,'url',`page`.`url`)) AS patient_stories",
             "doctor.youtube_profile_link AS youtube_profile_link",
             "doctor.youtube_link AS youtube_link",
-            "doctor.gmb_review_url AS gmb_review_url",
           ])
           .innerJoin("doctor.slug", "slug")
           .leftJoin(
@@ -1917,6 +1916,7 @@ class DoctorRepository {
               "JSON_ARRAYAGG(docPhone.phone) AS phones",
               "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
+              "doctor.gmb_review_url AS gmb_review_url",
             ])
             .leftJoin(
               Media,

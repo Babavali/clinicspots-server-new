@@ -2492,7 +2492,6 @@ class DoctorService {
               : null,
           youtube_profile_link: doctor?.youtube_profile_link,
           youtube_link: doctor?.youtube_link,
-          gmb_review_url: doctor?.gmb_review_url,
         };
         const docFacilities = await this.getDoctorFacilities(
           doctor?.facilitySlug,
