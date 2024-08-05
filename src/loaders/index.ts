@@ -12,6 +12,7 @@ import translateDoctorListingResponse from "../cron_jobs/translateDoctorListingR
 import translateFacilityListingResponse from "../cron_jobs/translateFacilityListing";
 import translateDoctorProfileResponse from "../cron_jobs/translateDoctorProfileResponse";
 import translateFacilityProfileResponse from "../cron_jobs/translateFacilityProfileResponse";
+import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -39,11 +40,11 @@ export default async ({ app }: { app: Application }) => {
    * ----------------
    */
   if (process.env.NODE_ENV === "production") {
-    // cron.schedule("0 */2 * * *", () => {
-    //   //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
-    //   sendNewLeadMessages();
-    //   Logger.info("🥼 Sending Leads to Doctors!");
-    // });
+    cron.schedule("0 */2 * * *", () => {
+      //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
+      sendNewLeadMessages();
+      Logger.info("🥼 Sending Leads to Doctors!");
+    });
     // cron.schedule("0 0 */15 * *", () => {
     //   //? Send newsletter to users
     //   sendEmailNewsletter();
