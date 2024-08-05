@@ -21,14 +21,11 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
     };
     console.log("Requesting URL :", costPageUrl);
     let costPageResponse = (
-      await axios.get(
-        `https://newapi.dev.clinicspots.com/api/site${costPageUrl}`,
-        {
-          headers: {
-            "X-PUBLIC-URL": `https://www.clinicspots.com${costPageUrl}`,
-          },
-        }
-      )
+      await axios.get(`https://newapi.clinicspots.com/api/site${costPageUrl}`, {
+        headers: {
+          "X-PUBLIC-URL": `https://www.clinicspots.com${costPageUrl}`,
+        },
+      })
     ).data.data;
     const languageCodes = [
       "ar",

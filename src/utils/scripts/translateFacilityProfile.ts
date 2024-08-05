@@ -4,10 +4,7 @@ import { ENTITY } from "../enums/entity.enum";
 import axios from "axios";
 const translationRequest = require("./translationReq");
 
-export async function translateFacilityProfile(
-  facilityProfileData,
-  retryCount = 0
-) {
+export async function translateFacilityProfile(url, retryCount = 0) {
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -22,20 +19,13 @@ export async function translateFacilityProfile(
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting Profile:", facilityProfileData.slug);
+    console.log("Requesting Profile:", url);
     let facilityProfileResponse = (
-      await axios.get(
-        `https://newapi.clinicspots.com/api/site/${facilityProfileData.type.toLowerCase()}/${
-          facilityProfileData.slug
-        }`,
-        {
-          headers: {
-            "X-PUBLIC-URL": `https://www.clinicspots.com/${facilityProfileData.type.toLowerCase()}/${
-              facilityProfileData.slug
-            }`,
-          },
-        }
-      )
+      await axios.get(`https://newapi.clinicspots.com/api/site${url}`, {
+        headers: {
+          "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,
+        },
+      })
     ).data.data;
     const languageCodes = [
       "ar",
@@ -266,7 +256,7 @@ export async function translateFacilityProfile(
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateFacilityProfile(facilityProfileData, retryCount + 1);
+        translateFacilityProfile(url, retryCount + 1);
       }, 10000);
     }
   }

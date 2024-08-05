@@ -55,8 +55,7 @@ class CostService {
   protected specializationRepo = container.cradle.specializationRepo;
   protected stateRepo = container.cradle.stateRepository;
   protected quesAnsService = container.cradle.quesAnsService;
-  protected translationMessageBroker =
-    container.cradle.translationMessageBroker;
+  protected utilityService = container.cradle.utilityService;
 
   async costCategoryListingPage(
     customPage: Page | undefined,
@@ -529,15 +528,9 @@ class CostService {
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
         if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
-          const MessageAttributes = {
-            type: {
-              DataType: "String",
-              StringValue: "Cost",
-            },
-          };
-          await this.translationMessageBroker.sendMessage(
-            result.url,
-            MessageAttributes
+          await this.utilityService.insertUrlToTranslateInRedisCache(
+            xPublicUrl,
+            ENTITY.COST
           );
         }
       }
@@ -1160,15 +1153,9 @@ class CostService {
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
         if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
-          const MessageAttributes = {
-            type: {
-              DataType: "String",
-              StringValue: "Cost",
-            },
-          };
-          await this.translationMessageBroker.sendMessage(
-            result.url,
-            MessageAttributes
+          await this.utilityService.insertUrlToTranslateInRedisCache(
+            xPublicUrl,
+            ENTITY.COST
           );
         }
       }

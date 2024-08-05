@@ -76,8 +76,6 @@ class DoctorService {
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
   protected utilityRepository = container.cradle.utilityRepository;
-  protected translationMessageBroker =
-    container.cradle.translationMessageBroker;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -494,27 +492,13 @@ class DoctorService {
           ),
           internal_linkings: internalLinkings,
           youtube_details: customPage?.youtube_details || {},
-          is_translated: await this.getIsDoctorListingTranslated(
-            customPage?.id,
-            xPublicUrl
-          ),
+          is_translated: await this.getIsDoctorListingTranslated(xPublicUrl),
         };
 
-        if (
-          (await this.getIsDoctorListingTranslated(
-            customPage?.id,
-            xPublicUrl
-          )) === false
-        ) {
-          const MessageAttributes = {
-            type: {
-              DataType: "String",
-              StringValue: "Doctor Listing",
-            },
-          };
-          await this.translationMessageBroker.sendMessage(
+        if ((await this.getIsDoctorListingTranslated(xPublicUrl)) === false) {
+          await this.utilityService.insertUrlToTranslateInRedisCache(
             xPublicUrl,
-            MessageAttributes
+            ENTITY.DOCTOR_LISTING
           );
         }
       }
@@ -524,19 +508,10 @@ class DoctorService {
     }
   }
 
-  async getIsDoctorListingTranslated(docId: number | undefined, url: string) {
+  async getIsDoctorListingTranslated(url: string) {
     try {
       let doc;
-      if (docId) {
-        doc = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select("translation1.id AS id")
-          .where(
-            "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
-            { docId }
-          )
-          .getRawOne();
-      } else if (url) {
+      if (url) {
         doc = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select("translation1.id AS id")
@@ -2572,15 +2547,9 @@ class DoctorService {
           });
 
           if ((await this.getIsDoctorTranslated(doctor.id)) === false) {
-            const MessageAttributes = {
-              type: {
-                DataType: "String",
-                StringValue: "Doctor Profile",
-              },
-            };
-            await this.translationMessageBroker.sendMessage(
-              doctorSlug,
-              MessageAttributes
+            await this.utilityService.insertUrlToTranslateInRedisCache(
+              xPublicUrl,
+              ENTITY.DOCTOR_PROFILE
             );
           }
         }

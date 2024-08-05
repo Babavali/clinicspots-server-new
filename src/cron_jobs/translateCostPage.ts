@@ -1,38 +1,18 @@
 import logger from "../loaders/logger";
-import TranslationMessageBroker from "../loaders/translationMessageBroker";
+import { redisClient } from "../loaders/redis";
 import { translateCostPage } from "../utils/scripts/translateCostPage";
 
 async function translateCostPageResponse() {
-  const messageBroker = new TranslationMessageBroker();
-
   try {
-    while (true) {
-      const res = await (await messageBroker.receiveMessage()).promise();
-      if (!res.Messages || res.Messages.length === 0) {
-        break; // Exit loop if no more messages are available
-      }
-      if (
-        res.Messages &&
-        res.Messages.length > 0 &&
-        res.Messages.filter(
-          (m) => m.MessageAttributes?.type.StringValue === "Cost"
-        ).length > 0
-      ) {
-        res.Messages = res.Messages.filter(
-          (m) => m.MessageAttributes?.type.StringValue === "Cost"
-        );
-        // Process received messages
-        for (let index = 0; index < res.Messages?.length; index++) {
-          const message = res.Messages[index];
-          const body = JSON.parse(message.Body!);
-          await translateCostPage(body);
-          try {
-            if (message)
-              await messageBroker.deleteMessage(message.ReceiptHandle);
-          } catch (err) {
-            logger.error(`ERROR deleting message: ${err}`);
-          }
+    const redisKeys = await redisClient.keys("TRANSLATION:X_PUBLIC_URL#*");
+    for (const key of redisKeys) {
+      const match = key.match(/X_PUBLIC_URL#(.*?):ENTITY_TYPE#(COST)/);
+      if (match) {
+        const url = await redisClient.get(key);
+        if (url) {
+          await translateCostPage(url);
         }
+        await redisClient.del(key);
       }
     }
   } catch (err) {

@@ -53,7 +53,6 @@ import MessageService from "../services/message.service";
 import AnalyticsService from "../services/analytics.service";
 import AnalyticsController from "../controllers/analytics.controller";
 import ReviewController from "../controllers/review.controller";
-import TranslationMessageBroker from "./translationMessageBroker";
 
 const registrations = {
   /**
@@ -140,9 +139,6 @@ const registrations = {
    * 3rd Party Services
    */
   messageBroker: asClass(MessageBroker).classic().singleton(),
-  translationMessageBroker: asClass(TranslationMessageBroker)
-    .classic()
-    .singleton(),
 };
 
 /**

@@ -58,8 +58,6 @@ class FacilityService {
   protected quesAnsService = container.cradle.quesAnsService;
   protected utilityService = container.cradle.utilityService;
   protected utilityRepo = container.cradle.utilityRepository;
-  protected translationMessageBroker =
-    container.cradle.translationMessageBroker;
 
   async addReview(facilitySlug: string, body: Review) {
     try {
@@ -738,18 +736,9 @@ class FacilityService {
             });
 
             if ((await this.getIsFacilityTranslated(facility.id)) === false) {
-              const MessageAttributes = {
-                type: {
-                  DataType: "String",
-                  StringValue: "Facility Profile",
-                },
-              };
-              await this.translationMessageBroker.sendMessage(
-                {
-                  slug: facilitySlug,
-                  type: result.type,
-                },
-                MessageAttributes
+              await this.utilityService.insertUrlToTranslateInRedisCache(
+                xPublicUrl,
+                ENTITY.FACILITY_PROFILE
               );
             }
           }
@@ -1678,7 +1667,6 @@ class FacilityService {
             internal_linkings: internalLinkings,
             youtube_details: customPage?.youtube_details || {},
             is_translated: await this.getIsFacilityListingTranslated(
-              customPage?.id,
               xPublicUrl
             ),
           };
@@ -1688,20 +1676,11 @@ class FacilityService {
           });
 
           if (
-            (await this.getIsFacilityListingTranslated(
-              customPage?.id,
-              xPublicUrl
-            )) === false
+            (await this.getIsFacilityListingTranslated(xPublicUrl)) === false
           ) {
-            const MessageAttributes = {
-              type: {
-                DataType: "String",
-                StringValue: "Facility Listing",
-              },
-            };
-            await this.translationMessageBroker.sendMessage(
+            await this.utilityService.insertUrlToTranslateInRedisCache(
               xPublicUrl,
-              MessageAttributes
+              ENTITY.FACILITY_LISTING
             );
           }
         }
@@ -3726,22 +3705,10 @@ class FacilityService {
     }
   }
 
-  async getIsFacilityListingTranslated(
-    facilityId: number | undefined,
-    url: string
-  ) {
+  async getIsFacilityListingTranslated(url: string) {
     try {
       let fac;
-      if (facilityId) {
-        fac = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select("translation1.id AS id")
-          .where(
-            "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
-            { facilityId }
-          )
-          .getRawOne();
-      } else if (url) {
+      if (url) {
         fac = await getQueryManager()
           .createQueryBuilder(Translation1, "translation1")
           .select("translation1.id AS id")

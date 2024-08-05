@@ -164,7 +164,7 @@ class UtilityRepository {
     url?: string | null
   ) {
     try {
-      let viewQB = freegetQueryManager()
+      let viewQB = getQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
