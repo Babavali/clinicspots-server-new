@@ -240,7 +240,7 @@ export async function translateFacilityProfile(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation2").insert({
+        await Connection("translation1").insert({
           translatable_id: facility.facility.id,
           translatable_type: _.startCase(ENTITY.FACILITY.toLowerCase()),
           translation: facility,

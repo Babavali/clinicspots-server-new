@@ -249,7 +249,7 @@ export async function translateFacilityListing(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation2").insert({
+        await Connection("translation1").insert({
           translatable_type: _.startCase(ENTITY.FACILITY_LISTING.toLowerCase()),
           translation: facilityListing,
           language_code: code,

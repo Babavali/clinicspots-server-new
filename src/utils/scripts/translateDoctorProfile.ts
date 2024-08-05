@@ -290,7 +290,7 @@ export async function translateDoctorProfile(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation2").insert({
+        await Connection("translation1").insert({
           translatable_id: doctor.doctor.id,
           translatable_type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
           translation: doctor,

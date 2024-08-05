@@ -1149,8 +1149,8 @@ export default class UtilityService {
         await redisClient.set(cacheKey, url, {
           EX: EXPIRY.TWO_DAYS,
         });
+        console.log("URL saved in redis cache");
       }
-      console.log("URL saved in redis cache");
     } catch (err) {
       throw err;
     }
