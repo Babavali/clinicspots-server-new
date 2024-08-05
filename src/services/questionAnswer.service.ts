@@ -21,6 +21,7 @@ import { NotFound } from "../exceptions";
 import { User } from "../entity/user.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Translation1 } from "../entity/translation1.entity";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -105,6 +106,13 @@ export default class QuestionAnswerService {
         if (!question) {
           throw new NotFound({ message: "Question not found" });
         }
+
+        await this.utilityService.updateViewCountInRedisCache(
+          question.id,
+          ENTITY.QA,
+          VIEWS_TYPE.VIEW,
+          xPublicUrl
+        );
 
         question.category = _.uniqBy(
           question?.category,
@@ -729,6 +737,7 @@ export default class QuestionAnswerService {
                 average_rating: averageRating || 0,
               },
               author: {
+                id: author.id,
                 author_type: obj.author_type,
                 full_name:
                   obj.author_type === "Doctor"
@@ -914,7 +923,7 @@ export default class QuestionAnswerService {
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
         bottom_content: page?.meta_data?.bottom_content || null,
@@ -1037,7 +1046,7 @@ export default class QuestionAnswerService {
           : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
         robots: this.robots(page, questionAnswers),
-        canonical_url: getCanonicalUrl(xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
         total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,

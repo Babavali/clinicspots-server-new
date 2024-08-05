@@ -20,6 +20,7 @@ import {
   Blog,
   PatientStoryOwner,
   PatientStory,
+  FacilityPhone,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -432,8 +433,9 @@ class DoctorRepository {
               "doctor.start_year AS start_year",
               "media.name AS media",
               "docSlug.slug AS doctorSlug",
+              "doctor.verified_at AS verified_at",
               "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name, 'calling_number', fphone.phone)) AS facilities",
               "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
               "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
@@ -456,6 +458,11 @@ class DoctorRepository {
               Facility,
               "facility",
               "docVisit.facility_id = facility.id"
+            )
+            .leftJoin(
+              FacilityPhone,
+              "fphone",
+              "fphone.facility_id = facility.id"
             )
             .leftJoin(
               "facility.slug",
@@ -862,8 +869,9 @@ class DoctorRepository {
                   "doctor.start_year AS start_year",
                   "media.name AS media",
                   "docSlug.slug AS doctorSlug",
+                  "doctor.verified_at AS verified_at",
                   "JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-                  "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name)) AS facilities",
+                  "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name, 'calling_number', fphone.phone)) AS facilities",
                   "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
                   "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
                   "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
@@ -894,6 +902,11 @@ class DoctorRepository {
                   Facility,
                   "facility",
                   "docVisit.facility_id = facility.id"
+                )
+                .leftJoin(
+                  FacilityPhone,
+                  "fphone",
+                  "fphone.facility_id = facility.id"
                 )
                 .leftJoin(
                   "facility.slug",
@@ -1904,6 +1917,7 @@ class DoctorRepository {
               "JSON_ARRAYAGG(docPhone.phone) AS phones",
               "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
+              "doctor.gmb_review_url AS gmb_review_url",
             ])
             .leftJoin(
               Media,
@@ -2192,7 +2206,8 @@ class DoctorRepository {
     doctorId: number,
     buttonType: string | null,
     filteringObj: FilteringObj,
-    url?: string | null
+    url?: string | null,
+    customUrls?: any
   ) {
     try {
       let actionablesQB = freegetQueryManager()
@@ -2211,9 +2226,16 @@ class DoctorRepository {
       }
 
       if (url) {
-        actionablesQB = actionablesQB.andWhere(
-          `actionables.url = 'https://www.clinicspots.com${url}'`
-        );
+        actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
+          url: `%${url}`,
+        });
+      }
+
+      if (customUrls) {
+        customUrls = customUrls
+          .map((url) => `actionables.url NOT LIKE '%${url}'`)
+          .join(" AND ");
+        actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
       }
 
       let startDate;
@@ -2226,15 +2248,16 @@ class DoctorRepository {
         endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
-      } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        //}
+        // else {
+        //   startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
       }
-      actionablesQB = actionablesQB
-        .andWhere(`actionables.created_at >= '${startDate}'`)
-        .andWhere(`actionables.created_at <= '${endDate}'`);
-
       const result = await actionablesQB.getRawMany();
       // result.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return result;

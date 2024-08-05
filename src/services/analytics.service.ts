@@ -42,13 +42,14 @@ export default class AnalyticsService {
       let doctorViewCount: any;
       let doctorTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
-      let submitButtonClicks: any;
-      let enquireNowClicks: any;
-      let callNowClicks: any;
+      let productPageDoctorImpressionCount: any;
+      let productPageDoctorViewCount: any;
+      let productPageDoctorTotalClicks: any;
+      let customUrls: any;
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         let urls = doctorListedUrls.url;
+        customUrls = urls;
         const urlPageMetaDto = new PageMetaDto({
           total: urls.length,
           pageOptionsDto,
@@ -59,7 +60,7 @@ export default class AnalyticsService {
         );
         analytics = await Promise.all(
           urls.map(async (url) => {
-            callNowClicks = (
+            const callNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "CALL_NOW",
@@ -68,7 +69,7 @@ export default class AnalyticsService {
               )
             )?.length;
 
-            enquireNowClicks = (
+            const enquireNowClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "ENQUIRE_NOW",
@@ -77,7 +78,7 @@ export default class AnalyticsService {
               )
             )?.length;
 
-            submitButtonClicks = (
+            const submitButtonClicks = (
               await this.doctorRepo.getDoctorActionables(
                 doctor.doctor_id,
                 "SUBMIT",
@@ -86,7 +87,7 @@ export default class AnalyticsService {
               )
             )?.length;
 
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   doctor.doctor_id,
@@ -143,6 +144,18 @@ export default class AnalyticsService {
           )
         ).view_count || 0;
 
+      productPageDoctorViewCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.VIEW,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorImpressionCount =
         (
           await this.utilityRepo.getViewCount(
@@ -154,12 +167,34 @@ export default class AnalyticsService {
           )
         ).view_count || 0;
 
+      productPageDoctorImpressionCount =
+        (
+          await this.utilityRepo.getViewCount(
+            doctor.doctor_id,
+            ENTITY.DOCTOR,
+            VIEWS_TYPE.IMPRESSION,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       doctorTotalClicks = (
         await this.doctorRepo.getDoctorActionables(
           doctor.doctor_id,
           null,
           filteringObj,
           null
+        )
+      )?.length;
+
+      productPageDoctorTotalClicks = (
+        await this.doctorRepo.getDoctorActionables(
+          doctor.doctor_id,
+          null,
+          filteringObj,
+          null,
+          customUrls
         )
       )?.length;
 
@@ -251,8 +286,15 @@ export default class AnalyticsService {
           specializations?.filter((value) => value !== null) || [],
         total_clicks:
           doctorTotalClicks + parseInt(doctorViewCount as string, 10) || 0,
+        product_page_total_clicks:
+          productPageDoctorTotalClicks +
+            parseInt(productPageDoctorViewCount as string, 10) || 0,
         profile_views: parseInt(doctorViewCount as string, 10) || 0,
+        product_page_profile_views:
+          parseInt(productPageDoctorViewCount as string, 10) || 0,
         impressions: parseInt(doctorImpressionCount as string, 10) || 0,
+        product_page_impressions:
+          parseInt(productPageDoctorImpressionCount as string, 10) || 0,
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],
@@ -287,12 +329,13 @@ export default class AnalyticsService {
       let facilityViewCount: any;
       let facilityTotalClicks: any;
       let analytics: any;
-      let profileViews: any;
-      let submitButtonClicks: any;
-      let enquireNowClicks: any;
-      let callNowClicks: any;
+      let productPageFacilityImpressionCount: any;
+      let productPageFacilityViewCount: any;
+      let productPageFacilityTotalClicks: any;
+      let customUrls: any;
       if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
         let urls = facilityListedUrls.url;
+        customUrls = urls;
         const urlPageMetaDto = new PageMetaDto({
           total: urls.length,
           pageOptionsDto,
@@ -304,7 +347,7 @@ export default class AnalyticsService {
 
         analytics = await Promise.all(
           urls.map(async (url) => {
-            callNowClicks = (
+            const callNowClicks = (
               await this.facilityRepo.getFacilityActionables(
                 facility.facility_id,
                 "CALL_NOW",
@@ -312,7 +355,7 @@ export default class AnalyticsService {
                 url
               )
             )?.length;
-            enquireNowClicks = (
+            const enquireNowClicks = (
               await this.facilityRepo.getFacilityActionables(
                 facility.facility_id,
                 "ENQUIRE_NOW",
@@ -320,7 +363,7 @@ export default class AnalyticsService {
                 url
               )
             )?.length;
-            submitButtonClicks = (
+            const submitButtonClicks = (
               await this.facilityRepo.getFacilityActionables(
                 facility.facility_id,
                 "SUBMIT",
@@ -328,7 +371,7 @@ export default class AnalyticsService {
                 url
               )
             )?.length;
-            profileViews =
+            const profileViews =
               (
                 await this.utilityRepo.getViewCount(
                   facility.facility_id,
@@ -377,28 +420,64 @@ export default class AnalyticsService {
         (
           await this.utilityRepo.getViewCount(
             facility.facility_id,
-            ENTITY.DOCTOR,
+            ENTITY.FACILITY,
             VIEWS_TYPE.VIEW,
             filteringObj,
             null
           )
         ).view_count || 0;
+
+      productPageFacilityViewCount =
+        (
+          await this.utilityRepo.getViewCount(
+            facility.facility_id,
+            ENTITY.FACILITY,
+            VIEWS_TYPE.VIEW,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       facilityImpressionCount =
         (
           await this.utilityRepo.getViewCount(
             facility.facility_id,
-            ENTITY.DOCTOR,
+            ENTITY.FACILITY,
             VIEWS_TYPE.IMPRESSION,
             filteringObj,
             null
           )
         ).view_count || 0;
+
+      productPageFacilityImpressionCount =
+        (
+          await this.utilityRepo.getViewCount(
+            facility.facility_id,
+            ENTITY.FACILITY,
+            VIEWS_TYPE.IMPRESSION,
+            filteringObj,
+            null,
+            customUrls
+          )
+        ).view_count || 0;
+
       facilityTotalClicks = (
-        await this.doctorRepo.getDoctorActionables(
+        await this.facilityRepo.getFacilityActionables(
           facility.facility_id,
           null,
           filteringObj,
           null
+        )
+      )?.length;
+
+      productPageFacilityTotalClicks = (
+        await this.facilityRepo.getFacilityActionables(
+          facility.facility_id,
+          null,
+          filteringObj,
+          null,
+          customUrls
         )
       )?.length;
 
@@ -422,8 +501,15 @@ export default class AnalyticsService {
         // specializations?.filter((value) => value !== null) || [],
         total_clicks:
           facilityTotalClicks + parseInt(facilityViewCount as string, 10) || 0,
+        product_page_total_clicks:
+          productPageFacilityTotalClicks +
+            parseInt(productPageFacilityViewCount as string, 10) || 0,
         profile_views: parseInt(facilityViewCount as string, 10) || 0,
+        product_page_profile_views:
+          parseInt(productPageFacilityViewCount as string, 10) || 0,
         impressions: parseInt(facilityImpressionCount as string, 10) || 0,
+        product_page_impressions:
+          parseInt(productPageFacilityImpressionCount as string, 10) || 0,
         calls: calls || 0,
         enquiries: enquiries || 0,
         url: analytics || [],

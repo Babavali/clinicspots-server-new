@@ -139,7 +139,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: getCanonicalUrl(xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
         robots: this.robots(blogs.meta),
       };
