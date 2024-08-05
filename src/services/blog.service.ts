@@ -36,8 +36,6 @@ class BlogService {
   protected slugRepo = container.cradle.slugRepo;
   protected utilityRepo = container.cradle.utilityRepository;
   protected utilityService = container.cradle.utilityService;
-  protected translationMessageBroker =
-    container.cradle.translationMessageBroker;
 
   async blogListing(
     xPublicUrl: string,
@@ -420,15 +418,9 @@ class BlogService {
           }
         );
         if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
-          const MessageAttributes = {
-            type: {
-              DataType: "String",
-              StringValue: "Blog",
-            },
-          };
-          await this.translationMessageBroker.sendMessage(
-            blogSlug,
-            MessageAttributes
+          await this.utilityService.insertUrlToTranslateInRedisCache(
+            xPublicUrl,
+            ENTITY.BLOG
           );
         }
       }

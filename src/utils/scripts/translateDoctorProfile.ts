@@ -4,10 +4,7 @@ import { ENTITY } from "../enums/entity.enum";
 import axios from "axios";
 const translationRequest = require("./translationReq");
 
-export async function translateDoctorProfile(
-  doctorProfileSlug,
-  retryCount = 0
-) {
+export async function translateDoctorProfile(url, retryCount = 0) {
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -22,16 +19,13 @@ export async function translateDoctorProfile(
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting Profile:", doctorProfileSlug);
+    console.log("Requesting Profile:", url);
     let doctorProfileResponse = (
-      await axios.get(
-        `https://newapi.clinicspots.com/api/site/doctor/${doctorProfileSlug}`,
-        {
-          headers: {
-            "X-PUBLIC-URL": `https://www.clinicspots.com/doctor/${doctorProfileSlug}`,
-          },
-        }
-      )
+      await axios.get(`https://newapi.clinicspots.com/api/site${url}`, {
+        headers: {
+          "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,
+        },
+      })
     ).data.data;
     const languageCodes = [
       "ar",
@@ -312,7 +306,7 @@ export async function translateDoctorProfile(
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateDoctorProfile(doctorProfileSlug, retryCount + 1);
+        translateDoctorProfile(url, retryCount + 1);
       }, 10000);
     }
   }

@@ -1163,4 +1163,17 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async insertUrlToTranslateInRedisCache(url: string, entityType: string) {
+    try {
+      url = url.replace(/\?.*$/, "");
+      let cacheKey = `${REDIS_KEYS.TRANSLATION}:${ASSISTED_KEYS.X_PUBLIC_URL}#${url}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}`;
+      await redisClient.set(cacheKey, url, {
+        EX: EXPIRY.TWO_DAYS,
+      });
+      console.log("URL saved in redis cache");
+    } catch (err) {
+      throw err;
+    }
+  }
 }

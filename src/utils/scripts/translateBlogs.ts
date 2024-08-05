@@ -4,7 +4,7 @@ import { ENTITY } from "../enums/entity.enum";
 import axios from "axios";
 const sendTranslationRequest = require("./translationReq");
 
-export async function translateBlogs(blogSlug: string, retryCount = 0) {
+export async function translateBlogs(url: string, retryCount = 0) {
   const MAX_RETRIES = 5;
   try {
     const docKeyword = {
@@ -19,12 +19,12 @@ export async function translateBlogs(blogSlug: string, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting URL :", blogSlug);
+    console.log("Requesting URL :", url);
     let blogResponse: any = await axios.get(
-      `https://newapi.clinicspots.com/api/site/blog/${blogSlug}`,
+      `https://newapi.clinicspots.com/api/site${url}}`,
       {
         headers: {
-          "X-PUBLIC-URL": `https://www.clinicspots.com/blog/${blogSlug}`,
+          "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,
         },
       }
     );
@@ -118,16 +118,20 @@ export async function translateBlogs(blogSlug: string, retryCount = 0) {
               return childBlogs;
             })
           );
-          blog.related_cost_pages.label = await sendTranslationRequest({
-            body: blog.related_cost_pages.label,
-            code,
-          });
+          if (blog.related_cost_pages?.label) {
+            blog.related_cost_pages.label = await sendTranslationRequest({
+              body: blog.related_cost_pages.label,
+              code,
+            });
+          }
           blog.internal_linkings = await Promise.all(
             blog.internal_linkings.map(async (links) => {
-              links.label = await sendTranslationRequest({
-                body: links.label,
-                code,
-              });
+              if (links.label) {
+                links.label = await sendTranslationRequest({
+                  body: links.label,
+                  code,
+                });
+              }
               return links;
             })
           );
@@ -192,7 +196,7 @@ export async function translateBlogs(blogSlug: string, retryCount = 0) {
     console.error("ERROR => ", error.message);
     if (retryCount < MAX_RETRIES) {
       setTimeout(() => {
-        translateBlogs(blogSlug, retryCount + 1);
+        translateBlogs(url, retryCount + 1);
       }, 10000);
     }
   }
