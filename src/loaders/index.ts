@@ -13,6 +13,7 @@ import translateFacilityListingResponse from "../cron_jobs/translateFacilityList
 import translateDoctorProfileResponse from "../cron_jobs/translateDoctorProfileResponse";
 import translateFacilityProfileResponse from "../cron_jobs/translateFacilityProfileResponse";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
+import { FreeAppDataSource } from "./freedataSource";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -23,6 +24,15 @@ export default async ({ app }: { app: Application }) => {
   await AppDataSource.initialize()
     .then(() => {
       Logger.info("✌️ DB loaded and connected!");
+    })
+    .catch((err) => {
+      Logger.error("ERROR CONNECTING WITH DB => ", err);
+      process.exit(0);
+    });
+
+  await FreeAppDataSource.initialize()
+    .then(() => {
+      Logger.info("✌️ Free DB loaded and connected!");
     })
     .catch((err) => {
       Logger.error("ERROR CONNECTING WITH DB => ", err);
