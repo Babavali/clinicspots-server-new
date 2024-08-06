@@ -277,7 +277,7 @@ export default class AnalyticsService {
           `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
         display_picture: doctor?.media
           ? {
-              url: getImageUrl(doctor.media, "doctor_profile_mobile"),
+              url: getImageUrl(doctor.media),
               alt_text: `${doctor.doctor_first_name}'s logo`,
             }
           : {},
@@ -492,7 +492,7 @@ export default class AnalyticsService {
         full_name: `${facility.facility_name}`.trim(),
         display_picture: facility?.media
           ? {
-              url: getImageUrl(facility.media, "doctor_profile_mobile"),
+              url: getImageUrl(facility.media),
               alt_text: `${facility.facility_name}'s logo`,
             }
           : {},
