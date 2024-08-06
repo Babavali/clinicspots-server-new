@@ -580,7 +580,7 @@ class FacilityService {
             )
               .filter((obj) => obj.purpose !== "logo" && obj.purpose != null)
               .map((media) => ({
-                url: getImageUrl(media?.name, "facility_profile", deviceType),
+                url: getImageUrl(media?.name),
                 alt_text: `${facility?.name}'s Images`,
               }));
 
