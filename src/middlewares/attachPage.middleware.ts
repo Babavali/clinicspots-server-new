@@ -24,6 +24,9 @@ export default async function (
       const urlComponents = new URL(req.header("X-PUBLIC-URL")!);
       Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
       /** Fetching only page query parameter */
+      if (urlComponents?.pathname.endsWith("/")) {
+        urlComponents.pathname = urlComponents.pathname.slice(0, -1);
+      }
       //@ts-ignore
       req.xPublicUrl = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
