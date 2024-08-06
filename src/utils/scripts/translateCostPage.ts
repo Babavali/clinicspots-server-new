@@ -348,7 +348,7 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
             return links;
           })
         );
-        await Connection("translation2").insert({
+        await Connection("translation1").insert({
           translatable_id: costPage.id,
           translatable_type: _.startCase(ENTITY.COST.toLowerCase()),
           translation: costPage,

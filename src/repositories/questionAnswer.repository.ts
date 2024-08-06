@@ -3,6 +3,7 @@ import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
   Answer,
   Category,
+  Doctor,
   Question,
   QuestionCategory,
   Slug,
@@ -93,6 +94,139 @@ class QuestionAnswerRepository {
       }
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getCategoryRelatedQuestions(
+    catId: number | undefined,
+    questionId: number
+  ): Promise<
+    {
+      id: number;
+      title: string;
+      body: string;
+      patient_age: number;
+      patient_gender: string;
+      slug: string;
+      first_name: string;
+      updated_at: string;
+      last_name: string;
+      docSlug: string;
+      title_name: string;
+      answer_body: string;
+      answer_author_type: string;
+      answer_author_id: number;
+      media_name: string;
+    }[]
+  > {
+    try {
+      let result: {
+        id: number;
+        title: string;
+        body: string;
+        patient_age: number;
+        patient_gender: string;
+        slug: string;
+        first_name: string;
+        updated_at: string;
+        last_name: string;
+        docSlug: string;
+        title_name: string;
+        answer_body: string;
+        answer_author_type: string;
+        answer_author_id: number;
+        media_name: string;
+      }[] = [];
+
+      if (catId) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${catId}#${ASSISTED_KEYS.QUESTION_ID}#${questionId}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CATEGORY, this.getCategoryRelatedQuestions.name);
+
+          let questionQuery = getQueryManager()
+            .createQueryBuilder(Question, "question")
+            .select([
+              "question.id AS id",
+              "question.title AS title",
+              "question.body AS body",
+              "question.patient_age AS patient_age",
+              "question.patient_gender AS patient_gender",
+              "slug.slug AS slug",
+              "doctor.first_name AS first_name",
+              "answer.updated_at AS updated_at",
+              "doctor.last_name AS last_name",
+              "docSlug.slug AS docSlug",
+              "doctor.title_name AS title_name",
+              "answer.body AS answer_body",
+              "answer.author_type AS answer_author_type",
+              "answer.author_id AS answer_author_id",
+              "media.name AS media_name",
+            ])
+            .addSelect(
+              "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1)",
+              "answers_count"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+            )
+            .innerJoin(
+              Answer,
+              "answer",
+              "question.id = answer.question_id AND answer.author_type = 'Doctor' AND answer.status_id = 1"
+            )
+            .leftJoin(Doctor, "doctor", "doctor.id = answer.author_id")
+            .leftJoin(
+              Slug,
+              "docSlug",
+              "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .where("question.status_id = 1 AND answer.status_id = 1")
+            .groupBy("question.id")
+            .orderBy(
+              "CONV(SUBSTRING(MD5(CONCAT(question.id, :questionId)), 1, 16), 16, 10)",
+              "ASC"
+            ) // Consistent pseudo-random order
+            .setParameter("questionId", questionId);
+
+          if (catId) {
+            questionQuery = questionQuery.innerJoin(
+              QuestionCategory,
+              "questionCategory",
+              "questionCategory.category_id = :catId AND questionCategory.question_id = question.id",
+              { catId }
+            );
+          }
+
+          let questions = await questionQuery.getRawMany();
+
+          if (questions?.length > 0) result = questions;
+
+          await redisClient.set(
+            `${REDIS_KEYS.RELATED_QUESTIONS}:${ASSISTED_KEYS.CATEGORY_ID}#${catId}#${ASSISTED_KEYS.QUESTION_ID}#${questionId}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.FOURTEEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 

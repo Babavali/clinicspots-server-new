@@ -214,6 +214,13 @@ export default class QuestionAnswerService {
           },
           related_blogs: await this.getRelatedBlogs(question.category[0]),
           related_cost_pages: await this.relatedCostPages(question.category[0]),
+          related_questions: await this.relatedQuestionsByCategoryId(
+            question.category[0],
+            question?.id
+          ),
+          faqs: await this.categoryRepo.getFaqsByCategoryId(
+            question.category[0]?.id
+          ),
           internal_linkings: internalLinkings,
           lead_form_source: {
             category_id: question.category[0].id || null,
@@ -346,7 +353,10 @@ export default class QuestionAnswerService {
     }
   }
 
-  async relatedQuestionsByCategoryId(category: GetCategoryEntity) {
+  async relatedQuestionsByCategoryId(
+    category: GetCategoryEntity,
+    questionId?: number
+  ) {
     try {
       let result: {
         label: string;
@@ -364,12 +374,15 @@ export default class QuestionAnswerService {
         questions: [],
       };
 
-      let questions = await this.categoryRepo.getCategoryRelatedQuestions(
-        category?.id
-      );
+      let questions = questionId
+        ? await this.questionAnswerRepo.getCategoryRelatedQuestions(
+            category?.id,
+            questionId
+          )
+        : await this.categoryRepo.getCategoryRelatedQuestions(category?.id);
       const count = questions.length;
       if (questions?.length > 0) {
-        questions = questions.slice(0, 5);
+        questions = questions.slice(0, 20);
 
         const questionsArray: {}[] = [];
         questions.forEach((question) => {

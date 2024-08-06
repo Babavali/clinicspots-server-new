@@ -179,7 +179,7 @@ export async function translateBlogs(url: string, retryCount = 0) {
               })
             );
           }
-          await Connection("translation2").insert({
+          await Connection("translations").insert({
             translatable_id: blog.blog.id,
             translatable_type: _.startCase(ENTITY.BLOG.toLowerCase()),
             translation: blog,
