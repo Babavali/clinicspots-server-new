@@ -197,9 +197,7 @@ export default class QuestionAnswerService {
             question.category[0],
             question?.id
           ),
-          faqs: await this.categoryRepo.getFaqsByCategoryId(
-            question.category[0]?.id
-          ),
+          faqs: await this.getRelatedFaq(question.category[0]),
           internal_linkings: internalLinkings,
           lead_form_source: {
             category_id: question.category[0].id || null,
@@ -211,6 +209,49 @@ export default class QuestionAnswerService {
       }
       return result;
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getRelatedFaq(
+    category: GetCategoryEntity
+  ): Promise<{ label: string; data: LooseObject[] }> {
+    try {
+      let result: { label: string; data: LooseObject[] } = {
+        label: "Frequently Asked Questions",
+        data: [],
+      };
+
+      let faqs;
+
+      if (category?.id) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`
+        );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getRelatedFaq.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getRelatedFaq.name);
+
+          faqs = await this.categoryRepo.getFaqsByCategoryId(category.id);
+
+          if (faqs?.length > 0) result.data = faqs;
+
+          await redisClient.set(
+            `${REDIS_KEYS.FAQS}:${ASSISTED_KEYS.CATEGORY_ID}#${category.id}`,
+            JSON.stringify(result),
+            {
+              EX: EXPIRY.SEVEN_DAYS,
+            }
+          );
+        }
+      }
+
+      return result;
+    } catch (error) {
       throw error;
     }
   }
