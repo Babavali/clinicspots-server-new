@@ -16,7 +16,7 @@ export default async function (
       req.previousURL = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
           ? `?page=${urlComponents.searchParams.get("page")}`
-          : "" || ""
+          : ""
       }`;
     }
 
@@ -31,7 +31,7 @@ export default async function (
       req.xPublicUrl = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
           ? `?page=${urlComponents.searchParams.get("page")}`
-          : "" || ""
+          : ""
       }`;
 
       if (urlComponents?.pathname.length > 0) {
