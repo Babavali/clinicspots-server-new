@@ -97,12 +97,8 @@ export default class AuthService {
       });
 
       const result = _.omit(User, [
-        "first_name",
-        "last_name",
         "password",
         "country_id",
-        "phone",
-        "phone_verified_at",
         "last_email_sent_at",
         "created_at",
         "updated_at",

@@ -13,6 +13,8 @@ class AuthController {
     this.login = this.login.bind(this);
     this.resendOtp = this.resendOtp.bind(this);
     this.googleAuthentication = this.googleAuthentication.bind(this);
+    this.userLogin = this.userLogin.bind(this);
+    this.userSignup = this.userSignup.bind(this);
   }
 
   async sendOtp(req: CustomRequest, res: Response) {
