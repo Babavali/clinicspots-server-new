@@ -3151,6 +3151,7 @@ class DoctorService {
           doctor?.id
         ),
         services: await this.doctorRepo.getDoctorServices(doctor?.id),
+        ratings: await this.getDoctorRatings(doctor?.id, doctor?.promotion),
       };
 
       const facilities = await this.getDoctorFacilities(
