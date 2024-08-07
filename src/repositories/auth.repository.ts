@@ -14,6 +14,17 @@ class AuthRepository {
     }
   }
 
+  async findUserByEmail(email: string) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder(User, "user")
+        .where("email = :email", { email })
+        .getOne();
+    } catch (error: any) {
+      throw new handleDbException(error);
+    }
+  }
+
   async storeUser(userData: User) {
     try {
       return getQueryManager()
@@ -23,7 +34,7 @@ class AuthRepository {
         .values({
           first_name: userData.first_name,
           last_name: userData.last_name,
-          phone: userData.phone,
+          email: userData.email,
           password: userData.password,
         })
         .updateEntity(false)

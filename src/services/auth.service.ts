@@ -54,8 +54,8 @@ export default class AuthService {
 
   async userSignup(userData: User) {
     try {
-      const IsUserAlreadyPresent = await this.authRepo.findUserByPhoneNumber(
-        userData?.phone
+      const IsUserAlreadyPresent = await this.authRepo.findUserByEmail(
+        userData?.email
       );
       if (IsUserAlreadyPresent)
         throw new BadRequestException({
@@ -75,10 +75,10 @@ export default class AuthService {
     }
   }
 
-  async userLogin(credentials: { phone: string; password: string }) {
+  async userLogin(credentials: { email: string; password: string }) {
     try {
-      const { phone, password } = credentials;
-      let User = await this.authRepo.findUserByPhoneNumber(phone);
+      const { email, password } = credentials;
+      let User = await this.authRepo.findUserByEmail(email);
 
       // Check if user exists
       if (_.isNull(User)) {
