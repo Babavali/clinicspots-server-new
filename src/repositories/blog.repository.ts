@@ -20,6 +20,7 @@ import { InternalException } from "../exceptions";
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { BlogTranslation } from "../entity/blogTranslation";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 class BlogRepository {
   protected utilityService = container.cradle.utilityService;
   async getBlogBySlug(blogSlug: string) {
@@ -330,7 +331,7 @@ class BlogRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
-          const translatedBlog = await getQueryManager()
+          const translatedBlog = await freegetQueryManager()
             .createQueryBuilder(BlogTranslation, "blogTranslation")
             .select([
               "blogTranslation.id AS id",
