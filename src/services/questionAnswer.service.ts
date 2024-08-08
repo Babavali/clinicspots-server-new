@@ -19,9 +19,9 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { NotFound } from "../exceptions";
 import { User } from "../entity/user.entity";
-import { getQueryManager } from "../core/dataLayes/manager";
-import { Translation1 } from "../entity/translation1.entity";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -259,11 +259,11 @@ export default class QuestionAnswerService {
   async getIsQnATranslated(questionId: number | undefined) {
     try {
       if (questionId) {
-        const qna = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation")
-          .select("translation.id AS id")
+        const qna = await freegetQueryManager()
+          .createQueryBuilder(QuestionTranslation, "questionTranslation")
+          .select("questionTranslation.id AS id")
           .where(
-            "translation.translatable_id = :questionId AND translation.translatable_type = 'QA'",
+            "questionTranslation.translatable_id = :questionId AND questionTranslation.translatable_type = 'QA'",
             { questionId }
           )
           .getRawOne();
