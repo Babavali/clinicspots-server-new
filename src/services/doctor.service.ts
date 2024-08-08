@@ -46,6 +46,8 @@ import { validationRulesDoctorListing } from "../utils/validationRules";
 import { Translation1 } from "../entity/translation1.entity";
 import moment from "moment";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 type MetaData = {
   service?: string;
@@ -4259,11 +4261,14 @@ class DoctorService {
   async getIsDoctorTranslated(doctorId: number | undefined) {
     try {
       if (doctorId) {
-        const doctor = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation")
-          .select("translation.id AS id")
+        const doctor = await freegetQueryManager()
+          .createQueryBuilder(
+            DoctorProfileTranslation,
+            "doctorProfileTranslation"
+          )
+          .select("doctorProfileTranslation.id AS id")
           .where(
-            "translation.translatable_id = :doctorId AND translation.translatable_type = 'Doctor'",
+            "doctorProfileTranslation.translatable_id = :doctorId AND doctorProfileTranslation.translatable_type = 'Doctor'",
             { doctorId }
           )
           .getRawOne();
