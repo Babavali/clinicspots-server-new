@@ -48,10 +48,10 @@ export async function translateBlogs(url: string, retryCount = 0) {
       for (const code of languageCodes) {
         const blog = _.cloneDeep(blogResponse);
         const translation = await Connection.select("*")
-          .from("translations")
-          .where("translations.translatable_id", "=", blog.blog.id)
-          .andWhere("translations.translatable_type", "=", "Blog")
-          .andWhere("translations.language_code", "=", code);
+          .from("blog_page_translation")
+          .where("blog_page_translation.translatable_id", "=", blog.blog.id)
+          .andWhere("blog_page_translation.translatable_type", "=", "Blog")
+          .andWhere("blog_page_translation.language_code", "=", code);
 
         if (translation.length === 0) {
           let body: any[] = [];
@@ -179,7 +179,7 @@ export async function translateBlogs(url: string, retryCount = 0) {
               })
             );
           }
-          await Connection("translations").insert({
+          await Connection("blog_page_translation").insert({
             translatable_id: blog.blog.id,
             translatable_type: _.startCase(ENTITY.BLOG.toLowerCase()),
             translation: blog,

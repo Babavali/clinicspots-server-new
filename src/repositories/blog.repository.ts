@@ -7,7 +7,6 @@ import {
   Faq,
   Slug,
   Taggable,
-  Translation,
 } from "../entity";
 import { PageMetaDto, PageDto, PageOptionsDto } from "../dtos";
 import { redisClient } from "../loaders/redis";
@@ -20,6 +19,7 @@ import BadRequestException from "../exceptions/badRequest.exception";
 import { InternalException } from "../exceptions";
 import _ from "lodash";
 import { container } from "../loaders/container";
+import { BlogTranslation } from "../entity/blogTranslation";
 class BlogRepository {
   protected utilityService = container.cradle.utilityService;
   async getBlogBySlug(blogSlug: string) {
@@ -316,9 +316,9 @@ class BlogRepository {
   async getTranslatedBlogById(
     blogId: number | undefined,
     lang_code: string
-  ): Promise<Translation | null> {
+  ): Promise<BlogTranslation | null> {
     try {
-      let result: Translation | null = null;
+      let result: BlogTranslation | null = null;
 
       if (blogId && lang_code) {
         const redisKey = `${REDIS_KEYS.TRANSLATED_BLOG}:${ASSISTED_KEYS.BLOG_ID}#${blogId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
@@ -331,16 +331,16 @@ class BlogRepository {
         } else {
           logCacheMiss(ENTITY.BLOG, this.getTranslatedBlogById.name);
           const translatedBlog = await getQueryManager()
-            .createQueryBuilder(Translation, "translation")
+            .createQueryBuilder(BlogTranslation, "blogTranslation")
             .select([
-              "translation.id AS id",
-              "translation.translation AS translation",
+              "blogTranslation.id AS id",
+              "blogTranslation.translation AS translation",
             ])
             .where(
-              "translation.translatable_type = 'Blog' AND translation.translatable_id = :blogId",
+              "blogTranslation.translatable_type = 'Blog' AND blogTranslation.translatable_id = :blogId",
               { blogId }
             )
-            .andWhere("translation.language_code = :langCode", {
+            .andWhere("blogTranslation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getRawOne();
