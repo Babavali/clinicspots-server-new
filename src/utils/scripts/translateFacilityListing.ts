@@ -55,10 +55,14 @@ export async function translateFacilityListing(url, retryCount = 0) {
     for (const code of languageCodes) {
       const facilityListing = _.cloneDeep(facilityListingPage);
       const translation = await Connection.select("*")
-        .from("translation1")
-        .andWhere("translation1.translatable_type", "=", "Facility Listing")
-        .andWhere("translation1.language_code", "=", code)
-        .andWhere("translation1.url", "=", url);
+        .from("facility_listing_translation")
+        .andWhere(
+          "facility_listing_translation.translatable_type",
+          "=",
+          "Facility Listing"
+        )
+        .andWhere("facility_listing_translation.language_code", "=", code)
+        .andWhere("facility_listing_translation.url", "=", url);
 
       if (translation.length === 0) {
         facilityListing.facilities = await Promise.all(
@@ -249,7 +253,7 @@ export async function translateFacilityListing(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("facility_listing_translation").insert({
           translatable_type: _.startCase(ENTITY.FACILITY_LISTING.toLowerCase()),
           translation: facilityListing,
           language_code: code,

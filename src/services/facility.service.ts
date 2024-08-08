@@ -40,8 +40,9 @@ enum facilityTypes {
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
-import { Translation1 } from "../entity/translation1.entity";
 import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
+import { FacilityListingTranslation } from "../entity/facilityListingTranslation.entity";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -1712,24 +1713,34 @@ class FacilityService {
         logCacheMiss(ENTITY.FACILITY, this.getFacilityTranslated.name);
         let fac;
         if (facilityId) {
-          fac = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation1")
-            .select(["translation1.translation AS translation"])
+          fac = await freegetQueryManager()
+            .createQueryBuilder(
+              FacilityListingTranslation,
+              "facilityListingTranslation"
+            )
+            .select(["facilityListingTranslation.translation AS translation"])
             .where(
-              "translation1.translatable_id = :facilityId AND translation1.translatable_type = 'Facility Listing'",
+              "facilityListingTranslation.translatable_id = :facilityId AND facilityListingTranslation.translatable_type = 'Facility Listing'",
               { facilityId }
             )
-            .andWhere("translation1.language_code = :langCode", { langCode })
+            .andWhere("facilityListingTranslation.language_code = :langCode", {
+              langCode,
+            })
             .getRawOne();
         } else if (url) {
-          fac = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation1")
-            .select(["translation1.translation AS translation"])
+          fac = await freegetQueryManager()
+            .createQueryBuilder(
+              FacilityListingTranslation,
+              "facilityListingTranslation"
+            )
+            .select(["facilityListingTranslation.translation AS translation"])
             .where(
-              "translation1.url = :url AND translation1.translatable_type = 'Facility Listing'",
+              "facilityListingTranslation.url = :url AND facilityListingTranslation.translatable_type = 'Facility Listing'",
               { url }
             )
-            .andWhere("translation1.language_code = :langCode", { langCode })
+            .andWhere("facilityListingTranslation.language_code = :langCode", {
+              langCode,
+            })
             .getRawOne();
         }
         this.utilityService.parseJSONFields(fac);
@@ -3713,11 +3724,14 @@ class FacilityService {
     try {
       let fac;
       if (url) {
-        fac = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select("translation1.id AS id")
+        fac = await freegetQueryManager()
+          .createQueryBuilder(
+            FacilityListingTranslation,
+            "facilityListingTranslation"
+          )
+          .select("facilityListingTranslation.id AS id")
           .where(
-            "translation1.url = :url AND translation1.translatable_type = 'Facility Listing'",
+            "facilityListingTranslation.url = :url AND facilityListingTranslation.translatable_type = 'Facility Listing'",
             { url }
           )
           .getRawOne();

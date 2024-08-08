@@ -14,6 +14,7 @@ import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 // import translateFacilityProfileResponse from "../cron_jobs/translateFacilityProfileResponse";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import { FreeAppDataSource } from "./freedataSource";
+import translateFacilityListingResponse from "../cron_jobs/translateFacilityListing";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -49,6 +50,7 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
+  translateFacilityListingResponse();
   if (process.env.NODE_ENV === "production") {
     cron.schedule("0 */2 * * *", () => {
       //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
