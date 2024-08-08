@@ -25,7 +25,8 @@ import {
   GetCountryEntity,
   GetSlugEntity,
 } from "../types/GetEntity.type";
-import { Translation1 } from "../entity/translation1.entity";
+import { CostTranslation } from "../entity/costTranslation";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class CostRepository {
   protected slugRepo = container.cradle.slugRepo;
@@ -873,9 +874,9 @@ class CostRepository {
   async getTranslatedCostPageById(
     costPageId: number | undefined,
     lang_code: string
-  ): Promise<Translation1 | null> {
+  ): Promise<CostTranslation | null> {
     try {
-      let result: Translation1 | null = null;
+      let result: CostTranslation | null = null;
 
       if (costPageId && lang_code) {
         const redisKey = `${REDIS_KEYS.TRANSLATED_COST_PAGE}:${ASSISTED_KEYS.COST_ID}#${costPageId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
@@ -886,17 +887,17 @@ class CostRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.COST, this.getTranslatedCostPageById.name);
-          const translatedCostPage = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation")
+          const translatedCostPage = await freegetQueryManager()
+            .createQueryBuilder(CostTranslation, "costTranslation")
             .select([
-              "translation.id AS id",
-              "translation.translation AS translation",
+              "costTranslation.id AS id",
+              "costTranslation.translation AS translation",
             ])
             .where(
-              "translation.translatable_type = 'Cost' AND translation.translatable_id = :costPageId",
+              "costTranslation.translatable_type = 'Cost' AND costTranslation.translatable_id = :costPageId",
               { costPageId }
             )
-            .andWhere("translation.language_code = :langCode", {
+            .andWhere("costTranslation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getRawOne();

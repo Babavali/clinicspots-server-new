@@ -42,11 +42,11 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
     for (const code of languageCodes) {
       const costPage = _.cloneDeep(costPageResponse);
       const translation = await Connection.select("*")
-        .from("translation1")
-        .where("translation1.translatable_id", "=", costPage.id)
-        .andWhere("translation1.translatable_type", "=", "Cost")
-        .andWhere("translation1.language_code", "=", code)
-        .andWhere("translation1.url", "=", costPage.url);
+        .from("cost_page_translation")
+        .where("cost_page_translation.translatable_id", "=", costPage.id)
+        .andWhere("cost_page_translation.translatable_type", "=", "Cost")
+        .andWhere("cost_page_translation.language_code", "=", code)
+        .andWhere("cost_page_translation.url", "=", costPage.url);
 
       if (translation.length === 0) {
         costPage.title = await translationRequest({
@@ -348,7 +348,7 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
             return links;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("cost_page_translation").insert({
           translatable_id: costPage.id,
           translatable_type: _.startCase(ENTITY.COST.toLowerCase()),
           translation: costPage,
