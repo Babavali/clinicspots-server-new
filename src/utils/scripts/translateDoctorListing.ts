@@ -23,7 +23,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
     for (let j = 1; j <= 5; j++) {
       let singleDoctorListing = (
         await axios.get(
-          `https://newapi.dev.clinicspots.com/api/site/doctors${url}?page=${j}`,
+          `https://newapi.clinicspots.com/api/site/doctors${url}?page=${j}`,
           {
             headers: {
               "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,

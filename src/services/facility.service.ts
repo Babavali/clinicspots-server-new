@@ -3749,7 +3749,7 @@ class FacilityService {
   async getIsFacilityTranslated(facilityId: number | undefined) {
     try {
       if (facilityId) {
-        const facility = await getQueryManager()
+        const facility = await freegetQueryManager()
           .createQueryBuilder(
             FacilityProfileTranslation,
             "facilityProfileTranslation"
