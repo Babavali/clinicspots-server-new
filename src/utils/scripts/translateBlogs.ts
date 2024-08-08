@@ -21,7 +21,7 @@ export async function translateBlogs(url: string, retryCount = 0) {
     };
     console.log("Requesting URL :", url);
     let blogResponse: any = await axios.get(
-      `https://newapi.clinicspots.com/api/site${url}}`,
+      `https://newapi.clinicspots.com/api/site${url}`,
       {
         headers: {
           "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,
