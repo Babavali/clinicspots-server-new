@@ -45,7 +45,7 @@ import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
-import { Translation1 } from "../entity/translation1.entity";
+import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1913,9 +1913,9 @@ class FacilityRepository {
   async getTranslatedFacilityById(
     facilityId: number | undefined,
     lang_code: string
-  ): Promise<Translation1 | null> {
+  ): Promise<FacilityProfileTranslation | null> {
     try {
-      let result: Translation1 | null = null;
+      let result: FacilityProfileTranslation | null = null;
 
       if (facilityId && lang_code) {
         const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
@@ -1927,17 +1927,20 @@ class FacilityRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getTranslatedFacilityById.name);
-          const translatedFacility = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation")
+          const translatedFacility = await freegetQueryManager()
+            .createQueryBuilder(
+              FacilityProfileTranslation,
+              "facilityProfileTranslation"
+            )
             .select([
-              "translation.id AS id",
-              "translation.translation AS translation",
+              "facilityProfileTranslation.id AS id",
+              "facilityProfileTranslation.translation AS translation",
             ])
             .where(
-              "translation.translatable_type = 'Facility' AND translation.translatable_id = :facilityId",
+              "facilityProfileTranslation.translatable_type = 'Facility' AND facilityProfileTranslation.translatable_id = :facilityId",
               { facilityId }
             )
-            .andWhere("translation.language_code = :langCode", {
+            .andWhere("facilityProfileTranslation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getRawOne();

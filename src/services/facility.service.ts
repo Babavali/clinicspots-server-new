@@ -41,6 +41,7 @@ import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { Translation1 } from "../entity/translation1.entity";
+import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
 class FacilityService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected doctorRepo = container.cradle.doctorRepo;
@@ -3735,10 +3736,13 @@ class FacilityService {
     try {
       if (facilityId) {
         const facility = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation")
-          .select("translation.id AS id")
+          .createQueryBuilder(
+            FacilityProfileTranslation,
+            "facilityProfileTranslation"
+          )
+          .select("facilityProfileTranslation.id AS id")
           .where(
-            "translation.translatable_id = :facilityId AND translation.translatable_type = 'Facility'",
+            "facilityProfileTranslation.translatable_id = :facilityId AND facilityProfileTranslation.translatable_type = 'Facility'",
             { facilityId }
           )
           .getRawOne();
