@@ -96,7 +96,9 @@ export default class AuthService {
       const isPasswordCorrect = await bcrypt.compare(password, User.password);
 
       if (!isPasswordCorrect) {
-        throw new BadRequestException({ message: "Incorrect Password" });
+        throw new BadRequestException({
+          message: "Email or Password is Invalid!",
+        });
       }
 
       // If everything is valid then send user details and token
