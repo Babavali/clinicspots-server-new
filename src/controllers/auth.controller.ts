@@ -33,11 +33,14 @@ class AuthController {
 
   async login(req: CustomRequest, res: Response) {
     try {
-      await this.authService.login(req.body?.phone_number, req.body?.otp);
+      const result = await this.authService.login(
+        req.body?.phone_number,
+        req.body?.otp
+      );
 
       return sendResponse(
         res,
-        { success: true },
+        { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {

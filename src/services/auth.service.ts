@@ -29,9 +29,17 @@ export default class AuthService {
 
   async login(phoneNumber: string, otp: string) {
     try {
+      const IsUserAlreadyPresent = await this.authRepo.findUserByPhoneNumber(
+        phoneNumber
+      );
+      if (!IsUserAlreadyPresent) {
+        throw new BadRequestException({
+          message: "User doesn't exists",
+        });
+      }
       const result = await this.messageService.verifyOtp(phoneNumber, otp);
       if (result) {
-        return true;
+        return IsUserAlreadyPresent;
       }
     } catch (err) {
       throw err;
@@ -99,7 +107,9 @@ export default class AuthService {
       const isPasswordCorrect = await bcrypt.compare(password, User.password);
 
       if (!isPasswordCorrect) {
-        throw new BadRequestException({ message: "Incorrect Password" });
+        throw new BadRequestException({
+          message: "Email or Password is Invalid!",
+        });
       }
 
       // If everything is valid then send user details and token
