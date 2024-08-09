@@ -82,8 +82,19 @@ export default class AuthService {
 
       // Check if user exists
       if (_.isNull(User)) {
-        throw new NotFound({ message: "User doesn't exists" });
+        throw new NotFound({ message: "User doesn't exist" });
       }
+
+      // Ensure that User.password is not null or undefined
+      if (_.isNil(User.password)) {
+        throw new Error("User's hashed password is not available");
+      }
+
+      // Ensure that password input by user is not null or undefined
+      if (_.isNil(password)) {
+        throw new BadRequestException({ message: "Password is required" });
+      }
+
       // Check if password is correct
       const isPasswordCorrect = await bcrypt.compare(password, User.password);
 
