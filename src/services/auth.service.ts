@@ -87,7 +87,7 @@ export default class AuthService {
 
       // Ensure that User.password is not null or undefined
       if (_.isNil(User.password)) {
-        throw new Error("User's hashed password is not available");
+        throw new Error("Email or Password is Invalid!");
       }
 
       // Ensure that password input by user is not null or undefined
