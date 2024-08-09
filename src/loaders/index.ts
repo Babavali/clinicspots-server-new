@@ -2,18 +2,7 @@ import { Application } from "express";
 import expressLoader from "./express";
 import Logger from "./logger";
 import { AppDataSource } from "./dataSource";
-import storeViewsInDb from "../cron_jobs/storeViewsInDb";
-import cron from "node-cron";
-import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
-import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
-// import translateBlogResponse from "../cron_jobs/translateBlogResponse";
-// import translateCostPageResponse from "../cron_jobs/translateCostPage";
-// import translateDoctorListingResponse from "../cron_jobs/translateDoctorListingResponse";
-// import translateFacilityListingResponse from "../cron_jobs/translateFacilityListing";
-// import translateDoctorProfileResponse from "../cron_jobs/translateDoctorProfileResponse";
-// import translateFacilityProfileResponse from "../cron_jobs/translateFacilityProfileResponse";
-import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
-// import { FreeAppDataSource } from "./freedataSource";
+import { FreeAppDataSource } from "./freedataSource";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -30,14 +19,14 @@ export default async ({ app }: { app: Application }) => {
       process.exit(0);
     });
 
-  // await FreeAppDataSource.initialize()
-  //   .then(() => {
-  //     Logger.info("✌️ Free DB loaded and connected!");
-  //   })
-  //   .catch((err) => {
-  //     Logger.error("ERROR CONNECTING WITH DB => ", err);
-  //     process.exit(0);
-  //   });
+  await FreeAppDataSource.initialize()
+    .then(() => {
+      Logger.info("✌️ Free DB loaded and connected!");
+    })
+    .catch((err) => {
+      Logger.error("ERROR CONNECTING WITH DB => ", err);
+      process.exit(0);
+    });
   /**
    * Express App loading
    */
@@ -49,74 +38,62 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
-  // translateDoctorListingResponse();
-  // translateFacilityListingResponse();
-  // translateDoctorProfileResponse();
   if (process.env.NODE_ENV === "production") {
-    cron.schedule("0 */2 * * *", () => {
-      //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
-      sendNewLeadMessages();
-      Logger.info("🥼 Sending Leads to Doctors!");
-    });
-    // cron.schedule("0 0 */15 * *", () => {
-    //   //? Send newsletter to users
-    //   sendEmailNewsletter();
-    //   Logger.info("🥼 Sending Newsletter to Users!");
+    // cron.schedule("0 */2 * * *", () => {
+    //   //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
+    //   sendNewLeadMessages();
+    //   Logger.info("🥼 Sending Leads to Doctors!");
     // });
-    // cron.schedule("0 0 */15 * *", () => {
-    //   //? Send Q&A newsletter to users
-    //   sendQANewsletter();
-    //   Logger.info("🥼 Sending Q&A Newsletter to Users!");
+    // // cron.schedule("0 0 */15 * *", () => {
+    // //   //? Send newsletter to users
+    // //   sendEmailNewsletter();
+    // //   Logger.info("🥼 Sending Newsletter to Users!");
+    // // });
+    // // cron.schedule("0 0 */15 * *", () => {
+    // //   //? Send Q&A newsletter to users
+    // //   sendQANewsletter();
+    // //   Logger.info("🥼 Sending Q&A Newsletter to Users!");
+    // // });
+    // cron.schedule("*/2 * * * *", () => {
+    //   //? Get updated custom pages and refresh the cache (executing every 2 minutes)
+    //   updateCustomPagesCache();
+    //   Logger.info("💬 Fetch Messages from Redis Queue.");
     // });
-
-    cron.schedule("*/2 * * * *", () => {
-      //? Get updated custom pages and refresh the cache (executing every 2 minutes)
-      updateCustomPagesCache();
-      Logger.info("💬 Fetch Messages from Redis Queue.");
-    });
-
-    cron.schedule("0 2 * * *", () => {
-      //? Send Questions CSV to Priyanka Maam and Ayush at 2:00AM
-      sendQuestionsOnMail();
-      Logger.info("Sending Questions on Mail....................!");
-    });
-
-    cron.schedule("0 0 * * *", () => {
-      //? Store views and impressions in DB (executing every day at midnight)
-      storeViewsInDb();
-      Logger.info("📑 Adding views to DB!");
-    });
-
+    // cron.schedule("0 2 * * *", () => {
+    //   //? Send Questions CSV to Priyanka Maam and Ayush at 2:00AM
+    //   sendQuestionsOnMail();
+    //   Logger.info("Sending Questions on Mail....................!");
+    // });
+    // cron.schedule("0 0 * * *", () => {
+    //   //? Store views and impressions in DB (executing every day at midnight)
+    //   storeViewsInDb();
+    //   Logger.info("📑 Adding views to DB!");
+    // });
     // cron.schedule("0 1 * * *", () => {
     //   //? Translating Blogs and Storing in DB (executing every day at 1am)
     //   translateBlogResponse();
     //   Logger.info("Translating Blogs!");
     // });
-
     // cron.schedule("0 2 * * *", () => {
     //   //? Translating Cost Page and Storing in DB (executing every day at 2am)
     //   translateCostPageResponse();
     //   Logger.info("Translating Cost Page!");
     // });
-
     // cron.schedule("0 3 * * *", () => {
     //   //? Translating Doctor Listing Page and Storing in DB (executing every day at 3am)
     //   translateDoctorListingResponse();
     //   Logger.info("Translating Doctor Listing Page!");
     // });
-
     // cron.schedule("0 4 * * *", () => {
     //   //? Translating Facility Listing Page and Storing in DB (executing every day at 4am)
     //   translateFacilityListingResponse();
     //   Logger.info("Translating Facility Listing Page!");
     // });
-
     // cron.schedule("0 5 * * *", () => {
     //   //? Translating Doctor Profile Page and Storing in DB (executing every day at 5am)
     //   translateDoctorProfileResponse();
     //   Logger.info("Translating Doctor Profile Page!");
     // });
-
     // cron.schedule("0 6 * * *", () => {
     //   //? Translating Facility Profile Page and Storing in DB (executing every day at 6am)
     //   translateFacilityProfileResponse();
