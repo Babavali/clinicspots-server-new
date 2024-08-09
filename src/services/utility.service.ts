@@ -1147,6 +1147,14 @@ export default class UtilityService {
     }
   }
 
+  async reviewChangeChatgpt(body: any) {
+    try {
+      return this.utilityRepository.reviewChangeChatgpt(body);
+    } catch (err) {
+      throw err;
+    }
+  }
+
   async insertUrlToTranslateInRedisCache(url: string, entityType: string) {
     try {
       url = url.replace(/\?.*$/, "");

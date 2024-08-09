@@ -21,6 +21,9 @@ export class User {
   email!: string;
 
   @Column()
+  password!: string;
+
+  @Column()
   country_id!: number;
 
   @Column()
