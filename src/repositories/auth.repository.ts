@@ -36,6 +36,7 @@ class AuthRepository {
           last_name: userData.last_name,
           email: userData.email,
           password: userData.password,
+          phone: userData.phone,
         })
         .updateEntity(false)
         .execute();
