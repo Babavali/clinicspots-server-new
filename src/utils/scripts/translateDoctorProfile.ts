@@ -42,10 +42,14 @@ export async function translateDoctorProfile(url, retryCount = 0) {
     for (const code of languageCodes) {
       const doctor = _.cloneDeep(doctorProfileResponse);
       const translation = await Connection.select("*")
-        .from("translation1")
-        .where("translation1.translatable_id", "=", doctor.doctor.id)
-        .andWhere("translation1.translatable_type", "=", "Doctor")
-        .andWhere("translation1.language_code", "=", code);
+        .from("doctor_profile_translation")
+        .where(
+          "doctor_profile_translation.translatable_id",
+          "=",
+          doctor.doctor.id
+        )
+        .andWhere("doctor_profile_translation.translatable_type", "=", "Doctor")
+        .andWhere("doctor_profile_translation.language_code", "=", code);
 
       if (translation.length === 0) {
         doctor.doctor.full_name = `${docKeyword[code]} ${(
@@ -290,7 +294,7 @@ export async function translateDoctorProfile(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("doctor_profile_translation").insert({
           translatable_id: doctor.doctor.id,
           translatable_type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
           translation: doctor,

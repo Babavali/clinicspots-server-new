@@ -45,7 +45,6 @@ import { State } from "./state.entity";
 import { Status } from "./status.entity";
 import { Tag } from "./tag.entity";
 import { Taggable } from "./taggable.entity";
-import { Translation } from "./translation.entity";
 import { View } from "./view.entity";
 import { DoctorCitation } from "./doctorCitation.entity";
 import { DoctorEmail } from "./doctorEmail.entity";
@@ -104,6 +103,5 @@ export {
   Status,
   Tag,
   Taggable,
-  Translation,
   View,
 };

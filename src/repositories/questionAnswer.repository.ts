@@ -1,3 +1,4 @@
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import {
@@ -10,7 +11,7 @@ import {
   Tag,
   Taggable,
 } from "../entity";
-import { Translation1 } from "../entity/translation1.entity";
+import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
@@ -854,9 +855,9 @@ class QuestionAnswerRepository {
   async getTranslatedQNAById(
     questionId: number | undefined,
     lang_code: string
-  ): Promise<Translation1 | null> {
+  ): Promise<QuestionTranslation | null> {
     try {
-      let result: Translation1 | null = null;
+      let result: QuestionTranslation | null = null;
 
       if (questionId && lang_code) {
         const redisKey = `${REDIS_KEYS.TRANSLATED_QUESTION_ANSWER}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
@@ -868,17 +869,17 @@ class QuestionAnswerRepository {
           return JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.QA, this.getTranslatedQNAById.name);
-          const translatedQnA = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation")
+          const translatedQnA = await freegetQueryManager()
+            .createQueryBuilder(QuestionTranslation, "questionTranslation")
             .select([
-              "translation.id AS id",
-              "translation.translation AS translation",
+              "questionTranslation.id AS id",
+              "questionTranslation.translation AS translation",
             ])
             .where(
-              "translation.translatable_type = 'QA' AND translation.translatable_id = :questionId",
+              "questionTranslation.translatable_type = 'QA' AND questionTranslation.translatable_id = :questionId",
               { questionId }
             )
-            .andWhere("translation.language_code = :langCode", {
+            .andWhere("questionTranslation.language_code = :langCode", {
               langCode: lang_code,
             })
             .getRawOne();

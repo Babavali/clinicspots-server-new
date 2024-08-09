@@ -32,7 +32,8 @@ import { NotFound } from "../exceptions";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import { sendRedisResponse } from "../utils/index.util";
 import LooseObject from "../types/LooseObject";
-import { Translation1 } from "../entity/translation1.entity";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { CostTranslation } from "../entity/costTranslation";
 
 enum LISTING_TYPE {
   CITY = "CITY",
@@ -1847,11 +1848,11 @@ class CostService {
   async getIsCostPageTranslated(costPageId: number | undefined) {
     try {
       if (costPageId) {
-        const costPage = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation")
-          .select("translation.id AS id")
+        const costPage = await freegetQueryManager()
+          .createQueryBuilder(CostTranslation, "costTranslation")
+          .select("costTranslation.id AS id")
           .where(
-            "translation.translatable_id = :costPageId AND translation.translatable_type = 'Cost'",
+            "costTranslation.translatable_id = :costPageId AND costTranslation.translatable_type = 'Cost'",
             { costPageId }
           )
           .getRawOne();

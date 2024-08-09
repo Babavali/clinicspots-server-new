@@ -7,8 +7,8 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 
-@Entity({ name: "translation1" })
-export class Translation1 {
+@Entity({ name: "facility_profile_translation" })
+export class FacilityProfileTranslation {
   @PrimaryGeneratedColumn()
   id!: number;
 

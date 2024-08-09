@@ -54,14 +54,19 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
     ];
     for (const code of languageCodes) {
       let translation = await Connection.select("*")
-        .from("translation1")
-        .where("translation1.translatable_type", "=", "Doctor Listing")
-        .andWhere("translation1.language_code", "=", code)
-        .andWhere("translation1.url", "=", url);
+        .from("doctor_listing_translation")
+        .where(
+          "doctor_listing_translation.translatable_type",
+          "=",
+          "Doctor Listing"
+        )
+        .andWhere("doctor_listing_translation.language_code", "=", code)
+        .andWhere("doctor_listing_translation.url", "=", url);
       if (translation.length === 0) {
         const doctorListing = _.cloneDeep(doctorListingPage);
         doctorListing.doctors.data = await Promise.all(
           doctorListing.doctors.data.map(async (doctor) => {
+            console.log(doctor.full_name);
             doctor.full_name = `${docKeyword[code]} ${(
               await translationRequest({
                 body: doctor.full_name
@@ -71,6 +76,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
                 code: code,
               })
             ).replace(/-/g, " ")}`;
+            console.log(doctor.full_name);
             if (doctor.text_info) {
               doctor.text_info = await translationRequest({
                 body: doctor.text_info,
@@ -273,7 +279,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("translation1").insert({
+        await Connection("doctor_listing_translation").insert({
           translatable_type: _.startCase(ENTITY.DOCTOR_LISTING.toLowerCase()),
           translation: doctorListing,
           language_code: code,

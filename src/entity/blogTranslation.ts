@@ -7,8 +7,8 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 
-@Entity({ name: "translation2" })
-export class Translation2 {
+@Entity({ name: "blog_page_translation" })
+export class BlogTranslation {
   @PrimaryGeneratedColumn()
   id!: number;
 

@@ -43,9 +43,11 @@ import { COUNTRY_ID } from "../utils/enums/location.enum";
 import { FilteringObj } from "../utils/type";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { validationRulesDoctorListing } from "../utils/validationRules";
-import { Translation1 } from "../entity/translation1.entity";
 import moment from "moment";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
 
 type MetaData = {
   service?: string;
@@ -558,11 +560,14 @@ class DoctorService {
     try {
       let doc;
       if (url) {
-        doc = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation1")
-          .select("translation1.id AS id")
+        doc = await freegetQueryManager()
+          .createQueryBuilder(
+            DoctorListingTranslation,
+            "doctorListingTranslation"
+          )
+          .select("doctorListingTranslation.id AS id")
           .where(
-            "translation1.url = :url AND translation1.translatable_type = 'Doctor Listing'",
+            "doctorListingTranslation.url = :url AND doctorListingTranslation.translatable_type = 'Doctor Listing'",
             { url }
           )
           .getRawOne();
@@ -594,24 +599,34 @@ class DoctorService {
         logCacheMiss(ENTITY.DOCTOR, this.getDoctorTranslated.name);
         let doc;
         if (docId) {
-          doc = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation1")
-            .select(["translation1.translation AS translation"])
+          doc = await freegetQueryManager()
+            .createQueryBuilder(
+              DoctorListingTranslation,
+              "doctorListingTranslation"
+            )
+            .select(["doctorListingTranslation.translation AS translation"])
             .where(
-              "translation1.translatable_id = :docId AND translation1.translatable_type = 'Doctor Listing'",
+              "doctorListingTranslation.translatable_id = :docId AND doctorListingTranslation.translatable_type = 'Doctor Listing'",
               { docId }
             )
-            .andWhere("translation1.language_code = :langCode", { langCode })
+            .andWhere("doctorListingTranslation.language_code = :langCode", {
+              langCode,
+            })
             .getRawOne();
         } else if (url) {
-          doc = await getQueryManager()
-            .createQueryBuilder(Translation1, "translation1")
-            .select(["translation1.translation AS translation"])
+          doc = await freegetQueryManager()
+            .createQueryBuilder(
+              DoctorListingTranslation,
+              "doctorListingTranslation"
+            )
+            .select(["doctorListingTranslation.translation AS translation"])
             .where(
-              "translation1.url = :url AND translation1.translatable_type = 'Doctor Listing'",
+              "doctorListingTranslation.url = :url AND doctorListingTranslation.translatable_type = 'Doctor Listing'",
               { url }
             )
-            .andWhere("translation1.language_code = :langCode", { langCode })
+            .andWhere("doctorListingTranslation.language_code = :langCode", {
+              langCode,
+            })
             .getRawOne();
         }
         this.utilityService.parseJSONFields(doc);
@@ -4280,11 +4295,14 @@ class DoctorService {
   async getIsDoctorTranslated(doctorId: number | undefined) {
     try {
       if (doctorId) {
-        const doctor = await getQueryManager()
-          .createQueryBuilder(Translation1, "translation")
-          .select("translation.id AS id")
+        const doctor = await freegetQueryManager()
+          .createQueryBuilder(
+            DoctorProfileTranslation,
+            "doctorProfileTranslation"
+          )
+          .select("doctorProfileTranslation.id AS id")
           .where(
-            "translation.translatable_id = :doctorId AND translation.translatable_type = 'Doctor'",
+            "doctorProfileTranslation.translatable_id = :doctorId AND doctorProfileTranslation.translatable_type = 'Doctor'",
             { doctorId }
           )
           .getRawOne();

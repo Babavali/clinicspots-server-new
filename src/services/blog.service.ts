@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
-import { Page, Blog, Translation } from "../entity";
+import { Page, Blog } from "../entity";
 import { PageOptionsDto } from "../dtos";
 import { NotFound } from "../exceptions";
 import { redisClient } from "../loaders/redis";
@@ -20,7 +20,8 @@ import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
 import LooseObject from "../types/LooseObject";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import config from "../config";
-import { getQueryManager } from "../core/dataLayes/manager";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { BlogTranslation } from "../entity/blogTranslation";
 class BlogService {
   protected blogRepo = container.cradle.blogRepo;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -433,11 +434,11 @@ class BlogService {
   async getIsBlogTranslated(blogId: number | undefined) {
     try {
       if (blogId) {
-        const blog = await getQueryManager()
-          .createQueryBuilder(Translation, "translation")
-          .select("translation.id AS id")
+        const blog = await freegetQueryManager()
+          .createQueryBuilder(BlogTranslation, "blogTranslation")
+          .select("blogTranslation.id AS id")
           .where(
-            "translation.translatable_id = :blogId AND translation.translatable_type = 'Blog'",
+            "blogTranslation.translatable_id = :blogId AND blogTranslation.translatable_type = 'Blog'",
             { blogId }
           )
           .getRawOne();
