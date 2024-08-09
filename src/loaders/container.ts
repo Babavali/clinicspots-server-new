@@ -54,6 +54,8 @@ import AnalyticsService from "../services/analytics.service";
 import AnalyticsController from "../controllers/analytics.controller";
 import ReviewController from "../controllers/review.controller";
 import AuthRepository from "../repositories/auth.repository";
+import internalLinkingService from "../services/internalLinking.service";
+import InternalLinkingController from "../controllers/internalLinking.controller";
 
 const registrations = {
   /**
@@ -100,6 +102,7 @@ const registrations = {
   authService: asClass(AuthService).classic().singleton(),
   messageService: asClass(MessageService).classic().singleton(),
   analyticsService: asClass(AnalyticsService).classic().singleton(),
+  internalLinkingService: asClass(internalLinkingService).classic().singleton(),
 
   /**
    * Controllers
@@ -120,6 +123,9 @@ const registrations = {
   authController: asClass(AuthController).classic().singleton(),
   analyticsController: asClass(AnalyticsController).classic().singleton(),
   reviewController: asClass(ReviewController).classic().singleton(),
+  internalLinkingController: asClass(InternalLinkingController)
+    .classic()
+    .singleton(),
 
   /**
    * Helpers
