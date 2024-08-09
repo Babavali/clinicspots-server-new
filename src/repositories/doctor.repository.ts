@@ -2559,6 +2559,26 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
+
+  async getDoctorCityId(doctorSlug: string) {
+    try {
+      if (!doctorSlug) throw new Error("Doctor Slug not provided");
+
+      let doctor: any = await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select(["doctor.id AS id", "doctor.city_id AS city_id"])
+        .innerJoin("doctor.slug", "slug")
+        .where("slug.sluggable_type = 'Doctor' AND slug.slug = :doctorSlug", {
+          doctorSlug,
+        })
+        .andWhere("doctor.status_id = 1")
+        .getRawOne();
+
+      return doctor;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default DoctorRepository;

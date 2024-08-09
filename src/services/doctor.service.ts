@@ -2572,34 +2572,34 @@ class DoctorService {
             docFacilities
           );
 
-          const internalLinkings = await Promise.all([
-            this.getRelatedSpecializationLocationLinks(
-              serializedDoctor.specializations?.[0],
-              null,
-              doctor?.city_id,
-              "DOCTOR_PROFILE_AREA",
-              null
-            ),
-            this.getRelatedSpecializationLocationLinks(
-              serializedDoctor.specializations?.[0],
-              serializedDoctor.services?.[0],
-              doctor?.city_id,
-              "DOCTOR_PROFILE_CITY",
-              null
-            ),
-            this.getServiceBasedLinks(
-              serializedDoctor.services?.[0],
-              serializedDoctor.specializations?.[0],
-              "DOCTOR_PROFILE",
-              doctor?.city_id
-            ),
-            this.getSpecializationLinksByLocation(
-              null,
-              serializedDoctor.specializations?.[0],
-              doctor?.city_id,
-              "DOCTOR_PROFILE"
-            ),
-          ]);
+          // const internalLinkings = await Promise.all([
+          //   this.getRelatedSpecializationLocationLinks(
+          //     serializedDoctor.specializations?.[0],
+          //     null,
+          //     doctor?.city_id,
+          //     "DOCTOR_PROFILE_AREA",
+          //     null
+          //   ),
+          //   this.getRelatedSpecializationLocationLinks(
+          //     serializedDoctor.specializations?.[0],
+          //     serializedDoctor.services?.[0],
+          //     doctor?.city_id,
+          //     "DOCTOR_PROFILE_CITY",
+          //     null
+          //   ),
+          //   this.getServiceBasedLinks(
+          //     serializedDoctor.services?.[0],
+          //     serializedDoctor.specializations?.[0],
+          //     "DOCTOR_PROFILE",
+          //     doctor?.city_id
+          //   ),
+          //   this.getSpecializationLinksByLocation(
+          //     null,
+          //     serializedDoctor.specializations?.[0],
+          //     doctor?.city_id,
+          //     "DOCTOR_PROFILE"
+          //   ),
+          // ]);
 
           const leadFormSource = await this.getLeadFormSource(
             serializedDoctor.specializations?.[0],
@@ -2624,7 +2624,7 @@ class DoctorService {
               ? doctor?.phone
               : "+91-8451897419",
             breadcrumbs: this.getBreadcrumbs(serializedDoctor),
-            internal_linkings: internalLinkings,
+            //internal_linkings: internalLinkings,
             faqs: doctorAutomatedFaqs,
             is_translated: await this.getIsDoctorTranslated(doctor?.id),
           };
