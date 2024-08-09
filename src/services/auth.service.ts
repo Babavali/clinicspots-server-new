@@ -39,7 +39,24 @@ export default class AuthService {
       }
       const result = await this.messageService.verifyOtp(phoneNumber, otp);
       if (result) {
-        return IsUserAlreadyPresent;
+        const token = jwt.sign(
+          { userId: IsUserAlreadyPresent?.id },
+          config.app.key!,
+          {
+            expiresIn: "24h",
+          }
+        );
+        const result = _.omit(IsUserAlreadyPresent, [
+          "password",
+          "country_id",
+          "last_email_sent_at",
+          "created_at",
+          "updated_at",
+        ]);
+        return {
+          user: result,
+          token,
+        };
       }
     } catch (err) {
       throw err;
