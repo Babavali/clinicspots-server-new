@@ -179,7 +179,8 @@ class CategoryRepository {
             )
             .where("question.status_id = 1 AND answer.status_id = 1")
             .groupBy("question.id")
-            .orderBy("question.created_at", "DESC");
+            // .orderBy("question.created_at", "DESC");
+            .orderBy("RAND()");
 
           if (catId) {
             questionQuery = questionQuery.innerJoin(

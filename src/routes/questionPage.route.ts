@@ -7,5 +7,7 @@ const quesAnsController = container.cradle.quesAnsController;
 router.get("/:question_slug", quesAnsController.questionPage);
 //@ts-ignore
 router.put("/submit", quesAnsController.submitQuestion);
+//@ts-ignore
+router.get("/view-count/:id", quesAnsController.questionViewCount);
 
 export default router;

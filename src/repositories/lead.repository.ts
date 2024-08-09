@@ -18,6 +18,7 @@ import { Category, City, Country, Service, Specialization } from "../entity";
 import { PatientLead } from "../entity/patientLeads";
 import { PatientAccount } from "../entity/patientAccounts";
 import { FilteringObj } from "../utils/type";
+import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 class LeadRepository {
   async getLeadTemplates(
     templateIds: number[]
@@ -202,87 +203,100 @@ class LeadRepository {
 
   async getLeadsByUrls(
     urls: string[],
-    isUrlTypeArea: number,
+    pageOptionsDto: PageOptionsDto | undefined,
     filteringObj?: FilteringObj
   ) {
     try {
-      const leadsPromises = urls.map(async (url) => {
-        let leads = getQueryManager()
-          .createQueryBuilder(Lead, "lead")
-          .select([
-            "lead.id AS id",
-            "lead.enquirer_name AS name",
-            "lead.enquirer_phone AS phone",
-            "lead.message AS message",
-            "lead.source_url AS source_url",
-            "category.name AS category",
-            "specialization.name AS specialization",
-            "service.name AS service",
-            "country.name AS country_name",
-            `'${url}' AS url`,
-            "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
-            "city.name AS city_name",
-          ])
-          .leftJoin(Category, "category", "category.id = lead.category_id")
-          .leftJoin(
-            Specialization,
-            "specialization",
-            "specialization.id = lead.specialization_id"
-          )
-          .leftJoin(Service, "service", "service.id = lead.service_id")
-          .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
-          .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
-          .leftJoin(
-            PatientAccount,
-            "patientAccount",
-            "patientAccount.id = patientLead.patient_id"
-          )
-          .leftJoin(City, "city", "city.id = patientAccount.city_id")
-          .where("lead.enquirer_country_id = 101");
+      const sourceUrlConditions = urls
+        .map((url) => `lead.source_url LIKE '%${url}%'`)
+        .join(" OR ");
+      let leads: any = getQueryManager()
+        .createQueryBuilder(Lead, "lead")
+        .select([
+          "lead.id AS id",
+          "lead.enquirer_name AS name",
+          "lead.enquirer_phone AS phone",
+          "lead.message AS message",
+          "lead.source_url AS source_url",
+          "category.name AS category",
+          "specialization.name AS specialization",
+          "service.name AS service",
+          "country.name AS country_name",
+          "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+          "city.name AS city_name",
+        ])
+        .leftJoin(Category, "category", "category.id = lead.category_id")
+        .leftJoin(
+          Specialization,
+          "specialization",
+          "specialization.id = lead.specialization_id"
+        )
+        .leftJoin(Service, "service", "service.id = lead.service_id")
+        .leftJoin(Country, "country", "country.id = lead.enquirer_country_id")
+        .leftJoin(PatientLead, "patientLead", "patientLead.lead_id = lead.id")
+        .leftJoin(
+          PatientAccount,
+          "patientAccount",
+          "patientAccount.id = patientLead.patient_id"
+        )
+        .leftJoin(City, "city", "city.id = patientAccount.city_id")
+        .where("lead.enquirer_country_id = 101")
+        .andWhere(`(${sourceUrlConditions})`);
 
-        if (isUrlTypeArea) {
-          leads.andWhere("lead.source_url LIKE :url", { url: `%${url}` });
-        } else {
-          leads.andWhere("lead.source_url LIKE :url", { url: `%${url}%` });
-        }
+      if (!filteringObj?.lead_date_from && !filteringObj?.lead_date_to) {
+        leads.andWhere("lead.created_at > :created_at", {
+          created_at: moment().subtract(1, "month").startOf("month").toDate(),
+        });
+      }
 
-        if (!filteringObj?.lead_date_from && !filteringObj?.lead_date_to) {
-          const startDate = moment()
-            .subtract(1, "month")
-            .startOf("month")
-            .toDate();
-          const endDate = moment().subtract(1, "month").endOf("month").toDate();
+      if (filteringObj?.lead_date_from) {
+        leads.andWhere("lead.created_at >= :start_date", {
+          start_date: filteringObj.lead_date_from,
+        });
+      }
 
-          leads.andWhere(
-            "lead.created_at >= :start_date AND lead.created_at <= :end_date",
-            {
-              start_date: startDate,
-              end_date: endDate,
-            }
-          );
-        }
+      if (filteringObj?.lead_date_to) {
+        leads.andWhere("lead.created_at <= :end_date", {
+          end_date: filteringObj.lead_date_to,
+        });
+      }
 
-        if (filteringObj?.lead_date_from) {
-          leads.andWhere("lead.created_at >= :start_date", {
-            start_date: filteringObj.lead_date_from,
-          });
-        }
+      if (filteringObj?.name) {
+        leads.andWhere("lead.enquirer_name LIKE :name", {
+          name: `%${filteringObj.name}%`,
+        });
+      }
 
-        if (filteringObj?.lead_date_to) {
-          leads.andWhere("lead.created_at <= :end_date", {
-            end_date: filteringObj.lead_date_to,
-          });
-        }
+      if (filteringObj?.phone) {
+        leads.andWhere("lead.enquirer_phone LIKE :phone", {
+          phone: `%${filteringObj.phone}%`,
+        });
+      }
 
-        return await leads.getRawMany();
-      });
+      if (filteringObj?.specialization) {
+        leads.andWhere("specialization.name LIKE :name", {
+          name: `%${filteringObj.specialization}%`,
+        });
+      }
 
-      const results = await Promise.all(leadsPromises);
-
-      // Flatten the array of results (if needed)
-      const flattenedResults = results.flat();
-
-      return flattenedResults;
+      let resultedLeads;
+      if (pageOptionsDto) {
+        resultedLeads = await leads
+          .orderBy("lead.created_at", "DESC")
+          .groupBy("lead.id")
+          .offset(pageOptionsDto?.skip)
+          .limit(pageOptionsDto?.perPage)
+          .getRawMany();
+      } else {
+        resultedLeads = await leads
+          .orderBy("lead.created_at", "DESC")
+          .groupBy("lead.id")
+          .getRawMany();
+        return resultedLeads;
+      }
+      const total = await leads.getCount();
+      const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+      return new PageDto(resultedLeads, pageMetaDto);
     } catch (err: any) {
       handleDbException(err);
     }
@@ -345,6 +359,24 @@ class LeadRepository {
         if (filteringObj?.lead_date_to) {
           leads.andWhere("lead.created_at <= :end_date", {
             end_date: filteringObj.lead_date_to,
+          });
+        }
+
+        if (filteringObj?.name) {
+          leads.andWhere("lead.enquirer_name LIKE :name", {
+            name: `%${filteringObj.name}%`,
+          });
+        }
+
+        if (filteringObj?.phone) {
+          leads.andWhere("lead.enquirer_phone LIKE :phone", {
+            phone: `%${filteringObj.phone}%`,
+          });
+        }
+
+        if (filteringObj?.specialization) {
+          leads.andWhere("specialization.name LIKE :name", {
+            name: `%${filteringObj.specialization}%`,
           });
         }
         return await leads.getRawMany();

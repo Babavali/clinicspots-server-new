@@ -90,6 +90,12 @@ export class Doctor {
   @Column()
   book_appointment_status!: number;
 
+  @Column()
+  is_connected!: number;
+
+  @Column()
+  gmb_review_url!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 

@@ -9,13 +9,17 @@ import { PageOptionsDto } from "../dtos";
 import { QUESTION_LISTING_TYPE } from "../utils/listingType.util";
 import { CustomRequest } from "../utils/type";
 import { validationRulesQuestionListing } from "../utils/validationRules";
+import { ENTITY } from "../utils/enums/entity.enum";
+import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 class QuestionAnswerController {
   protected quesAnsService = container.cradle.quesAnsService;
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
+  protected utilityRepo = container.cradle.utilityRepository;
   constructor() {
     this.questionListing = this.questionListing.bind(this);
     this.questionPage = this.questionPage.bind(this);
     this.submitQuestion = this.submitQuestion.bind(this);
+    this.questionViewCount = this.questionViewCount.bind(this);
   }
 
   async submitQuestion(req: CustomRequest, res: Response) {
@@ -85,8 +89,30 @@ class QuestionAnswerController {
       const result = await this.quesAnsService.questionPage(
         req.xPublicUrl,
         questionSlug,
-        pageOptionsDto
+        pageOptionsDto,
+        req.query.lang_code as string
       );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async questionViewCount(req: CustomRequest, res: Response) {
+    try {
+      const result =
+        (
+          await this.utilityRepo.getViewCount(
+            parseInt(req.params.id as string, 10),
+            ENTITY.QA,
+            VIEWS_TYPE.VIEW
+          )
+        ).view_count || 0;
 
       return sendResponse(
         res,

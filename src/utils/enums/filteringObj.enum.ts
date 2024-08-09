@@ -8,4 +8,7 @@ export enum FILTERING_OBJECT {
   LEAD_DATE_FROM = "lead_date_from",
   LEAD_DATE_TO = "lead_date_to",
   START_DATE = "start_date",
+  NAME = "name",
+  PHONE = "phone",
+  SPECIALIZATION = "specialization",
 }

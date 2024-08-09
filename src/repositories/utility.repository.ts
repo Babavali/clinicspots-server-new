@@ -161,10 +161,11 @@ class UtilityRepository {
     entityType: string,
     type: string,
     filteringObj?: FilteringObj | null,
-    url?: string | null
+    url?: string | null,
+    customUrls?: any
   ) {
     try {
-      let viewQB = freegetQueryManager()
+      let viewQB = getQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
@@ -183,20 +184,26 @@ class UtilityRepository {
         endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
-      } else {
-        startDate = moment()
-          .startOf("month")
-          // .subtract(1, "days")
-          .format("YYYY-MM-DD HH:mm:ss");
-        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
-      }
+        // } else {
+        //   startDate = moment()
+        //     .startOf("month")
+        //     // .subtract(1, "days")
+        //     .format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-      viewQB = viewQB
-        .andWhere(`view.date >= '${startDate}'`)
-        .andWhere(`view.date <= '${endDate}'`);
+        viewQB = viewQB
+          .andWhere(`view.date >= '${startDate}'`)
+          .andWhere(`view.date <= '${endDate}'`);
+      }
 
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
+      }
+
+      if (customUrls) {
+        viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
+          customUrls,
+        });
       }
 
       const view = await viewQB.getRawOne();

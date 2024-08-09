@@ -45,6 +45,7 @@ import { FilteringObj } from "../utils/type";
 import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
+import { Translation1 } from "../entity/translation1.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -440,6 +441,7 @@ class FacilityRepository {
               "media.name AS media",
               "facility.emergency_number AS emergency_number",
               "fphone.phone AS phone",
+              "facility.gmb_review_url AS gmb_review_url",
             ])
             .leftJoin(
               Media,
@@ -465,13 +467,15 @@ class FacilityRepository {
   async getFacilityRatings(facilityId: number) {
     try {
       if (facilityId) {
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`
-        );
+        const cacheKey = `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`;
+        const cacheResults = await redisClient.get(cacheKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.FACILITY, this.getFacilityRatings.name);
-          return JSON.parse(cacheResults);
+          const ratings = JSON.parse(cacheResults);
+          ratings.average_rating = parseFloat(ratings.average_rating);
+          ratings.rating_count = parseFloat(ratings.rating_count); // Convert to float
+          return ratings;
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getFacilityRatings.name);
           let ratings = await getQueryManager()
@@ -485,16 +489,16 @@ class FacilityRepository {
               { facilityId, type: REVIEW_ENTITY_TYPE.FACILITY }
             )
             .getRawOne();
-          if (ratings)
-            await redisClient.set(
-              `${REDIS_KEYS.FACILITY_RATINGS}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}`,
-              JSON.stringify(ratings),
-              {
-                EX: EXPIRY.ONE_DAY, // 1 day
-              }
-            );
-          ratings.average_rating = parseFloat(ratings.average_rating);
-          ratings.rating_count = parseInt(ratings.rating_count);
+
+          if (ratings) {
+            ratings.average_rating = parseFloat(ratings.average_rating);
+            ratings.rating_count = parseFloat(ratings.rating_count); // Convert to float
+
+            await redisClient.set(cacheKey, JSON.stringify(ratings), {
+              EX: EXPIRY.ONE_DAY, // 1 day
+            });
+          }
+
           return ratings;
         }
       }
@@ -722,7 +726,8 @@ class FacilityRepository {
     facilityId: number,
     buttonType: string | null,
     filteringObj: FilteringObj,
-    url?: string | null
+    url?: string | null,
+    customUrls?: any
   ) {
     try {
       let actionablesQB = freegetQueryManager()
@@ -741,9 +746,16 @@ class FacilityRepository {
       }
 
       if (url) {
-        actionablesQB = actionablesQB.andWhere(
-          `actionables.url = 'https://www.clinicspots.com${url}'`
-        );
+        actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
+          url: `%${url}`,
+        });
+      }
+
+      if (customUrls) {
+        customUrls = customUrls
+          .map((url) => `actionables.url NOT LIKE '%${url}'`)
+          .join(" AND ");
+        actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
       }
 
       let startDate;
@@ -756,15 +768,15 @@ class FacilityRepository {
         endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
-      } else {
-        startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+        // } else {
+        //   startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
 
-        endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        // }
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
       }
-      actionablesQB = actionablesQB
-        .andWhere(`actionables.created_at >= '${startDate}'`)
-        .andWhere(`actionables.created_at <= '${endDate}'`);
-
       const result = await actionablesQB.getRawMany();
 
       // result.forEach((obj) => this.parseJSONFields(obj));
@@ -1184,6 +1196,7 @@ class FacilityRepository {
 
   async getFacilityType(slug: string) {
     try {
+      console.log(slug);
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select(["facility.type AS type", "facility.id AS id"])
@@ -1894,6 +1907,58 @@ class FacilityRepository {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async getTranslatedFacilityById(
+    facilityId: number | undefined,
+    lang_code: string
+  ): Promise<Translation1 | null> {
+    try {
+      let result: Translation1 | null = null;
+
+      if (facilityId && lang_code) {
+        const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY_PROFILE}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${lang_code}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FACILITY, this.getTranslatedFacilityById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FACILITY, this.getTranslatedFacilityById.name);
+          const translatedFacility = await getQueryManager()
+            .createQueryBuilder(Translation1, "translation")
+            .select([
+              "translation.id AS id",
+              "translation.translation AS translation",
+            ])
+            .where(
+              "translation.translatable_type = 'Facility' AND translation.translatable_id = :facilityId",
+              { facilityId }
+            )
+            .andWhere("translation.language_code = :langCode", {
+              langCode: lang_code,
+            })
+            .getRawOne();
+
+          this.parseJSONFields(translatedFacility);
+
+          if (translatedFacility?.id) {
+            result = translatedFacility;
+            await redisClient.set(
+              redisKey,
+              JSON.stringify(translatedFacility),
+              {
+                EX: EXPIRY.ONE_DAY,
+              }
+            );
+          }
+        }
+      }
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 

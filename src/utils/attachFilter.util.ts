@@ -12,5 +12,8 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.LEAD_DATE_FROM]: queryParams?.lead_date_from as string,
     [FILTERING_OBJECT.LEAD_DATE_TO]: queryParams?.lead_date_to as string,
     [FILTERING_OBJECT.START_DATE]: queryParams?.start_date as string,
+    [FILTERING_OBJECT.NAME]: queryParams?.name as string,
+    [FILTERING_OBJECT.PHONE]: queryParams?.phone as string,
+    [FILTERING_OBJECT.SPECIALIZATION]: queryParams?.specialization as string,
   };
 }

@@ -139,7 +139,7 @@ class BlogService {
           Home: "/",
           Blogs: "/blogs",
         },
-        canonical_url: getCanonicalUrl(xPublicUrl),
+        canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
         robots: this.robots(blogs.meta),
       };
@@ -201,7 +201,6 @@ class BlogService {
           logCacheMiss(ENTITY.BLOG, this.blogPage.name);
 
           let blog = await this.blogRepo.getBlogBySlug(blogSlug);
-
           /**
            * If Blog not found then maybe it's deleted and redirected
            * to another Page. So, we will find into custom pages table
@@ -300,6 +299,7 @@ class BlogService {
             }
           }
           const blogPage = {
+            id: blog.id,
             name: blog.name,
             url: `/blog/${blog.slug}`,
             title: blog.title,
@@ -417,6 +417,12 @@ class BlogService {
             EX: EXPIRY.ONE_DAY,
           }
         );
+        if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
+          await this.utilityService.insertUrlToTranslateInRedisCache(
+            xPublicUrl,
+            ENTITY.BLOG
+          );
+        }
       }
       return result;
     } catch (err) {

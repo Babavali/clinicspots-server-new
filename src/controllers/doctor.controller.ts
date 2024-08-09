@@ -120,6 +120,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        req.query.lang_code as string,
         3,
         req.previousURL,
         4
@@ -142,6 +143,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        req.query.lang_code as string,
         undefined,
         undefined,
         4
@@ -222,7 +224,10 @@ class DoctorController {
     res: Response
   ) {
     try {
-      const result = await this.doctorService.getDoctorLeads([req.query.url]);
+      const result = await this.doctorService.getDoctorLeads(
+        [req.query.url],
+        undefined
+      );
       return sendResponse(
         res,
         { success: true, data: result },
@@ -240,6 +245,7 @@ class DoctorController {
         req.xPublicUrl,
         req?.params?.doctor_slug,
         req.device.type,
+        req.query.lang_code as string,
         3,
         undefined,
         undefined
