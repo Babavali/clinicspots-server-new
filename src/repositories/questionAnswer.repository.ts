@@ -289,6 +289,8 @@ class QuestionAnswerRepository {
             "answer.body AS answer_body",
             "answer.author_type AS author_type",
             "answer.author_id AS author_id",
+            "answer.upvotes AS upvotes",
+            "answer.downvotes AS downvotes",
             "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
           ])
           .addSelect(
@@ -370,6 +372,8 @@ class QuestionAnswerRepository {
           "answer.body AS answer_body",
           "answer.author_type AS author_type",
           "answer.author_id AS author_id",
+          "answer.upvotes AS upvotes",
+          "answer.downvotes AS downvotes",
           "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
           "question.created_at AS created_at",
         ])
