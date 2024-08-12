@@ -957,6 +957,8 @@ export default class QuestionAnswerService {
               last_update_text: answeredOnText
                 ? `Answered on ${answeredOnText}`
                 : null,
+              upvotes: question.upvotes,
+              downvotes: question.downvotes,
               author: {
                 author_type: question.author_type,
                 full_name:
@@ -1088,6 +1090,8 @@ export default class QuestionAnswerService {
               last_update_text: answeredOnText
                 ? `Answered on ${answeredOnText}`
                 : null,
+              upvotes: question.upvotes,
+              downvotes: question.downvotes,
               author: {
                 author_type: question.author_type,
                 full_name:
