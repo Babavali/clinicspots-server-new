@@ -63,6 +63,17 @@ export default class AuthService {
     }
   }
 
+  async verification(phoneNumber: string, otp: string) {
+    try {
+      const result = await this.messageService.verifyOtp(phoneNumber, otp);
+      if (result) {
+        return true;
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
   async googleAuthentication(body: any) {
     try {
       if (
