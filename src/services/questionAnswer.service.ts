@@ -1025,6 +1025,111 @@ export default class QuestionAnswerService {
     }
   }
 
+  async getQuestionsForDoctor(filteringObj: any) {
+    try {
+      let questionAnswers: any =
+        await this.questionAnswerRepo.getQuestionsForDoctor(filteringObj);
+
+      let unansweredQuestions: any =
+        await this.questionAnswerRepo.getQuestionsForDoctor({
+          categoryIds: filteringObj.categoryIds,
+        });
+      questionAnswers = [...unansweredQuestions, ...questionAnswers];
+      questionAnswers = questionAnswers.sort(
+        (a, b) => b.created_at - a.created_at
+      );
+      const questionsData: any = await Promise.all(
+        questionAnswers.map(async (question) => {
+          const answeredOnText = formatDate(new Date(question?.updated_at));
+
+          let author: any = {};
+          if (question.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(
+              question.author_id
+            );
+          } else {
+            author =
+              (await this.docRepo.getDoctorById(question.author_id)) || null;
+          }
+          const doctorSpecializations =
+            question.author_type === "Doctor"
+              ? await this.doctorRepo.getDoctorSpecializations(author?.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization?.name;
+            }
+          );
+          question.category = _.uniqBy(
+            question?.category,
+            function (obj: { name: string; slug: string }) {
+              return obj.name;
+            }
+          ).map((ques) => {
+            return {
+              name: ques.name,
+              slug: ques.slug,
+            };
+          });
+          return {
+            id: question.id,
+            title: question.title,
+            body: question.body,
+            slug: question.slug,
+            anonymity: question.anonymity === 1 ? true : false,
+            meta_text:
+              question.patient_age && question.patient_gender
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
+            answers_count: question.answers_count,
+            categories: question?.category,
+            top_answer: {
+              body: question.answer_body,
+              last_update_text: answeredOnText
+                ? `Answered on ${answeredOnText}`
+                : null,
+              author: {
+                author_type: question.author_type,
+                full_name:
+                  question.author_type === "Doctor"
+                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                    : `${author?.first_name} ${author?.last_name}`,
+                bio: null,
+                status_id: author?.status_id || null,
+                slug: (author?.status_id && author?.slug) || null,
+                url:
+                  author?.status_id && author?.slug
+                    ? `/doctor/${author?.slug}`
+                    : null,
+                phone: author?.phone || null,
+                experience:
+                  this.getDoctorExperience(author?.start_year) || null,
+                display_picture: author?.media
+                  ? {
+                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
+                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                    },
+                specializations: specializations,
+              },
+            },
+          };
+        })
+      );
+
+      const result = {
+        questions: questionsData,
+        meta: questionAnswers.meta,
+      };
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   async questionCategoryListing(
     pageType: string,
     page: Page | undefined,
