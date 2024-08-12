@@ -588,9 +588,8 @@ class DoctorService {
     url: string
   ) {
     try {
-      const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.DOCTOR_ID}#${docId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const redisKey = `${REDIS_KEYS.TRANSLATED_DOCTOR}:${ASSISTED_KEYS.CUSTOM_PAGE_ID}#${docId}:${ASSISTED_KEYS.X_PUBLIC_URL}#${url}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       const cacheResults = await redisClient.get(redisKey);
-
       if (cacheResults) {
         logCacheHit(ENTITY.DOCTOR, this.getDoctorTranslated.name);
 

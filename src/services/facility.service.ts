@@ -1704,7 +1704,7 @@ class FacilityService {
     url: string
   ) {
     try {
-      const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY}:${ASSISTED_KEYS.FACILITY_ID}#${facilityId}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
+      const redisKey = `${REDIS_KEYS.TRANSLATED_FACILITY}:${ASSISTED_KEYS.CUSTOM_PAGE_ID}#${facilityId}:${ASSISTED_KEYS.X_PUBLIC_URL}#${url}:${ASSISTED_KEYS.LANG_CODE}#${langCode}`;
       const cacheResults = await redisClient.get(redisKey);
 
       if (cacheResults) {
