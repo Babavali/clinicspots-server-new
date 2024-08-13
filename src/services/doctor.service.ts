@@ -58,6 +58,7 @@ type MetaData = {
   area?: string;
   type_text: any;
   geo_text?: string;
+  total?: number;
 };
 class DoctorService {
   protected doctorRepo = container.cradle.doctorRepo;
@@ -165,6 +166,7 @@ class DoctorService {
           area: "",
           type_text: "",
           geo_text: "",
+          total: 0,
         };
 
         if (
@@ -480,6 +482,8 @@ class DoctorService {
             area
           ),
         ]);
+
+        metaData.total = doctors.meta.total;
 
         output = {
           doctors: {
@@ -1707,7 +1711,7 @@ class DoctorService {
       } else {
         let typeText = metaData.type_text;
 
-        return `10 Best ${typeText} in ${
+        return `${metaData.total}+ Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
         } - Updated ${new Date().getFullYear()}`;
       }
@@ -1772,7 +1776,7 @@ class DoctorService {
       return customPage.title;
     }
 
-    return `10 Best ${metaData.type_text} in ${
+    return `Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
     } - Updated ${new Date().getFullYear()} | ClinicSpots`;
   }
@@ -2523,7 +2527,7 @@ class DoctorService {
                   alt_text: `${doctor.first_name}'s logo`,
                 }
               : {},
-            calling_number: doctor?.phones[0] || doctor?.phone || null,
+            calling_number: doctor?.phone || null,
             whatsapp_number: doctor?.whatsapp_number || null,
             patient_stories: doctor?.patientStories[0]?.url
               ? doctor?.patientStories
