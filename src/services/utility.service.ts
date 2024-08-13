@@ -1169,4 +1169,12 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async addEmailSubscription(body: any) {
+    try {
+      return this.utilityRepository.addEmailSubscription(body);
+    } catch (err) {
+      throw err;
+    }
+  }
 }

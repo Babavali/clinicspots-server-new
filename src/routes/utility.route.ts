@@ -32,4 +32,6 @@ router.patch("/verify-user", utilityController.verifyUser);
 // router.post("/book-appointment", utilityController.bookAppointment);
 //@ts-ignore
 router.post("/review-change", utilityController.reviewChangeChatgpt);
+//@ts-ignore
+router.post("/email-subscription", utilityController.addEmailSubscription);
 export default router;

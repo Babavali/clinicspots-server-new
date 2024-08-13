@@ -30,6 +30,7 @@ import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
 import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
+import { EmailSubscription } from "../entity/emailSubscription.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -523,6 +524,40 @@ class UtilityRepository {
       return response.data.choices[0].message.content;
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async addEmailSubscription(body) {
+    try {
+      const ifEmailExists = await getQueryManager()
+        .createQueryBuilder(EmailSubscription, "email_subscription")
+        .where({
+          email_id: body.email_id,
+        })
+        .getRawOne();
+
+      if (!ifEmailExists) {
+        return await getQueryManager()
+          .createQueryBuilder()
+          .insert()
+          .into(EmailSubscription)
+          .values({
+            email_id: body.email_id,
+          })
+          .updateEntity(false)
+          .execute();
+      }
+      if (body.status_id) {
+        return await getQueryManager()
+          .createQueryBuilder()
+          .update(EmailSubscription)
+          .set({
+            status_id: body.status_id,
+          })
+          .execute();
+      }
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

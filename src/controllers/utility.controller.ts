@@ -28,6 +28,7 @@ class UtilityController {
     this.getDoctorDetails = this.getDoctorDetails.bind(this);
     this.bookAppointment = this.bookAppointment.bind(this);
     this.reviewChangeChatgpt = this.reviewChangeChatgpt.bind(this);
+    this.addEmailSubscription = this.addEmailSubscription.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -243,6 +244,19 @@ class UtilityController {
       );
     } catch (err: any) {
       sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async addEmailSubscription(req: CustomRequest, res: Response) {
+    try {
+      await this.utilityService.addEmailSubscription(req.body);
+      return sendResponse(
+        res,
+        { success: true },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
     }
   }
 }
