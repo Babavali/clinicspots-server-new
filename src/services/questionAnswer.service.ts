@@ -1085,41 +1085,46 @@ export default class QuestionAnswerService {
                 : null,
             answers_count: question.answers_count,
             categories: question?.category,
-            top_answer: {
-              body: question.answer_body,
-              last_update_text: answeredOnText
-                ? `Answered on ${answeredOnText}`
-                : null,
-              upvotes: question.upvotes,
-              downvotes: question.downvotes,
-              author: {
-                author_type: question.author_type,
-                full_name:
-                  question.author_type === "Doctor"
-                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
-                    : `${author?.first_name} ${author?.last_name}`,
-                bio: null,
-                status_id: author?.status_id || null,
-                slug: (author?.status_id && author?.slug) || null,
-                url:
-                  author?.status_id && author?.slug
-                    ? `/doctor/${author?.slug}`
+            top_answer: question.answer_body
+              ? {
+                  body: question.answer_body,
+                  last_update_text: answeredOnText
+                    ? `Answered on ${answeredOnText}`
                     : null,
-                phone: author?.phone || null,
-                experience:
-                  this.getDoctorExperience(author?.start_year) || null,
-                display_picture: author?.media
-                  ? {
-                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                    },
-                specializations: specializations,
-              },
-            },
+                  upvotes: question.upvotes,
+                  downvotes: question.downvotes,
+                  author: {
+                    author_type: question.author_type,
+                    full_name:
+                      question.author_type === "Doctor"
+                        ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                        : `${author?.first_name} ${author?.last_name}`,
+                    bio: null,
+                    status_id: author?.status_id || null,
+                    slug: (author?.status_id && author?.slug) || null,
+                    url:
+                      author?.status_id && author?.slug
+                        ? `/doctor/${author?.slug}`
+                        : null,
+                    phone: author?.phone || null,
+                    experience:
+                      this.getDoctorExperience(author?.start_year) || null,
+                    display_picture: author?.media
+                      ? {
+                          url: getImageUrl(
+                            author?.media,
+                            "doctor_profile_desktop"
+                          ),
+                          alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                        }
+                      : {
+                          url: null,
+                          alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                        },
+                    specializations: specializations,
+                  },
+                }
+              : null,
           };
         })
       );
