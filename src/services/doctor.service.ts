@@ -2503,7 +2503,7 @@ class DoctorService {
                   alt_text: `${doctor.first_name}'s logo`,
                 }
               : {},
-            calling_number: doctor?.phones[0] || doctor?.phone || null,
+            calling_number: doctor?.phone || null,
             whatsapp_number: doctor?.whatsapp_number || null,
             patient_stories: doctor?.patientStories[0]?.url
               ? doctor?.patientStories
