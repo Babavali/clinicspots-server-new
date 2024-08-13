@@ -1914,7 +1914,7 @@ class DoctorRepository {
               "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
-              "JSON_ARRAYAGG(docPhone.phone) AS phones",
+              "doctor.phone AS phone",
               "doctor.whatsapp_number AS whatsapp_number",
               "media.name AS media",
               "doctor.gmb_review_url AS gmb_review_url",
