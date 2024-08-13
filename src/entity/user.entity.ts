@@ -35,6 +35,18 @@ export class User {
   @Column()
   last_email_sent_at!: Date;
 
+  @Column()
+  date_of_birth!: string;
+
+  @Column()
+  gender!: string;
+
+  @Column()
+  blood_group!: string;
+
+  @Column({ type: "simple-json" })
+  address!: any;
+
   @CreateDateColumn()
   created_at!: Date;
 

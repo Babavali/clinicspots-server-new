@@ -56,6 +56,9 @@ import ReviewController from "../controllers/review.controller";
 import AuthRepository from "../repositories/auth.repository";
 import internalLinkingService from "../services/internalLinking.service";
 import InternalLinkingController from "../controllers/internalLinking.controller";
+import UserRepository from "../repositories/user.repository";
+import UserService from "../services/user.service";
+import UserController from "../controllers/user.controller";
 
 const registrations = {
   /**
@@ -83,6 +86,7 @@ const registrations = {
   pressReleaseRepository: asClass(PressReleaseRepository).classic().singleton(),
   utilityRepository: asClass(UtilityRepository).classic().singleton(),
   authRepo: asClass(AuthRepository).classic().singleton(),
+  userRepo: asClass(UserRepository).classic().singleton(),
 
   /**
    * Services
@@ -103,6 +107,7 @@ const registrations = {
   messageService: asClass(MessageService).classic().singleton(),
   analyticsService: asClass(AnalyticsService).classic().singleton(),
   internalLinkingService: asClass(internalLinkingService).classic().singleton(),
+  userService: asClass(UserService).classic().singleton(),
 
   /**
    * Controllers
@@ -126,6 +131,7 @@ const registrations = {
   internalLinkingController: asClass(InternalLinkingController)
     .classic()
     .singleton(),
+  userController: asClass(UserController).classic().singleton(),
 
   /**
    * Helpers
