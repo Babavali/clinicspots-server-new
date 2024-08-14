@@ -700,12 +700,15 @@ class QuestionAnswerRepository {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    is_new: any
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
-      );
+      const redisKey = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      if (is_new == 1) {
+        redisClient.del(redisKey);
+      }
+      const cacheResults = await redisClient.get(redisKey);
       if (cacheResults) {
         logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
         return JSON.parse(cacheResults);
@@ -749,7 +752,6 @@ class QuestionAnswerRepository {
   async questionPage(sluggable: GetSlugEntity) {
     try {
       let result = null;
-
       if (sluggable?.sluggable_id) {
         const redisKey = `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${sluggable.sluggable_id}`;
         const cacheResults = await redisClient.get(redisKey);

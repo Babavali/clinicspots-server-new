@@ -105,7 +105,8 @@ class QuestionAnswerController {
         req.xPublicUrl,
         questionSlug,
         pageOptionsDto,
-        req.query.lang_code as string
+        req.query.lang_code as string,
+        req.query.is_new
       );
 
       return sendResponse(
