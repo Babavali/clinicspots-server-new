@@ -82,7 +82,8 @@ export default class QuestionAnswerService {
     xPublicUrl: string,
     questionSlug: string,
     pageOptionsDto: PageOptionsDto,
-    langCode = "en"
+    langCode = "en",
+    is_new: any
   ) {
     try {
       let result;
@@ -168,7 +169,8 @@ export default class QuestionAnswerService {
 
         const answersArr = await this.getAnswersOfQuestion(
           question.id,
-          pageOptionsDto
+          pageOptionsDto,
+          is_new
         );
         answersArr.data = await Promise.all(
           answersArr.data.map(async (answer) => {
@@ -757,12 +759,14 @@ export default class QuestionAnswerService {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    is_new: any
   ) {
     try {
       const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
         questionId,
-        pageOptionsDto
+        pageOptionsDto,
+        is_new
       );
 
       if (answers) {

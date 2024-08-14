@@ -960,15 +960,17 @@ class DoctorRepository {
           // }
 
           doctorsArr.forEach((obj) => this.utilityService.parseJSONFields(obj));
-          doctorsArr = doctorsArr.map((doctor: Doctor) => {
-            return {
-              ...doctor,
-              // attaching the meta info from Custom Page if having for this doctor
-              custom_page_meta: _.find(OrderedDoctors, (meta) => {
-                if (doctor.id === meta?.id) return true;
-              }),
-            };
-          });
+          doctorsArr = doctorsArr
+            .filter((doctor: Doctor) => doctor.id !== null)
+            .map((doctor: Doctor) => {
+              return {
+                ...doctor,
+                // attaching the meta info from Custom Page if having for this doctor
+                custom_page_meta: _.find(OrderedDoctors, (meta) => {
+                  if (doctor.id === meta?.id) return true;
+                }),
+              };
+            });
         }
         const total = await QueryBuilder.getCount();
         const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
