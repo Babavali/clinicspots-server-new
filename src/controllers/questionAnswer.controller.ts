@@ -21,6 +21,7 @@ class QuestionAnswerController {
     this.submitQuestion = this.submitQuestion.bind(this);
     this.questionViewCount = this.questionViewCount.bind(this);
     this.getQuestionsForDoctor = this.getQuestionsForDoctor.bind(this);
+    this.getSavedQuestions = this.getSavedQuestions.bind(this);
   }
 
   async submitQuestion(req: CustomRequest, res: Response) {
@@ -83,6 +84,20 @@ class QuestionAnswerController {
   async getQuestionsForDoctor(req: CustomRequest, res: Response) {
     try {
       const result = await this.quesAnsService.getQuestionsForDoctor(req.query);
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getSavedQuestions(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.quesAnsService.getSavedQuestions(req.query);
 
       return sendResponse(
         res,
