@@ -602,14 +602,14 @@ class FacilityService {
                 facility?.latitude && facility?.longitude
                   ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
                   : null,
-              doctor_listing_url:
-                facility?.type && facility?.slug && facility?.status_id == 1
-                  ? "/" +
-                    lowerCase(facility?.type) +
-                    "/" +
-                    facility?.slug +
-                    "/doctors"
-                  : null,
+              // doctor_listing_url:
+              //   facility?.type && facility?.slug && facility?.status_id == 1
+              //     ? "/" +
+              //       lowerCase(facility?.type) +
+              //       "/" +
+              //       facility?.slug +
+              //       "/doctors"
+              //     : null,
               payment_methods: facility?.payment_methods || [],
               accreditations: facility?.accreditations,
               patient_stories: facility?.patientStories,
