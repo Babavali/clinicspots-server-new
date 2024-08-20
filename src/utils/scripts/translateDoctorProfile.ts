@@ -1,4 +1,4 @@
-const Connection = require("./connection");
+const freeKnexConnection = require("./freeKnexConnection");
 import _ from "lodash";
 import { ENTITY } from "../enums/entity.enum";
 import axios from "axios";
@@ -41,7 +41,8 @@ export async function translateDoctorProfile(url, retryCount = 0) {
     ];
     for (const code of languageCodes) {
       const doctor = _.cloneDeep(doctorProfileResponse);
-      const translation = await Connection.select("*")
+      const translation = await freeKnexConnection
+        .select("*")
         .from("doctor_profile_translation")
         .where(
           "doctor_profile_translation.translatable_id",
@@ -294,7 +295,7 @@ export async function translateDoctorProfile(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("doctor_profile_translation").insert({
+        await freeKnexConnection("doctor_profile_translation").insert({
           translatable_id: doctor.doctor.id,
           translatable_type: _.startCase(ENTITY.DOCTOR.toLowerCase()),
           translation: doctor,

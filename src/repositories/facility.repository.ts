@@ -231,6 +231,7 @@ class FacilityRepository {
               "JSON_ARRAYAGG(`spec`.`adjective`) AS specializations",
               "JSON_ARRAYAGG(docedu.course) AS educations",
               "doctor.promotion AS promotion",
+              "doctor.whatsapp_number AS whatsapp_number",
             ])
             .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
             .innerJoin(
@@ -549,6 +550,7 @@ class FacilityRepository {
             "media.name AS media",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(docedu.course) AS educations",
+            "doctor.whatsapp_number AS whatsapp_number",
           ])
           .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
           .leftJoin(
