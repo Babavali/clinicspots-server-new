@@ -497,11 +497,11 @@ class QuestionAnswerRepository {
         });
       }
 
-      if (filteringObj.doctorId) {
+      if (filteringObj.authorId) {
         Questions.andWhere(
           "answer.author_id = :doctorId AND answer.author_type='Doctor'",
           {
-            doctorId: parseInt(filteringObj.doctorId as string, 10),
+            doctorId: parseInt(filteringObj.authorId as string, 10),
           }
         );
       }
@@ -1092,6 +1092,7 @@ class QuestionAnswerRepository {
 
   async isQuestionBookmarked(questionId: number, doctorId: number) {
     try {
+      console.log(questionId, doctorId);
       const result = await getQueryManager()
         .createQueryBuilder(QuestionReactions, "questionReaction")
         .where(

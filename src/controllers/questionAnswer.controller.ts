@@ -121,7 +121,8 @@ class QuestionAnswerController {
         questionSlug,
         pageOptionsDto,
         req.query.lang_code as string,
-        req.query.is_new
+        req.query.is_new,
+        req.query.doctorId
       );
 
       return sendResponse(

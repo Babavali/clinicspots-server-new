@@ -82,7 +82,8 @@ export default class QuestionAnswerService {
     questionSlug: string,
     pageOptionsDto: PageOptionsDto,
     langCode = "en",
-    is_new: any
+    is_new: any,
+    doctorId: any
   ) {
     try {
       let result;
@@ -141,6 +142,12 @@ export default class QuestionAnswerService {
           };
         });
 
+        const isQuestionBookmarked =
+          await this.questionAnswerRepo.isQuestionBookmarked(
+            question.id,
+            doctorId
+          );
+
         const questionData = {
           id: question.id,
           title: question.title,
@@ -164,12 +171,14 @@ export default class QuestionAnswerService {
           categories: question.category
             ? await this.getCategoryObj(question.category)
             : null,
+          is_bookmarked: isQuestionBookmarked,
         };
 
         const answersArr = await this.getAnswersOfQuestion(
           question.id,
           pageOptionsDto,
-          is_new
+          is_new,
+          doctorId
         );
         questionData.answers_count = answersArr.data.length;
 
@@ -740,7 +749,8 @@ export default class QuestionAnswerService {
   async getAnswersOfQuestion(
     questionId: number,
     pageOptionsDto: PageOptionsDto,
-    is_new: any
+    is_new: any,
+    doctorId
   ) {
     try {
       const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
@@ -752,6 +762,8 @@ export default class QuestionAnswerService {
       if (answers) {
         let data = await Promise.all(
           answers.data.map(async (obj) => {
+            const isAnswerUpvoted =
+              await this.questionAnswerRepo.isAnswerUpvoted(obj.id, doctorId);
             let author: any = {};
 
             if (obj.author_type === "Employee") {
@@ -796,7 +808,7 @@ export default class QuestionAnswerService {
                 average_rating: averageRating || 0,
               },
               author: {
-                id: author.id,
+                id: author?.id,
                 author_type: obj.author_type,
                 full_name:
                   obj.author_type === "Doctor"
@@ -823,6 +835,7 @@ export default class QuestionAnswerService {
                     },
                 specializations: specializations,
               },
+              is_upvoted: isAnswerUpvoted,
             };
           })
         );
