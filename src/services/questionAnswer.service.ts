@@ -192,6 +192,7 @@ export default class QuestionAnswerService {
             return answer;
           })
         );
+        questionData.answers_count = answersArr.data.length;
 
         const internalLinkings = await Promise.all([
           this.getRelatedFacilityBasedLinks(question.category[0]),
@@ -200,7 +201,7 @@ export default class QuestionAnswerService {
 
         result = {
           question: questionData,
-          answers_count: question.answers_count,
+          answers_count: answersArr.data.length,
           answers: { data: answersArr.data, meta: answersArr.meta },
           title: question?.title
             ? `${question.title.substring(0, 65)} | ClinicSpots`
@@ -1046,6 +1047,15 @@ export default class QuestionAnswerService {
       );
       const questionsData: any = await Promise.all(
         questionAnswers.map(async (question) => {
+          const isAnswerUpvoted = await this.questionAnswerRepo.isAnswerUpvoted(
+            question.answer_id,
+            filteringObj.doctorId
+          );
+          const isQuestionBookmarked =
+            await this.questionAnswerRepo.isQuestionBookmarked(
+              question.id,
+              filteringObj.doctorId
+            );
           const answeredOnText = formatDate(new Date(question?.updated_at));
 
           let author: any = {};
@@ -1089,14 +1099,17 @@ export default class QuestionAnswerService {
                 : null,
             answers_count: question.answers_count,
             categories: question?.category,
+            is_bookmarked: isQuestionBookmarked,
             top_answer: question.answer_body
               ? {
+                  id: question.answer_id,
                   body: question.answer_body,
                   last_update_text: answeredOnText
                     ? `Answered on ${answeredOnText}`
                     : null,
                   upvotes: question.upvotes,
                   downvotes: question.downvotes,
+                  is_upvoted: isAnswerUpvoted,
                   author: {
                     author_type: question.author_type,
                     full_name:
@@ -1194,6 +1207,7 @@ export default class QuestionAnswerService {
             categories: question?.category,
             top_answer: question.answer_body
               ? {
+                  id: question.answer_id,
                   body: question.answer_body,
                   last_update_text: answeredOnText
                     ? `Answered on ${answeredOnText}`

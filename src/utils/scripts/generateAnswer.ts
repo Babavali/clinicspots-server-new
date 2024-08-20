@@ -1,5 +1,5 @@
 import { default as axios } from "axios";
-import Connection from "./connection";
+import knexConnection from "./knexConnection";
 import { attachQuestionCategory } from "./attachCategory";
 // import { format } from "date-fns";
 
@@ -110,7 +110,7 @@ export async function generateAnswer(question) {
           humanizedResponse.data.data.includes("<p>") &&
           humanizedResponse.data.data.includes("</p>")
         ) {
-          await Connection("answers").insert({
+          await knexConnection("answers").insert({
             body: humanizedResponse.data.data,
             question_id: question.id,
             status_id: 3,
@@ -136,7 +136,7 @@ export async function generateAnswer(question) {
               },
             }
           );
-          await Connection("questions")
+          await knexConnection("questions")
             .where({
               id: question.id,
             })
@@ -150,7 +150,8 @@ export async function generateAnswer(question) {
           flag = 1;
         }
 
-        const updatedQuestion = await Connection.select("*")
+        const updatedQuestion = await knexConnection
+          .select("*")
           .from("questions")
           .where("questions.id", "=", question.id);
         attachQuestionCategory(updatedQuestion[0]);

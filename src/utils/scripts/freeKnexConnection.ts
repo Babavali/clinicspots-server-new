@@ -3,7 +3,7 @@ import * as dotenv from "dotenv";
 
 dotenv.config();
 
-const Connection: Knex = require("knex")({
+const freeKnexConnection: Knex = require("knex")({
   client: "mysql",
   connection: {
     host: process.env.MYSQL_FREE_HOST,
@@ -14,4 +14,4 @@ const Connection: Knex = require("knex")({
   },
 });
 
-export = Connection;
+export = freeKnexConnection;

@@ -1,9 +1,10 @@
 import { default as axios } from "axios";
-import Connection from "./connection";
+import knexConnection from "./knexConnection";
 
 export async function attachQuestionCategory(question) {
   try {
-    let categories = await Connection.select("*")
+    let categories = await knexConnection
+      .select("*")
       .from("categories")
       .where("categories.id", "!=", 60);
     categories = categories.map((category) => category.name);
@@ -32,11 +33,12 @@ export async function attachQuestionCategory(question) {
       }
     );
     const category = response.data.choices[0].message.content;
-    const categoryId = await Connection.select("id")
+    const categoryId = await knexConnection
+      .select("id")
       .from("categories")
       .where("categories.name", "=", category);
     if (categoryId) {
-      await Connection("question_category").insert({
+      await knexConnection("question_category").insert({
         category_id: categoryId[0].id,
         question_id: question.id,
         created_at: new Date(),
@@ -91,7 +93,7 @@ export async function attachQuestionCategory(question) {
     }
     if (doctors?.length > 0) {
       const doctorId = doctors[Math.floor(Math.random() * doctors.length)];
-      await Connection("answers")
+      await knexConnection("answers")
         .where({
           question_id: question.id,
         })
