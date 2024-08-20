@@ -11,7 +11,9 @@ import {
   Tag,
   Taggable,
 } from "../entity";
+import { AnswerReactions } from "../entity/answerReaction.entity";
 import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
+import { QuestionReactions } from "../entity/questionReaction.entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
@@ -369,6 +371,7 @@ class QuestionAnswerRepository {
           "slug.slug AS slug",
           "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
           "question.anonymity AS anonymity",
+          "answer.id AS answer_id",
           "answer.body AS answer_body",
           "answer.author_type AS author_type",
           "answer.author_id AS author_id",
@@ -418,9 +421,9 @@ class QuestionAnswerRepository {
           {
             doctorId: parseInt(filteringObj.doctorId as string, 10),
           }
-        );
+        ).limit(10);
       } else {
-        Questions.andWhere("answer.status_id IS NULL");
+        Questions.andWhere("answer.status_id IS NULL").limit(15);
       }
 
       const resultedQuestions = await Questions.orderBy(
@@ -453,6 +456,7 @@ class QuestionAnswerRepository {
           "slug.slug AS slug",
           "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
           "question.anonymity AS anonymity",
+          "answer.id AS answer_id",
           "answer.body AS answer_body",
           "answer.author_type AS author_type",
           "answer.author_id AS author_id",
@@ -494,7 +498,6 @@ class QuestionAnswerRepository {
       }
 
       if (filteringObj.doctorId) {
-        console.log(filteringObj.doctorId);
         Questions.andWhere(
           "answer.author_id = :doctorId AND answer.author_type='Doctor'",
           {
@@ -1063,6 +1066,44 @@ class QuestionAnswerRepository {
         }
       }
       return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async isAnswerUpvoted(answerId: number, doctorId: number) {
+    try {
+      const result = await getQueryManager()
+        .createQueryBuilder(AnswerReactions, "answerReaction")
+        .where(
+          "answer_id = :answerId AND user_id = :doctorId AND user_type = 'Doctor'",
+          { answerId, doctorId }
+        )
+        .getRawOne();
+      if (result) {
+        return true;
+      } else {
+        return false;
+      }
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async isQuestionBookmarked(questionId: number, doctorId: number) {
+    try {
+      const result = await getQueryManager()
+        .createQueryBuilder(QuestionReactions, "questionReaction")
+        .where(
+          "question_id = :questionId AND user_id = :doctorId AND user_type = 'Doctor'",
+          { questionId, doctorId }
+        )
+        .getRawOne();
+      if (result) {
+        return true;
+      } else {
+        return false;
+      }
     } catch (err: any) {
       throw handleDbException(err);
     }
