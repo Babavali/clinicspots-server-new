@@ -1141,6 +1141,15 @@ export default class QuestionAnswerService {
 
       const questionsData: any = await Promise.all(
         questionAnswers.map(async (question) => {
+          const isAnswerUpvoted = await this.questionAnswerRepo.isAnswerUpvoted(
+            question.answer_id,
+            filteringObj.doctorId
+          );
+          const isQuestionBookmarked =
+            await this.questionAnswerRepo.isQuestionBookmarked(
+              question.id,
+              filteringObj.doctorId
+            );
           const answeredOnText = formatDate(new Date(question?.updated_at));
           let author: any = {};
           if (question.author_type === "Employee") {
@@ -1183,6 +1192,7 @@ export default class QuestionAnswerService {
                 : null,
             answers_count: question.answers_count,
             categories: question?.category,
+            is_bookmarked: isQuestionBookmarked,
             top_answer: question.answer_body
               ? {
                   id: question.answer_id,
@@ -1192,6 +1202,7 @@ export default class QuestionAnswerService {
                     : null,
                   upvotes: question.upvotes,
                   downvotes: question.downvotes,
+                  is_upvoted: isAnswerUpvoted,
                   author: {
                     author_type: question.author_type,
                     full_name:
