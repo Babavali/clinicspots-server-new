@@ -169,7 +169,11 @@ class BlogService {
     try {
       let result;
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
-      if (["ar", "de", "ru", "tr", "bn", "hi", "fr"].includes(lang_code)) {
+      if (
+        ["ar", "de", "ru", "tr", "bn", "hi", "fr", "te", "ta", "es"].includes(
+          lang_code
+        )
+      ) {
         const translation = await this.blogRepo.getTranslatedBlogById(
           blog?.sluggable_id,
           lang_code
