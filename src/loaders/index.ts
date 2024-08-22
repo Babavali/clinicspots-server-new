@@ -102,19 +102,19 @@ export default async ({ app }: { app: Application }) => {
       Logger.info("Translating Doctor Listing Page!");
     });
 
-    cron.schedule("0 4 * * *", () => {
+    cron.schedule("0 5 * * *", () => {
       //? Translating Facility Listing Page and Storing in DB (executing every day at 4am)
       translateFacilityListingResponse();
       Logger.info("Translating Facility Listing Page!");
     });
 
-    cron.schedule("0 5 * * *", () => {
+    cron.schedule("0 6 * * *", () => {
       //? Translating Doctor Profile Page and Storing in DB (executing every day at 5am)
       translateDoctorProfileResponse();
       Logger.info("Translating Doctor Profile Page!");
     });
 
-    cron.schedule("0 6 * * *", () => {
+    cron.schedule("0 8 * * *", () => {
       //? Translating Facility Profile Page and Storing in DB (executing every day at 6am)
       translateFacilityProfileResponse();
       Logger.info("Translating Facility Profile Page!");
