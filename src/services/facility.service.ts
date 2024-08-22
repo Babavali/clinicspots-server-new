@@ -598,10 +598,11 @@ class FacilityService {
               ),
               doctors_count: parseInt(facility?.doctors_count, 10),
               achievements: [],
-              map_link:
-                facility?.latitude && facility?.longitude
-                  ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                  : null,
+              map_link: facility?.google_map_link
+                ? facility.google_map_link
+                : facility?.latitude && facility?.longitude
+                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                : null,
               // doctor_listing_url:
               //   facility?.type && facility?.slug && facility?.status_id == 1
               //     ? "/" +

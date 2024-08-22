@@ -104,6 +104,9 @@ export class Facility {
   @Column()
   gmb_review_url!: string;
 
+  @Column()
+  google_map_link!: string;
+
   /* Relations */
 
   @OneToOne(() => Slug, (slug) => slug.facility)
