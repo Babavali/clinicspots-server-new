@@ -278,6 +278,7 @@ class DoctorService {
                 city_id: number;
                 latitude: number;
                 longitude: number;
+                google_map_link: string;
                 fee: number;
                 on_call: boolean;
                 city_name: string;
@@ -297,6 +298,7 @@ class DoctorService {
                 city_id: facility.city_id,
                 latitude: facility.latitude,
                 longitude: facility.longitude,
+                google_map_link: facility.google_map_link,
                 fee: facility.fee,
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
@@ -2312,10 +2314,11 @@ class DoctorService {
                 ? `/${_.lowerCase(facility.type)}/${facility.slug}`
                 : null,
             fee: facility.fee,
-            map_link:
-              facility?.latitude && facility?.longitude
-                ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
-                : null,
+            map_link: facility.google_map_link
+              ? facility.google_map_link
+              : facility?.latitude && facility?.longitude
+              ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
+              : null,
             city: {
               name: facility.city_name,
               slug: (await this.cityRepo.getCityById(facility.city_id))?.slug,

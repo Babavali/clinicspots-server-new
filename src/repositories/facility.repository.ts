@@ -1483,6 +1483,7 @@ class FacilityRepository {
               "facility.emergency_number AS emergency_number",
               "facility.latitude AS latitude",
               "facility.longitude AS longitude",
+              "facility.google_map_link AS google_map_link",
               "facility.about AS about",
               "fphone.phone AS phone",
               "facility.whatsapp_number AS whatsapp_number",
