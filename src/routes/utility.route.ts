@@ -32,4 +32,12 @@ router.patch("/verify-user", utilityController.verifyUser);
 // router.post("/book-appointment", utilityController.bookAppointment);
 //@ts-ignore
 router.post("/review-change", utilityController.reviewChangeChatgpt);
+//@ts-ignore
+router.get("/categories/services", utilityController.getAllCategoriesServices);
+router.get(
+  "/categories/specializations",
+  //@ts-ignore
+  utilityController.getAllCategoriesSpecializations
+);
+
 export default router;

@@ -31,6 +31,8 @@ import { Rating } from "../utils/enums/rating.enum";
 import BadRequestException from "../exceptions/badRequest.exception";
 import translate from "@iamtraction/google-translate";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
+import { logCacheHit, logCacheMiss } from "../utils/logging.util";
+import { sendRedisResponse } from "../utils/index.util";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -1164,6 +1166,107 @@ export default class UtilityService {
           EX: EXPIRY.ONE_DAY,
         });
         console.log("URL saved in redis cache");
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getAllCategoriesServices() {
+    try {
+      const redisKey = `${REDIS_KEYS.CATEGORY}:${REDIS_KEYS.SERVICES_HAVING_DOCTORS}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getAllCategoriesServices.name);
+
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getAllCategoriesServices.name);
+        const categories =
+          await this.utilityRepository.getAllCategoriesServices();
+        let result;
+        if (categories) {
+          result = await Promise.all(
+            categories.map(async (category) => {
+              category.services = await Promise.all(
+                category.services.map(async (service) => {
+                  let count =
+                    await this.utilityRepository.getDoctorsCountByServiceId(
+                      service.id
+                    );
+                  if (count) {
+                    count = parseInt(count.count);
+                  } else {
+                    count = 0;
+                  }
+                  return {
+                    ...service,
+                    count,
+                  };
+                })
+              );
+              category.services = category.services.filter(
+                (service) => service.count >= 300
+              );
+              return category;
+            })
+          );
+        }
+        await redisClient.set(redisKey, JSON.stringify(result));
+        return result;
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getAllCategoriesSpecializations() {
+    try {
+      const redisKey = `${REDIS_KEYS.CATEGORY}:${REDIS_KEYS.SPECIALIZATIONS_HAVING_DOCTORS}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getAllCategoriesSpecializations.name);
+
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(
+          ENTITY.CATEGORY,
+          this.getAllCategoriesSpecializations.name
+        );
+        const categories =
+          await this.utilityRepository.getAllCategoriesSpecializations();
+        let result;
+        if (categories) {
+          result = await Promise.all(
+            categories.map(async (category) => {
+              category.specializations = await Promise.all(
+                category.specializations.map(async (spec) => {
+                  let count =
+                    await this.utilityRepository.getDoctorsCountBySpecializationId(
+                      spec.id
+                    );
+                  if (count) {
+                    count = parseInt(count.count);
+                  } else {
+                    count = 0;
+                  }
+                  return {
+                    ...spec,
+                    count,
+                  };
+                })
+              );
+              category.specializations = category.specializations.filter(
+                (spec) => spec.count >= 20
+              );
+              return category;
+            })
+          );
+        }
+        await redisClient.set(redisKey, JSON.stringify(result));
+        return result;
       }
     } catch (err) {
       throw err;
