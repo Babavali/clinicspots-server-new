@@ -15,7 +15,7 @@ export class SpecializationOwner {
   specialization_owners_id!: number;
 
   @Column()
-  specialization_owner_type!: string;
+  specialization_owners_type!: string;
 
   @Column()
   specialization_id!: number;
