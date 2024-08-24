@@ -5,12 +5,10 @@ import { DoctorLeadRecord } from "../entity/doctorLeadRecord.entity";
 import { PartnerLeadRecord } from "../entity/partnerLeadRecord.entity";
 import { container } from "../loaders/container";
 import EmailService from "./email.service";
-import { curly } from "node-libcurl";
 import config from "../config";
 import Logger from "../loaders/logger";
 import { getQueryManager } from "../core/dataLayes/manager";
 import { Counter } from "../entity/counter.entity";
-const querystring = require("querystring");
 enum CITY {
   NAVI_MUMBAI = "Navi Mumbai",
   CHENNAI = "Chennai",
@@ -388,28 +386,28 @@ class LeadService {
       const lead = await this.leadRepo.addDoctorLead(body, city?.id);
 
       if (lead) {
-        const payload = {
-          name: body?.name,
-          email: body?.email,
-          phone: body?.phone,
-          message: body?.message,
-          source: body?.source || "WEB_SEO",
-          form_position: body?.form_position,
-          submit: "submit",
-          api_auth_token: "PS14RxJeLAUv",
-        };
+        // const payload = {
+        //   name: body?.name,
+        //   email: body?.email,
+        //   phone: body?.phone,
+        //   message: body?.message,
+        //   source: body?.source || "WEB_SEO",
+        //   form_position: body?.form_position,
+        //   submit: "submit",
+        //   api_auth_token: "PS14RxJeLAUv",
+        // };
 
-        const data = curly.post(
-          "https://sales.clinicspots.com/new_system_doctor_lead_api.php?",
-          {
-            postFields: querystring.stringify(payload),
-            CONNECTTIMEOUT: 10,
-            SSL_VERIFYHOST: false,
-            SSL_VERIFYPEER: false,
-          }
-        );
+        // const data = curly.post(
+        //   "https://sales.clinicspots.com/new_system_doctor_lead_api.php?",
+        //   {
+        //     postFields: querystring.stringify(payload),
+        //     CONNECTTIMEOUT: 10,
+        //     SSL_VERIFYHOST: false,
+        //     SSL_VERIFYPEER: false,
+        //   }
+        // );
 
-        promiseArr.push(data);
+        // promiseArr.push(data);
         //Email sent to support and tech email ids.
 
         const emailService = new EmailService();
@@ -483,12 +481,10 @@ class LeadService {
         const res = await Promise.all(promiseArr);
 
         return {
-          legacy_system: Boolean(res[1]),
           current_system: Boolean(res[0]),
         };
       }
       return {
-        legacy_system: "Error in saving data in 3rd party service.",
         current_system: "Error in saving data in 3rd party service.",
       };
     } catch (err) {
