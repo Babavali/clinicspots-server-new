@@ -4301,6 +4301,175 @@ class DoctorService {
     }
   }
 
+  async getBookAppointmentPage(
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      let doctors: any = await this.utilityRepository.getBookAppointmentPage(
+        filteringObj,
+        pageOptionsDto
+      );
+      doctors = await Promise.all(
+        doctors.data.map(async (doctor) => {
+          doctor.educationsArr = [...new Set(doctor.educationsArr)];
+          doctor.facilities = _.uniqBy(
+            doctor?.facilities,
+            (obj: {
+              id: number;
+              name: string;
+              type: string;
+              slug: string;
+              status_id: number;
+              area_id: number;
+              city_id: number;
+              latitude: number;
+              longitude: number;
+              google_map_link: string;
+              fee: number;
+              on_call: boolean;
+              city_name: string;
+              visiting_hours: string;
+              calling_number: string;
+              logo: any;
+            }) => obj.slug
+          ).map((facility) => {
+            return {
+              id: facility.id,
+              name: facility.name,
+              type: facility.type,
+              slug: facility.slug,
+              status_id: facility.status_id,
+              area_id: facility.area_id,
+              city_name: facility.city_name,
+              city_id: facility.city_id,
+              latitude: facility.latitude,
+              longitude: facility.longitude,
+              google_map_link: facility.google_map_link,
+              fee: facility.fee,
+              on_call: facility.on_call,
+              visiting_hours: facility.visiting_hours,
+              calling_number: facility.calling_number,
+            };
+          });
+          doctor.facilities = doctor?.facilities.filter(
+            (facility: { id: number }) => facility.id != null
+          );
+          doctor.facilities = await Promise.all(
+            doctor.facilities.map(async (facility) => {
+              const facilityMedia = (
+                await this.utilityRepository.getMediaByEntity(
+                  facility.id,
+                  REVIEW_ENTITY_TYPE.FACILITY,
+                  "logo"
+                )
+              )?.media;
+              facility.logo = {
+                url: getImageUrl(facilityMedia),
+                alt_text: `${facility.name}'s logo`,
+              };
+              const area = await this.areaRepo.getAreaById(facility.area_id);
+              return {
+                id: facility.id,
+                name: facility.name,
+                slug: facility.slug,
+                url:
+                  facility.type && facility.slug && facility.status_id === 1
+                    ? `/${_.lowerCase(facility.type)}/${facility.slug}`
+                    : null,
+                fee: facility.fee,
+                map_link: facility.google_map_link
+                  ? facility.google_map_link
+                  : facility?.latitude && facility?.longitude
+                  ? `https://www.google.com/maps?sadd=My+Location&dadd=${facility?.latitude},${facility?.longitude}`
+                  : null,
+                city: {
+                  id: facility.city_id,
+                  name: facility.city_name,
+                  slug: (await this.cityRepo.getCityById(facility.city_id))
+                    ?.slug,
+                },
+                area: {
+                  id: facility.area_id,
+                  name: area?.name,
+                  slug: area?.slug,
+                },
+                on_call: facility.on_call,
+                availability:
+                  this.getAvailabilityAttribute(facility?.visiting_hours) ||
+                  null,
+                calling_number: facility.calling_number,
+                logo: facility.logo,
+              };
+            })
+          );
+
+          const rating: {
+            average_rating: number;
+            rating_count: number;
+          } = await this.getDoctorRatings(
+            doctor?.id,
+            Boolean(doctor?.promotion)
+          );
+
+          const dates = [
+            moment().subtract(1, "months").toISOString().slice(0, 10),
+            moment().subtract(2, "months").toISOString().slice(0, 10),
+            moment().subtract(3, "months").toISOString().slice(0, 10),
+          ];
+          let totalViews = 0;
+          for (const date of dates) {
+            const views =
+              (
+                await this.utilityRepository.getViewCount(
+                  doctor.id,
+                  ENTITY.DOCTOR,
+                  VIEWS_TYPE.VIEW,
+                  {
+                    date,
+                  },
+                  null
+                )
+              ).view_count || 0;
+            totalViews = totalViews + parseInt(views, 10);
+          }
+          return {
+            id: doctor.id,
+            full_name: doctor?.middle_name
+              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
+              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+            slug: doctor?.doctorSlug,
+            city: { id: doctor?.city_id, name: doctor?.city_name },
+            url: `/doctor/${doctor?.doctorSlug}`,
+            gender: doctor?.gender,
+            promotion: Boolean(doctor?.promotion),
+            verified: doctor?.verified_at ? true : false,
+            popular: totalViews >= 100 ? true : false,
+            call_now_status: doctor?.call_now_status,
+            book_appointment_status: doctor?.book_appointment_status,
+            website: doctor?.website,
+            display_picture: doctor?.media
+              ? {
+                  url: getImageUrl(doctor.media, "doctor_listing"),
+                  alt_text: `${doctor.first_name}'s logo`,
+                }
+              : {},
+            calling_number: doctor?.phone || doctor?.docPhone || null,
+            whatsapp_number: doctor?.whatsapp_number || null,
+            emails: doctor?.email || null,
+            experience: this.getDoctorExperience(doctor?.start_year),
+            specializations: await this.fetchDoctorSpecializations(doctor.id),
+            ratings: rating,
+            facilities: doctor.facilities,
+          };
+        })
+      );
+      return doctors;
+    } catch (err: any) {
+      throw err;
+    }
+  }
+
   /**
    * ---------------------------
    * For Mobile App ------------

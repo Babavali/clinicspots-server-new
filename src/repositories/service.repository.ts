@@ -14,6 +14,7 @@ import {
   Faq,
   Page,
   ServiceProvider,
+  Specialization,
   State,
   Tag,
   Taggable,
@@ -629,6 +630,74 @@ class ServiceRepository {
       }
 
       return faqs;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async searchSpecializations(keyword: string) {
+    try {
+      let redisKey = `${REDIS_KEYS.SEARCH_SPECIALIZATIONS}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.SPECIALIZATION, this.searchSpecializations.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.SPECIALIZATION, this.searchSpecializations.name);
+        const specialization = await getQueryManager()
+          .createQueryBuilder(Specialization, "spec")
+          .select(["spec.id AS id", "spec.name AS name", "slug.slug AS slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = spec.id AND slug.sluggable_type = 'Specialization'"
+          )
+          .where("spec.name LIKE :keyword", { keyword: `%${keyword}%` })
+          .getRawMany();
+
+        if (specialization.length > 0)
+          await redisClient.set(redisKey, JSON.stringify(specialization), {
+            EX: EXPIRY.SEVEN_DAYS, //30 days
+          });
+
+        return specialization;
+      }
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async searchCities(keyword: string) {
+    try {
+      let redisKey = `${REDIS_KEYS.SEARCH_CITIES}:${ASSISTED_KEYS.KEYWORD}#${keyword}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CITY, this.searchCities.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CITY, this.searchCities.name);
+        const city = await getQueryManager()
+          .createQueryBuilder(City, "city")
+          .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = city.id AND slug.sluggable_type = 'City'"
+          )
+          .where("city.name LIKE :keyword", { keyword: `%${keyword}%` })
+          .getRawMany();
+
+        if (city.length > 0)
+          await redisClient.set(redisKey, JSON.stringify(city), {
+            EX: EXPIRY.SEVEN_DAYS, //30 days
+          });
+
+        return city;
+      }
     } catch (error: any) {
       throw handleDbException(error);
     }

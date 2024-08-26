@@ -35,4 +35,10 @@ router.get(
   //@ts-ignore
   searchController.searchAssociatedFacilitiesByDoctorId
 );
+
+//@ts-ignore
+router.get("/specializations", searchController.searchSpecializations);
+
+//@ts-ignore
+router.get("/city", searchController.searchCities);
 export default router;
