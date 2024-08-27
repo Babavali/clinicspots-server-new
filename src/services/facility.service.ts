@@ -2569,8 +2569,6 @@ class FacilityService {
     facilities: { data: string | any[] }
   ) {
     try {
-      console.log(facilities?.data?.length);
-
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
       }
