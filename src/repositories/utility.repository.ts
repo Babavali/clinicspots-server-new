@@ -564,6 +564,7 @@ class UtilityRepository {
           "service_slug.sluggable_id = service.id AND service_slug.sluggable_type ='Service'"
         )
         .groupBy("category.id")
+        .orderBy("category.name", "ASC")
         .getRawMany();
 
       categories.map((category) => this.parseJSONFields(category));
@@ -601,6 +602,7 @@ class UtilityRepository {
           "spec_slug.sluggable_id = specialization.id AND spec_slug.sluggable_type ='Specialization'"
         )
         .groupBy("category.id")
+        .orderBy("category.name", "ASC")
         .getRawMany();
 
       categories.map((category) => this.parseJSONFields(category));

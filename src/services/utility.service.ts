@@ -1185,6 +1185,13 @@ export default class UtilityService {
         logCacheMiss(ENTITY.CATEGORY, this.getAllCategoriesServices.name);
         const categories =
           await this.utilityRepository.getAllCategoriesServices();
+
+        categories?.forEach((category) => {
+          if (Array.isArray(category.services)) {
+            category.services.sort((a, b) => a.name.localeCompare(b.name));
+          }
+        });
+
         let result;
         if (categories) {
           result = await Promise.all(
@@ -1237,6 +1244,15 @@ export default class UtilityService {
         );
         const categories =
           await this.utilityRepository.getAllCategoriesSpecializations();
+
+        categories?.forEach((category) => {
+          if (Array.isArray(category.specializations)) {
+            category.specializations.sort((a, b) =>
+              a.name.localeCompare(b.name)
+            );
+          }
+        });
+
         let result;
         if (categories) {
           result = await Promise.all(
