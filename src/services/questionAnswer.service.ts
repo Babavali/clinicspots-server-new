@@ -87,6 +87,8 @@ export default class QuestionAnswerService {
     doctorId: any
   ) {
     try {
+      console.log(xPublicUrl, questionSlug);
+
       let result;
       const sluggable = await this.slugRepo.getEntityBySlug(questionSlug);
       if (
@@ -109,6 +111,7 @@ export default class QuestionAnswerService {
         if (!question) {
           throw new NotFound({ message: "Question not found" });
         }
+        console.log(3232342);
 
         await this.utilityService.updateViewCountInRedisCache(
           question.id,

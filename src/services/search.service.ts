@@ -377,4 +377,22 @@ export default class SearchService {
       throw err;
     }
   }
+
+  async searchSpecializations(keyword: string) {
+    try {
+      return this.serviceRepo.searchSpecializations(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
+
+  async searchCities(keyword: string) {
+    try {
+      return this.serviceRepo.searchCities(keyword);
+    } catch (err: any) {
+      Logger.error(err);
+      throw err;
+    }
+  }
 }

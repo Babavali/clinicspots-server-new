@@ -3,6 +3,7 @@ import { container } from "../loaders/container";
 const router = Router();
 
 const utilityController = container.cradle.utilityController;
+const doctorController = container.cradle.doctorController;
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
@@ -41,5 +42,6 @@ router.get(
   //@ts-ignore
   utilityController.getAllCategoriesSpecializations
 );
-
+//@ts-ignore
+router.get("/book-appointment-page", doctorController.getBookAppointmentPage);
 export default router;

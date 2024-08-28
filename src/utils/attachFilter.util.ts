@@ -15,5 +15,9 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.NAME]: queryParams?.name as string,
     [FILTERING_OBJECT.PHONE]: queryParams?.phone as string,
     [FILTERING_OBJECT.SPECIALIZATION]: queryParams?.specialization as string,
+    [FILTERING_OBJECT.CITY_ID]: queryParams?.city_id as number,
+    [FILTERING_OBJECT.SPECIALIZATION_ID]:
+      queryParams?.specialization_id as number,
+    [FILTERING_OBJECT.AREA_ID]: queryParams?.area_id as number,
   };
 }
