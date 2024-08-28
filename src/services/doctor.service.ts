@@ -4450,7 +4450,7 @@ class DoctorService {
             website: doctor?.website,
             display_picture: doctor?.media
               ? {
-                  url: getImageUrl(doctor.media, "doctor_listing"),
+                  url: getImageUrl(doctor.media),
                   alt_text: `${doctor.first_name}'s logo`,
                 }
               : {},
