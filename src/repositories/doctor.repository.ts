@@ -2209,7 +2209,7 @@ class DoctorRepository {
         .leftJoin(
           Answer,
           "answer",
-          "answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.created_at >= :startDate AND answer.created_at <= :endDate",
+          "answer.author_id = doctor.id AND answer.author_type = 'Doctor' AND answer.created_at >= :startDate AND answer.created_at <= :endDate AND doctor.is_mobile_app_user = 1",
           {
             startDate: `${date} 00:00:00`,
             endDate: `${date} 23:59:59`,
@@ -2224,10 +2224,9 @@ class DoctorRepository {
             endDate: `${date} 23:59:59`,
           }
         )
-        .where(
-          "doctor.is_mobile_app_user = 1 AND doctor.status_id = 1 AND doctor.id IN (:...doctorProfileIds)",
-          { doctorProfileIds }
-        )
+        .where("doctor.status_id = 1 AND doctor.id IN (:...doctorProfileIds)", {
+          doctorProfileIds,
+        })
         .groupBy("doctor.id")
         .getRawMany();
     } catch (error: any) {
