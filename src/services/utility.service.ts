@@ -205,6 +205,19 @@ export default class UtilityService {
     }
   }
 
+  async replyToReview(reviewId: number, body) {
+    try {
+      return (
+        await axios.put(
+          `${config.work_portal_backend_url}/dashboard/reviews/reply/${reviewId}`,
+          body
+        )
+      ).data.data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async addClick(body: {
     entity_id: number;
     entity_type: string;

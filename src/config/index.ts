@@ -66,6 +66,7 @@ export default {
   },
 
   clead_backend_url: process.env.CLEAD_BACKEND_URL,
+  work_portal_backend_url: process.env.WORK_PORTAL_BACKEND_URL,
   apollo: {
     base_url: process.env.APOLLO_BASE_URL,
     x_auth_token: process.env.APOLLO_X_AUTH_TOKEN,

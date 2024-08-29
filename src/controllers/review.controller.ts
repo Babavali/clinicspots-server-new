@@ -11,6 +11,7 @@ class ReviewController {
   constructor() {
     this.addReview = this.addReview.bind(this);
     this.generateReviewUsingGPT = this.generateReviewUsingGPT.bind(this);
+    this.replyToReview = this.replyToReview.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -33,6 +34,24 @@ class ReviewController {
       const slug = req.params.slug;
       const result = await this.utilityService.generateReviewUsingGPT(
         slug,
+        req.body
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result?.data?.data },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async replyToReview(req: CustomRequest, res: Response) {
+    try {
+      const reviewId = req.params.reviewId;
+      const result = await this.utilityService.replyToReview(
+        parseInt(reviewId as string, 10),
         req.body
       );
 
