@@ -24,6 +24,28 @@ router.post("/webhook", (req, res) => {
   res.sendStatus(200);
 });
 
+router.get("/webhook", (req, res) => {
+  const token = req.headers["x-verify-token"];
+
+  if (token !== verifyToken) {
+    return res.sendStatus(403); // Forbidden if token does not match
+  }
+
+  console.log(req.body);
+  res.sendStatus(200);
+});
+
+router.put("/webhook", (req, res) => {
+  const token = req.headers["x-verify-token"];
+
+  if (token !== verifyToken) {
+    return res.sendStatus(403); // Forbidden if token does not match
+  }
+
+  console.log(req.body);
+  res.sendStatus(200);
+});
+
 router.get("/healthcheck", (_req, res) => {
   return res.sendStatus(200);
 });
