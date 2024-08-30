@@ -1713,9 +1713,15 @@ class DoctorService {
       } else {
         let typeText = metaData.type_text;
 
-        return `${metaData.total}+ Best ${typeText} in ${
-          metaData.geo_text ? metaData.geo_text : "& Nearby"
-        } - Updated ${new Date().getFullYear()}`;
+        if (metaData?.total && metaData.total >= 10) {
+          return `${metaData.total}+ Best ${typeText} in ${
+            metaData.geo_text ? metaData.geo_text : "& Nearby"
+          } - Updated ${new Date().getFullYear()}`;
+        } else {
+          return `10 Best ${typeText} in ${
+            metaData.geo_text ? metaData.geo_text : "& Nearby"
+          } - Updated ${new Date().getFullYear()}`;
+        }
       }
     } catch (error: any) {
       throw error;
