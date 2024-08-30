@@ -598,18 +598,19 @@ class FacilityService {
               ),
               doctors_count: parseInt(facility?.doctors_count, 10),
               achievements: [],
-              map_link:
-                facility?.latitude && facility?.longitude
-                  ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
-                  : null,
-              doctor_listing_url:
-                facility?.type && facility?.slug && facility?.status_id == 1
-                  ? "/" +
-                    lowerCase(facility?.type) +
-                    "/" +
-                    facility?.slug +
-                    "/doctors"
-                  : null,
+              map_link: facility?.google_map_link
+                ? facility.google_map_link
+                : facility?.latitude && facility?.longitude
+                ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility?.latitude},${facility?.longitude}`
+                : null,
+              // doctor_listing_url:
+              //   facility?.type && facility?.slug && facility?.status_id == 1
+              //     ? "/" +
+              //       lowerCase(facility?.type) +
+              //       "/" +
+              //       facility?.slug +
+              //       "/doctors"
+              //     : null,
               payment_methods: facility?.payment_methods || [],
               accreditations: facility?.accreditations,
               patient_stories: facility?.patientStories,
@@ -1561,10 +1562,11 @@ class FacilityService {
                           url: null,
                           alt_text: `${facility.name}'s logo`,
                         },
-                    map_link:
-                      facility.latitude && facility.longitude
-                        ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility.latitude},${facility.longitude}`
-                        : null,
+                    map_link: facility.google_map_link
+                      ? facility.google_map_link
+                      : facility.latitude && facility.longitude
+                      ? `https://www.google.com/maps?saddr=My+Location&daddr=${facility.latitude},${facility.longitude}`
+                      : null,
                     // open_status: this.getOpenStatus(facility?.meta_data),
                     "24x7": facility.meta_data?.["24x7"] || false,
                     // TODO (function logic half done)
@@ -2567,8 +2569,6 @@ class FacilityService {
     facilities: { data: string | any[] }
   ) {
     try {
-      console.log(facilities?.data?.length);
-
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
       }

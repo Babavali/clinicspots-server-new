@@ -1,5 +1,5 @@
 const axios = require("axios");
-const Connection = require("./connection");
+const freeKnexConnection = require("./freeKnexConnection");
 import _ from "lodash";
 import { ENTITY } from "../enums/entity.enum";
 const translationRequest = require("./translationReq");
@@ -54,7 +54,8 @@ export async function translateFacilityListing(url, retryCount = 0) {
     ];
     for (const code of languageCodes) {
       const facilityListing = _.cloneDeep(facilityListingPage);
-      const translation = await Connection.select("*")
+      const translation = await freeKnexConnection
+        .select("*")
         .from("facility_listing_translation")
         .andWhere(
           "facility_listing_translation.translatable_type",
@@ -253,7 +254,7 @@ export async function translateFacilityListing(url, retryCount = 0) {
             return faq;
           })
         );
-        await Connection("facility_listing_translation").insert({
+        await freeKnexConnection("facility_listing_translation").insert({
           translatable_type: _.startCase(ENTITY.FACILITY_LISTING.toLowerCase()),
           translation: facilityListing,
           language_code: code,

@@ -133,10 +133,7 @@ export default class SearchService {
           id: doctor.id,
           name: doctor.full_name,
           slug: doctor.slug,
-          phone:
-            doctor?.phones?.length > 0
-              ? doctor.phones[0]?.replaceAll(" ", "")
-              : doctor.phone || null,
+          phone: doctor.phone ? doctor.phone : null,
           whatsapp_number: doctor.whatsapp_number || null,
           media: doctor?.media
             ? {
@@ -328,14 +325,17 @@ export default class SearchService {
 
   async searchExactSlug(keyword: string, city?: string, state?: string) {
     try {
-      if (keyword) {
+      let lowerCasekeyword = _.lowerCase(keyword);
+      let lowerCaseCity = _.lowerCase(city);
+      let lowerCaseState = _.lowerCase(state);
+      if (lowerCasekeyword) {
         let areas: any;
         let cities: any;
         let searchables: any = [];
-        if (city) {
+        if (lowerCaseCity) {
           areas = await this.areaRepo.searchExactAreaByNameAndCity(
-            keyword,
-            city
+            lowerCasekeyword,
+            lowerCaseCity
           );
           const areasArr = areas?.map((area: any) => {
             return {
@@ -350,10 +350,10 @@ export default class SearchService {
           });
           searchables.push(...areasArr);
         }
-        if (state) {
+        if (lowerCaseState) {
           cities = await this.cityRepo.searchExactCityByNameAndState(
-            keyword,
-            state
+            lowerCasekeyword,
+            lowerCaseState
           );
           const citiesArr = cities?.map((city: any) => {
             return {

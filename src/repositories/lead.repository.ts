@@ -91,7 +91,8 @@ class LeadRepository {
           phone: body?.phone,
           message: body?.message,
           source: body?.source || "WEB_SEO",
-          city_id: cityId,
+          //@ts-ignore
+          city_id: cityId || null,
           form_position: body?.form_position,
           sales_emp_id: 55,
           current_status: STATUSES.OPEN,

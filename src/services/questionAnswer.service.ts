@@ -791,8 +791,8 @@ export default class QuestionAnswerService {
                 average_rating: averageRating || 0,
               },
               author: {
-                id: author.id,
-                author_type: obj.author_type,
+                id: author?.id,
+                author_type: obj?.author_type,
                 full_name:
                   obj.author_type === "Doctor"
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
