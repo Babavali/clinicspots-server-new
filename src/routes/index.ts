@@ -18,8 +18,8 @@ router.post("/webhook", (req, res) => {
   //   return res.sendStatus(403); // Forbidden if token does not match
   // }
 
-  console.log(req.body);
-  res.send("1243809897");
+  console.log(req, "post");
+  res.send(req.body);
 });
 
 router.get("/webhook", (req, res) => {
@@ -29,8 +29,8 @@ router.get("/webhook", (req, res) => {
   //   return res.sendStatus(403); // Forbidden if token does not match
   // }
 
-  console.log(req.body);
-  res.send("1243809897");
+  console.log(req, "get");
+  res.send(req.body);
 });
 
 router.put("/webhook", (req, res) => {
@@ -40,9 +40,9 @@ router.put("/webhook", (req, res) => {
   //   return res.sendStatus(403); // Forbidden if token does not match
   // }
 
-  console.log(req.body);
+  console.log(req, "put");
 
-  res.send("1243809897");
+  res.send(req.body);
 });
 
 router.get("/healthcheck", (_req, res) => {
