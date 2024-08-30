@@ -12,21 +12,21 @@ const docController = container.cradle.doctorController;
  */
 
 router.post("/webhook", (req, res) => {
-  console.log(req.method, req.query);
+  console.log(req.method, req.query, req.body);
   // Return the 'hub.challenge' value from query parameters
-  res.send(req.query["hub.challenge"]);
+  res.send(req.body);
 });
 
 router.get("/webhook", (req, res) => {
-  console.log(req.method, req.query);
+  console.log(req.method, req.query, req.body);
   // Return the 'hub.challenge' value from query parameters
   res.send(req.query["hub.challenge"]);
 });
 
 router.put("/webhook", (req, res) => {
-  console.log(req.method, req.query);
+  console.log(req.method, req.query, req.body);
   // Return the 'hub.challenge' value from query parameters
-  res.send(req.query["hub.challenge"]);
+  res.send(req.body);
 });
 
 router.get("/healthcheck", (_req, res) => {
