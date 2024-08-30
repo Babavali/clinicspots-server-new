@@ -11,36 +11,34 @@ const docController = container.cradle.doctorController;
  * API routes
  */
 
-const verifyToken =
-  "cbreuifjn-crefref43-435335-3r333erf2-ew322r4-f3e-wde32rf4-e-4r33f3e";
 router.post("/webhook", (req, res) => {
-  const token = req.headers["x-verify-token"];
+  // const token = req.headers["x-verify-token"];
 
-  if (token !== verifyToken) {
-    return res.sendStatus(403); // Forbidden if token does not match
-  }
+  // if (token !== verifyToken) {
+  //   return res.sendStatus(403); // Forbidden if token does not match
+  // }
 
   console.log(req.body);
   res.sendStatus(200);
 });
 
 router.get("/webhook", (req, res) => {
-  const token = req.headers["x-verify-token"];
+  // const token = req.headers["x-verify-token"];
 
-  if (token !== verifyToken) {
-    return res.sendStatus(403); // Forbidden if token does not match
-  }
+  // if (token !== verifyToken) {
+  //   return res.sendStatus(403); // Forbidden if token does not match
+  // }
 
   console.log(req.body);
   res.sendStatus(200);
 });
 
 router.put("/webhook", (req, res) => {
-  const token = req.headers["x-verify-token"];
+  // const token = req.headers["x-verify-token"];
 
-  if (token !== verifyToken) {
-    return res.sendStatus(403); // Forbidden if token does not match
-  }
+  // if (token !== verifyToken) {
+  //   return res.sendStatus(403); // Forbidden if token does not match
+  // }
 
   console.log(req.body);
   res.sendStatus(200);
