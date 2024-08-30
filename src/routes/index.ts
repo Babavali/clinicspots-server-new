@@ -19,7 +19,8 @@ router.post("/webhook", (req, res) => {
   // }
 
   console.log(req, "post");
-  res.send(req.body);
+  //@ts-ignore
+  res.send(req.query.hub.challenge);
 });
 
 router.get("/webhook", (req, res) => {
@@ -30,7 +31,8 @@ router.get("/webhook", (req, res) => {
   // }
 
   console.log(req, "get");
-  res.send(req.body);
+  //@ts-ignore
+  res.send(req.query.hub.challenge);
 });
 
 router.put("/webhook", (req, res) => {
@@ -41,8 +43,8 @@ router.put("/webhook", (req, res) => {
   // }
 
   console.log(req, "put");
-
-  res.send(req.body);
+  //@ts-ignore
+  res.send(req.query.hub.challenge);
 });
 
 router.get("/healthcheck", (_req, res) => {
