@@ -19,7 +19,7 @@ router.post("/webhook", (req, res) => {
   // }
 
   console.log(req.body);
-  return "1243809897";
+  res.send("1243809897");
 });
 
 router.get("/webhook", (req, res) => {
@@ -30,7 +30,7 @@ router.get("/webhook", (req, res) => {
   // }
 
   console.log(req.body);
-  return "1243809897";
+  res.send("1243809897");
 });
 
 router.put("/webhook", (req, res) => {
@@ -41,7 +41,8 @@ router.put("/webhook", (req, res) => {
   // }
 
   console.log(req.body);
-  return "1243809897";
+
+  res.send("1243809897");
 });
 
 router.get("/healthcheck", (_req, res) => {
