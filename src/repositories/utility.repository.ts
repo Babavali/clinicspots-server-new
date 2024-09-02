@@ -556,7 +556,7 @@ class UtilityRepository {
         .innerJoin(
           Service,
           "service",
-          "service.id = service_categorizable.categorizable_id AND service.has_country_page = 1"
+          "service.id = service_categorizable.categorizable_id AND service.has_city_page = 1"
         )
         .innerJoin(
           Slug,
@@ -594,7 +594,7 @@ class UtilityRepository {
         .innerJoin(
           Specialization,
           "specialization",
-          "specialization.id = spec_categorizable.categorizable_id AND specialization.has_country_page = 1"
+          "specialization.id = spec_categorizable.categorizable_id AND specialization.has_city_page = 1"
         )
         .innerJoin(
           Slug,
