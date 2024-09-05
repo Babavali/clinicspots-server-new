@@ -6,9 +6,11 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 export default class HomeService {
   protected homeRepository = container.cradle.homeRepository;
   protected doctorRepo = container.cradle.doctorRepo;
+  protected blogRepo = container.cradle.blogRepo;
   async homePage(xPublicUrl: string, deviceType: string) {
     try {
       const questionAnswers = await this.homeRepository.homePage();
+      const blogs = await this.blogRepo.blogRss();
 
       if (!questionAnswers) {
         return [];
@@ -64,6 +66,7 @@ export default class HomeService {
                 specializations: specializations || null,
               },
             },
+            blogs,
           };
         })
       );
