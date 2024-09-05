@@ -94,7 +94,7 @@ class LeadRepository {
           //@ts-ignore
           city_id: cityId || null,
           form_position: body?.form_position,
-          sales_emp_id: 55,
+          sales_emp_id: body.source === "DIGITAL" ? 18 : 55,
           current_status: STATUSES.OPEN,
           created_at: new Date(),
           updated_at: new Date(),
