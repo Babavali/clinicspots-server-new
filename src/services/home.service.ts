@@ -66,7 +66,6 @@ export default class HomeService {
                 specializations: specializations || null,
               },
             },
-            blogs,
           };
         })
       );
@@ -83,6 +82,7 @@ export default class HomeService {
           specialization_id: null,
           category_id: null,
         },
+        blogs,
       };
     } catch (error: any) {
       throw error;
