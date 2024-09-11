@@ -23,6 +23,9 @@ export class ProfileEntities {
   @Column()
   status_id!: number;
 
+  @Column()
+  url!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 

@@ -46,6 +46,7 @@ import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
+import { ProfileEntities } from "../entity/profileEntities.entity";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -1965,6 +1966,21 @@ class FacilityRepository {
       return result;
     } catch (err: any) {
       throw handleDbException(err);
+    }
+  }
+
+  async getFacilityAboutSection(facilityId: number, url: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(ProfileEntities, "profileEntity")
+        .select("content AS content")
+        .where(
+          "entity_id = :facilityId AND entity_type = 'Facility' AND status_id = 1 AND url = :url",
+          { facilityId, url }
+        )
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 

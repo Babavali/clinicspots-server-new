@@ -1525,7 +1525,6 @@ class FacilityService {
                     ratingsTotal += averageRating * ratingCount;
                     ratingsCount += ratingCount;
                   }
-
                   return {
                     id: facility.id,
                     type: facility.type,
@@ -1547,7 +1546,17 @@ class FacilityService {
                       facility?.additional_address_line,
                       facility?.landmark
                     ),
-                    text_info: facility.page_meta?.text_info || null,
+                    text_info: (await this.facilityRepo.getFacilityAboutSection(
+                      facility.id,
+                      xPublicUrl
+                    ))
+                      ? (
+                          await this.facilityRepo.getFacilityAboutSection(
+                            facility.id,
+                            xPublicUrl
+                          )
+                        ).content
+                      : facility.page_meta?.text_info || null,
                     url:
                       facility.type && facility.slug && facility.status_id == 1
                         ? `/${lowerCase(facility.type)}/${facility.slug}`
