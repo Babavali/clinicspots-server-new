@@ -399,7 +399,12 @@ class DoctorService {
               registrations: doctor?.registrations[0]?.registration_number
                 ? doctor?.registrations
                 : [],
-              text_info: doctor?.custom_page_meta?.text_info,
+              text_info: (await this.doctorRepo.getDoctorAboutSection(
+                doctor.id
+              ))
+                ? (await this.doctorRepo.getDoctorAboutSection(doctor.id))
+                    .content
+                : doctor?.custom_page_meta?.text_info,
               // TODO (Cache and make it more optimize)
               auto_text_info: await this.getDoctorTextInfo(doctor),
               gender: doctor?.gender,
