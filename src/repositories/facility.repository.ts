@@ -1119,6 +1119,7 @@ class FacilityRepository {
               "facility.emergency_number AS emergency_number",
               "facility.latitude AS latitude",
               "facility.longitude AS longitude",
+              "facility.google_map_link AS google_map_link",
               "facility.about AS about",
               "facility.meta_data AS meta_data",
               "facility.country_id AS country_id",
@@ -1198,7 +1199,6 @@ class FacilityRepository {
 
   async getFacilityType(slug: string) {
     try {
-      console.log(slug);
       return await getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select(["facility.type AS type", "facility.id AS id"])
@@ -1482,6 +1482,7 @@ class FacilityRepository {
               "facility.emergency_number AS emergency_number",
               "facility.latitude AS latitude",
               "facility.longitude AS longitude",
+              "facility.google_map_link AS google_map_link",
               "facility.about AS about",
               "fphone.phone AS phone",
               "facility.whatsapp_number AS whatsapp_number",

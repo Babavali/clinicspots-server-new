@@ -809,7 +809,7 @@ export default class QuestionAnswerService {
               },
               author: {
                 id: author?.id,
-                author_type: obj.author_type,
+                author_type: obj?.author_type,
                 full_name:
                   obj.author_type === "Doctor"
                     ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`

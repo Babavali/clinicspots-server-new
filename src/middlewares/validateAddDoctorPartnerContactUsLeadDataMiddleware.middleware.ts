@@ -8,14 +8,12 @@ const bodySchema = Joi.object().keys({
     "string.max": "Name must not contain letters greater than 255!",
   }),
   email: Joi.string().email().required(),
-  phone: Joi.string()
-    .regex(/^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/)
-    .messages({ "string.pattern.base": `Enquirer phone number not valid` })
-    .required(),
+  phone: Joi.string().required(),
   message: Joi.string().min(0).max(5000).trim().allow(null),
   form_position: Joi.string().min(0).max(500).trim().allow(null),
   source: Joi.string().min(0).max(1000).allow(null),
-  city: Joi.string().min(0).max(1000).allow(null)
+  city: Joi.string().min(0).max(1000).allow(null),
+  plan: Joi.string().allow(null),
 });
 
 export default celebrate({ [Segments.BODY]: bodySchema });

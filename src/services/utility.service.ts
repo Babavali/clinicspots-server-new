@@ -1161,7 +1161,7 @@ export default class UtilityService {
       let cacheKey = `${REDIS_KEYS.TRANSLATION}:${ASSISTED_KEYS.X_PUBLIC_URL}#${url}:${ASSISTED_KEYS.ENTITY_TYPE}#${entityType}`;
       if (!(await redisClient.get(cacheKey))) {
         await redisClient.set(cacheKey, url, {
-          EX: EXPIRY.TWO_DAYS,
+          EX: EXPIRY.ONE_DAY,
         });
         console.log("URL saved in redis cache");
       }

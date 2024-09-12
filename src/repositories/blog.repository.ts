@@ -498,38 +498,54 @@ class BlogRepository {
 
   async blogRss() {
     try {
-      const blogRss = await getQueryManager()
-        .createQueryBuilder(Blog, "blog")
-        .select([
-          "blog.id AS id",
-          "blog.title AS title",
-          "blog.description AS description",
-          "blog.body AS body",
-          "slug.slug AS slug",
-          "blog.created_at AS created_at",
-          "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
-        ])
-        .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
-        .leftJoin(
-          "blog.categorizable",
-          "categorizable",
-          "categorizable.categorizable_type='Blog'"
-        )
-        .leftJoin("categorizable.category", "category")
-        .innerJoin(
-          "category.slug",
-          "category_slug",
-          "category_slug.sluggable_type = 'Category'"
-        )
-        .where("blog.status_id = 1")
-        .groupBy("blog.id")
-        .limit(10)
-        .orderBy("blog.created_at", "DESC")
-        .getRawMany();
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.HOME_PAGE}:${REDIS_KEYS.BLOG_LISTING}`
+      );
 
-      blogRss.forEach((blog) => this.utilityService.parseJSONFields(blog));
+      if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.blogRss.name);
 
-      return blogRss;
+        return JSON.parse(cacheResults);
+      } else {
+        const blogRss = await getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id AS id",
+            "blog.title AS title",
+            "blog.description AS description",
+            "blog.body AS body",
+            "slug.slug AS slug",
+            "blog.created_at AS created_at",
+            "JSON_ARRAYAGG(JSON_OBJECT( 'name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
+          ])
+          .leftJoin("blog.slug", "slug", "slug.sluggable_type = 'Blog'")
+          .leftJoin(
+            "blog.categorizable",
+            "categorizable",
+            "categorizable.categorizable_type='Blog'"
+          )
+          .leftJoin("categorizable.category", "category")
+          .innerJoin(
+            "category.slug",
+            "category_slug",
+            "category_slug.sluggable_type = 'Category'"
+          )
+          .where("blog.status_id = 1")
+          .groupBy("blog.id")
+          .limit(10)
+          .orderBy("blog.created_at", "DESC")
+          .getRawMany();
+
+        blogRss.forEach((blog) => this.utilityService.parseJSONFields(blog));
+
+        await redisClient.set(
+          `${REDIS_KEYS.HOME_PAGE}:${REDIS_KEYS.BLOG_LISTING}`,
+          JSON.stringify(blogRss),
+          { EX: EXPIRY.TWO_DAYS }
+        );
+
+        return blogRss;
+      }
     } catch (err: any) {
       handleDbException(err);
     }
