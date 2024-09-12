@@ -6,9 +6,31 @@ import { getCanonicalUrl } from "../utils/canonical.util";
 export default class HomeService {
   protected homeRepository = container.cradle.homeRepository;
   protected doctorRepo = container.cradle.doctorRepo;
+  protected blogRepo = container.cradle.blogRepo;
+  protected utilityRepo = container.cradle.utilityRepository;
   async homePage(xPublicUrl: string, deviceType: string) {
     try {
       const questionAnswers = await this.homeRepository.homePage();
+      let blogs = await this.blogRepo.blogRss();
+
+      blogs = await Promise.all(
+        blogs.map(async (blog) => {
+          const banner_name = (
+            await this.utilityRepo.getMediaByEntity(
+              blog.id,
+              "Blog",
+              "blog_banner"
+            )
+          )?.media;
+
+          blog.banner = {
+            url: banner_name ? getImageUrl(banner_name) : null,
+            alt_text: `Blog Banner Image`,
+          };
+
+          return blog;
+        })
+      );
 
       if (!questionAnswers) {
         return [];
@@ -80,6 +102,7 @@ export default class HomeService {
           specialization_id: null,
           category_id: null,
         },
+        blogs,
       };
     } catch (error: any) {
       throw error;
