@@ -550,12 +550,12 @@ class DoctorService {
           is_translated: await this.getIsDoctorListingTranslated(xPublicUrl),
         };
 
-        if ((await this.getIsDoctorListingTranslated(xPublicUrl)) === false) {
-          await this.utilityService.insertUrlToTranslateInRedisCache(
-            xPublicUrl,
-            ENTITY.DOCTOR_LISTING
-          );
-        }
+        // if ((await this.getIsDoctorListingTranslated(xPublicUrl)) === false) {
+        //   await this.utilityService.insertUrlToTranslateInRedisCache(
+        //     xPublicUrl,
+        //     ENTITY.DOCTOR_LISTING
+        //   );
+        // }
       }
       return output;
     } catch (error: any) {
@@ -2624,12 +2624,12 @@ class DoctorService {
             EX: EXPIRY.TWO_DAYS,
           });
 
-          if ((await this.getIsDoctorTranslated(doctor.id)) === false) {
-            await this.utilityService.insertUrlToTranslateInRedisCache(
-              xPublicUrl,
-              ENTITY.DOCTOR_PROFILE
-            );
-          }
+          // if ((await this.getIsDoctorTranslated(doctor.id)) === false) {
+          //   await this.utilityService.insertUrlToTranslateInRedisCache(
+          //     xPublicUrl,
+          //     ENTITY.DOCTOR_PROFILE
+          //   );
+          // }
         }
       }
       return result;
