@@ -38,6 +38,9 @@ export class DoctorLeadRecord {
   @Column()
   current_status: string;
 
+  @Column()
+  plan: string;
+
   @CreateDateColumn()
   created_at: Date;
 

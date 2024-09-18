@@ -10,10 +10,14 @@ import {
   City,
   Doctor,
   DoctorPhone,
+  Categorizable,
+  Category,
   DoctorVisit,
   Facility,
   FacilityPhone,
   Media,
+  Service,
+  ServiceProvider,
   Slug,
   Specialization,
   SpecializationOwner,
@@ -632,6 +636,158 @@ class UtilityRepository {
     const result = new PageDto(doctorsArr, pageMetaDto);
 
     return result;
+  }
+  catch(err: any) {
+    handleDbException(err);
+  }
+
+  async getAllCategoriesServices() {
+    try {
+      // const redisKey = `${REDIS_KEYS.CATEGORY}`;
+      // const cacheResults = await redisClient.get(redisKey);
+
+      // if (cacheResults) {
+      //   logCacheHit(ENTITY.CATEGORY, this.getAllCategories.name);
+
+      //   return sendRedisResponse(cacheResults);
+      // } else {
+      //   logCacheMiss(ENTITY.CATEGORY, this.getAllCategories.name);
+      const categories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "JSON_ARRAYAGG(JSON_OBJECT('id',service.id,'name',service.name,'slug',service_slug.slug)) AS services",
+        ])
+        .leftJoin(
+          Categorizable,
+          "service_categorizable",
+          "service_categorizable.category_id = category.id AND service_categorizable.categorizable_type = 'Service'"
+        )
+        .innerJoin(
+          Service,
+          "service",
+          "service.id = service_categorizable.categorizable_id AND service.has_city_page = 1"
+        )
+        .innerJoin(
+          Slug,
+          "service_slug",
+          "service_slug.sluggable_id = service.id AND service_slug.sluggable_type ='Service'"
+        )
+        .groupBy("category.id")
+        .orderBy("category.name", "ASC")
+        .getRawMany();
+
+      categories.map((category) => this.parseJSONFields(category));
+
+      //await redisClient.set(redisKey, JSON.stringify(categories));
+
+      return categories;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getAllCategoriesSpecializations() {
+    try {
+      const categories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "JSON_ARRAYAGG(JSON_OBJECT('id',specialization.id,'name',specialization.name,'slug',spec_slug.slug)) AS specializations",
+        ])
+        .leftJoin(
+          Categorizable,
+          "spec_categorizable",
+          "spec_categorizable.category_id = category.id AND spec_categorizable.categorizable_type = 'Specialization'"
+        )
+        .innerJoin(
+          Specialization,
+          "specialization",
+          "specialization.id = spec_categorizable.categorizable_id AND specialization.has_city_page = 1"
+        )
+        .innerJoin(
+          Slug,
+          "spec_slug",
+          "spec_slug.sluggable_id = specialization.id AND spec_slug.sluggable_type ='Specialization'"
+        )
+        .groupBy("category.id")
+        .orderBy("category.name", "ASC")
+        .getRawMany();
+
+      categories.map((category) => this.parseJSONFields(category));
+
+      return categories;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getDoctorsCountByServiceId(serviceId) {
+    try {
+      // const redisKey = `${REDIS_KEYS.SERVICES_HAVING_DOCTORS}`;
+      // const cacheResults = await redisClient.get(redisKey);
+
+      // if (cacheResults) {
+      //   logCacheHit(ENTITY.SERVICE, this.getDoctorsCountByServiceId.name);
+
+      //   return sendRedisResponse(cacheResults);
+      // } else {
+      //logCacheMiss(ENTITY.SERVICE, this.getDoctorsCountByServiceId.name);
+      const result = await getQueryManager()
+        .createQueryBuilder(ServiceProvider, "serviceProvider")
+        .select("COUNT(id) AS count")
+        .where(
+          "serviceProvider.service_id = :serviceId AND serviceProvider.service_providers_type = 'Doctor'",
+          { serviceId }
+        )
+        .groupBy("serviceProvider.service_id")
+        .getRawOne();
+
+      //await redisClient.set(redisKey, JSON.stringify(result));
+
+      return result;
+      //}
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getDoctorsCountBySpecializationId(specId) {
+    try {
+      // const redisKey = `${REDIS_KEYS.SPECIALIZATIONS_HAVING_DOCTORS}`;
+      // const cacheResults = await redisClient.get(redisKey);
+
+      // if (cacheResults) {
+      //   logCacheHit(
+      //     ENTITY.SPECIALIZATION,
+      //     this.getDoctorsCountBySpecializationId.name
+      //   );
+
+      //   return sendRedisResponse(cacheResults);
+      // } else {
+      //   logCacheMiss(
+      //     ENTITY.SPECIALIZATION,
+      //     this.getDoctorsCountBySpecializationId.name
+      //   );
+      const result = await getQueryManager()
+        .createQueryBuilder(SpecializationOwner, "specializationOwner")
+        .select("COUNT(id) AS count")
+        .where(
+          "specializationOwner.specialization_id = :specId AND specializationOwner.specialization_owners_type = 'Doctor'",
+          { specId }
+        )
+        .groupBy("specializationOwner.specialization_id")
+        .getRawOne();
+
+      //await redisClient.set(redisKey, JSON.stringify(result));
+
+      return result;
+      //}
+    } catch (err: any) {
+      handleDbException(err);
+    }
   }
 }
 

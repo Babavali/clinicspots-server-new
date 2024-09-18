@@ -28,6 +28,9 @@ class UtilityController {
     this.getDoctorDetails = this.getDoctorDetails.bind(this);
     this.bookAppointment = this.bookAppointment.bind(this);
     this.reviewChangeChatgpt = this.reviewChangeChatgpt.bind(this);
+    this.getAllCategoriesServices = this.getAllCategoriesServices.bind(this);
+    this.getAllCategoriesSpecializations =
+      this.getAllCategoriesSpecializations.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -236,6 +239,33 @@ class UtilityController {
   async reviewChangeChatgpt(req: CustomRequest, res: Response) {
     try {
       const result = await this.utilityService.reviewChangeChatgpt(req.body);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getAllCategoriesServices(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getAllCategoriesServices();
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getAllCategoriesSpecializations(req: CustomRequest, res: Response) {
+    try {
+      const result =
+        await this.utilityService.getAllCategoriesSpecializations();
       return sendResponse(
         res,
         { success: true, data: result },

@@ -81,11 +81,11 @@ export default class QuestionAnswerService {
     xPublicUrl: string,
     questionSlug: string,
     pageOptionsDto: PageOptionsDto,
-    langCode = "en"
+    langCode = "en",
+    is_new: any,
+    doctorId: any
   ) {
     try {
-      console.log(xPublicUrl, questionSlug);
-
       let result;
       const sluggable = await this.slugRepo.getEntityBySlug(questionSlug);
       if (
@@ -108,7 +108,6 @@ export default class QuestionAnswerService {
         if (!question) {
           throw new NotFound({ message: "Question not found" });
         }
-        console.log(3232342);
 
         await this.utilityService.updateViewCountInRedisCache(
           question.id,
@@ -143,6 +142,12 @@ export default class QuestionAnswerService {
           };
         });
 
+        const isQuestionBookmarked =
+          await this.questionAnswerRepo.isQuestionBookmarked(
+            question.id,
+            doctorId
+          );
+
         const questionData = {
           id: question.id,
           title: question.title,
@@ -166,12 +171,16 @@ export default class QuestionAnswerService {
           categories: question.category
             ? await this.getCategoryObj(question.category)
             : null,
+          is_bookmarked: isQuestionBookmarked,
         };
 
         const answersArr = await this.getAnswersOfQuestion(
           question.id,
-          pageOptionsDto
+          pageOptionsDto,
+          is_new,
+          doctorId
         );
+        questionData.answers_count = answersArr.data.length;
 
         const internalLinkings = await Promise.all([
           this.getRelatedFacilityBasedLinks(question.category[0]),
@@ -180,7 +189,7 @@ export default class QuestionAnswerService {
 
         result = {
           question: questionData,
-          answers_count: question.answers_count,
+          answers_count: answersArr.data.length,
           answers: { data: answersArr.data, meta: answersArr.meta },
           title: question?.title
             ? `${question.title.substring(0, 65)} | ClinicSpots`
@@ -739,17 +748,22 @@ export default class QuestionAnswerService {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    is_new: any,
+    doctorId
   ) {
     try {
       const answers = await this.questionAnswerRepo.getAnswersOfQuestion(
         questionId,
-        pageOptionsDto
+        pageOptionsDto,
+        is_new
       );
 
       if (answers) {
         let data = await Promise.all(
           answers.data.map(async (obj) => {
+            const isAnswerUpvoted =
+              await this.questionAnswerRepo.isAnswerUpvoted(obj.id, doctorId);
             let author: any = {};
 
             if (obj.author_type === "Employee") {
@@ -821,6 +835,7 @@ export default class QuestionAnswerService {
                     },
                 specializations: specializations,
               },
+              is_upvoted: isAnswerUpvoted,
             };
           })
         );
@@ -938,6 +953,8 @@ export default class QuestionAnswerService {
               last_update_text: answeredOnText
                 ? `Answered on ${answeredOnText}`
                 : null,
+              upvotes: question.upvotes,
+              downvotes: question.downvotes,
               author: {
                 author_type: question.author_type,
                 full_name:
@@ -999,6 +1016,245 @@ export default class QuestionAnswerService {
           service_id: null,
         },
         // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
+      };
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getQuestionsForDoctor(filteringObj: any) {
+    try {
+      let questionAnswers: any =
+        await this.questionAnswerRepo.getQuestionsForDoctor(filteringObj);
+
+      let unansweredQuestions: any =
+        await this.questionAnswerRepo.getQuestionsForDoctor({
+          categoryIds: filteringObj.categoryIds,
+        });
+      questionAnswers = [...unansweredQuestions, ...questionAnswers];
+      questionAnswers = questionAnswers.sort(
+        (a, b) => b.created_at - a.created_at
+      );
+      const questionsData: any = await Promise.all(
+        questionAnswers.map(async (question) => {
+          const isAnswerUpvoted = await this.questionAnswerRepo.isAnswerUpvoted(
+            question.answer_id,
+            filteringObj.doctorId
+          );
+          const isQuestionBookmarked =
+            await this.questionAnswerRepo.isQuestionBookmarked(
+              question.id,
+              filteringObj.doctorId
+            );
+          const answeredOnText = formatDate(new Date(question?.updated_at));
+
+          let author: any = {};
+          if (question.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(
+              question.author_id
+            );
+          } else {
+            author =
+              (await this.docRepo.getDoctorById(question.author_id)) || null;
+          }
+          const doctorSpecializations =
+            question.author_type === "Doctor"
+              ? await this.doctorRepo.getDoctorSpecializations(author?.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization?.name;
+            }
+          );
+          question.category = _.uniqBy(
+            question?.category,
+            function (obj: { name: string; slug: string }) {
+              return obj.name;
+            }
+          ).map((ques) => {
+            return {
+              name: ques.name,
+              slug: ques.slug,
+            };
+          });
+          return {
+            id: question.id,
+            title: question.title,
+            body: question.body,
+            slug: question.slug,
+            anonymity: question.anonymity === 1 ? true : false,
+            meta_text:
+              question.patient_age && question.patient_gender
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
+            answers_count: question.answers_count,
+            categories: question?.category,
+            is_bookmarked: isQuestionBookmarked,
+            top_answer: question.answer_body
+              ? {
+                  id: question.answer_id,
+                  body: question.answer_body,
+                  last_update_text: answeredOnText
+                    ? `Answered on ${answeredOnText}`
+                    : null,
+                  upvotes: question.upvotes,
+                  downvotes: question.downvotes,
+                  is_upvoted: isAnswerUpvoted,
+                  author: {
+                    author_type: question.author_type,
+                    full_name:
+                      question.author_type === "Doctor"
+                        ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                        : `${author?.first_name} ${author?.last_name}`,
+                    bio: null,
+                    status_id: author?.status_id || null,
+                    slug: (author?.status_id && author?.slug) || null,
+                    url:
+                      author?.status_id && author?.slug
+                        ? `/doctor/${author?.slug}`
+                        : null,
+                    phone: author?.phone || null,
+                    experience:
+                      this.getDoctorExperience(author?.start_year) || null,
+                    display_picture: author?.media
+                      ? {
+                          url: getImageUrl(
+                            author?.media,
+                            "doctor_profile_desktop"
+                          ),
+                          alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                        }
+                      : {
+                          url: null,
+                          alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                        },
+                    specializations: specializations,
+                  },
+                }
+              : null,
+          };
+        })
+      );
+
+      const result = {
+        questions: questionsData,
+        meta: questionAnswers.meta,
+      };
+      return result;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getSavedQuestions(filteringObj: any) {
+    try {
+      let questionAnswers: any =
+        await this.questionAnswerRepo.getSavedQuestions(filteringObj);
+
+      const questionsData: any = await Promise.all(
+        questionAnswers.map(async (question) => {
+          const isAnswerUpvoted = await this.questionAnswerRepo.isAnswerUpvoted(
+            question.answer_id,
+            filteringObj.doctorId
+          );
+          const isQuestionBookmarked =
+            await this.questionAnswerRepo.isQuestionBookmarked(
+              question.id,
+              filteringObj.doctorId
+            );
+          const answeredOnText = formatDate(new Date(question?.updated_at));
+          let author: any = {};
+          if (question.author_type === "Employee") {
+            author = await this.employeeRepo.getEmployeeById(
+              question.author_id
+            );
+          } else {
+            author =
+              (await this.docRepo.getDoctorById(question.author_id)) || null;
+          }
+          const doctorSpecializations =
+            question.author_type === "Doctor"
+              ? await this.doctorRepo.getDoctorSpecializations(author?.id)
+              : null;
+          const specializations = doctorSpecializations?.map(
+            (specialization) => {
+              return specialization?.name;
+            }
+          );
+          question.category = _.uniqBy(
+            question?.category,
+            function (obj: { name: string; slug: string }) {
+              return obj.name;
+            }
+          ).map((ques) => {
+            return {
+              name: ques.name,
+              slug: ques.slug,
+            };
+          });
+          return {
+            id: question.id,
+            title: question.title,
+            body: question.body,
+            slug: question.slug,
+            anonymity: question.anonymity === 1 ? true : false,
+            meta_text:
+              question.patient_age && question.patient_gender
+                ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                : null,
+            answers_count: question.answers_count,
+            categories: question?.category,
+            is_bookmarked: isQuestionBookmarked,
+            top_answer: question.answer_body
+              ? {
+                  id: question.answer_id,
+                  body: question.answer_body,
+                  last_update_text: answeredOnText
+                    ? `Answered on ${answeredOnText}`
+                    : null,
+                  upvotes: question.upvotes,
+                  downvotes: question.downvotes,
+                  is_upvoted: isAnswerUpvoted,
+                  author: {
+                    author_type: question.author_type,
+                    full_name:
+                      question.author_type === "Doctor"
+                        ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                        : `${author?.first_name} ${author?.last_name}`,
+                    bio: null,
+                    status_id: author?.status_id || null,
+                    slug: (author?.status_id && author?.slug) || null,
+                    url:
+                      author?.status_id && author?.slug
+                        ? `/doctor/${author?.slug}`
+                        : null,
+                    phone: author?.phone || null,
+                    experience:
+                      this.getDoctorExperience(author?.start_year) || null,
+                    display_picture: author?.media
+                      ? {
+                          url: getImageUrl(
+                            author?.media,
+                            "doctor_profile_desktop"
+                          ),
+                          alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                        }
+                      : {
+                          url: null,
+                          alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                        },
+                    specializations: specializations,
+                  },
+                }
+              : null,
+          };
+        })
+      );
+
+      const result = {
+        questions: questionsData,
+        meta: questionAnswers.meta,
       };
       return result;
     } catch (error: any) {

@@ -73,7 +73,7 @@ export default async ({ app }: { app: Application }) => {
     });
 
     cron.schedule("0 2 * * *", () => {
-      //? Send Questions CSV to Priyanka Maam and Ayush at 2:00AM
+      //? Send Questions CSV to Shreya at 2:00AM
       sendQuestionsOnMail();
       Logger.info("Sending Questions on Mail....................!");
     });
