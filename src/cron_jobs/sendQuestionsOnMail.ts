@@ -23,7 +23,7 @@ function sendMail() {
   const emailService = new EmailService();
   const from = "support@clinicspots.info";
   const to = "mrigank@clinicspots.com";
-  const cc = "priyanka@clinicspots.com";
+  const cc = "shreya@clinicspots.com";
 
   // Get the current date and format it as YYYY-MM-DD
   const currentDate = new Date().toISOString().slice(0, 10);
