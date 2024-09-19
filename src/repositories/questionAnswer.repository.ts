@@ -389,7 +389,11 @@ class QuestionAnswerRepository {
           "slug",
           "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
         )
-        .leftJoin(Answer, "answer", "question.id = answer.question_id ")
+        .leftJoin(
+          Answer,
+          "answer",
+          "question.id = answer.question_id AND answer.status_id = 1"
+        )
         .leftJoin(
           QuestionCategory,
           "quesCategory",
