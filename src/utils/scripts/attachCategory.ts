@@ -55,7 +55,7 @@ export async function attachQuestionCategory(question) {
     } else if (categoryId[0].id === 1) {
       doctors = [54263, 63921, 50993];
     } else if (categoryId[0].id === 23) {
-      doctors = [8784, 18686, 68250, 68243];
+      doctors = [8784, 18686, 8784];
     } else if (categoryId[0].id === 32) {
       doctors = [1730];
     } else if (categoryId[0].id === 21) {
@@ -69,7 +69,7 @@ export async function attachQuestionCategory(question) {
     } else if (categoryId[0].id === 13) {
       doctors = [11264];
     } else if (categoryId[0].id === 6) {
-      doctors = [74716, 5410];
+      doctors = [5410];
     } else if (categoryId[0].id === 10) {
       doctors = [3814, 47165, 75393, 74721];
     } else if (categoryId[0].id === 30) {
@@ -89,7 +89,7 @@ export async function attachQuestionCategory(question) {
     } else if (categoryId[0].id === 56) {
       doctors = [52987];
     } else if (categoryId[0].id === 48) {
-      doctors = [75123, 6731];
+      doctors = [6731];
     }
     if (doctors?.length > 0) {
       const doctorId = doctors[Math.floor(Math.random() * doctors.length)];
