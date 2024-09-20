@@ -13,6 +13,7 @@ const bodySchema = Joi.object().keys({
   form_position: Joi.string().min(0).max(500).trim().allow(null),
   source: Joi.string().min(0).max(1000).allow(null),
   city: Joi.string().min(0).max(1000).allow(null),
+  plan: Joi.string().allow(null),
 });
 
 export default celebrate({ [Segments.BODY]: bodySchema });

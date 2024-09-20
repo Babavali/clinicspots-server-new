@@ -3,6 +3,7 @@ import { container } from "../loaders/container";
 const router = Router();
 
 const utilityController = container.cradle.utilityController;
+const doctorController = container.cradle.doctorController;
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
@@ -32,4 +33,14 @@ router.patch("/verify-user", utilityController.verifyUser);
 // router.post("/book-appointment", utilityController.bookAppointment);
 //@ts-ignore
 router.post("/review-change", utilityController.reviewChangeChatgpt);
+//@ts-ignore
+router.get("/book-appointment-page", doctorController.getBookAppointmentPage);
+//@ts-ignore
+router.get("/categories/services", utilityController.getAllCategoriesServices);
+router.get(
+  "/categories/specializations",
+  //@ts-ignore
+  utilityController.getAllCategoriesSpecializations
+);
+
 export default router;

@@ -528,12 +528,12 @@ class CostService {
           },
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
-        if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
-          await this.utilityService.insertUrlToTranslateInRedisCache(
-            xPublicUrl,
-            ENTITY.COST
-          );
-        }
+        // if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
+        //   await this.utilityService.insertUrlToTranslateInRedisCache(
+        //     xPublicUrl,
+        //     ENTITY.COST
+        //   );
+        // }
       }
       return result;
     } catch (error) {
@@ -1153,12 +1153,12 @@ class CostService {
           },
           is_translated: await this.getIsCostPageTranslated(customPage?.id),
         };
-        if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
-          await this.utilityService.insertUrlToTranslateInRedisCache(
-            xPublicUrl,
-            ENTITY.COST
-          );
-        }
+        // if ((await this.getIsCostPageTranslated(customPage?.id)) === false) {
+        //   await this.utilityService.insertUrlToTranslateInRedisCache(
+        //     xPublicUrl,
+        //     ENTITY.COST
+        //   );
+        // }
       }
       return result;
     } catch (error) {

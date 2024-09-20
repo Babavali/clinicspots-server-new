@@ -11,4 +11,7 @@ export enum FILTERING_OBJECT {
   NAME = "name",
   PHONE = "phone",
   SPECIALIZATION = "specialization",
+  CITY_ID = "city_id",
+  SPECIALIZATION_ID = "specialization_id",
+  AREA_ID = "area_id",
 }
