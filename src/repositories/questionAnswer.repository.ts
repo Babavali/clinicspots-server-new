@@ -11,7 +11,9 @@ import {
   Tag,
   Taggable,
 } from "../entity";
+import { AnswerReactions } from "../entity/answerReaction.entity";
 import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
+import { QuestionReactions } from "../entity/questionReaction.entity";
 import { User } from "../entity/user.entity";
 import { handleDbException } from "../exceptions/handleDbExceptions.middleware";
 import { container } from "../loaders/container";
@@ -289,6 +291,8 @@ class QuestionAnswerRepository {
             "answer.body AS answer_body",
             "answer.author_type AS author_type",
             "answer.author_id AS author_id",
+            "answer.upvotes AS upvotes",
+            "answer.downvotes AS downvotes",
             "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
           ])
           .addSelect(
@@ -348,6 +352,175 @@ class QuestionAnswerRepository {
         );
         return new PageDto(resultedQuestions, pageMetaDto);
       }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getQuestionsForDoctor(filteringObj: any) {
+    try {
+      const Questions = getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "answer.updated_at AS updated_at",
+          "slug.slug AS slug",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
+          "question.anonymity AS anonymity",
+          "answer.id AS answer_id",
+          "answer.body AS answer_body",
+          "answer.author_type AS author_type",
+          "answer.author_id AS author_id",
+          "answer.upvotes AS upvotes",
+          "answer.downvotes AS downvotes",
+          "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
+          "question.created_at AS created_at",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id)",
+          "answers_count"
+        )
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+        )
+        .leftJoin(
+          Answer,
+          "answer",
+          "question.id = answer.question_id AND answer.status_id = 1"
+        )
+        .leftJoin(
+          QuestionCategory,
+          "quesCategory",
+          "quesCategory.question_id = question.id"
+        )
+        .leftJoin(
+          Category,
+          "category",
+          "category.id = quesCategory.category_id"
+        )
+        .leftJoin(
+          Slug,
+          "categorySlug",
+          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+        );
+
+      if (filteringObj.categoryIds) {
+        const categoryIds = filteringObj.categoryIds.map((id) =>
+          parseInt(id as string, 10)
+        );
+        Questions.andWhere("quesCategory.category_id IN (:categoryIds)", {
+          categoryIds,
+        });
+      }
+
+      if (filteringObj.doctorId) {
+        Questions.andWhere(
+          "answer.author_id <> :doctorId AND answer.author_type='Doctor'",
+          {
+            doctorId: parseInt(filteringObj.doctorId as string, 10),
+          }
+        ).limit(10);
+      } else {
+        Questions.andWhere("answer.status_id IS NULL").limit(15);
+      }
+
+      const resultedQuestions = await Questions.orderBy(
+        "question.created_at",
+        "DESC"
+      )
+        .groupBy("question.id")
+        .getRawMany();
+
+      resultedQuestions.forEach((question) =>
+        this.utilityService.parseJSONFields(question)
+      );
+      return resultedQuestions;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getSavedQuestions(filteringObj: any) {
+    try {
+      const Questions = getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+          "answer.updated_at AS updated_at",
+          "slug.slug AS slug",
+          "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', categorySlug.slug)) AS category",
+          "question.anonymity AS anonymity",
+          "answer.id AS answer_id",
+          "answer.body AS answer_body",
+          "answer.author_type AS author_type",
+          "answer.author_id AS author_id",
+          "answer.upvotes AS upvotes",
+          "answer.downvotes AS downvotes",
+          "JSON_ARRAYAGG(JSON_OBJECT('answer_body', answer.body, 'author_id', answer.author_id, 'author_type', answer.author_type, 'updated_at', answer.updated_at)) AS answers",
+          "question.created_at AS created_at",
+        ])
+        .addSelect(
+          "(select Count(DISTINCT(answer.id)) from answers answer where question.id = answer.question_id)",
+          "answers_count"
+        )
+        .leftJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = question.id AND slug.sluggable_type = 'Question'"
+        )
+        .leftJoin(Answer, "answer", "question.id = answer.question_id ")
+        .leftJoin(
+          QuestionCategory,
+          "quesCategory",
+          "quesCategory.question_id = question.id"
+        )
+        .leftJoin(
+          Category,
+          "category",
+          "category.id = quesCategory.category_id"
+        )
+        .leftJoin(
+          Slug,
+          "categorySlug",
+          "categorySlug.sluggable_id = category.id AND categorySlug.sluggable_type = 'Category'"
+        );
+
+      if (filteringObj.questionIds) {
+        Questions.andWhere("question.id IN (:questionIds)", {
+          questionIds: filteringObj.questionIds,
+        });
+      }
+
+      if (filteringObj.authorId) {
+        Questions.andWhere(
+          "answer.author_id = :doctorId AND answer.author_type='Doctor'",
+          {
+            doctorId: parseInt(filteringObj.authorId as string, 10),
+          }
+        );
+      }
+
+      const resultedQuestions = await Questions.orderBy(
+        "question.created_at",
+        "DESC"
+      )
+        .groupBy("question.id")
+        .getRawMany();
+
+      resultedQuestions.forEach((question) =>
+        this.utilityService.parseJSONFields(question)
+      );
+      return resultedQuestions;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -614,12 +787,15 @@ class QuestionAnswerRepository {
 
   async getAnswersOfQuestion(
     questionId: number,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto,
+    is_new: any
   ) {
     try {
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
-      );
+      const redisKey = `${REDIS_KEYS.ANSWERS_LIST}:${ASSISTED_KEYS.QUESTION_ID}#${questionId}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      if (is_new == 1) {
+        redisClient.del(redisKey);
+      }
+      const cacheResults = await redisClient.get(redisKey);
       if (cacheResults) {
         logCacheHit(ENTITY.QA, this.getAnswersOfQuestion.name);
         return JSON.parse(cacheResults);
@@ -663,7 +839,6 @@ class QuestionAnswerRepository {
   async questionPage(sluggable: GetSlugEntity) {
     try {
       let result = null;
-
       if (sluggable?.sluggable_id) {
         const redisKey = `${REDIS_KEYS.QUESTION_PAGE}:${ASSISTED_KEYS.QUESTION_ID}#${sluggable.sluggable_id}`;
         const cacheResults = await redisClient.get(redisKey);
@@ -895,6 +1070,45 @@ class QuestionAnswerRepository {
         }
       }
       return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async isAnswerUpvoted(answerId: number, doctorId: number) {
+    try {
+      const result = await getQueryManager()
+        .createQueryBuilder(AnswerReactions, "answerReaction")
+        .where(
+          "answer_id = :answerId AND user_id = :doctorId AND user_type = 'Doctor'",
+          { answerId, doctorId }
+        )
+        .getRawOne();
+      if (result) {
+        return true;
+      } else {
+        return false;
+      }
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async isQuestionBookmarked(questionId: number, doctorId: number) {
+    try {
+      console.log(questionId, doctorId);
+      const result = await getQueryManager()
+        .createQueryBuilder(QuestionReactions, "questionReaction")
+        .where(
+          "question_id = :questionId AND user_id = :doctorId AND user_type = 'Doctor'",
+          { questionId, doctorId }
+        )
+        .getRawOne();
+      if (result) {
+        return true;
+      } else {
+        return false;
+      }
     } catch (err: any) {
       throw handleDbException(err);
     }

@@ -29,4 +29,7 @@ export type FilteringObj = {
   name?: string;
   phone?: string;
   specialization?: string;
+  city_id?: number;
+  specialization_id?: number;
+  area_id?: number;
 };

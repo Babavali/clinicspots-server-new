@@ -96,6 +96,7 @@ class LeadRepository {
           form_position: body?.form_position,
           sales_emp_id: body.source === "DIGITAL" ? 18 : 55,
           current_status: STATUSES.OPEN,
+          plan: body?.plan,
           created_at: new Date(),
           updated_at: new Date(),
         })
