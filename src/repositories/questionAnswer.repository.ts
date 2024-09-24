@@ -71,29 +71,42 @@ class QuestionAnswerRepository {
       } else {
         // If no question id is present then create a new question and add author id as guest user id
 
-        const question = await getQueryManager()
-          .createQueryBuilder()
-          .insert()
-          .into(Question)
-          .values({
-            body: body?.body,
-            patient_age: body?.patient_age,
-            patient_gender: body?.patient_gender,
-            source_url: body?.source_url,
-            author_id: 3646,
-            author_type: "User",
-            anonymity: 1,
-            status_id: 3,
-            created_at: new Date(),
-            updated_at: new Date(),
-          })
-          .updateEntity(false)
-          .execute();
-        generateAnswer({
-          id: question.raw.insertId,
-          body: body.body,
-        });
-        return question?.raw?.insertId;
+        const ifAlreadyExisting = await getQueryManager()
+          .createQueryBuilder(Question, "question")
+          .where(
+            "question.patient_age = :patientAge AND question.patient_gender = :patientGender AND question.body = :body",
+            {
+              patientAge: body.patient_age,
+              patientGender: body.patient_gender,
+              body: body.body,
+            }
+          );
+
+        if (!ifAlreadyExisting) {
+          const question = await getQueryManager()
+            .createQueryBuilder()
+            .insert()
+            .into(Question)
+            .values({
+              body: body?.body,
+              patient_age: body?.patient_age,
+              patient_gender: body?.patient_gender,
+              source_url: body?.source_url,
+              author_id: 3646,
+              author_type: "User",
+              anonymity: 1,
+              status_id: 3,
+              created_at: new Date(),
+              updated_at: new Date(),
+            })
+            .updateEntity(false)
+            .execute();
+          generateAnswer({
+            id: question.raw.insertId,
+            body: body.body,
+          });
+          return question?.raw?.insertId;
+        }
       }
     } catch (error: any) {
       handleDbException(error);
