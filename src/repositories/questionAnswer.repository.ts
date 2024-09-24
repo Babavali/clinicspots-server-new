@@ -80,7 +80,8 @@ class QuestionAnswerRepository {
               patientGender: body.patient_gender,
               body: body.body,
             }
-          );
+          )
+          .getRawOne();
 
         if (!ifAlreadyExisting) {
           const question = await getQueryManager()
