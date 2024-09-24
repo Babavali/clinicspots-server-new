@@ -500,7 +500,7 @@ class DoctorService {
           },
           listing_type: pageType,
           title: this.getListingPageTitle(customPage, metaData),
-          page_heading: this.getPageHeading(customPage, metaData),
+          page_heading: this.getPageHeading(metaData),
           description: this.getListingPageDescription(
             customPage,
             metaData,
@@ -1684,25 +1684,18 @@ class DoctorService {
     }
   }
 
-  getPageHeading(customPage: Page | undefined, metaData: MetaData): string {
+  getPageHeading(metaData: MetaData): string {
     try {
-      if (customPage?.meta_data?.page_heading) {
-        const d = new Date();
-        const year = d.getFullYear();
+      let typeText = metaData.type_text;
 
-        return customPage?.meta_data?.page_heading.replace("2023", year);
+      if (metaData?.total && metaData.total >= 10) {
+        return `${metaData.total}+ Best ${typeText} in ${
+          metaData.geo_text ? metaData.geo_text : "& Nearby"
+        } - Updated ${new Date().getFullYear()}`;
       } else {
-        let typeText = metaData.type_text;
-
-        if (metaData?.total && metaData.total >= 10) {
-          return `${metaData.total}+ Best ${typeText} in ${
-            metaData.geo_text ? metaData.geo_text : "& Nearby"
-          } - Updated ${new Date().getFullYear()}`;
-        } else {
-          return `10 Best ${typeText} in ${
-            metaData.geo_text ? metaData.geo_text : "& Nearby"
-          } - Updated ${new Date().getFullYear()}`;
-        }
+        return `10 Best ${typeText} in ${
+          metaData.geo_text ? metaData.geo_text : "& Nearby"
+        } - Updated ${new Date().getFullYear()}`;
       }
     } catch (error: any) {
       throw error;
