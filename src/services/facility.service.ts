@@ -734,12 +734,12 @@ class FacilityService {
               EX: EXPIRY.TWO_DAYS,
             });
 
-            if ((await this.getIsFacilityTranslated(facility.id)) === false) {
-              await this.utilityService.insertUrlToTranslateInRedisCache(
-                xPublicUrl,
-                ENTITY.FACILITY_PROFILE
-              );
-            }
+            // if ((await this.getIsFacilityTranslated(facility.id)) === false) {
+            //   await this.utilityService.insertUrlToTranslateInRedisCache(
+            //     xPublicUrl,
+            //     ENTITY.FACILITY_PROFILE
+            //   );
+            // }
           }
         }
         return facilityResult;
@@ -1684,14 +1684,14 @@ class FacilityService {
             EX: EXPIRY.ONE_DAY,
           });
 
-          if (
-            (await this.getIsFacilityListingTranslated(xPublicUrl)) === false
-          ) {
-            await this.utilityService.insertUrlToTranslateInRedisCache(
-              xPublicUrl,
-              ENTITY.FACILITY_LISTING
-            );
-          }
+          // if (
+          //   (await this.getIsFacilityListingTranslated(xPublicUrl)) === false
+          // ) {
+          //   await this.utilityService.insertUrlToTranslateInRedisCache(
+          //     xPublicUrl,
+          //     ENTITY.FACILITY_LISTING
+          //   );
+          // }
         }
       }
       return result;

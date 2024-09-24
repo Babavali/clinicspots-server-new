@@ -422,12 +422,12 @@ class BlogService {
             EX: EXPIRY.ONE_DAY,
           }
         );
-        if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
-          await this.utilityService.insertUrlToTranslateInRedisCache(
-            xPublicUrl,
-            ENTITY.BLOG
-          );
-        }
+        // if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
+        //   await this.utilityService.insertUrlToTranslateInRedisCache(
+        //     xPublicUrl,
+        //     ENTITY.BLOG
+        //   );
+        // }
       }
       return result;
     } catch (err) {
