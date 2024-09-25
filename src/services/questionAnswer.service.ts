@@ -996,7 +996,7 @@ export default class QuestionAnswerService {
         title: "Ask a Doctor Online FREE Questions on WhatsApp | ClinicSpots",
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
-        robots: this.robots(page, questionAnswers),
+        robots: this.robots(questionAnswers.data.length),
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
@@ -1358,7 +1358,7 @@ export default class QuestionAnswerService {
           ? page.title
           : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
-        robots: this.robots(page, questionAnswers),
+        robots: this.robots(questionAnswers.data.length),
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
@@ -1439,17 +1439,14 @@ export default class QuestionAnswerService {
     }
   }
 
-  robots(customPage: Page | undefined, doctors) {
-    if (process.env.NODE_ENV !== "production") {
+  robots(length: number): string {
+    if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    if (customPage?.meta_data?.robots) {
-      return customPage.meta_data.robots;
+    if (length < 4) {
+      return "nofollow, noindex";
     }
 
-    if (doctors?.data?.length >= 4) {
-      return "follow, index";
-    }
-    return "nofollow, noindex";
+    return "follow, index";
   }
 }
