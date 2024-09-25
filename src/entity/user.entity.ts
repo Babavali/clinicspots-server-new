@@ -36,9 +36,6 @@ export class User {
   last_email_sent_at!: Date;
 
   @Column()
-  date_of_birth!: string;
-
-  @Column()
   gender!: string;
 
   @Column()
