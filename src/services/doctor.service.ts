@@ -505,7 +505,7 @@ class DoctorService {
             metaData,
             pageType
           ),
-          robots: this.robots(pageOptionsDto, customPage, doctors),
+          robots: this.robots(customPage, doctors.data.length),
           canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
@@ -1721,18 +1721,14 @@ class DoctorService {
     }
   }
 
-  robots(
-    _pageOptionsDto: PageOptionsDto,
-    customPage: Page | undefined,
-    doctors: { data: {}[] }
-  ): string {
+  robots(customPage: Page | undefined, length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-    if (doctors?.data?.length < 4) {
+    if (length < 4) {
       return "nofollow, noindex";
     }
 
@@ -2396,7 +2392,8 @@ class DoctorService {
         if (review_limit) {
           redisKey += `:${ASSISTED_KEYS.REVIEW_LIMIT}#${review_limit}`;
         }
-
+        let reviews: any;
+        let blogsReviewed: any;
         const cacheResults = await redisClient.get(redisKey);
         await this.utilityService.updateViewCountInRedisCache(
           doctor.id,
@@ -2505,7 +2502,11 @@ class DoctorService {
             await this.doctorRepo.getDoctorSpecializations(doctor?.id);
 
           const services = await this.doctorRepo.getDoctorServices(doctor?.id);
-          let reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
+          reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
+          blogsReviewed = await this.doctorRepo.getBlogsReviewedByDoctor(
+            doctor?.id,
+            blog_limit
+          );
           const serializedDoctor: any = {
             id: doctor?.id,
             full_name: doctor?.middle_name
@@ -2625,6 +2626,14 @@ class DoctorService {
             keyword: customPage?.meta_data?.keywords
               ? customPage.meta_data.keywords.join()
               : "",
+            robots: this.robots(
+              customPage,
+              review_limit && !blog_limit
+                ? blogsReviewed.length
+                : blog_limit && !review_limit
+                ? reviews.length
+                : 5
+            ),
             contact_number: doctor?.promotion
               ? doctor?.phone
               : "+91-8451897419",
@@ -3077,6 +3086,7 @@ class DoctorService {
   ) {
     try {
       let customPage = page;
+      let doctorAnswers: any;
       const doctor = await this.doctorRepo.getDoctorBySlug(doctorSlug);
       if (!doctor?.id) {
         throw new NotFound({ message: "Doctor not found or published" });
@@ -3152,7 +3162,7 @@ class DoctorService {
           ? await this.convertYearToNumber(experience?.ended_at)
           : null;
       }
-
+      doctorAnswers = await this.getAnswersOfDoctor(doctor?.id);
       let result: any = {
         id: doctor?.id,
         full_name: doctor?.middle_name
@@ -3177,7 +3187,7 @@ class DoctorService {
         calling_number: doctor?.phones[0] || null,
         emails: doctor?.emails[0] || null,
         phones: doctor?.phones[0] || null,
-        answers: await this.getAnswersOfDoctor(doctor?.id),
+        answers: doctorAnswers,
         memberships: doctor?.memberships[0] ? doctor?.memberships : [],
         awards: doctor?.awards[0]?.name ? doctor?.awards : [],
         registrations: doctor?.registrations[0]?.registration_number
@@ -3218,6 +3228,7 @@ class DoctorService {
           facilities[0]?.name
         ),
         canonical_url: getCanonicalUrl(xPublicUrl),
+        robots: this.robots(customPage, doctorAnswers.length),
         lead_form_source: leadFormSource,
         keyword: !customPage?.meta_data["keywords"]
           ? ""

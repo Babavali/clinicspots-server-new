@@ -247,7 +247,7 @@ class DoctorController {
         req?.params?.doctor_slug,
         req.device.type,
         req.query.lang_code as string,
-        3,
+        4,
         undefined,
         undefined
       );

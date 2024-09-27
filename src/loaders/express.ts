@@ -14,7 +14,7 @@ import cls from "../plugins/cls";
 import { NextFunction } from "connect";
 import { isCelebrateError } from "celebrate";
 import { ResponseStatus } from "../utils/responses.util";
-
+import client from "prom-client"; // Prometheus client
 function errorHandling(
   err: any,
   _req: Request,
@@ -79,6 +79,16 @@ export default ({ app }: { app: Application }) => {
   // Middleware that transforms the raw string of req.body into json
   app.use(bodyParser.json());
   app.use(device.capture());
+  client.collectDefaultMetrics();
+
+  app.get("/metrics", async (_req, res) => {
+    try {
+      res.set("Content-Type", client.register.contentType);
+      res.end(await client.register.metrics());
+    } catch (ex) {
+      res.status(500).end(ex);
+    }
+  });
 
   // Helps set request scoped properties or methods.
   // Every request has it's own scoped preventing cross request population of values.

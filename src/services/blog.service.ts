@@ -142,20 +142,21 @@ class BlogService {
         },
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
-        robots: this.robots(blogs.meta),
+        robots: this.robots(blogs.data.length),
       };
     } catch (error) {
       throw error;
     }
   }
 
-  robots(meta) {
+  robots(length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    if (meta.page > meta.page_count) {
+    if (length < 4) {
       return "nofollow, noindex";
     }
+
     return "follow, index";
   }
 
