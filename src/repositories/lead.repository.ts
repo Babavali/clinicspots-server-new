@@ -217,6 +217,7 @@ class LeadRepository {
         .select([
           "lead.id AS id",
           "lead.enquirer_name AS name",
+          "lead.enquirer_email AS email",
           "lead.enquirer_phone AS phone",
           "lead.message AS message",
           "lead.source_url AS source_url",
@@ -224,7 +225,7 @@ class LeadRepository {
           "specialization.name AS specialization",
           "service.name AS service",
           "country.name AS country_name",
-          "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
+          "lead.created_at AS created_at",
           "city.name AS city_name",
         ])
         .leftJoin(Category, "category", "category.id = lead.category_id")
