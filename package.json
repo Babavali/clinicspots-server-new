@@ -27,6 +27,7 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@elastic/elasticsearch": "^8.15.0",
     "@iamtraction/google-translate": "^2.0.1",
     "@joi/date": "^2.1.0",
     "@treblle/express": "^0.0.7",

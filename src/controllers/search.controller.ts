@@ -21,6 +21,8 @@ class SearchController {
     this.searchQuestions = this.searchQuestions.bind(this);
     this.searchSpecializations = this.searchSpecializations.bind(this);
     this.searchCities = this.searchCities.bind(this);
+    this.elasticSearch = this.elasticSearch.bind(this);
+    this.uploadDataElasticSearch = this.uploadDataElasticSearch.bind(this);
   }
 
   async search(req: CustomRequest, res: Response) {
@@ -198,6 +200,33 @@ class SearchController {
       const keyword = req.query?.keyword;
 
       const result = await this.searchService.searchCities(keyword as string);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async elasticSearch(req: CustomRequest, res: Response) {
+    try {
+      const keyword = req.query?.keyword;
+      const result = await this.searchService.elasticSearch(keyword as string);
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async uploadDataElasticSearch(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.searchService.uploadDataElasticSearch();
       return sendResponse(
         res,
         { success: true, data: result },

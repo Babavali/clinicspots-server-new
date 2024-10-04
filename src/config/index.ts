@@ -90,4 +90,9 @@ export default {
   msg91: {
     authKey: process.env.MSG91_AUTH_KEY,
   },
+
+  elastic_search: {
+    end_point: process.env.ELASTIC_SEARCH_END_POINT,
+    api_key: process.env.ELASTIC_SEARCH_API_KEY,
+  },
 };

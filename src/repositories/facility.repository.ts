@@ -1968,6 +1968,32 @@ class FacilityRepository {
     }
   }
 
+  async getAllFacilities() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facility.name AS name",
+          "facility.type AS type",
+          "city.name AS city_name",
+          "slug.slug AS slug",
+          "area.name AS area_name",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+        )
+        .leftJoin("facility.city", "city", "city.id = facility.city_id")
+        .leftJoin("facility.area", "area", "area.id = facility.area_id")
+        .where("facility.status_id = 1")
+        .getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
   // async getFacilityActionables(
   //   facilityId: number,
   //   buttonType: string,

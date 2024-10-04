@@ -1189,6 +1189,26 @@ class CategoryRepository {
       handleDbException(error);
     }
   }
+
+  async getAllCategories() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type = 'Category'"
+        )
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default CategoryRepository;

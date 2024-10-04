@@ -2464,6 +2464,32 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
+
+  async getAllDoctors() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Doctor, "doctor")
+        .select([
+          "doctor.id AS id",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+          "city.name AS city_name",
+          "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+        )
+        .leftJoin("doctor.city", "city", "city.id = doctor.city_id")
+        .where("doctor.status_id = 1")
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default DoctorRepository;

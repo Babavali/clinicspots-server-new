@@ -620,6 +620,26 @@ class SpecializationRepository {
       handleDbException(error);
     }
   }
+
+  async getAllSpecializations() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Specialization, "specialization")
+        .select([
+          "specialization.id AS id",
+          "specialization.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = specialization.id AND slug.sluggable_type = 'Specialization'"
+        )
+        .getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default SpecializationRepository;

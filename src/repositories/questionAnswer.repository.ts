@@ -1127,6 +1127,24 @@ class QuestionAnswerRepository {
       throw handleDbException(err);
     }
   }
+
+  async getAllQuestions() {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select([
+          "question.id AS id",
+          "question.title AS title",
+          "question.body AS body",
+          "question.patient_age AS patient_age",
+          "question.patient_gender AS patient_gender",
+        ])
+        .where("question.status_id = 1")
+        .getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
 }
 
 export default QuestionAnswerRepository;
