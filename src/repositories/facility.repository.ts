@@ -216,6 +216,7 @@ class FacilityRepository {
             .createQueryBuilder(DoctorVisit, "docVisit")
             .select([
               "doctor.id AS id",
+              "doctor.title_name AS title_name",
               "doctor.first_name AS first_name",
               "doctor.last_name AS last_name",
               "doctor.website AS url",
@@ -535,6 +536,7 @@ class FacilityRepository {
           .select([
             "doctor.id AS id",
             "doctor.first_name AS first_name",
+            "doctor.title_name AS title_name",
             "doctor.last_name AS last_name",
             "doctor.website AS url",
             "doctor.info AS info",
