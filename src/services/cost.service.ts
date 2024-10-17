@@ -1659,7 +1659,7 @@ class CostService {
                 doctor.firstName +
                 " " +
                 doctor.lastName
-              }`,
+              }`.trim(),
               slug: `${doctor.doc_slug}`,
               url: `/doctor/${doctor.doc_slug}`,
               bio: `${doctor.doctor_bio}`,

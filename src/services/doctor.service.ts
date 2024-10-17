@@ -392,8 +392,8 @@ class DoctorService {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
               full_name: doctor?.middle_name
-                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
+                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
               slug: doctor?.doctorSlug,
               city: { id: doctor?.city_id, name: doctor?.city_name },
               url: `/doctor/${doctor?.doctorSlug}`,
@@ -1205,7 +1205,8 @@ class DoctorService {
                   body: question.answer_body,
                   author: {
                     author_type: question.answer_author_type,
-                    full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+                    full_name:
+                      `${question?.title_name} ${question?.first_name} ${question?.last_name}`.trim(),
                     display_picture: {
                       url: getImageUrl(
                         question?.media_name,
@@ -2490,8 +2491,8 @@ class DoctorService {
           const serializedDoctor: any = {
             id: doctor?.id,
             full_name: doctor?.middle_name
-              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
+              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
             slug: doctorSlug,
             url: `/doctor/${doctorSlug}`,
             gender: doctor?.gender,
