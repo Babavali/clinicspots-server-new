@@ -48,6 +48,7 @@ import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
+import { DoctorListingTranslationTest } from "../entity/doctorListingTranslationTest.entity";
 
 type MetaData = {
   service?: string;
@@ -606,7 +607,7 @@ class DoctorService {
         if (docId) {
           doc = await freegetQueryManager()
             .createQueryBuilder(
-              DoctorListingTranslation,
+              DoctorListingTranslationTest,
               "doctorListingTranslation"
             )
             .select(["doctorListingTranslation.translation AS translation"])
@@ -621,7 +622,7 @@ class DoctorService {
         } else if (url) {
           doc = await freegetQueryManager()
             .createQueryBuilder(
-              DoctorListingTranslation,
+              DoctorListingTranslationTest,
               "doctorListingTranslation"
             )
             .select(["doctorListingTranslation.translation AS translation"])
