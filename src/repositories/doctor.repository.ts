@@ -835,6 +835,9 @@ class DoctorRepository {
         if (ResultedDoctorIds.length > 0) {
           for (let i = 0; i < ResultedDoctorIds.length; i++) {
             const redisKey = `${REDIS_KEYS.DOCTOR_LISTING}:${ASSISTED_KEYS.DOCTOR_ID}#${ResultedDoctorIds[i]}}`;
+            if (isNew == 1) {
+              await redisClient.del(redisKey);
+            }
             const cacheResults = await redis.get(redisKey);
             let doctor;
 
