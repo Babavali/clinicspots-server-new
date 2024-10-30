@@ -238,35 +238,35 @@ class DoctorService {
               xPublicUrl,
               pageOptionsDto.page
             );
-            doctor.memberships = [...new Set(doctor.memberships)];
-            doctor.educationsArr = [...new Set(doctor.educationsArr)];
+            //doctor.memberships = [...new Set(doctor.memberships)];
+            //doctor.educationsArr = [...new Set(doctor.educationsArr)];
 
-            doctor.experience = _.uniqBy(
-              doctor?.experience,
-              (obj: {
-                role: string;
-                organization: string;
-                started_at: string;
-                ended_at: string;
-              }) => obj.organization
-            ).map((experience) => {
-              return {
-                role: experience.role,
-                organization: experience.organization,
-                started_at: experience.started_at,
-                ended_at: experience.ended_at,
-              };
-            });
+            // doctor.experience = _.uniqBy(
+            //   doctor?.experience,
+            //   (obj: {
+            //     role: string;
+            //     organization: string;
+            //     started_at: string;
+            //     ended_at: string;
+            //   }) => obj.organization
+            // ).map((experience) => {
+            //   return {
+            //     role: experience.role,
+            //     organization: experience.organization,
+            //     started_at: experience.started_at,
+            //     ended_at: experience.ended_at,
+            //   };
+            // });
 
-            doctor.awards = _.uniqBy(
-              doctor?.awards,
-              (obj: { name: string; year: string }) => obj.name
-            ).map((award) => {
-              return {
-                name: award.name,
-                year: award.year,
-              };
-            });
+            // doctor.awards = _.uniqBy(
+            //   doctor?.awards,
+            //   (obj: { name: string; year: string }) => obj.name
+            // ).map((award) => {
+            //   return {
+            //     name: award.name,
+            //     year: award.year,
+            //   };
+            // });
 
             doctor.facilities = _.uniqBy(
               doctor?.facilities,
@@ -327,21 +327,21 @@ class DoctorService {
               })
             );
 
-            doctor.registrations = _.uniqBy(
-              Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
-              (obj: { registration_number: string }) => obj.registration_number
-            );
+            // doctor.registrations = _.uniqBy(
+            //   Array.isArray(doctor?.registrations) ? doctor?.registrations : [],
+            //   (obj: { registration_number: string }) => obj.registration_number
+            // );
 
-            for (const registration of doctor?.registrations || []) {
-              if (
-                typeof registration === "object" &&
-                registration.year_registered
-              ) {
-                registration.year_registered = await this.convertYearToNumber(
-                  registration.year_registered
-                );
-              }
-            }
+            // for (const registration of doctor?.registrations || []) {
+            //   if (
+            //     typeof registration === "object" &&
+            //     registration.year_registered
+            //   ) {
+            //     registration.year_registered = await this.convertYearToNumber(
+            //       registration.year_registered
+            //     );
+            //   }
+            // }
             const rating: {
               average_rating: number;
               rating_count: number;
@@ -397,10 +397,10 @@ class DoctorService {
               slug: doctor?.doctorSlug,
               city: { id: doctor?.city_id, name: doctor?.city_name },
               url: `/doctor/${doctor?.doctorSlug}`,
-              bio: null,
-              registrations: doctor?.registrations[0]?.registration_number
-                ? doctor?.registrations
-                : [],
+              //bio: null,
+              // registrations: doctor?.registrations[0]?.registration_number
+              //   ? doctor?.registrations
+              //   : [],
               text_info: doctor?.custom_page_meta?.text_info,
               // TODO (Cache and make it more optimize)
               auto_text_info: await this.getDoctorTextInfo(doctor),
@@ -423,14 +423,14 @@ class DoctorService {
                 : {},
               calling_number: doctor?.phone || doctor?.docPhone || null,
               whatsapp_number: doctor?.whatsapp_number || null,
-              memberships:
-                doctor?.memberships?.length > 0 ? doctor?.memberships : [],
+              // memberships:
+              //   doctor?.memberships?.length > 0 ? doctor?.memberships : [],
               emails: doctor?.email || null,
-              educations:
-                doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
+              // educations:
+              //   doctor?.educationsArr?.length > 0 ? doctor.educationsArr : [],
               experience: this.getDoctorExperience(doctor?.start_year),
-              experiences:
-                doctor?.experience.length > 0 ? doctor.experience : [],
+              // experiences:
+              //   doctor?.experience.length > 0 ? doctor.experience : [],
               specializations: await this.fetchDoctorSpecializations(doctor.id),
               services: null,
               facilities:
