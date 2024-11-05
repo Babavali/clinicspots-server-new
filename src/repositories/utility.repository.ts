@@ -41,6 +41,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
