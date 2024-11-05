@@ -394,8 +394,8 @@ class DoctorService {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
               full_name: doctor?.middle_name
-                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
+                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
               slug: doctor?.doctorSlug,
               city: { id: doctor?.city_id, name: doctor?.city_name },
               url: `/doctor/${doctor?.doctorSlug}`,
@@ -873,26 +873,27 @@ class DoctorService {
               service_ids = await this.categoryRepo.getServiceIdsByCategoryIds([
                 categoryId,
               ]);
+            if (service_ids.length > 0 && countryOrCityId) {
+              const costPages = await getQueryManager()
+                .createQueryBuilder(Cost, "cost")
+                .select(["cost_page_id", "avg", "page.url", "service.name"])
+                .where("cost.costable_id IN (:...service_ids)", { service_ids })
+                .andWhere("costable_type = 'Service'")
+                .andWhere(
+                  "location_type = 'City' and location_id = :countryOrCityId",
+                  { countryOrCityId }
+                )
+                .innerJoin(Page, "page", "page.id = cost.cost_page_id")
+                .innerJoin(Service, "service", "service.id = cost.costable_id")
+                .limit(10)
+                .getRawMany();
 
-            const costPages = await getQueryManager()
-              .createQueryBuilder(Cost, "cost")
-              .select(["cost_page_id", "avg", "page.url", "service.name"])
-              .where("cost.costable_id IN (:...service_ids)", { service_ids })
-              .andWhere("costable_type = 'Service'")
-              .andWhere(
-                "location_type = 'City' and location_id = :countryOrCityId",
-                { countryOrCityId }
-              )
-              .innerJoin(Page, "page", "page.id = cost.cost_page_id")
-              .innerJoin(Service, "service", "service.id = cost.costable_id")
-              .limit(10)
-              .getRawMany();
-
-            if (costPages.length > 2) {
-              for (let i = 0; i < costPages.length; i++) {
-                result.links[
-                  `${costPages[i].service_name} - $${costPages[i].avg}`
-                ] = costPages[i].page_url;
+              if (costPages.length > 2) {
+                for (let i = 0; i < costPages.length; i++) {
+                  result.links[
+                    `${costPages[i].service_name} - $${costPages[i].avg}`
+                  ] = costPages[i].page_url;
+                }
               }
             }
           }
@@ -1204,7 +1205,8 @@ class DoctorService {
                   body: question.answer_body,
                   author: {
                     author_type: question.answer_author_type,
-                    full_name: `${question?.title_name} ${question?.first_name} ${question?.last_name}`,
+                    full_name:
+                      `${question?.title_name} ${question?.first_name} ${question?.last_name}`.trim(),
                     display_picture: {
                       url: getImageUrl(
                         question?.media_name,
@@ -2510,8 +2512,8 @@ class DoctorService {
           const serializedDoctor: any = {
             id: doctor?.id,
             full_name: doctor?.middle_name
-              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
+              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
             slug: doctorSlug,
             url: `/doctor/${doctorSlug}`,
             gender: doctor?.gender,
@@ -3344,9 +3346,9 @@ class DoctorService {
         breadcrumbs[
           doctor.specializations[0].name + " in " + doctor.city.name
         ] = "/" + doctor.specializations[0].slug + "/" + doctor.city.slug;
-        breadcrumbs[doctor.full_name] = doctor.slug;
+        breadcrumbs[doctor.full_name] = `/${doctor.slug}`;
       } else {
-        breadcrumbs[doctor.full_name] = doctor.slug;
+        breadcrumbs[doctor.full_name] = `/${doctor.slug}`;
       }
 
       return breadcrumbs;

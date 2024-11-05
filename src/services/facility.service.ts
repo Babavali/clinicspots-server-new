@@ -134,6 +134,7 @@ class FacilityService {
         doctors.data = doctors.data.map((obj) => {
           return {
             ..._.omit(obj, [
+              "title_name",
               "first_name",
               "last_name",
               "specializations",
@@ -152,7 +153,8 @@ class FacilityService {
               ? this.getDoctorExperience(obj.start_year)
               : null,
             availability: this.getAvailabilityAttribute(obj?.visiting_hours),
-            full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
+            full_name:
+              `${obj?.title_name} ${obj?.first_name} ${obj?.last_name}`.trim(),
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
@@ -1148,6 +1150,7 @@ class FacilityService {
                 doctor.visiting_hours
               ),
               ..._.omit(doctor, [
+                "title_name",
                 "first_name",
                 "last_name",
                 "specializations",
@@ -1156,7 +1159,8 @@ class FacilityService {
                 "visiting_hours",
                 "availability",
               ]),
-              full_name: `Dr. ${doctor.first_name} ${doctor.last_name}`.trim(),
+              full_name:
+                `${doctor.title_name} ${doctor.first_name} ${doctor.last_name}`.trim(),
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {

@@ -215,9 +215,12 @@ export default class QuestionAnswerService {
           title: question?.title
             ? `${question.title.substring(0, 65)} | ClinicSpots`
             : `${question.body.substring(0, 65)} | ClinicSpots`,
-          description: answersArr[0]?.body
-            ?.replace(/\n/g, " ")
-            .substring(0, 155),
+          description: question.body
+            ?.replace(/<\/?[^>]+(>|$)/g, "") // Removes HTML tags
+            .replace(/\n/g, " ") // Replaces newlines with spaces
+            .replace(/\s+/g, " ") // Replaces multiple spaces with a single space
+            .trim() // Removes leading and trailing spaces
+            .substring(0, 155), // Trims to 155 characters (if shorter, it stays as-is)
           canonical_url: getCanonicalUrl(xPublicUrl),
           breadcrumbs: {
             Home: "/",
