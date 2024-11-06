@@ -3840,12 +3840,10 @@ class DoctorService {
 
   async getDoctorLeadDistribution(
     doctorKey: string,
-    filteringObj: FilteringObj,
-    pageOptionsDto: PageOptionsDto
+    filteringObj: FilteringObj | undefined
   ) {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
-
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
         doctor.doctor_id
       );
@@ -3854,12 +3852,7 @@ class DoctorService {
 
       if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
         const doctorUrls = doctorListedUrls.url;
-        leads = await this.getDoctorLeads(
-          doctorUrls,
-          pageOptionsDto,
-          filteringObj,
-          doctor
-        );
+        leads = await this.getDoctorLeads(doctorUrls, filteringObj, doctor);
       }
       //   leads.sort(
       //     (a, b) =>
@@ -3875,10 +3868,7 @@ class DoctorService {
       //   );
       //   leads = new PageDto(leads, pageMetaDto);
       // }
-      return {
-        ...leads,
-        leads_count: leads?.data.length,
-      };
+      return leads;
     } catch (error: any) {
       throw error;
     }
@@ -3886,7 +3876,6 @@ class DoctorService {
 
   async getDoctorLeads(
     urls: string[],
-    pageOptionsDto,
     filteringObj?: FilteringObj,
     doctorObj?
   ) {
@@ -4080,7 +4069,7 @@ class DoctorService {
 
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
-        pageOptionsDto,
+        undefined,
         filteringObj
       );
       //leads.push(...urlLeads);
