@@ -86,7 +86,7 @@ export default async ({ app }: { app: Application }) => {
     });
 
     cron.schedule("59 11 * * *", () => {
-      // Send Allo Health Leads at 11:59 AM
+      //? Send Allo Health Leads at 11:59 AM
       sendAlloHealthLeads();
       Logger.info("Sending Leads to Allo Health....................!");
     });
