@@ -3862,7 +3862,7 @@ class DoctorService {
   async getDoctorLeadDistribution(
     doctorKey: string,
     filteringObj: FilteringObj,
-    pageOptionsDto: PageOptionsDto
+    pageOptionsDto: PageOptionsDto | undefined
   ) {
     try {
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
