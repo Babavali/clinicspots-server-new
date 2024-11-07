@@ -64,35 +64,43 @@ export async function sendAlloHealthLeads() {
     };
     const leadsData1 = await doctorService.getDoctorLeadDistribution(
       "d2732efd-effc-412e-8abf-87e8b1f7ee99",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData2 = await doctorService.getDoctorLeadDistribution(
       "f8993a18-232f-43ab-b42e-341ba8d835c8",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData3 = await doctorService.getDoctorLeadDistribution(
       "d3dfeaeb-8c90-454e-98c9-bfb9e2f715c7",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData4 = await doctorService.getDoctorLeadDistribution(
       "04e6b962-946e-4f04-a8db-f7ebb31ccb58",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData5 = await doctorService.getDoctorLeadDistribution(
       "30b10493-9bc3-4b03-9446-5b9c73a04043",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData6 = await doctorService.getDoctorLeadDistribution(
       "9ce3eb47-6b3f-4ebb-b9b2-6442444e99b2",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData7 = await doctorService.getDoctorLeadDistribution(
       "0d842dce-b29a-47c0-b0e6-49580e0060ac",
-      filteringObj
+      filteringObj,
+      undefined
     );
     const leadsData8 = await doctorService.getDoctorLeadDistribution(
       "068a9fa1-3778-4af9-876a-94fba7eb4ce6",
-      filteringObj
+      filteringObj,
+      undefined
     );
     let leads = [
       ...leadsData1,
