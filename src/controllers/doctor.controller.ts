@@ -198,7 +198,7 @@ class DoctorController {
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+        perPage: parseInt(req.query?.per_page as string, 10) || 5,
       });
       const result = await this.doctorService.getDoctorLeadDistribution(
         req?.params?.key,

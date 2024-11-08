@@ -175,7 +175,7 @@ class UtilityRepository {
     customUrls?: any
   ) {
     try {
-      let viewQB = getQueryManager()
+      let viewQB = freegetQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })

@@ -94,7 +94,7 @@ class LeadRepository {
           //@ts-ignore
           city_id: cityId || null,
           form_position: body?.form_position,
-          sales_emp_id: body.source === "DIGITAL" ? 18 : 55,
+          sales_emp_id: body.source === "DIGITAL" ? undefined : 55,
           current_status: STATUSES.OPEN,
           plan: body?.plan,
           created_at: new Date(),
@@ -218,6 +218,7 @@ class LeadRepository {
           "lead.id AS id",
           "lead.enquirer_name AS name",
           "lead.enquirer_phone AS phone",
+          "lead.enquirer_email AS email",
           "lead.message AS message",
           "lead.source_url AS source_url",
           "category.name AS category",
