@@ -22,6 +22,7 @@ import {
   Specialization,
   SpecializationOwner,
   View,
+  Page,
 } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
@@ -40,6 +41,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { PageSlug } from "../entity/pageSlug.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -172,7 +174,8 @@ class UtilityRepository {
     type: string,
     filteringObj?: FilteringObj | null,
     url?: string | null,
-    customUrls?: any
+    customUrls?: any,
+    filteredUrls?: any
   ) {
     try {
       let viewQB = freegetQueryManager()
@@ -184,14 +187,12 @@ class UtilityRepository {
         })
         .andWhere("view.type = :type", { type });
 
-      let startDate;
-      let endDate;
       if (filteringObj?.date) {
-        startDate = moment(filteringObj.date)
+        let startDate = moment(filteringObj.date)
           .startOf("month")
           // .subtract(1, "days")
           .format("YYYY-MM-DD HH:mm:ss");
-        endDate = moment(filteringObj.date)
+        let endDate = moment(filteringObj.date)
           .endOf("month")
           .format("YYYY-MM-DD HH:mm:ss");
         // } else {
@@ -206,6 +207,18 @@ class UtilityRepository {
           .andWhere(`view.date <= '${endDate}'`);
       }
 
+      if (filteringObj?.start_date) {
+        let startDate = moment(filteringObj.start_date).startOf("month");
+
+        viewQB = viewQB.andWhere(`view.date >= '${startDate}'`);
+      }
+
+      if (filteringObj?.end_date) {
+        let endDate = moment(filteringObj.end_date).startOf("month");
+
+        viewQB = viewQB.andWhere(`view.date <= '${endDate}'`);
+      }
+
       if (url) {
         viewQB = viewQB.andWhere("view.url =:url", { url });
       }
@@ -214,6 +227,18 @@ class UtilityRepository {
         viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
           customUrls,
         });
+      }
+
+      if (filteringObj?.facility_ids) {
+        if (entityType === "FACILITY") {
+          viewQB = viewQB.andWhere("view.viewable_id IN (:entityIds)", {
+            entityIds: filteringObj.facility_ids,
+          });
+        }
+      }
+
+      if (filteredUrls?.length > 0) {
+        viewQB = viewQB.andWhere("view.url IN (:url)", { url: filteredUrls });
       }
 
       const view = await viewQB.getRawOne();
@@ -787,6 +812,58 @@ class UtilityRepository {
       //}
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async getSlugIdFromSlug(slug: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Slug, "slug")
+        .select([
+          "slug.id AS id",
+          "slug.sluggable_type AS sluggable_type",
+          "slug.sluggable_id AS sluggable_id",
+          "slug.slug AS slug",
+        ])
+        .where("slug.slug = :slug", { slug })
+        .getRawOne();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async addPageSlug(pageId: number, slugId: number | undefined) {
+    try {
+      return getQueryManager()
+        .createQueryBuilder()
+        .insert()
+        .into(PageSlug)
+        .values({
+          page_id: pageId,
+          slug_id: slugId,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .updateEntity(false)
+        .execute();
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async updatePageMetaData(pageId: number, meta_data: any) {
+    try {
+      await getQueryManager()
+        .createQueryBuilder()
+        .update(Page)
+        .set({
+          meta_data,
+          updated_at: new Date(),
+        })
+        .where("id = :pageId", { pageId })
+        .execute();
+    } catch (error: any) {
+      handleDbException(error);
     }
   }
 }

@@ -28,6 +28,7 @@ class DoctorController {
     this.getReviewedBlogs = this.getReviewedBlogs.bind(this);
     this.getDoctorActivity = this.getDoctorActivity.bind(this);
     this.getBookAppointmentPage = this.getBookAppointmentPage.bind(this);
+    this.searchListingPages = this.searchListingPages.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -289,6 +290,21 @@ class DoctorController {
       const result = await this.doctorService.getBookAppointmentPage(
         filteringObj,
         pageOptionsDto
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async searchListingPages(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.doctorService.searchListingPages(
+        parseInt(req.params.id as string, 10)
       );
       return sendResponse(
         res,

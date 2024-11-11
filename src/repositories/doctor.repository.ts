@@ -52,6 +52,7 @@ import moment from "moment";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { ProfileEntities } from "../entity/profileEntities.entity";
 import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
+import { PageSlug } from "../entity/pageSlug.entity";
 class DoctorRepository {
   protected locationRepo = container.cradle.locationRepo;
   protected areaRepo = container.cradle.areaRepo;
@@ -1968,11 +1969,11 @@ class DoctorRepository {
         const cacheResults = await redisClient.get(redisKey);
 
         if (cacheResults) {
-          logCacheHit(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+          logCacheHit(ENTITY.DOCTOR, this.getDoctorByUUIDKey.name);
 
           return JSON.parse(cacheResults);
         } else {
-          logCacheMiss(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+          logCacheMiss(ENTITY.DOCTOR, this.getDoctorByUUIDKey.name);
           const result = await getQueryManager()
             .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
             .select([
@@ -2057,19 +2058,97 @@ class DoctorRepository {
   //   }
   // }
 
-  async getDoctorListedUrls(doctorId: number) {
+  async getDoctorListedUrls(doctorId: number, filteringObj?: FilteringObj) {
     try {
       const stringifiedDoctorId = JSON.stringify(doctorId);
       // Now use the doctorId in the SQL query for pages
-      const res = await getQueryManager()
+      const res = getQueryManager()
         .createQueryBuilder(Page, "pages")
         .select("JSON_ARRAYAGG(pages.url) as url")
         .where(
           "JSON_CONTAINS(json_extract(meta_data, '$.ordered_doctors[*].id'), :doctorId)",
           { doctorId: stringifiedDoctorId }
+        );
+
+      if (filteringObj?.specialization_ids?.length) {
+        const specializationIds = filteringObj.specialization_ids
+          .split(",")
+          .map((id) => (typeof id === "string" ? parseInt(id, 10) : id));
+        res.andWhere(
+          "json_extract(meta_data, '$.path_params.specialization_id') IN (:...specializationIds)",
+          { specializationIds }
+        );
+      }
+
+      if (filteringObj?.service_ids?.length) {
+        const serviceIds = filteringObj.service_ids
+          .split(",")
+          .map((id) => (typeof id === "string" ? parseInt(id, 10) : id));
+        res.andWhere(
+          "json_extract(meta_data, '$.path_params.service_id') IN (:...serviceIds)",
+          { serviceIds }
+        );
+      }
+
+      if (filteringObj?.city_ids?.length) {
+        const cityIds = filteringObj.city_ids
+          .split(",")
+          .map((id) => (typeof id === "string" ? parseInt(id, 10) : id));
+        res.andWhere(
+          "json_extract(meta_data, '$.path_params.city_id') IN (:...cityIds)",
+          { cityIds }
+        );
+      }
+
+      if (filteringObj?.area_ids?.length) {
+        const areaIds = filteringObj.area_ids
+          .split(",")
+          .map((id) => (typeof id === "string" ? parseInt(id, 10) : id));
+        res.andWhere(
+          "json_extract(meta_data, '$.path_params.area_id') IN (:...areaIds)",
+          { areaIds }
+        );
+      }
+
+      if (filteringObj?.country_ids?.length) {
+        const countryIds = filteringObj.country_ids
+          .split(",")
+          .map((id) => (typeof id === "string" ? parseInt(id, 10) : id));
+        res.andWhere(
+          "json_extract(meta_data, '$.path_params.country_id') IN (:...countryIds)",
+          { countryIds }
+        );
+      }
+
+      const result = await res.getRawOne();
+      this.utilityService.parseJSONFields(result);
+      return result;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getPageDetailsByDoctorId(doctorId: number) {
+    try {
+      const stringifiedDoctorId = JSON.stringify(doctorId);
+      // Now use the doctorId in the SQL query for pages
+      const res = await getQueryManager()
+        .createQueryBuilder(Page, "pages")
+        .select([
+          "pages.id AS id",
+          "pages.meta_data AS meta_data",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', slug.id, 'slug', slug.slug, 'sluggable_type', slug.sluggable_type,'sluggable_id',slug.sluggable_id)) AS page_slug",
+          "pages.url AS url",
+        ])
+        .leftJoin(PageSlug, "pageSlug", "pageSlug.page_id = pages.id")
+        .leftJoin(Slug, "slug", "slug.id = pageSlug.slug_id")
+        .where(
+          "JSON_CONTAINS(json_extract(meta_data, '$.ordered_doctors[*].id'), :doctorId)",
+          { doctorId: stringifiedDoctorId }
         )
-        .getRawOne();
-      this.utilityService.parseJSONFields(res);
+        .groupBy("pages.id")
+        .getRawMany();
+      res.forEach((obj) => this.utilityService.parseJSONFields(obj));
       return res;
     } catch (error: any) {
       handleDbException(error);
@@ -2123,7 +2202,8 @@ class DoctorRepository {
     buttonType: string | null,
     filteringObj: FilteringObj,
     url?: string | null,
-    customUrls?: any
+    customUrls?: any,
+    filteredUrls?: any
   ) {
     try {
       let actionablesQB = freegetQueryManager()
@@ -2152,6 +2232,14 @@ class DoctorRepository {
           .map((url) => `actionables.url NOT LIKE '%${url}'`)
           .join(" AND ");
         actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
+      }
+
+      if (filteredUrls?.length > 0) {
+        filteredUrls = filteredUrls
+          .map((url) => `actionables.url LIKE '%${url}'`)
+          .join(" OR ");
+
+        actionablesQB = actionablesQB.andWhere(`(${filteredUrls})`);
       }
 
       let startDate;

@@ -14,4 +14,11 @@ export enum FILTERING_OBJECT {
   CITY_ID = "city_id",
   SPECIALIZATION_ID = "specialization_id",
   AREA_ID = "area_id",
+  FACILITY_IDS = "facility_ids",
+  SERVICE_IDS = "service_ids",
+  COUNTRY_IDS = "country_ids",
+  CITY_IDS = "city_ids",
+  SPECIALIZATION_IDS = "specialization_ids",
+  AREA_IDS = "area_ids",
+  PRODUCT_PAGES = "product_pages",
 }

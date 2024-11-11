@@ -24,4 +24,7 @@ router.get("/lead-distribution/:key", docController.getDoctorLeadDistribution);
 
 router.post("/doctor-activity", docController.getDoctorActivity);
 
+//@ts-ignore
+router.get("/:id/listing-pages", docController.searchListingPages);
+
 export default router;

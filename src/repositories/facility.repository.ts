@@ -762,6 +762,13 @@ class FacilityRepository {
         actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
       }
 
+      if (filteringObj.facility_ids) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.entity_id IN (:entityIds)",
+          { entityIds: filteringObj.facility_ids }
+        );
+      }
+
       let startDate;
       let endDate;
       if (filteringObj.date) {

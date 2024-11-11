@@ -51,6 +51,7 @@ class SpecializationRepository {
             .createQueryBuilder(Specialization, "specialization")
             .select([
               "specialization.id AS id",
+              "specialization.name AS spec_name",
               "specialization.adjective AS name",
               "slug.slug AS slug",
             ])

@@ -4482,6 +4482,148 @@ class DoctorService {
     }
   }
 
+  async searchListingPages(doctorId: number) {
+    try {
+      let result = await this.doctorRepo.getPageDetailsByDoctorId(doctorId);
+      let resultArr: any = [];
+      if (result) {
+        result = await Promise.all(
+          result.map(async (page) => {
+            if (page && !page?.meta_data.path_params) {
+              let pageSlug;
+              if (!page.page_slug[0].slug) {
+                const urlSegments = page.url
+                  .split("/")
+                  .filter((ele) => ele != "");
+                let slugIds = await Promise.all(
+                  urlSegments.map(async (segment) => {
+                    return await this.utilityRepo.getSlugIdFromSlug(segment);
+                  })
+                );
+                slugIds = slugIds.filter((slugId) => slugId != null);
+                pageSlug = await Promise.all(
+                  slugIds.map(async (slugId) => {
+                    await this.utilityRepo.addPageSlug(page.id, slugId?.id);
+                    return {
+                      ...slugId,
+                    };
+                  })
+                );
+                page.page_slug = pageSlug;
+              }
+              const areaSlug = page.page_slug.filter(
+                (slug) =>
+                  slug.sluggable_type === _.startCase(ENTITY.AREA.toLowerCase())
+              );
+              const citySlug = page.page_slug.filter(
+                (slug) =>
+                  slug.sluggable_type === _.startCase(ENTITY.CITY.toLowerCase())
+              );
+              const countrySlug = page.page_slug.filter(
+                (slug) =>
+                  slug.sluggable_type ===
+                  _.startCase(ENTITY.COUNTRY.toLowerCase())
+              );
+              const serviceSlug = page.page_slug.filter(
+                (slug) =>
+                  slug.sluggable_type ===
+                  _.startCase(ENTITY.SERVICE.toLowerCase())
+              );
+              const specializationSlug = page.page_slug.filter(
+                (slug) =>
+                  slug.sluggable_type ===
+                  _.startCase(ENTITY.SPECIALIZATION.toLowerCase())
+              );
+              const pathParams = {
+                area_id: areaSlug.length > 0 ? areaSlug[0].sluggable_id : null,
+                city_id: citySlug.length > 0 ? citySlug[0].sluggable_id : null,
+                country_id:
+                  countrySlug.length > 0 ? countrySlug[0].sluggable_id : null,
+                service_id:
+                  serviceSlug.length > 0 ? serviceSlug[0].sluggable_id : null,
+                specialization_id:
+                  specializationSlug.length > 0
+                    ? specializationSlug[0].sluggable_id
+                    : null,
+              };
+              page.meta_data.path_params = pathParams;
+              await this.utilityRepo.updatePageMetaData(
+                page.id,
+                page.meta_data
+              );
+            }
+            resultArr.push(...page.page_slug);
+          })
+        );
+        let specializations = resultArr.filter(
+          (ele) => ele.sluggable_type === "Specialization"
+        );
+        let services = resultArr.filter(
+          (ele) => ele.sluggable_type === "Service"
+        );
+        let countries = resultArr.filter(
+          (ele) => ele.sluggable_type === "Country"
+        );
+        let cities = resultArr.filter((ele) => ele.sluggable_type === "City");
+        let areas = resultArr.filter((ele) => ele.sluggable_type === "Area");
+        specializations = _.uniqBy(specializations, "sluggable_id");
+        specializations = await Promise.all(
+          specializations.map(async (spec) => {
+            console.log(spec.id);
+            const name = (
+              await this.specializationRepo.getSpecializationById(
+                spec.sluggable_id
+              )
+            )?.name;
+            return { ...spec, name };
+          })
+        );
+        services = _.uniqBy(services, "sluggable_id");
+        services = await Promise.all(
+          services.map(async (service) => {
+            console.log(service.id);
+            const name = (
+              await this.serviceRepo.getServiceById(service.sluggable_id)
+            )?.name;
+            return { ...service, name };
+          })
+        );
+        countries = _.uniqBy(countries, "sluggable_id");
+        countries = await Promise.all(
+          countries.map(async (country) => {
+            const name = (
+              await this.countryRepo.getCountryById(country.sluggable_id)
+            )?.name;
+            return { ...country, name };
+          })
+        );
+        cities = _.uniqBy(cities, "sluggable_id");
+        cities = await Promise.all(
+          cities.map(async (city) => {
+            const name = (await this.cityRepo.getCityById(city.sluggable_id))
+              ?.name;
+            return { ...city, name };
+          })
+        );
+        areas = _.uniqBy(areas, "sluggable_id");
+        areas = await Promise.all(
+          areas.map(async (area) => {
+            const name = (
+              await this.countryRepo.getCountryById(area.sluggable_id)
+            )?.name;
+            return { ...area, name };
+          })
+        );
+        return {
+          specialities: [...specializations, ...services],
+          locations: [...countries, ...cities, ...areas],
+        };
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
   /**
    * ---------------------------
    * For Mobile App ------------
