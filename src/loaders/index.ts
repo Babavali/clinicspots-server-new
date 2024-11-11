@@ -53,7 +53,7 @@ export default async ({ app }: { app: Application }) => {
    */
 
   if (process.env.NODE_ENV === "production") {
-    cron.schedule("0 0 * * *", () => {
+    cron.schedule("*/2 * * * *", () => {
       //? Upload sitemap to Nuxt Server (executing every day at midnight)
       uploadSitemapToNuxtServer(
         "https://api.clinicspots.com/api/site/sitemap/xml/zip"
