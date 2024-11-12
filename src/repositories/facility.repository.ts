@@ -718,6 +718,7 @@ class FacilityRepository {
           "JSON_CONTAINS(json_extract(meta_data, '$.ordered_facilities[*].id'), :facilityId)",
           { facilityId: stringifiedFacilityId }
         )
+        .andWhere("pages.is_active = 1")
         .getRawOne();
       this.parseJSONFields(res);
       return res;
