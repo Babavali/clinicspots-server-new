@@ -708,6 +708,70 @@ class FacilityRepository {
     }
   }
 
+  async getAllFacilitiesByOrganisationId(organizationId: number) {
+    try {
+      const redisKey = `${REDIS_KEYS.ORGANIZATION_FACILITIES}:${ASSISTED_KEYS.ORGANIZATION_ID}#${organizationId}`;
+
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const result = await getQueryManager()
+          .createQueryBuilder(Facility, "facility")
+          .select([
+            "facility",
+            "city",
+            // "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+            "facility_city",
+            "facility_area",
+            "media.name AS media",
+            "slug.slug AS slug",
+            "city_slug.slug AS city_slug",
+          ])
+          .leftJoin(
+            "facility.media",
+            "media",
+            "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
+          )
+          .leftJoin(City, "city", "city.id = facility.city_id")
+          .leftJoin(
+            Slug,
+            "city_slug",
+            "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+          )
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+          )
+          .leftJoin(
+            City,
+            "facility_city",
+            "facility_city.id = facility.city_id"
+          )
+          .leftJoin(
+            Area,
+            "facility_area",
+            "facility_area.id = facility.area_id"
+          )
+          .where("facility.organization_id = :organizationId", {
+            organizationId,
+          })
+          .getRawMany();
+        this.parseJSONFields(result);
+        console.log(result);
+
+        // if (result)
+        //   await redisClient.set(redisKey, JSON.stringify(result), {
+        //     EX: EXPIRY.TWO_DAYS,
+        //   });
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getFacilityListedUrls(facilityId: number) {
     try {
       const stringifiedFacilityId = JSON.stringify(facilityId);

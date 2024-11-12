@@ -284,40 +284,47 @@ export default class UtilityService {
         facilityKey
       );
 
-      const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
-        facility.facility_id
-      );
-
-      let leads: any;
-
-      if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
-        const facilityUrls = facilityListedUrls.url.map((url) => {
-          return url;
-        });
-
-        leads = await this.getFacilityLeads(
-          facilityUrls,
-          filteringObj,
-          facility
-        );
-        leads.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        const pageMetaDto = new PageMetaDto({
-          total: leads.length,
-          pageOptionsDto,
-        });
-        leads = leads.slice(
-          pageOptionsDto.skip,
-          pageOptionsDto.skip + pageOptionsDto.perPage
-        );
-        leads = new PageDto(leads, pageMetaDto);
+      if (facility.facility_organization_id) {
+        const allOrganizationFacilities =
+          await this.facilityRepo.getAllFacilitiesByOrganisationId(
+            facility.facility_organization_id
+          );
       }
-      return {
-        ...leads,
-        leads_count: leads.data.length,
-      };
+
+      // const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
+      //   facility.facility_id
+      // );
+
+      // let leads: any;
+
+      // if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+      //   const facilityUrls = facilityListedUrls.url.map((url) => {
+      //     return url;
+      //   });
+
+      //   leads = await this.getFacilityLeads(
+      //     facilityUrls,
+      //     filteringObj,
+      //     facility
+      //   );
+      //   leads.sort(
+      //     (a, b) =>
+      //       new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      //   );
+      //   const pageMetaDto = new PageMetaDto({
+      //     total: leads.length,
+      //     pageOptionsDto,
+      //   });
+      //   leads = leads.slice(
+      //     pageOptionsDto.skip,
+      //     pageOptionsDto.skip + pageOptionsDto.perPage
+      //   );
+      //   leads = new PageDto(leads, pageMetaDto);
+      // }
+      // return {
+      //   ...leads,
+      //   leads_count: leads.data.length,
+      // };
     } catch (error: any) {
       throw error;
     }
