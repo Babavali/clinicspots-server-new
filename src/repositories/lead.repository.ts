@@ -219,6 +219,7 @@ class LeadRepository {
           "lead.enquirer_name AS name",
           "lead.enquirer_email AS email",
           "lead.enquirer_phone AS phone",
+          "lead.enquirer_email AS email",
           "lead.message AS message",
           "lead.source_url AS source_url",
           "category.name AS category",
