@@ -44,6 +44,7 @@ export default class UtilityService {
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected doctorService = container.cradle.doctorService;
 
   async getFacilitySlots(facilityId, docId) {
     try {
@@ -284,12 +285,71 @@ export default class UtilityService {
         facilityKey
       );
 
+      const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
+        facility.facility_id
+      );
+
+      let leads: any;
+
+      if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+        const facilityUrls = facilityListedUrls.url.map((url) => {
+          return url;
+        });
+
+        leads = await this.getFacilityLeads(
+          facilityUrls,
+          filteringObj,
+          facility
+        );
+        leads.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        const pageMetaDto = new PageMetaDto({
+          total: leads.length,
+          pageOptionsDto,
+        });
+        leads = leads.slice(
+          pageOptionsDto.skip,
+          pageOptionsDto.skip + pageOptionsDto.perPage
+        );
+        leads = new PageDto(leads, pageMetaDto);
+      }
+      return {
+        ...leads,
+        leads_count: leads.data.length,
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getOrganizationLeadDistribution(
+    facilityKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      const facility = await this.facilityRepo.getFacilityByUUIDKey(
+        facilityKey
+      );
+
       if (facility.facility_organization_id) {
         const allOrganizationFacilities =
           await this.facilityRepo.getAllFacilitiesByOrganisationId(
             facility.facility_organization_id
           );
       }
+      const leadsData1 = await this.doctorService.getDoctorLeadDistribution(
+        "d2732efd-effc-412e-8abf-87e8b1f7ee99",
+        filteringObj,
+        undefined
+      );
+
+      let leads = [...leadsData1];
+      leads = _.uniqBy(leads, "id");
+
+      console.log("CSV creation successful!");
 
       // const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
       //   facility.facility_id

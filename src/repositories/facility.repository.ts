@@ -719,41 +719,11 @@ class FacilityRepository {
       } else {
         const result = await getQueryManager()
           .createQueryBuilder(Facility, "facility")
-          .select([
-            "facility",
-            "city",
-            // "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
-            "facility_city",
-            "facility_area",
-            "media.name AS media",
-            "slug.slug AS slug",
-            "city_slug.slug AS city_slug",
-          ])
+          .select(["facility.id AS id", "facilityWidgetKeys.key AS widget_key"])
           .leftJoin(
-            "facility.media",
-            "media",
-            "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
-          )
-          .leftJoin(City, "city", "city.id = facility.city_id")
-          .leftJoin(
-            Slug,
-            "city_slug",
-            "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
-          )
-          .innerJoin(
-            Slug,
-            "slug",
-            "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
-          )
-          .leftJoin(
-            City,
-            "facility_city",
-            "facility_city.id = facility.city_id"
-          )
-          .leftJoin(
-            Area,
-            "facility_area",
-            "facility_area.id = facility.area_id"
+            FacilityWidgetKeys,
+            "facilityWidgetKeys",
+            "facilityWidgetKeys.facility_id = facility.id"
           )
           .where("facility.organization_id = :organizationId", {
             organizationId,

@@ -26,6 +26,11 @@ router.get(
   //@ts-ignore
   utilityController.getFacilityLeadDistribution
 );
+router.get(
+  "/organization-lead-distribution/:key",
+  //@ts-ignore
+  utilityController.getOrganizationLeadDistribution
+);
 //@ts-ignore
 router.post("/translate", utilityController.translate);
 //@ts-ignore
