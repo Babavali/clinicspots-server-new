@@ -791,6 +791,70 @@ class FacilityRepository {
     }
   }
 
+  async getOrganizationFacilityActionables(
+    facilityIds: any,
+    buttonType: string | null,
+    filteringObj: FilteringObj,
+    url?: string | null,
+    customUrls?: any
+  ) {
+    try {
+      let actionablesQB = freegetQueryManager()
+        .createQueryBuilder(Actionables, "actionables")
+        .select("actionables.id")
+        .where(
+          "actionables.entity_id IN (:facilityIds) AND actionables.entity_type = :type",
+          { facilityIds, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
+        );
+
+      if (buttonType) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.button_type = :buttonType",
+          { buttonType }
+        );
+      }
+
+      if (url) {
+        actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
+          url: `%${url}`,
+        });
+      }
+
+      if (customUrls) {
+        customUrls = customUrls
+          .map((url) => `actionables.url NOT LIKE '%${url}'`)
+          .join(" AND ");
+        actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
+      }
+
+      let startDate;
+      let endDate;
+      if (filteringObj.date) {
+        startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+        // } else {
+        //   startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        // }
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
+      }
+      const result = await actionablesQB.getRawMany();
+
+      // result.forEach((obj) => this.parseJSONFields(obj));
+      return result;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getSpecializationsOfFacility(facilityId: number): Promise<string[]> {
     try {
       if (facilityId) {
@@ -2010,6 +2074,25 @@ class FacilityRepository {
   //     handleDbException(error);
   //   }
   // }
+
+  async getFacilityByOrganizationId(id: number, filteringObj: FilteringObj) {
+    try {
+      let fac = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select("facility.id AS id")
+        .where("organization_id = :id", { id });
+
+      if (filteringObj.facility_id) {
+        fac = fac.andWhere("facility.id = :facilityId", {
+          facilityId: filteringObj.facility_id,
+        });
+      }
+
+      return await fac.getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
 }
 
 export default FacilityRepository;

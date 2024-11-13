@@ -1288,4 +1288,20 @@ export default class UtilityService {
       throw err;
     }
   }
+
+  async getOrganizationFacilities(organizationKey: string) {
+    try {
+      return this.utilityRepository.getOrganizationFacilities(organizationKey);
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getDoctorVisitsByFacilityId(facilityId: number) {
+    try {
+      return this.utilityRepository.getDoctorVisitsByFacilityId(facilityId);
+    } catch (err) {
+      throw err;
+    }
+  }
 }

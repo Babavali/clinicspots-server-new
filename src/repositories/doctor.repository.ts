@@ -2467,6 +2467,18 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
+
+  async getDoctorUUIDKeyById(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKey")
+        .select("doctorWidgetKey.key AS widgetkey")
+        .where("doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default DoctorRepository;

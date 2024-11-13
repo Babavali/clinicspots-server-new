@@ -32,4 +32,6 @@ export type FilteringObj = {
   city_id?: number;
   specialization_id?: number;
   area_id?: number;
+  facility_id?: number;
+  doctor_id?: any;
 };

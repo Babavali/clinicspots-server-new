@@ -22,6 +22,7 @@ import {
   Specialization,
   SpecializationOwner,
   View,
+  Area,
 } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
@@ -40,6 +41,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Organization } from "../entity/organisations.entity";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -179,6 +181,64 @@ class UtilityRepository {
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
+        .andWhere("view.viewable_type = :entityType", {
+          entityType: _.startCase(entityType.toLowerCase()),
+        })
+        .andWhere("view.type = :type", { type });
+
+      let startDate;
+      let endDate;
+      if (filteringObj?.date) {
+        startDate = moment(filteringObj.date)
+          .startOf("month")
+          // .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+        // } else {
+        //   startDate = moment()
+        //     .startOf("month")
+        //     // .subtract(1, "days")
+        //     .format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        viewQB = viewQB
+          .andWhere(`view.date >= '${startDate}'`)
+          .andWhere(`view.date <= '${endDate}'`);
+      }
+
+      if (url) {
+        viewQB = viewQB.andWhere("view.url =:url", { url });
+      }
+
+      if (customUrls) {
+        viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
+          customUrls,
+        });
+      }
+
+      const view = await viewQB.getRawOne();
+
+      return view;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getOrgFacilityViewCount(
+    entityIds: any,
+    entityType: string,
+    type: string,
+    filteringObj?: FilteringObj | null,
+    url?: string | null,
+    customUrls?: any
+  ) {
+    try {
+      let viewQB = freegetQueryManager()
+        .createQueryBuilder(View, "view")
+        .select(["SUM(view.count) AS view_count"])
+        .where("view.viewable_id IN (:entityIds)", { entityIds })
         .andWhere("view.viewable_type = :entityType", {
           entityType: _.startCase(entityType.toLowerCase()),
         })
@@ -787,6 +847,64 @@ class UtilityRepository {
       //}
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async getOrganizationIdByUUIDKey(orgKey: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Organization, "org")
+        .select(["id AS id", "name AS name", "about AS about"])
+        .where("widget_key = :key", { key: orgKey })
+        .getRawOne();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getOrganizationFacilities(organizationKey: string) {
+    try {
+      const result = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facility.name AS name",
+          "area.name AS area",
+          "city.name AS city",
+        ])
+        .innerJoin(
+          Organization,
+          "org",
+          "facility.organization_id = org.id AND org.widget_key = :key",
+          { key: organizationKey }
+        )
+        .leftJoin(Area, "area", "area.id = facility.area_id")
+        .leftJoin(City, "city", "city.id = facility.city_id")
+        .getRawMany();
+
+      result.forEach((res) => this.parseJSONFields(res));
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getDoctorVisitsByFacilityId(facilityId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "docVisit")
+        .select([
+          "doctor.id AS id",
+          "doctor.title_name AS title_name",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+        ])
+        .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
+        .where("docVisit.facility_id = :facilityId", { facilityId })
+        .getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 }
