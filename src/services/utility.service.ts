@@ -44,7 +44,6 @@ export default class UtilityService {
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
-  protected doctorService = container.cradle.doctorService;
 
   async getFacilitySlots(facilityId, docId) {
     try {
@@ -334,22 +333,32 @@ export default class UtilityService {
         facilityKey
       );
 
-      if (facility.facility_organization_id) {
+      if (facility.organization_id) {
         const allOrganizationFacilities =
           await this.facilityRepo.getAllFacilitiesByOrganisationId(
-            facility.facility_organization_id
+            facility.organization_id
           );
+
+        const uniqueData = allOrganizationFacilities.map((item) => ({
+          ...item,
+          facilities: item.facilities.filter(
+            (facility, index, self) =>
+              index === self.findIndex((f) => f.id === facility.id)
+          ),
+        }));
+
+        // const getAllDoctorIdsByFacilityIds =
+
+        return uniqueData;
       }
-      const leadsData1 = await this.doctorService.getDoctorLeadDistribution(
-        "d2732efd-effc-412e-8abf-87e8b1f7ee99",
-        filteringObj,
-        undefined
-      );
+      // const leadsData1 = await this.doctorService.getDoctorLeadDistribution(
+      //   "d2732efd-effc-412e-8abf-87e8b1f7ee99",
+      //   filteringObj,
+      //   undefined
+      // );
 
-      let leads = [...leadsData1];
-      leads = _.uniqBy(leads, "id");
-
-      console.log("CSV creation successful!");
+      // let leads = [...leadsData1];
+      // leads = _.uniqBy(leads, "id");
 
       // const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
       //   facility.facility_id
