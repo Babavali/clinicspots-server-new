@@ -33,6 +33,9 @@ class UtilityController {
       this.getAllCategoriesSpecializations.bind(this);
     this.getOrganizationLeadDistribution =
       this.getOrganizationLeadDistribution.bind(this);
+    this.getOrganizationFacilities = this.getOrganizationFacilities.bind(this);
+    this.getDoctorVisitsByFacilityId =
+      this.getDoctorVisitsByFacilityId.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -298,6 +301,36 @@ class UtilityController {
     try {
       const result =
         await this.utilityService.getAllCategoriesSpecializations();
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getOrganizationFacilities(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getOrganizationFacilities(
+        req.params.key
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorVisitsByFacilityId(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getDoctorVisitsByFacilityId(
+        parseInt(req.params.id as string, 10)
+      );
       return sendResponse(
         res,
         { success: true, data: result },

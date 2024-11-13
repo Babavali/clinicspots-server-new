@@ -47,5 +47,15 @@ router.get(
   //@ts-ignore
   utilityController.getAllCategoriesSpecializations
 );
+router.get(
+  "/organization-facilities/:key",
+  //@ts-ignore
+  utilityController.getOrganizationFacilities
+);
+router.get(
+  "/organization-doctors/:id",
+  //@ts-ignore
+  utilityController.getDoctorVisitsByFacilityId
+);
 
 export default router;
