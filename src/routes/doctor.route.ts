@@ -25,7 +25,7 @@ router.get(
 );
 
 // Routes unrelated to doctor_slug
-router.get("/doctor-analytics/:doctorId", docController.getDoctorAnalytics);
+router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);
 
 router.get("/lead-distribution/:key", docController.getDoctorLeadDistribution);
 

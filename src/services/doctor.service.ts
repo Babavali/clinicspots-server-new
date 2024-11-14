@@ -3580,12 +3580,12 @@ class DoctorService {
   }
 
   async getDoctorAnalytics(
-    doctorId: number,
+    doctorKey: string,
     filteringObj: FilteringObj,
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const doctor = await this.doctorRepo.getDoctorDetailsById(doctorId);
+      const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
         doctor.doctor_id
