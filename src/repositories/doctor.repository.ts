@@ -2204,7 +2204,7 @@ class DoctorRepository {
     customUrls?: any
   ) {
     try {
-      let actionablesQB = getQueryManager()
+      let actionablesQB = freegetQueryManager()
         .createQueryBuilder(Actionables, "actionables")
         .select("actionables.id")
         .where(
