@@ -1421,7 +1421,17 @@ export default class UtilityService {
 
   async getOrganizationFacilities(organizationKey: string) {
     try {
-      return this.utilityRepository.getOrganizationFacilities(organizationKey);
+      const facilities = await this.utilityRepository.getOrganizationFacilities(
+        organizationKey
+      );
+      const result = facilities?.map((facility) => {
+        const facilityFullName = `${facility.name},${facility.area},${facility.city}`;
+        return {
+          id: facility.id,
+          name: facilityFullName,
+        };
+      });
+      return result;
     } catch (err) {
       throw err;
     }
@@ -1429,7 +1439,19 @@ export default class UtilityService {
 
   async getDoctorVisitsByFacilityId(facilityId: number) {
     try {
-      return this.utilityRepository.getDoctorVisitsByFacilityId(facilityId);
+      const doctors = await this.utilityRepository.getDoctorVisitsByFacilityId(
+        facilityId
+      );
+      const result = doctors?.map((doctor) => {
+        const doctorFullName = doctor.middle_name
+          ? `${doctor.title_name} ${doctor.first_name} ${doctor.middle_name} ${doctor.last_name}`
+          : `${doctor.title_name} ${doctor.first_name} ${doctor.last_name}`;
+        return {
+          id: doctor.id,
+          name: doctorFullName,
+        };
+      });
+      return result;
     } catch (err) {
       throw err;
     }
