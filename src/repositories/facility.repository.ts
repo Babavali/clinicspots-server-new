@@ -801,7 +801,7 @@ class FacilityRepository {
           { buttonType }
         );
       }
-      console.log(true);
+
       if (url) {
         actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
           url: `%${url}`,
@@ -830,13 +830,11 @@ class FacilityRepository {
 
         //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
         // }
-        console.log(startDate, endDate);
         actionablesQB = actionablesQB
           .andWhere(`actionables.created_at >= '${startDate}'`)
           .andWhere(`actionables.created_at <= '${endDate}'`);
       }
       const result = await actionablesQB.getRawMany();
-      console.log(result);
       // result.forEach((obj) => this.parseJSONFields(obj));
       return result;
     } catch (error: any) {
