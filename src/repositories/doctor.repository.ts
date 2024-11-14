@@ -2472,7 +2472,7 @@ class DoctorRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKey")
-        .select("doctorWidgetKey.key AS widgetkey")
+        .select("doctorWidgetKey.key AS widgetKey")
         .where("doctor_id = :doctorId", { doctorId })
         .getRawOne();
     } catch (error: any) {

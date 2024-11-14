@@ -3561,6 +3561,7 @@ class DoctorService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      console.log(doctorKey);
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
