@@ -27,7 +27,7 @@ export class Facility {
   id: number;
 
   @Column()
-  organisation_id: number;
+  organization_id: number;
 
   @Column()
   type: string;

@@ -323,6 +323,82 @@ export default class UtilityService {
     }
   }
 
+  async getOrganizationLeadDistribution(
+    facilityKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      const facility = await this.facilityRepo.getFacilityByUUIDKey(
+        facilityKey
+      );
+
+      if (facility.organization_id) {
+        const allOrganizationFacilities =
+          await this.facilityRepo.getAllFacilitiesByOrganisationId(
+            facility.organization_id
+          );
+
+        const uniqueData = allOrganizationFacilities.map((item) => ({
+          ...item,
+          facilities: item.facilities.filter(
+            (facility, index, self) =>
+              index === self.findIndex((f) => f.id === facility.id)
+          ),
+        }));
+
+        // const getAllDoctorIdsByFacilityIds =
+
+        return uniqueData;
+      }
+      // const leadsData1 = await this.doctorService.getDoctorLeadDistribution(
+      //   "d2732efd-effc-412e-8abf-87e8b1f7ee99",
+      //   filteringObj,
+      //   undefined
+      // );
+
+      // let leads = [...leadsData1];
+      // leads = _.uniqBy(leads, "id");
+
+      // const facilityListedUrls = await this.facilityRepo.getFacilityListedUrls(
+      //   facility.facility_id
+      // );
+
+      // let leads: any;
+
+      // if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+      //   const facilityUrls = facilityListedUrls.url.map((url) => {
+      //     return url;
+      //   });
+
+      //   leads = await this.getFacilityLeads(
+      //     facilityUrls,
+      //     filteringObj,
+      //     facility
+      //   );
+      //   leads.sort(
+      //     (a, b) =>
+      //       new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      //   );
+      //   const pageMetaDto = new PageMetaDto({
+      //     total: leads.length,
+      //     pageOptionsDto,
+      //   });
+      //   leads = leads.slice(
+      //     pageOptionsDto.skip,
+      //     pageOptionsDto.skip + pageOptionsDto.perPage
+      //   );
+      //   leads = new PageDto(leads, pageMetaDto);
+      // }
+      // return {
+      //   ...leads,
+      //   leads_count: leads.data.length,
+      // };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   async sendEmail(body: { email: string }) {
     try {
       const htmlTemplate = readHTML(
