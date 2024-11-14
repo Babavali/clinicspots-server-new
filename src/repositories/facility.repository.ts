@@ -653,7 +653,7 @@ class FacilityRepository {
             .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKeys")
             .select([
               "facilityWidgetKeys.facility_id AS facility_id",
-              "facility.organization_id AS organization_id",
+              "facility.organisation_id AS organisation_id",
               "city",
               // "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
               "facility_city",
@@ -709,49 +709,50 @@ class FacilityRepository {
     }
   }
 
-  async getAllFacilitiesByOrganisationId(organizationId: number) {
+  async getAllFacilitiesByOrganisationId(
+    organizationId: number,
+    facilityId?: number
+  ) {
     try {
-      const redisKey = `${REDIS_KEYS.ORGANIZATION_FACILITIES}:${ASSISTED_KEYS.ORGANIZATION_ID}#${organizationId}`;
+      let result: any = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facilityWidgetKeys.key AS widget_key",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name)) AS facilities",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', doctor.id, 'first_name', doctor.first_name, 'middle_name', doctor.middle_name, 'last_name', doctor.last_name, 'widget_key', doctorWidgetKeys.key)) AS doctors",
+        ])
+        .leftJoin(
+          FacilityWidgetKeys,
+          "facilityWidgetKeys",
+          "facilityWidgetKeys.facility_id = facility.id"
+        )
+        .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
+        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+        .leftJoin(
+          DoctorWidgetKeys,
+          "doctorWidgetKeys",
+          "doctorWidgetKeys.doctor_id = dv.doctor_id"
+        )
+        .where("facility.organisation_id = :organizationId", {
+          organizationId,
+        });
 
-      const cacheResults = await redisClient.get(redisKey);
+      if (facilityId) {
+        console.log(facilityId);
 
-      if (cacheResults) {
-        return JSON.parse(cacheResults);
-      } else {
-        const result = await getQueryManager()
-          .createQueryBuilder(Facility, "facility")
-          .select([
-            "facility.id AS id",
-            "facilityWidgetKeys.key AS widget_key",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name)) AS facilities",
-            "JSON_ARRAYAGG(JSON_OBJECT('id', doctor.id, 'first_name', doctor.first_name, 'middle_name', doctor.middle_name, 'last_name', doctor.last_name, 'widget_key', doctorWidgetKeys.key)) AS doctors",
-          ])
-          .leftJoin(
-            FacilityWidgetKeys,
-            "facilityWidgetKeys",
-            "facilityWidgetKeys.facility_id = facility.id"
-          )
-          .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
-          .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
-          .leftJoin(
-            DoctorWidgetKeys,
-            "doctorWidgetKeys",
-            "doctorWidgetKeys.doctor_id = dv.doctor_id"
-          )
-          .where("facility.organization_id = :organizationId", {
-            organizationId,
-          })
-          .groupBy("facility.id, facilityWidgetKeys.key")
-          .getRawMany();
-
-        result.forEach((obj) => this.parseJSONFields(obj));
-
-        if (result)
-          await redisClient.set(redisKey, JSON.stringify(result), {
-            EX: EXPIRY.TWO_DAYS,
-          });
-        return result;
+        result.andWhere("facility.id = :facilityId", {
+          facilityId,
+        });
       }
+
+      result = await result
+        .groupBy("facility.id, facilityWidgetKeys.key")
+        .getRawMany();
+
+      result.forEach((obj) => this.parseJSONFields(obj));
+
+      if (result) return result;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -2129,7 +2130,7 @@ class FacilityRepository {
       let fac = getQueryManager()
         .createQueryBuilder(Facility, "facility")
         .select("facility.id AS id")
-        .where("organization_id = :id", { id });
+        .where("organisation_id = :id", { id });
 
       if (filteringObj.facility_id) {
         fac = fac.andWhere("facility.id = :facilityId", {

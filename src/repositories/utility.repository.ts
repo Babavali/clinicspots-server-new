@@ -23,6 +23,7 @@ import {
   SpecializationOwner,
   View,
   Area,
+  Page,
 } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
@@ -42,6 +43,8 @@ import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { Organization } from "../entity/organisations.entity";
+import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
+import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -596,6 +599,108 @@ class UtilityRepository {
     }
   }
 
+  async getDoctorListedUrls(doctorId: number) {
+    try {
+      const stringifiedDoctorId = JSON.stringify(doctorId);
+      // Now use the doctorId in the SQL query for pages
+      const res = await getQueryManager()
+        .createQueryBuilder(Page, "pages")
+        .select("JSON_ARRAYAGG(pages.url) as url")
+        .where(
+          "JSON_CONTAINS(json_extract(meta_data, '$.ordered_doctors[*].id'), :doctorId)",
+          { doctorId: stringifiedDoctorId }
+        )
+        .getRawOne();
+      this.parseJSONFields(res);
+      return res;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorByUUIDKey(doctorKey: string) {
+    try {
+      if (doctorKey) {
+        const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.KEY}#${doctorKey}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
+            .select([
+              "doctorWidgetKeys.doctor_id AS doctor_id",
+              "doctor",
+              "city",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+              "facility_city",
+              "facility_area",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "city_slug.slug AS city_slug",
+            ])
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = doctorWidgetKeys.doctor_id"
+            )
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin(City, "city", "city.id = doctor.city_id")
+            .leftJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+            .leftJoin(
+              Facility,
+              "facility",
+              "docVisit.facility_id = facility.id"
+            )
+            .leftJoin(
+              "facility.slug",
+              "facilitySlug",
+              "facilitySlug.sluggable_type = 'Facility'"
+            )
+            .leftJoin(
+              City,
+              "facility_city",
+              "facility_city.id = facility.city_id"
+            )
+            .leftJoin(
+              Area,
+              "facility_area",
+              "facility_area.id = facility.area_id"
+            )
+            .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
+            .getRawOne();
+          this.parseJSONFields(result);
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.TWO_DAYS,
+            });
+
+          return result;
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getBookAppointmentPage(
     filteringObj: FilteringObj,
     pageOptionsDto: PageOptionsDto
@@ -862,6 +967,30 @@ class UtilityRepository {
     }
   }
 
+  async getDoctorUUIDKeyById(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKey")
+        .select("doctorWidgetKey.key AS widgetKey")
+        .where("doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getFacilityUUIDKeyById(facilityId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKey")
+        .select("facilityWidgetKey.key AS widgetKey")
+        .where("facility_id = :facilityId", { facilityId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getOrganizationFacilities(organizationKey: string) {
     try {
       const result = await getQueryManager()
@@ -875,7 +1004,7 @@ class UtilityRepository {
         .innerJoin(
           Organization,
           "org",
-          "facility.organization_id = org.id AND org.widget_key = :key",
+          "facility.organisation_id = org.id AND org.widget_key = :key",
           { key: organizationKey }
         )
         .leftJoin(Area, "area", "area.id = facility.area_id")
