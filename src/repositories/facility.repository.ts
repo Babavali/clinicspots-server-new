@@ -46,6 +46,7 @@ import moment from "moment";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
+import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 
 class FacilityRepository {
   protected categoryRepo = container.cradle.categoryRepo;
@@ -654,7 +655,7 @@ class FacilityRepository {
             .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKeys")
             .select([
               "facilityWidgetKeys.facility_id AS facility_id",
-              "facility",
+              "facility.organisation_id AS organisation_id",
               "city",
               // "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
               "facility_city",
@@ -705,6 +706,55 @@ class FacilityRepository {
           return result;
         }
       }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getAllFacilitiesByOrganisationId(
+    organizationId: number,
+    facilityId?: number
+  ) {
+    try {
+      let result: any = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facilityWidgetKeys.key AS widget_key",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name)) AS facilities",
+          "JSON_ARRAYAGG(JSON_OBJECT('id', doctor.id, 'first_name', doctor.first_name, 'middle_name', doctor.middle_name, 'last_name', doctor.last_name, 'widget_key', doctorWidgetKeys.key)) AS doctors",
+        ])
+        .leftJoin(
+          FacilityWidgetKeys,
+          "facilityWidgetKeys",
+          "facilityWidgetKeys.facility_id = facility.id"
+        )
+        .innerJoin(DoctorVisit, "dv", "dv.facility_id = facility.id")
+        .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
+        .leftJoin(
+          DoctorWidgetKeys,
+          "doctorWidgetKeys",
+          "doctorWidgetKeys.doctor_id = dv.doctor_id"
+        )
+        .where("facility.organisation_id = :organizationId", {
+          organizationId,
+        });
+
+      if (facilityId) {
+        console.log(facilityId);
+
+        result.andWhere("facility.id = :facilityId", {
+          facilityId,
+        });
+      }
+
+      result = await result
+        .groupBy("facility.id, facilityWidgetKeys.key")
+        .getRawMany();
+
+      result.forEach((obj) => this.parseJSONFields(obj));
+
+      if (result) return result;
     } catch (error: any) {
       handleDbException(error);
     }
@@ -787,6 +837,70 @@ class FacilityRepository {
       }
       const result = await actionablesQB.getRawMany();
       console.log(result);
+      // result.forEach((obj) => this.parseJSONFields(obj));
+      return result;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getOrganizationFacilityActionables(
+    facilityIds: any,
+    buttonType: string | null,
+    filteringObj: FilteringObj,
+    url?: string | null,
+    customUrls?: any
+  ) {
+    try {
+      let actionablesQB = freegetQueryManager()
+        .createQueryBuilder(Actionables, "actionables")
+        .select("actionables.id")
+        .where(
+          "actionables.entity_id IN (:facilityIds) AND actionables.entity_type = :type",
+          { facilityIds, type: _.startCase(ENTITY.FACILITY.toLowerCase()) }
+        );
+
+      if (buttonType) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.button_type = :buttonType",
+          { buttonType }
+        );
+      }
+
+      if (url) {
+        actionablesQB = actionablesQB.andWhere(`actionables.url LIKE :url`, {
+          url: `%${url}`,
+        });
+      }
+
+      if (customUrls) {
+        customUrls = customUrls
+          .map((url) => `actionables.url NOT LIKE '%${url}'`)
+          .join(" AND ");
+        actionablesQB = actionablesQB.andWhere(`(${customUrls})`);
+      }
+
+      let startDate;
+      let endDate;
+      if (filteringObj.date) {
+        startDate = moment(filteringObj.date)
+          .startOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+
+        endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+        // } else {
+        //   startDate = moment().startOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+        // }
+        actionablesQB = actionablesQB
+          .andWhere(`actionables.created_at >= '${startDate}'`)
+          .andWhere(`actionables.created_at <= '${endDate}'`);
+      }
+      const result = await actionablesQB.getRawMany();
+
       // result.forEach((obj) => this.parseJSONFields(obj));
       return result;
     } catch (error: any) {
@@ -2018,6 +2132,25 @@ class FacilityRepository {
   //     handleDbException(error);
   //   }
   // }
+
+  async getFacilityByOrganizationId(id: number, filteringObj: FilteringObj) {
+    try {
+      let fac = getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select("facility.id AS id")
+        .where("organisation_id = :id", { id });
+
+      if (filteringObj.facility_id) {
+        fac = fac.andWhere("facility.id = :facilityId", {
+          facilityId: filteringObj.facility_id,
+        });
+      }
+
+      return await fac.getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
 }
 
 export default FacilityRepository;

@@ -1370,6 +1370,11 @@ class CostService {
 
             const uniqueIds = new Set<number>();
 
+            facilities = [
+              ...queryBuilder,
+              ...facilities?.filter((item) => !queryBuilder.includes(item)),
+            ];
+
             facilities = facilities.filter((obj) => {
               if (!uniqueIds.has(obj.id)) {
                 uniqueIds.add(obj.id);
@@ -1379,10 +1384,6 @@ class CostService {
             });
           }
 
-          facilities = [
-            ...queryBuilder,
-            ...facilities?.filter((item) => !queryBuilder.includes(item)),
-          ];
           facilities = facilities.slice(0, 3);
           let result: any = [];
           facilities.forEach((facility) => {

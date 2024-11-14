@@ -9,4 +9,6 @@ router.get("/facility/:key", analyticsController.getFacilityAnalytics);
 
 router.get("/doctor/:key", analyticsController.getDoctorAnalytics);
 
+router.get("/organization/:key", analyticsController.getOrganizationAnalytics);
+
 export default router;
