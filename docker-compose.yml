@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  clinicspots-server:
+    build: .
+    container_name: clinicspots-server
+    ports:
+      - "8082:8082" # Map local port 8082 to container port 8082
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - redis # Ensure Redis service is started before this service
+    command: npm run dev
+
+  redis:
+    image: "redis:alpine" # Use the official Redis image
+    container_name: clinicspots-redis
+    ports:
+      - "6379:6379" # Map Redis port 6379 from the container to the host
