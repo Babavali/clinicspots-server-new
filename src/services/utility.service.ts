@@ -365,11 +365,11 @@ export default class UtilityService {
       }));
 
       for (let index = 0; index < uniqueFacilities.length; index++) {
-        const facility = uniqueFacilities[index];
+        const facility = uniqueFacilities[index].facilities[0];
         const doctors = uniqueFacilities[index].doctors;
 
         const facilityListedUrls =
-          await this.facilityRepo.getFacilityListedUrls(facility.facility_id);
+          await this.facilityRepo.getFacilityListedUrls(facility.id);
 
         if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
           const facilityUrls = facilityListedUrls.url.map((url) => {
@@ -412,6 +412,7 @@ export default class UtilityService {
   ) {
     try {
       const doctor = await this.utilityRepository.getDoctorByUUIDKey(doctorKey);
+
       const doctorListedUrls = await this.utilityRepository.getDoctorListedUrls(
         doctor.doctor_id
       );
@@ -660,7 +661,8 @@ export default class UtilityService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         pageOptionsDto,
-        filteringObj
+        filteringObj,
+        doctorObj?.doctor_full_name
       );
       //leads.push(...urlLeads);
 
@@ -917,7 +919,8 @@ export default class UtilityService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         undefined,
-        filteringObj
+        filteringObj,
+        facilityObj?.name
       );
 
       return urlLeads;
