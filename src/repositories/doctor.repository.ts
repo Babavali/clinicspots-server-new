@@ -2030,6 +2030,7 @@ class DoctorRepository {
             )
             .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
             .getRawOne();
+          console.log(result);
           this.utilityService.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
