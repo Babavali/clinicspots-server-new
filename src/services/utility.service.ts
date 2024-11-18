@@ -343,11 +343,21 @@ export default class UtilityService {
             filteringObj.doctor_id
           );
 
-        return this.getDoctorLeadDistribution(
+        const doctorLeads = await this.getDoctorLeadDistribution(
           doctorWidgetKey.widgetKey,
           filteringObj,
           pageOptionsDto
         );
+
+        if (!doctorLeads) {
+          const pageMetaDto = new PageMetaDto({
+            total: leads.length,
+            pageOptionsDto,
+          });
+          leads = new PageDto(leads, pageMetaDto);
+          return leads;
+        }
+        return doctorLeads;
       }
 
       const allOrganizationFacilities =
