@@ -346,7 +346,7 @@ export default class UtilityService {
         return this.getDoctorLeadDistribution(
           doctorWidgetKey.widgetKey,
           filteringObj,
-          undefined
+          pageOptionsDto
         );
       }
 
