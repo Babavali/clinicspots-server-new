@@ -206,7 +206,8 @@ class LeadRepository {
   async getLeadsByUrls(
     urls: string[],
     pageOptionsDto: PageOptionsDto | undefined,
-    filteringObj?: FilteringObj
+    filteringObj?: FilteringObj,
+    entity?: any
   ) {
     try {
       const sourceUrlConditions = urls
@@ -228,6 +229,7 @@ class LeadRepository {
           "country.name AS country_name",
           "lead.created_at AS created_at",
           "city.name AS city_name",
+          entity ? `'${entity}' AS entity_name` : `'' AS entity_name`,
         ])
         .leftJoin(Category, "category", "category.id = lead.category_id")
         .leftJoin(

@@ -4101,7 +4101,8 @@ class DoctorService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         pageOptionsDto,
-        filteringObj
+        filteringObj,
+        doctorObj?.doctor_full_name
       );
       //leads.push(...urlLeads);
 
