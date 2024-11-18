@@ -326,7 +326,7 @@ export default class UtilityService {
   async getOrganizationLeadDistribution(
     orgKey: string,
     filteringObj: FilteringObj,
-    _pageOptionsDto?: PageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
       const organization =
@@ -343,11 +343,21 @@ export default class UtilityService {
             filteringObj.doctor_id
           );
 
-        return this.getDoctorLeadDistribution(
+        const doctorLeads = await this.getDoctorLeadDistribution(
           doctorWidgetKey.widgetKey,
           filteringObj,
-          undefined
+          pageOptionsDto
         );
+
+        if (!doctorLeads) {
+          const pageMetaDto = new PageMetaDto({
+            total: leads.length,
+            pageOptionsDto,
+          });
+          leads = new PageDto(leads, pageMetaDto);
+          return leads;
+        }
+        return doctorLeads;
       }
 
       const allOrganizationFacilities =
@@ -365,11 +375,11 @@ export default class UtilityService {
       }));
 
       for (let index = 0; index < uniqueFacilities.length; index++) {
-        const facility = uniqueFacilities[index];
+        const facility = uniqueFacilities[index].facilities[0];
         const doctors = uniqueFacilities[index].doctors;
 
         const facilityListedUrls =
-          await this.facilityRepo.getFacilityListedUrls(facility.facility_id);
+          await this.facilityRepo.getFacilityListedUrls(facility.id);
 
         if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
           const facilityUrls = facilityListedUrls.url.map((url) => {
@@ -396,10 +406,20 @@ export default class UtilityService {
       }
       leads = await Promise.all(leads);
 
-      return _.uniqBy(
+      leads = _.uniqBy(
         _.flatten(leads).filter((lead) => lead != null),
         "id"
       );
+      const pageMetaDto = new PageMetaDto({
+        total: leads.length,
+        pageOptionsDto,
+      });
+      leads = leads.slice(
+        pageOptionsDto.skip,
+        pageOptionsDto.skip + pageOptionsDto.perPage
+      );
+      leads = new PageDto(leads, pageMetaDto);
+      return leads;
     } catch (error: any) {
       throw error;
     }
@@ -412,6 +432,7 @@ export default class UtilityService {
   ) {
     try {
       const doctor = await this.utilityRepository.getDoctorByUUIDKey(doctorKey);
+
       const doctorListedUrls = await this.utilityRepository.getDoctorListedUrls(
         doctor.doctor_id
       );
@@ -660,7 +681,8 @@ export default class UtilityService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         pageOptionsDto,
-        filteringObj
+        filteringObj,
+        doctorObj?.doctor_full_name
       );
       //leads.push(...urlLeads);
 
@@ -917,7 +939,8 @@ export default class UtilityService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         undefined,
-        filteringObj
+        filteringObj,
+        facilityObj?.name
       );
 
       return urlLeads;
