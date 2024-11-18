@@ -326,7 +326,7 @@ export default class UtilityService {
   async getOrganizationLeadDistribution(
     orgKey: string,
     filteringObj: FilteringObj,
-    _pageOptionsDto?: PageOptionsDto
+    pageOptionsDto: PageOptionsDto
   ) {
     try {
       const organization =
@@ -396,10 +396,20 @@ export default class UtilityService {
       }
       leads = await Promise.all(leads);
 
-      return _.uniqBy(
+      leads = _.uniqBy(
         _.flatten(leads).filter((lead) => lead != null),
         "id"
       );
+      const pageMetaDto = new PageMetaDto({
+        total: leads.length,
+        pageOptionsDto,
+      });
+      leads = leads.slice(
+        pageOptionsDto.skip,
+        pageOptionsDto.skip + pageOptionsDto.perPage
+      );
+      leads = new PageDto(leads, pageMetaDto);
+      return leads;
     } catch (error: any) {
       throw error;
     }
