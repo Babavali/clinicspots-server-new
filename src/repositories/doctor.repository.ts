@@ -2031,6 +2031,7 @@ class DoctorRepository {
             )
             .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
             .getRawOne();
+          console.log(result);
           this.utilityService.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
@@ -2571,7 +2572,7 @@ class DoctorRepository {
     try {
       return await getQueryManager()
         .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKey")
-        .select("doctorWidgetKey.key AS widgetkey")
+        .select("doctorWidgetKey.key AS widgetKey")
         .where("doctor_id = :doctorId", { doctorId })
         .getRawOne();
     } catch (error: any) {
