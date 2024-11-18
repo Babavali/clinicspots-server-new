@@ -539,7 +539,7 @@ export default class AnalyticsService {
           filteringObj.doctor_id
         );
         return await this.doctorService.getDoctorAnalytics(
-          doctorWidgetKey.widgetkey,
+          doctorWidgetKey.widgetKey,
           filteringObj,
           pageOptionsDto
         );
