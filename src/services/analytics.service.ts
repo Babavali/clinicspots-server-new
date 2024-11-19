@@ -657,6 +657,15 @@ export default class AnalyticsService {
         });
         analytics = new PageDto(analytics, urlPageMetaDto);
       }
+
+      if (facilityListedUrls.length === 0) {
+        const pageMetaDto = new PageMetaDto({
+          total: facilityListedUrls.length,
+          pageOptionsDto,
+        });
+        analytics = new PageDto(facilityListedUrls, pageMetaDto);
+      }
+
       facilityViewCount =
         (
           await this.utilityRepo.getOrgFacilityViewCount(
