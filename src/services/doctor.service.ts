@@ -3561,6 +3561,7 @@ class DoctorService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
+      console.log(doctorKey);
       const doctor = await this.doctorRepo.getDoctorByUUIDKey(doctorKey);
 
       const doctorListedUrls = await this.doctorRepo.getDoctorListedUrls(
@@ -4077,7 +4078,8 @@ class DoctorService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         pageOptionsDto,
-        filteringObj
+        filteringObj,
+        doctorObj?.doctor_full_name
       );
       //leads.push(...urlLeads);
 

@@ -739,8 +739,6 @@ class FacilityRepository {
         });
 
       if (facilityId) {
-        console.log(facilityId);
-
         result.andWhere("facility.id = :facilityId", {
           facilityId,
         });
