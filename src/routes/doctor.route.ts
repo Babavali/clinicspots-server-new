@@ -31,4 +31,6 @@ router.get("/lead-distribution/:key", docController.getDoctorLeadDistribution);
 
 router.post("/doctor-activity", docController.getDoctorActivity);
 
+router.get("/iframe/:key", docController.getIframe);
+
 export default router;

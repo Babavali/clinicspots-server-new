@@ -4508,6 +4508,34 @@ class DoctorService {
     }
   }
 
+  async getIframe(key: string) {
+    try {
+      const doctor = await this.doctorRepo.getDoctorByUUIDKey(key);
+      const answers: any = await this.getAnswersOfDoctor(doctor.doctor_id, 10);
+      const result = answers.map((answer) => {
+        return {
+          question: answer.question.body,
+          patient_age: answer.question.meta_text?.age,
+          patient_gender: answer.question.meta_text?.gender,
+          answer: answer.body,
+          answered_on: answer.answered_on,
+          url: `https:\/\/www.clinicspots.com${answer.question.url}`,
+        };
+      });
+      return {
+        answers: {
+          data: result,
+          view_more: {
+            label: "View More Answers",
+            url: `https:\/\/www.clinicspots.com\/doctor\/${doctor.slug}\/questions`,
+          },
+        },
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   /**
    * ---------------------------
    * For Mobile App ------------
