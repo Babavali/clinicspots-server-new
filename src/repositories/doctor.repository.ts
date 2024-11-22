@@ -2259,7 +2259,9 @@ class DoctorRepository {
         actionablesQB = actionablesQB.andWhere(
           "actionables.created_at >= :start_date",
           {
-            start_date: moment(filteringObj.start_date).startOf("day"),
+            start_date: moment(filteringObj.start_date)
+              .startOf("day")
+              .format("YYYY-MM-DD HH:mm:ss"),
           }
         );
       }
@@ -2268,7 +2270,9 @@ class DoctorRepository {
         actionablesQB = actionablesQB.andWhere(
           "actionables.created_at <= :end_date",
           {
-            end_date: moment(filteringObj.end_date).endOf("day"),
+            end_date: moment(filteringObj.end_date)
+              .endOf("day")
+              .format("YYYY-MM-DD HH:mm:ss"),
           }
         );
       }
