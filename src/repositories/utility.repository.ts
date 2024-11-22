@@ -223,13 +223,17 @@ class UtilityRepository {
 
       if (filteringObj?.start_date) {
         viewQB = viewQB.andWhere("view.date >= :start_date", {
-          start_date: moment(filteringObj.start_date).startOf("day"),
+          start_date: moment(filteringObj.start_date)
+            .startOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 
       if (filteringObj?.end_date) {
         viewQB = viewQB.andWhere("view.date <= :end_date", {
-          end_date: moment(filteringObj.end_date).endOf("day"),
+          end_date: moment(filteringObj.end_date)
+            .endOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 
@@ -293,13 +297,17 @@ class UtilityRepository {
 
       if (filteringObj?.start_date) {
         viewQB = viewQB.andWhere("view.date >= :start_date", {
-          start_date: moment(filteringObj.start_date).startOf("day"),
+          start_date: moment(filteringObj.start_date)
+            .startOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 
       if (filteringObj?.end_date) {
         viewQB = viewQB.andWhere("view.date <= :end_date", {
-          end_date: moment(filteringObj.end_date).endOf("day"),
+          end_date: moment(filteringObj.end_date)
+            .endOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 
