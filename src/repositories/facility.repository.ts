@@ -830,6 +830,25 @@ class FacilityRepository {
           .andWhere(`actionables.created_at >= '${startDate}'`)
           .andWhere(`actionables.created_at <= '${endDate}'`);
       }
+
+      if (filteringObj?.start_date) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.created_at >= :start_date",
+          {
+            start_date: moment(filteringObj.start_date).startOf("day"),
+          }
+        );
+      }
+
+      if (filteringObj?.end_date) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.created_at <= :end_date",
+          {
+            end_date: moment(filteringObj.end_date).endOf("day"),
+          }
+        );
+      }
+
       const result = await actionablesQB.getRawMany();
 
       // result.forEach((obj) => this.parseJSONFields(obj));
@@ -894,6 +913,25 @@ class FacilityRepository {
           .andWhere(`actionables.created_at >= '${startDate}'`)
           .andWhere(`actionables.created_at <= '${endDate}'`);
       }
+
+      if (filteringObj?.start_date) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.created_at >= :start_date",
+          {
+            start_date: moment(filteringObj.start_date).startOf("day"),
+          }
+        );
+      }
+
+      if (filteringObj?.end_date) {
+        actionablesQB = actionablesQB.andWhere(
+          "actionables.created_at <= :end_date",
+          {
+            end_date: moment(filteringObj.end_date).endOf("day"),
+          }
+        );
+      }
+
       const result = await actionablesQB.getRawMany();
 
       // result.forEach((obj) => this.parseJSONFields(obj));
