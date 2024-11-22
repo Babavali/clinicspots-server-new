@@ -24,5 +24,6 @@ export default function attachFilter(queryParams: FilteringObj) {
       10
     ),
     [FILTERING_OBJECT.FACILITY_ID]: queryParams?.facility_id as number,
+    [FILTERING_OBJECT.END_DATE]: queryParams?.end_date as string,
   };
 }
