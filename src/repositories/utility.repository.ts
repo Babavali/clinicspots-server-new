@@ -222,6 +222,18 @@ class UtilityRepository {
         });
       }
 
+      if (filteringObj?.start_date) {
+        viewQB = viewQB.andWhere("view.date >= :start_date", {
+          start_date: moment(filteringObj.start_date).startOf("day"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        viewQB = viewQB.andWhere("view.date <= :end_date", {
+          end_date: moment(filteringObj.end_date).endOf("day"),
+        });
+      }
+
       const view = await viewQB.getRawOne();
 
       return view;
@@ -277,6 +289,18 @@ class UtilityRepository {
       if (customUrls) {
         viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
           customUrls,
+        });
+      }
+
+      if (filteringObj?.start_date) {
+        viewQB = viewQB.andWhere("view.date >= :start_date", {
+          start_date: moment(filteringObj.start_date).startOf("day"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        viewQB = viewQB.andWhere("view.date <= :end_date", {
+          end_date: moment(filteringObj.end_date).endOf("day"),
         });
       }
 

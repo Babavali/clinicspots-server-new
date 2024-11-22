@@ -267,6 +267,18 @@ class LeadRepository {
         });
       }
 
+      if (filteringObj?.start_date) {
+        leads.andWhere("lead.created_at >= :start_date", {
+          start_date: moment(filteringObj.start_date).startOf("day"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        leads.andWhere("lead.created_at <= :end_date", {
+          end_date: moment(filteringObj.end_date).endOf("day"),
+        });
+      }
+
       if (filteringObj?.name) {
         leads.andWhere("lead.enquirer_name LIKE :name", {
           name: `%${filteringObj.name}%`,
