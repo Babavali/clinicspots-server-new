@@ -2367,6 +2367,7 @@ class DoctorService {
         result = translation?.translation;
         if (result) {
           result.is_translated = true;
+          result.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
         }
       }
       if (!result) {
@@ -2602,7 +2603,7 @@ class DoctorService {
               serializedDoctor,
               docFacilities?.[0]?.name
             ),
-            canonical_url: getCanonicalUrl(xPublicUrl),
+            canonical_url: getCanonicalUrl(xPublicUrl, langCode),
             lead_form_source: leadFormSource,
             keyword: customPage?.meta_data?.keywords
               ? customPage.meta_data.keywords.join()
