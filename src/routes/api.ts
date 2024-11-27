@@ -22,6 +22,16 @@ import authentication from "./auth.route";
 import analytics from "./analytics.route";
 import reviewMicroService from "./review.route";
 import appointmentBooking from "./appointmentBooking";
+import { createProxyMiddleware } from "http-proxy-middleware";
+
+const elasticsearchMicroserviceURL = "http://localhost:8092";
+
+// Proxy middleware for forwarding requests
+const proxyToElasticsearch = createProxyMiddleware({
+  target: elasticsearchMicroserviceURL,
+  changeOrigin: true, // Update the host header to match the target URL
+  pathRewrite: (path) => path.replace(/^\/elastic-search/, ""), // Rewrite the path if necessary
+});
 
 router.use("/analytics", analytics);
 router.use("/blog", blogPage);
@@ -32,6 +42,7 @@ router.use("/cost", costPage);
 router.use("/cost-list", costCategoryListing);
 router.use("/doctor", doctorProfile);
 router.use("/doctors", doctorLisitng);
+router.use("/elastic-search", proxyToElasticsearch);
 router.use("/home", homePage);
 router.use("/hospital", hospitalProfile);
 router.use("/hospitals", facilityListing);
