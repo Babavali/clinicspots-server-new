@@ -23,14 +23,15 @@ import analytics from "./analytics.route";
 import reviewMicroService from "./review.route";
 import appointmentBooking from "./appointmentBooking";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import config from "../config";
 
-const elasticsearchMicroserviceURL = "http://localhost:8092";
+const elasticsearchMicroserviceURL = config.elastic_search.url;
 
 // Proxy middleware for forwarding requests
 const proxyToElasticsearch = createProxyMiddleware({
   target: elasticsearchMicroserviceURL,
-  changeOrigin: true, // Update the host header to match the target URL
-  pathRewrite: (path) => path.replace(/^\/elastic-search/, ""), // Rewrite the path if necessary
+  changeOrigin: true,
+  pathRewrite: (path) => path.replace(/^\/elastic-search/, ""),
 });
 
 router.use("/analytics", analytics);
