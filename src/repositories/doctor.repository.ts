@@ -1829,7 +1829,7 @@ class DoctorRepository {
             .createQueryBuilder(Doctor, "doctor")
             .select([
               "doctor.id AS id",
-              "CONCAT(doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+              "CONCAT(COALESCE(CONCAT(' ', doctor.title_name), ''), doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
               "doctor.phone AS phone",
