@@ -274,8 +274,7 @@ export default class AnalyticsService {
 
       return {
         id: doctor.doctor_id,
-        full_name:
-          `${doctor.doctor_first_name} ${doctor.doctor_last_name}`.trim(),
+        full_name: doctor.doctor_full_name,
         display_picture: doctor?.media
           ? {
               url: getImageUrl(doctor.media),
