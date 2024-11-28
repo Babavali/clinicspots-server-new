@@ -1827,7 +1827,7 @@ class DoctorRepository {
             .createQueryBuilder(Doctor, "doctor")
             .select([
               "doctor.id AS id",
-              "CONCAT(COALESCE(CONCAT(' ', doctor.title_name), ''), doctor.first_name, COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
+              "CONCAT(COALESCE(doctor.title_name, ''), COALESCE(CONCAT(' ', doctor.first_name), ''), COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS full_name",
               "slug.slug AS slug",
               "doctor.phone AS phone",
               "doctor.phone AS phone",
@@ -1978,6 +1978,7 @@ class DoctorRepository {
             .select([
               "doctorWidgetKeys.doctor_id AS doctor_id",
               "doctor",
+              "CONCAT(COALESCE(doctor.title_name, ''), COALESCE(CONCAT(' ', doctor.first_name), ''), COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS doctor_full_name",
               "city",
               "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
               "facility_city",
