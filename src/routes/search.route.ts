@@ -42,14 +42,4 @@ router.get("/specializations", searchController.searchSpecializations);
 
 //@ts-ignore
 router.get("/city", searchController.searchCities);
-
-// @ts-ignore
-// router.get("/elastic-search", searchController.elasticSearch);
-
-// //@ts-ignore
-// router.post(
-//   "/elastic-search",
-//   //@ts-ignore
-//   searchController.uploadDataElasticSearch
-// );
 export default router;
