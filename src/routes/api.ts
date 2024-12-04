@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Request, Response } from "express";
 const router = Router({ mergeParams: true });
 import doctorProfile from "./doctor.route";
 import facilityListing from "./facility.route";
@@ -32,6 +32,17 @@ const proxyToElasticsearch = createProxyMiddleware({
   target: elasticsearchMicroserviceURL,
   changeOrigin: true,
   pathRewrite: (path) => path.replace(/^\/elastic-search/, ""),
+  on: {
+    proxyReq: (proxyReq, req: Request, _res: Response) => {
+      if (req.body) {
+        const bodyData = JSON.stringify(req.body);
+        proxyReq.setHeader("Content-Type", "application/json");
+        proxyReq.setHeader("Content-Length", Buffer.byteLength(bodyData));
+        proxyReq.write(bodyData);
+        proxyReq.end();
+      }
+    },
+  },
 });
 
 router.use("/analytics", analytics);
