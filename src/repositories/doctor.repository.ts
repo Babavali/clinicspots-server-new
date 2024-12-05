@@ -21,6 +21,7 @@ import {
   PatientStoryOwner,
   PatientStory,
   FacilityPhone,
+  Faq,
 } from "../entity";
 import { container } from "../loaders/container";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
@@ -2504,6 +2505,56 @@ class DoctorRepository {
         .getRawOne();
     } catch (error: any) {
       handleDbException(error);
+    }
+  }
+
+  async getFaqsById(faqIds: any[]) {
+    try {
+      let result: { label: string; data: {}[] } = {
+        label: "Frequently Asked Questions",
+        data: [],
+      };
+      let faqs: {
+        id: number;
+        question: string;
+        answer: string;
+      }[] = [];
+
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.FAQS}#${faqIds}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.FAQ, this.getFaqsById.name);
+
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.FAQ, this.getFaqsById.name);
+
+        faqs = await getQueryManager()
+          .createQueryBuilder(Faq, "faq")
+          .select([
+            "faq.id AS id",
+            "faq.question AS question",
+            "faq.answer AS answer",
+          ])
+          .where("faq.id IN (:...faqIds)", { faqIds })
+          .andWhere("faq.status_id = 1")
+          .orderBy("faq.updated_at", "DESC")
+          .getRawMany();
+
+        await redisClient.set(
+          `${REDIS_KEYS.FAQS}#${faqIds}`,
+          JSON.stringify(faqs),
+          {
+            EX: EXPIRY.ONE_DAY,
+          }
+        );
+      }
+      result.data = faqs;
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
     }
   }
 }

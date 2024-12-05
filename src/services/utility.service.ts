@@ -985,6 +985,11 @@ export default class UtilityService {
           serviceObj?.name ||
           null,
         type: type?.toLowerCase() || null,
+        slug:
+          categoryObj?.slug ||
+          specializationObj?.slug ||
+          serviceObj?.slug ||
+          null,
       };
     } catch (error: any) {
       throw error;
