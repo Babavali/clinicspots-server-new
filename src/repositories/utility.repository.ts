@@ -1064,6 +1064,7 @@ class UtilityRepository {
         ])
         .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
         .where("docVisit.facility_id = :facilityId", { facilityId })
+        .andWhere("doctor.promotion = 1")
         .getRawMany();
     } catch (err: any) {
       throw handleDbException(err);
