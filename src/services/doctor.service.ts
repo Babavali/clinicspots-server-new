@@ -1704,16 +1704,16 @@ class DoctorService {
     }
   }
 
-  robots(customPage: Page | undefined, length: number): string {
+  robots(customPage: Page | undefined, _length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-    if (length < 4) {
-      return "nofollow, noindex";
-    }
+    // if (length < 4) {
+    //   return "nofollow, noindex";
+    // }
 
     return "follow, index";
   }

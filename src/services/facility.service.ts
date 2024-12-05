@@ -2574,7 +2574,7 @@ class FacilityService {
   robots(
     customPage: Page | undefined,
     _pageOptionsDto: PageOptionsDto,
-    facilities: { data: string | any[] }
+    _facilities: { data: string | any[] }
   ) {
     try {
       if (process.env.NODE_ENV !== "production") {
@@ -2584,9 +2584,9 @@ class FacilityService {
         return customPage.meta_data.robots;
       }
 
-      if (facilities?.data?.length < 4) {
-        return "nofollow, noindex";
-      }
+      // if (facilities?.data?.length < 4) {
+      //   return "nofollow, noindex";
+      // }
       return "follow, index";
     } catch (error) {
       throw error;
