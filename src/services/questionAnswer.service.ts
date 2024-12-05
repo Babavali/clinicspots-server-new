@@ -101,6 +101,7 @@ export default class QuestionAnswerService {
         result = translation?.translation;
         if (result) {
           result.is_translated = true;
+          result.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
         }
       }
       if (!result) {

@@ -461,6 +461,10 @@ class FacilityService {
           facilityResult = translation?.translation;
           if (facilityResult) {
             facilityResult.is_translated = true;
+            facilityResult.canonical_url = getCanonicalUrl(
+              xPublicUrl,
+              langCode
+            );
           }
         }
         if (!facilityResult) {

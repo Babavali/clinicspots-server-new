@@ -529,7 +529,10 @@ class DoctorService {
             service
           ),
           custom_links: await this.getCustomListingLinks(customPage),
-          related_faqs: await this.getListingFaqs(specializationOrService),
+          related_faqs:
+            customPage?.meta_data.faqs.length > 0
+              ? await this.doctorRepo.getFaqsById(customPage?.meta_data.faqs)
+              : await this.getListingFaqs(specializationOrService),
           related_questions: await this.getRelatedQuestions(
             specialization,
             service,
@@ -2390,6 +2393,7 @@ class DoctorService {
         result = translation?.translation;
         if (result) {
           result.is_translated = true;
+          result.canonical_url = getCanonicalUrl(xPublicUrl, langCode);
         }
       }
       if (!result) {
@@ -2626,7 +2630,7 @@ class DoctorService {
               serializedDoctor,
               docFacilities?.[0]?.name
             ),
-            canonical_url: getCanonicalUrl(xPublicUrl),
+            canonical_url: getCanonicalUrl(xPublicUrl, langCode),
             lead_form_source: leadFormSource,
             keyword: customPage?.meta_data?.keywords
               ? customPage.meta_data.keywords.join()
