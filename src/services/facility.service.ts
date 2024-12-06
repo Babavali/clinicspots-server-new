@@ -2575,8 +2575,8 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    _pageOptionsDto: PageOptionsDto,
-    facilities: { data: string | any[] }
+    pageOptionsDto: PageOptionsDto,
+    _facilities: { data: string | any[] }
   ) {
     try {
       if (process.env.NODE_ENV !== "production") {
@@ -2585,10 +2585,13 @@ class FacilityService {
       if (customPage?.meta_data?.robots) {
         return customPage.meta_data.robots;
       }
-
-      if (facilities?.data?.length < 4) {
-        return "nofollow, noindex";
+      if (pageOptionsDto.page > 1) {
+        return "follow, noindex";
       }
+
+      // if (facilities?.data?.length < 4) {
+      //   return "nofollow, noindex";
+      // }
       return "follow, index";
     } catch (error) {
       throw error;
