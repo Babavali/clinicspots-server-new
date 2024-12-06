@@ -2573,7 +2573,7 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    _pageOptionsDto: PageOptionsDto,
+    pageOptionsDto: PageOptionsDto,
     _facilities: { data: string | any[] }
   ) {
     try {
@@ -2582,6 +2582,9 @@ class FacilityService {
       }
       if (customPage?.meta_data?.robots) {
         return customPage.meta_data.robots;
+      }
+      if (pageOptionsDto.page > 1) {
+        return "follow, noindex";
       }
 
       // if (facilities?.data?.length < 4) {

@@ -488,6 +488,28 @@ class DoctorService {
 
         metaData.total = doctors.meta.total;
 
+        const updatedAt = customPage?.updated_at || "";
+        const date = new Date(updatedAt);
+
+        // Function to get the ordinal suffix
+        const getOrdinalSuffix = (day) => {
+          if (day > 3 && day < 21) return "th"; // 4th to 20th
+          const lastDigit = day % 10;
+          if (lastDigit === 1) return "st";
+          if (lastDigit === 2) return "nd";
+          if (lastDigit === 3) return "rd";
+          return "th";
+        };
+
+        // Format the date
+        const day = date.getDate();
+        const month = date.toLocaleString("en-US", { month: "long" });
+        const year = date.getFullYear();
+
+        const formattedLastUpdatedText = `${day}${getOrdinalSuffix(
+          day
+        )} ${month} ${year}`;
+
         output = {
           doctors: {
             data: result,
@@ -499,6 +521,7 @@ class DoctorService {
             rating_count: ratingsCount,
           },
           listing_type: pageType,
+          last_updated: formattedLastUpdatedText,
           title: this.getListingPageTitle(customPage, metaData),
           page_heading: this.getPageHeading(metaData),
           description: this.getListingPageDescription(
@@ -506,7 +529,7 @@ class DoctorService {
             metaData,
             pageType
           ),
-          robots: this.robots(customPage, doctors.data.length),
+          robots: this.robots(customPage, null, doctors.meta),
           canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
@@ -1691,29 +1714,39 @@ class DoctorService {
       let typeText = metaData.type_text;
 
       if (metaData?.total && metaData.total >= 10) {
-        return `${metaData.total}+ Best ${typeText} in ${
+        // return `${metaData.total}+ Best ${typeText} in ${
+        //   metaData.geo_text ? metaData.geo_text : "& Nearby"
+        // }`;
+        return `Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
-        } - Updated ${new Date().getFullYear()}`;
+        }`;
       } else {
         return `10 Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
-        } - Updated ${new Date().getFullYear()}`;
+        }`;
       }
     } catch (error: any) {
       throw error;
     }
   }
 
-  robots(customPage: Page | undefined, _length: number): string {
+  robots(
+    customPage: Page | undefined,
+    length: number | null,
+    meta?: { page: number } | undefined
+  ): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
     if (customPage?.meta_data?.robots) {
       return customPage.meta_data.robots;
     }
-    // if (length < 4) {
-    //   return "nofollow, noindex";
-    // }
+    if (meta && meta?.page > 1) {
+      return "follow, noindex";
+    }
+    if (length && length < 4) {
+      return "nofollow, noindex";
+    }
 
     return "follow, index";
   }
@@ -1758,7 +1791,7 @@ class DoctorService {
 
     return `Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } - Updated ${new Date().getFullYear()} | ClinicSpots`;
+    } | ClinicSpots`;
   }
 
   async setMetaData({
