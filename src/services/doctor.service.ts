@@ -1806,13 +1806,13 @@ class DoctorService {
     }
   }
 
-  getListingPageTitle(customPage: Page | undefined, metaData: MetaData) {
+  getListingPageTitle(_customPage: Page | undefined, metaData: MetaData) {
     // In case of translated Pages
-    if (customPage && customPage.meta_data.title) {
-      return customPage.meta_data.title;
-    } else if (customPage && customPage.title) {
-      return customPage.title;
-    }
+    // if (customPage && customPage.meta_data.title) {
+    //   return customPage.meta_data.title;
+    // } else if (customPage && customPage.title) {
+    //   return customPage.title;
+    // }
 
     return `Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
