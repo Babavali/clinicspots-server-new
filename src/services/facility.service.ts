@@ -1619,7 +1619,27 @@ class FacilityService {
             ),
             this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
           ]);
+          const updatedAt = customPage?.updated_at || "";
+          const date = new Date(updatedAt);
 
+          // Function to get the ordinal suffix
+          const getOrdinalSuffix = (day) => {
+            if (day > 3 && day < 21) return "th"; // 4th to 20th
+            const lastDigit = day % 10;
+            if (lastDigit === 1) return "st";
+            if (lastDigit === 2) return "nd";
+            if (lastDigit === 3) return "rd";
+            return "th";
+          };
+
+          // Format the date
+          const day = date.getDate();
+          const month = date.toLocaleString("en-US", { month: "long" });
+          const year = date.getFullYear();
+
+          const formattedLastUpdatedText = `${day}${getOrdinalSuffix(
+            day
+          )} ${month} ${year}`;
           result = {
             facilities: serializedFacilities,
             ratings: {
@@ -1666,6 +1686,7 @@ class FacilityService {
               facilities
             ),
             title: this.title(customPage, category, cityStateCountry, pageType),
+            last_updated: formattedLastUpdatedText,
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
