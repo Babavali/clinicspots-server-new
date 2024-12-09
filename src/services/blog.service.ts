@@ -396,7 +396,7 @@ class BlogService {
               : customPage?.description,
             breadcrumbs: {
               Home: "/",
-              Blogs: "/blogs",
+              Blogs: "/blog",
               [blog.title]: customPage?.url,
             },
             canonical_url: getCanonicalUrl(xPublicUrl),
