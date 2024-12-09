@@ -491,27 +491,28 @@ class DoctorService {
         metaData.total = doctors.meta.total;
 
         const updatedAt = customPage?.updated_at || "";
-        const date = new Date(updatedAt);
+        let formattedLastUpdatedText = "";
+        if (updatedAt) {
+          const date = new Date(updatedAt);
 
-        // Function to get the ordinal suffix
-        const getOrdinalSuffix = (day) => {
-          if (day > 3 && day < 21) return "th"; // 4th to 20th
-          const lastDigit = day % 10;
-          if (lastDigit === 1) return "st";
-          if (lastDigit === 2) return "nd";
-          if (lastDigit === 3) return "rd";
-          return "th";
-        };
+          // Function to get the ordinal suffix
+          const getOrdinalSuffix = (day) => {
+            if (day > 3 && day < 21) return "th"; // 4th to 20th
+            const lastDigit = day % 10;
+            if (lastDigit === 1) return "st";
+            if (lastDigit === 2) return "nd";
+            if (lastDigit === 3) return "rd";
+            return "th";
+          };
 
-        // Format the date
-        const day = date.getDate();
-        const month = date.toLocaleString("en-US", { month: "long" });
-        const year = date.getFullYear();
-
-        const formattedLastUpdatedText = `${day}${getOrdinalSuffix(
-          day
-        )} ${month} ${year}`;
-
+          // Format the date
+          const day = date.getDate();
+          const month = date.toLocaleString("en-US", { month: "long" });
+          const year = date.getFullYear();
+          formattedLastUpdatedText = `${day}${getOrdinalSuffix(
+            day
+          )} ${month} ${year}`;
+        }
         output = {
           doctors: {
             data: result,
@@ -523,7 +524,10 @@ class DoctorService {
             rating_count: ratingsCount,
           },
           listing_type: pageType,
-          last_updated: formattedLastUpdatedText,
+          last_updated:
+            formattedLastUpdatedText.length > 0
+              ? formattedLastUpdatedText
+              : null,
           title: this.getListingPageTitle(customPage, metaData),
           page_heading: this.getPageHeading(metaData),
           description: this.getListingPageDescription(
