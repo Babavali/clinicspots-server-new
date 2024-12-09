@@ -139,7 +139,7 @@ class BlogService {
           "Find articles related to medical surgeries in India, descriptions of treatments and services, statistics and costs.",
         breadcrumbs: {
           Home: "/",
-          Blogs: "/blogs",
+          Blogs: "/blog",
         },
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
