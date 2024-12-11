@@ -942,7 +942,11 @@ class UtilityRepository {
     try {
       const categories = await getQueryManager()
         .createQueryBuilder(Category, "category")
-        .select(["category.id AS id", "category.name AS name"])
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "slug.slug AS slug",
+        ])
         .innerJoin(
           Slug,
           "slug",
