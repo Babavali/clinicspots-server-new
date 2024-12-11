@@ -927,6 +927,11 @@ class UtilityRepository {
       const categories = await getQueryManager()
         .createQueryBuilder(Category, "category")
         .select(["category.id AS id", "category.name AS name"])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type ='Category'"
+        )
         .groupBy("category.id")
         .orderBy("category.name", "ASC")
         .getRawMany();
