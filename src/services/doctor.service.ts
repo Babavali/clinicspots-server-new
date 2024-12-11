@@ -1743,9 +1743,9 @@ class DoctorService {
       let typeText = metaData.type_text;
 
       if (metaData?.total && metaData.total >= 10) {
-        return `${metaData.total}+ Best ${typeText} in ${
-          metaData.geo_text ? metaData.geo_text : "& Nearby"
-        }`;
+        // return `${metaData.total}+ Best ${typeText} in ${
+        //   metaData.geo_text ? metaData.geo_text : "& Nearby"
+        // }`;
         return `Best ${typeText} in ${
           metaData.geo_text ? metaData.geo_text : "& Nearby"
         }`;
