@@ -1620,6 +1620,30 @@ class FacilityService {
             this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
           ]);
 
+          const updatedAt = customPage?.updated_at || "";
+          let formattedLastUpdatedText = "";
+          if (updatedAt) {
+            const date = new Date(updatedAt);
+
+            // Function to get the ordinal suffix
+            const getOrdinalSuffix = (day) => {
+              if (day > 3 && day < 21) return "th"; // 4th to 20th
+              const lastDigit = day % 10;
+              if (lastDigit === 1) return "st";
+              if (lastDigit === 2) return "nd";
+              if (lastDigit === 3) return "rd";
+              return "th";
+            };
+
+            // Format the date
+            const day = date.getDate();
+            const month = date.toLocaleString("en-US", { month: "long" });
+            const year = date.getFullYear();
+            formattedLastUpdatedText = `${day}${getOrdinalSuffix(
+              day
+            )} ${month} ${year}`;
+          }
+
           result = {
             facilities: serializedFacilities,
             ratings: {
@@ -1666,6 +1690,10 @@ class FacilityService {
               facilities
             ),
             title: this.title(customPage, category, cityStateCountry, pageType),
+            last_updated:
+              formattedLastUpdatedText.length > 0
+                ? formattedLastUpdatedText
+                : null,
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
@@ -2573,8 +2601,8 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    _pageOptionsDto: PageOptionsDto,
-    facilities: { data: string | any[] }
+    pageOptionsDto: PageOptionsDto,
+    _facilities: { data: string | any[] }
   ) {
     try {
       if (process.env.NODE_ENV !== "production") {
@@ -2583,10 +2611,13 @@ class FacilityService {
       if (customPage?.meta_data?.robots) {
         return customPage.meta_data.robots;
       }
-
-      if (facilities?.data?.length < 4) {
-        return "nofollow, noindex";
+      if (pageOptionsDto.page > 1) {
+        return "follow, noindex";
       }
+
+      // if (facilities?.data?.length < 4) {
+      //   return "nofollow, noindex";
+      // }
       return "follow, index";
     } catch (error) {
       throw error;

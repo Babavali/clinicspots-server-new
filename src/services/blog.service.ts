@@ -139,7 +139,7 @@ class BlogService {
           "Find articles related to medical surgeries in India, descriptions of treatments and services, statistics and costs.",
         breadcrumbs: {
           Home: "/",
-          Blogs: "/blogs",
+          Blogs: "/blog",
         },
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
@@ -150,13 +150,13 @@ class BlogService {
     }
   }
 
-  robots(length: number): string {
+  robots(_length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    if (length < 4) {
-      return "nofollow, noindex";
-    }
+    // if (length < 4) {
+    //   return "nofollow, noindex";
+    // }
 
     return "follow, index";
   }
@@ -396,7 +396,7 @@ class BlogService {
               : customPage?.description,
             breadcrumbs: {
               Home: "/",
-              Blogs: "/blogs",
+              Blogs: "/blog",
               [blog.title]: customPage?.url,
             },
             canonical_url: getCanonicalUrl(xPublicUrl),

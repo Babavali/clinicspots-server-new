@@ -1443,13 +1443,13 @@ export default class QuestionAnswerService {
     }
   }
 
-  robots(length: number): string {
+  robots(_length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    if (length < 4) {
-      return "nofollow, noindex";
-    }
+    // if (length < 4) {
+    //   return "nofollow, noindex";
+    // }
 
     return "follow, index";
   }
