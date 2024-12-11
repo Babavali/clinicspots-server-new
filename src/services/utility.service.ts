@@ -1442,6 +1442,27 @@ export default class UtilityService {
     }
   }
 
+  async getAllCategories() {
+    try {
+      const redisKey = `${REDIS_KEYS.CATEGORY}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getAllCategories.name);
+
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getAllCategories.name);
+        const categories = await this.utilityRepository.getAllCategories();
+
+        await redisClient.set(redisKey, JSON.stringify(categories));
+        return categories;
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
   async getOrganizationFacilities(organizationKey: string) {
     try {
       const facilities = await this.utilityRepository.getOrganizationFacilities(

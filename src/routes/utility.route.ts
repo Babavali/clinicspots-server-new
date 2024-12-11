@@ -57,5 +57,10 @@ router.get(
   //@ts-ignore
   utilityController.getDoctorVisitsByFacilityId
 );
+router.get(
+  "/categories",
+  //@ts-ignore
+  utilityController.getAllCategories
+);
 
 export default router;

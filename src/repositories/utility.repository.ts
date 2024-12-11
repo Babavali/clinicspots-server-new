@@ -922,6 +922,21 @@ class UtilityRepository {
     }
   }
 
+  async getAllCategories() {
+    try {
+      const categories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select(["category.id AS id", "category.name AS name"])
+        .groupBy("category.id")
+        .orderBy("category.name", "ASC")
+        .getRawMany();
+
+      return categories;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getDoctorsCountByServiceId(serviceId) {
     try {
       // const redisKey = `${REDIS_KEYS.SERVICES_HAVING_DOCTORS}`;
