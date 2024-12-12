@@ -466,17 +466,17 @@ class DoctorService {
             pageType,
             area
           ),
-          this.getServiceBasedLinks(
-            service,
-            specialization,
-            pageType,
-            countryOrCity
-          ),
           this.getListingLocationBasedLinks(
             service,
             specialization,
             countryOrCity,
             pageType
+          ),
+          this.getServiceBasedLinks(
+            service,
+            specialization,
+            pageType,
+            countryOrCity
           ),
           this.getSpecializationLinksByLocation(
             service,
