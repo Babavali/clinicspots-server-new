@@ -1606,13 +1606,13 @@ class FacilityService {
           );
 
           const internalLinkings = await Promise.all([
-            this.getLocationBasedLinks(cityStateCountryId, pageType, category),
-            this.getCategoryLocationBasedLinks(
+            this.getChildCategoryLocationLinks(
               cityStateCountryId,
               pageType,
               category
             ),
-            this.getChildCategoryLocationLinks(
+            this.getLocationBasedLinks(cityStateCountryId, pageType, category),
+            this.getCategoryLocationBasedLinks(
               cityStateCountryId,
               pageType,
               category
