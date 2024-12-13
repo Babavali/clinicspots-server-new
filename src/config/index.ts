@@ -92,8 +92,6 @@ export default {
   },
 
   elastic_search: {
-    end_point: process.env.ELASTIC_SEARCH_END_POINT,
-    api_key: process.env.ELASTIC_SEARCH_API_KEY,
     url: process.env.ELASTICSEARCH_MICROSERVICE_URL,
   },
 };
