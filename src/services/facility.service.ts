@@ -1678,7 +1678,6 @@ class FacilityService {
                 customPage?.meta_data?.top_content_button_text || null,
             },
             page_heading: this.pageHeading(
-              customPage,
               category,
               cityStateCountry,
               pageType
@@ -3074,17 +3073,17 @@ class FacilityService {
   }
 
   pageHeading(
-    customPage: Page | undefined,
+    //customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
     pageType: string
   ) {
     try {
-      if (customPage?.meta_data["page_heading"]) {
-        const d = new Date();
-        const year = d.getFullYear();
-        return customPage.meta_data["page_heading"]?.replace("2023", year);
-      }
+      // if (customPage?.meta_data["page_heading"]) {
+      //   const d = new Date();
+      //   const year = d.getFullYear();
+      //   return customPage.meta_data["page_heading"]?.replace("2023", year);
+      // }
 
       let facilityType = FACILITY_TYPE.HOSPITAL.valueOf();
 
