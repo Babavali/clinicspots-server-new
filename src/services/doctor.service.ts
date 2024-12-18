@@ -459,11 +459,12 @@ class DoctorService {
           //   area,
           //   pageType
           // ),
-          this.getSpecializationLinksByLocation(
-            service,
+          this.getRelatedSpecializationLocationLinks(
             specialization,
+            service,
             countryOrCity,
-            pageType
+            pageType,
+            area
           ),
           this.getListingLocationBasedLinks(
             service,
@@ -477,14 +478,15 @@ class DoctorService {
             pageType,
             countryOrCity
           ),
-          this.getRelatedSpecializationLocationLinks(
-            specialization,
+          this.getSpecializationLinksByLocation(
             service,
+            specialization,
             countryOrCity,
-            pageType,
-            area
+            pageType
           ),
         ]);
+
+        console.log("internalLinkings", internalLinkings);
 
         metaData.total = doctors.meta.total;
 
