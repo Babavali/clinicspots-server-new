@@ -30,7 +30,7 @@ export function getCanonicalUrl(
         const frontendHost = "https://www.clinicspots.com";
         const frontendPath = urlWithoutEndSlash.slice(0, indexOfPageString - 1);
         let finalUrl =
-          langCode && langCode.length > 0
+          langCode && langCode.length > 0 && langCode !== "en"
             ? `${frontendHost}/${langCode}/${frontendPath}`
             : `${frontendHost}/${frontendPath}`;
         if (pageOptionsDto?.page && pageOptionsDto.page > 1) {
@@ -43,7 +43,7 @@ export function getCanonicalUrl(
     const frontendHost = "https://www.clinicspots.com";
     const frontendPath = urlWithoutEndSlash;
     let finalUrl =
-      langCode && langCode.length > 0
+      langCode && langCode.length > 0 && langCode !== "en"
         ? `${frontendHost}/${langCode}${frontendPath}`
         : `${frontendHost}${frontendPath}`;
     if (pageOptionsDto?.page && pageOptionsDto.page > 1) {

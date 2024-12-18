@@ -412,6 +412,7 @@ class DoctorService {
               popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
+              is_connected: doctor?.is_connected,
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
@@ -461,11 +462,12 @@ class DoctorService {
           //   area,
           //   pageType
           // ),
-          this.getSpecializationLinksByLocation(
-            service,
+          this.getRelatedSpecializationLocationLinks(
             specialization,
+            service,
             countryOrCity,
-            pageType
+            pageType,
+            area
           ),
           this.getListingLocationBasedLinks(
             service,
@@ -479,14 +481,15 @@ class DoctorService {
             pageType,
             countryOrCity
           ),
-          this.getRelatedSpecializationLocationLinks(
-            specialization,
+          this.getSpecializationLinksByLocation(
             service,
+            specialization,
             countryOrCity,
-            pageType,
-            area
+            pageType
           ),
         ]);
+
+        console.log("internalLinkings", internalLinkings);
 
         metaData.total = doctors.meta.total;
 
