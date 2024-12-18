@@ -410,6 +410,7 @@ class DoctorService {
               popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
+              is_connected: doctor?.is_connected,
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
