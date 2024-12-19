@@ -2549,17 +2549,16 @@ class DoctorRepository {
           faqs.map((faq) => {
             faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
           });
-
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}#${faqIds}`,
-            JSON.stringify(faqs),
-            {
-              EX: EXPIRY.ONE_DAY,
-            }
-          );
         }
         result.data = faqs;
       }
+      await redisClient.set(
+        `${REDIS_KEYS.FAQS}#${faqIds}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.ONE_DAY,
+        }
+      );
       return result;
     } catch (error: any) {
       throw handleDbException(error);
