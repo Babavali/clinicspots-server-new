@@ -2620,9 +2620,9 @@ class DoctorRepository {
         question: string;
         answer: string;
       }[] = [];
-      if (faqIds.length > 0) {
+      if (faqIds?.length > 0) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}#${faqIds}`
+          `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`
         );
 
         if (cacheResults) {
@@ -2647,17 +2647,16 @@ class DoctorRepository {
           faqs.map((faq) => {
             faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
           });
-
-          await redisClient.set(
-            `${REDIS_KEYS.FAQS}#${faqIds}`,
-            JSON.stringify(faqs),
-            {
-              EX: EXPIRY.ONE_DAY,
-            }
-          );
         }
         result.data = faqs;
       }
+      await redisClient.set(
+        `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.ONE_DAY,
+        }
+      );
       return result;
     } catch (error: any) {
       throw handleDbException(error);
