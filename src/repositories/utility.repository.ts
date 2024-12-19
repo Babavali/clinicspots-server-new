@@ -22,6 +22,8 @@ import {
   Specialization,
   SpecializationOwner,
   View,
+  Area,
+  Page,
 } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
@@ -40,6 +42,9 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { Organization } from "../entity/organisations.entity";
+import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
+import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 
 class UtilityRepository {
   protected cityRepo = container.cradle.cityRepository;
@@ -175,7 +180,7 @@ class UtilityRepository {
     customUrls?: any
   ) {
     try {
-      let viewQB = getQueryManager()
+      let viewQB = freegetQueryManager()
         .createQueryBuilder(View, "view")
         .select(["SUM(view.count) AS view_count"])
         .where("view.viewable_id = :entityId", { entityId })
@@ -213,6 +218,96 @@ class UtilityRepository {
       if (customUrls) {
         viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
           customUrls,
+        });
+      }
+
+      if (filteringObj?.start_date) {
+        viewQB = viewQB.andWhere("view.date >= :start_date", {
+          start_date: moment(filteringObj.start_date)
+            .startOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        viewQB = viewQB.andWhere("view.date <= :end_date", {
+          end_date: moment(filteringObj.end_date)
+            .endOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
+        });
+      }
+
+      const view = await viewQB.getRawOne();
+
+      return view;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getOrgFacilityViewCount(
+    entityIds: any,
+    entityType: string,
+    type: string,
+    filteringObj?: FilteringObj | null,
+    url?: string | null,
+    customUrls?: any
+  ) {
+    try {
+      let viewQB = freegetQueryManager()
+        .createQueryBuilder(View, "view")
+        .select(["SUM(view.count) AS view_count"])
+        .where("view.viewable_id IN (:entityIds)", { entityIds })
+        .andWhere("view.viewable_type = :entityType", {
+          entityType: _.startCase(entityType.toLowerCase()),
+        })
+        .andWhere("view.type = :type", { type });
+
+      let startDate;
+      let endDate;
+      if (filteringObj?.date) {
+        startDate = moment(filteringObj.date)
+          .startOf("month")
+          // .subtract(1, "days")
+          .format("YYYY-MM-DD HH:mm:ss");
+        endDate = moment(filteringObj.date)
+          .endOf("month")
+          .format("YYYY-MM-DD HH:mm:ss");
+        // } else {
+        //   startDate = moment()
+        //     .startOf("month")
+        //     // .subtract(1, "days")
+        //     .format("YYYY-MM-DD HH:mm:ss");
+        //   endDate = moment().endOf("month").format("YYYY-MM-DD HH:mm:ss");
+
+        viewQB = viewQB
+          .andWhere(`view.date >= '${startDate}'`)
+          .andWhere(`view.date <= '${endDate}'`);
+      }
+
+      if (url) {
+        viewQB = viewQB.andWhere("view.url =:url", { url });
+      }
+
+      if (customUrls) {
+        viewQB = viewQB.andWhere("view.url NOT IN (:customUrls)", {
+          customUrls,
+        });
+      }
+
+      if (filteringObj?.start_date) {
+        viewQB = viewQB.andWhere("view.date >= :start_date", {
+          start_date: moment(filteringObj.start_date)
+            .startOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        viewQB = viewQB.andWhere("view.date <= :end_date", {
+          end_date: moment(filteringObj.end_date)
+            .endOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 
@@ -536,6 +631,109 @@ class UtilityRepository {
     }
   }
 
+  async getDoctorListedUrls(doctorId: number) {
+    try {
+      const stringifiedDoctorId = JSON.stringify(doctorId);
+      // Now use the doctorId in the SQL query for pages
+      const res = await getQueryManager()
+        .createQueryBuilder(Page, "pages")
+        .select("JSON_ARRAYAGG(pages.url) as url")
+        .where(
+          "JSON_CONTAINS(json_extract(meta_data, '$.ordered_doctors[*].id'), :doctorId)",
+          { doctorId: stringifiedDoctorId }
+        )
+        .getRawOne();
+      this.parseJSONFields(res);
+      return res;
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getDoctorByUUIDKey(doctorKey: string) {
+    try {
+      if (doctorKey) {
+        const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.KEY}#${doctorKey}`;
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.AREA, this.getDoctorByUUIDKey.name);
+          const result = await getQueryManager()
+            .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKeys")
+            .select([
+              "doctorWidgetKeys.doctor_id AS doctor_id",
+              "doctor",
+              "CONCAT(doctor.title_name, COALESCE(CONCAT(' ', doctor.first_name), ''), COALESCE(CONCAT(' ', doctor.middle_name), ''), COALESCE(CONCAT(' ', doctor.last_name), '')) AS doctor_full_name",
+              "city",
+              "JSON_ARRAYAGG(JSON_OBJECT('id', facility.id, 'name', facility.name, 'city', facility_city.name, 'area', facility_area.name)) AS facilities",
+              "facility_city",
+              "facility_area",
+              "media.name AS media",
+              "slug.slug AS slug",
+              "city_slug.slug AS city_slug",
+            ])
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = doctorWidgetKeys.doctor_id"
+            )
+            .leftJoin(
+              "doctor.media",
+              "media",
+              "media.entity_type = 'Doctor' AND media.purpose = 'display_picture'"
+            )
+            .leftJoin(City, "city", "city.id = doctor.city_id")
+            .leftJoin(
+              Slug,
+              "city_slug",
+              "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = doctor.id AND slug.sluggable_type = 'Doctor'"
+            )
+            .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
+            .leftJoin(
+              Facility,
+              "facility",
+              "docVisit.facility_id = facility.id"
+            )
+            .leftJoin(
+              "facility.slug",
+              "facilitySlug",
+              "facilitySlug.sluggable_type = 'Facility'"
+            )
+            .leftJoin(
+              City,
+              "facility_city",
+              "facility_city.id = facility.city_id"
+            )
+            .leftJoin(
+              Area,
+              "facility_area",
+              "facility_area.id = facility.area_id"
+            )
+            .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
+            .getRawOne();
+          this.parseJSONFields(result);
+          if (result)
+            await redisClient.set(redisKey, JSON.stringify(result), {
+              EX: EXPIRY.TWO_DAYS,
+            });
+
+          return result;
+        }
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getBookAppointmentPage(
     filteringObj: FilteringObj,
     pageOptionsDto: PageOptionsDto
@@ -724,6 +922,30 @@ class UtilityRepository {
     }
   }
 
+  async getAllCategories() {
+    try {
+      const categories = await getQueryManager()
+        .createQueryBuilder(Category, "category")
+        .select([
+          "category.id AS id",
+          "category.name AS name",
+          "slug.slug AS slug",
+        ])
+        .innerJoin(
+          Slug,
+          "slug",
+          "slug.sluggable_id = category.id AND slug.sluggable_type ='Category'"
+        )
+        .groupBy("category.id")
+        .orderBy("category.name", "ASC")
+        .getRawMany();
+
+      return categories;
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
   async getDoctorsCountByServiceId(serviceId) {
     try {
       // const redisKey = `${REDIS_KEYS.SERVICES_HAVING_DOCTORS}`;
@@ -787,6 +1009,88 @@ class UtilityRepository {
       //}
     } catch (err: any) {
       handleDbException(err);
+    }
+  }
+
+  async getOrganizationIdByUUIDKey(orgKey: string) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(Organization, "org")
+        .select(["id AS id", "name AS name", "about AS about"])
+        .where("widget_key = :key", { key: orgKey })
+        .getRawOne();
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getDoctorUUIDKeyById(doctorId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorWidgetKeys, "doctorWidgetKey")
+        .select("doctorWidgetKey.key AS widgetKey")
+        .where("doctor_id = :doctorId", { doctorId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getFacilityUUIDKeyById(facilityId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(FacilityWidgetKeys, "facilityWidgetKey")
+        .select("facilityWidgetKey.key AS widgetKey")
+        .where("facility_id = :facilityId", { facilityId })
+        .getRawOne();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getOrganizationFacilities(organizationKey: string) {
+    try {
+      const result = await getQueryManager()
+        .createQueryBuilder(Facility, "facility")
+        .select([
+          "facility.id AS id",
+          "facility.name AS name",
+          "area.name AS area",
+          "city.name AS city",
+        ])
+        .innerJoin(
+          Organization,
+          "org",
+          "facility.organisation_id = org.id AND org.widget_key = :key",
+          { key: organizationKey }
+        )
+        .leftJoin(Area, "area", "area.id = facility.area_id")
+        .leftJoin(City, "city", "city.id = facility.city_id")
+        .getRawMany();
+
+      result.forEach((res) => this.parseJSONFields(res));
+      return result;
+    } catch (err: any) {
+      throw handleDbException(err);
+    }
+  }
+
+  async getDoctorVisitsByFacilityId(facilityId: number) {
+    try {
+      return await getQueryManager()
+        .createQueryBuilder(DoctorVisit, "docVisit")
+        .select([
+          "doctor.id AS id",
+          "doctor.title_name AS title_name",
+          "doctor.first_name AS first_name",
+          "doctor.middle_name AS middle_name",
+          "doctor.last_name AS last_name",
+        ])
+        .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
+        .where("docVisit.facility_id = :facilityId", { facilityId })
+        .getRawMany();
+    } catch (err: any) {
+      throw handleDbException(err);
     }
   }
 }

@@ -323,6 +323,137 @@ export default class UtilityService {
     }
   }
 
+  async getOrganizationLeadDistribution(
+    orgKey: string,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      const organization =
+        await this.utilityRepository.getOrganizationIdByUUIDKey(orgKey);
+
+      if (!organization) {
+        throw new Error("Organization not found");
+      }
+      let leads: any = [];
+
+      if (filteringObj.doctor_id) {
+        const doctorWidgetKey =
+          await this.utilityRepository.getDoctorUUIDKeyById(
+            filteringObj.doctor_id
+          );
+
+        const doctorLeads = await this.getDoctorLeadDistribution(
+          doctorWidgetKey.widgetKey,
+          filteringObj,
+          pageOptionsDto
+        );
+
+        if (!doctorLeads) {
+          const pageMetaDto = new PageMetaDto({
+            total: leads.length,
+            pageOptionsDto,
+          });
+          leads = new PageDto(leads, pageMetaDto);
+          return leads;
+        }
+        return doctorLeads;
+      }
+
+      const allOrganizationFacilities =
+        await this.facilityRepo.getAllFacilitiesByOrganisationId(
+          organization.id,
+          filteringObj.facility_id
+        );
+
+      const uniqueFacilities = allOrganizationFacilities.map((item) => ({
+        ...item,
+        facilities: item.facilities.filter(
+          (facility, index, self) =>
+            index === self.findIndex((f) => f.id === facility.id)
+        ),
+      }));
+
+      for (let index = 0; index < uniqueFacilities.length; index++) {
+        const facility = uniqueFacilities[index].facilities[0];
+        const doctors = uniqueFacilities[index].doctors;
+
+        const facilityListedUrls =
+          await this.facilityRepo.getFacilityListedUrls(facility.id);
+
+        if (facilityListedUrls?.url && facilityListedUrls?.url?.length > 0) {
+          const facilityUrls = facilityListedUrls.url.map((url) => {
+            return url;
+          });
+
+          leads = await this.getFacilityLeads(
+            facilityUrls,
+            filteringObj,
+            facility
+          );
+        }
+        if (doctors && doctors.length > 0) {
+          for (let i = 0; i < doctors.length; i++) {
+            leads.push(
+              this.getDoctorLeadDistribution(
+                doctors[i].widget_key,
+                filteringObj,
+                undefined
+              )
+            );
+          }
+        }
+      }
+      leads = await Promise.all(leads);
+
+      leads = _.uniqBy(
+        _.flatten(leads).filter((lead) => lead != null),
+        "id"
+      );
+      const pageMetaDto = new PageMetaDto({
+        total: leads.length,
+        pageOptionsDto,
+      });
+      leads = leads.slice(
+        pageOptionsDto.skip,
+        pageOptionsDto.skip + pageOptionsDto.perPage
+      );
+      leads = new PageDto(leads, pageMetaDto);
+      return leads;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async getDoctorLeadDistribution(
+    doctorKey: string,
+    filteringObj: FilteringObj | undefined,
+    pageOptionsDto: PageOptionsDto | undefined
+  ) {
+    try {
+      const doctor = await this.utilityRepository.getDoctorByUUIDKey(doctorKey);
+
+      const doctorListedUrls = await this.utilityRepository.getDoctorListedUrls(
+        doctor.doctor_id
+      );
+
+      let leads: any;
+
+      if (doctorListedUrls?.url && doctorListedUrls?.url?.length > 0) {
+        const doctorUrls = doctorListedUrls.url;
+        leads = await this.getDoctorLeads(
+          doctorUrls,
+          filteringObj,
+          doctor,
+          pageOptionsDto
+        );
+      }
+      return leads;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
   async sendEmail(body: { email: string }) {
     try {
       const htmlTemplate = readHTML(
@@ -356,9 +487,11 @@ export default class UtilityService {
   async getDoctorLeads(
     urls: string[],
     filteringObj?: FilteringObj,
-    doctorObj?
+    doctorObj?,
+    pageOptionsDto?: PageOptionsDto
   ) {
     try {
+      //const leads: any = [];
       let newUrls: string[] = [];
       let categoryIds: (number | undefined)[] = [];
       urls = urls.filter((url) => {
@@ -542,14 +675,33 @@ export default class UtilityService {
         }
       }
 
-      newUrls = [...new Set(newUrls)];
       newUrls.push(`/${doctorObj?.slug}`);
+      newUrls = [...new Set(newUrls)];
 
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
-        undefined,
-        filteringObj
+        pageOptionsDto,
+        filteringObj,
+        doctorObj?.doctor_full_name
       );
+      //leads.push(...urlLeads);
+
+      // Use a Map to ensure unique leads by id and to store the latest created_at date for each id
+      // const leadsMap: Map<number, any> = new Map();
+      // for (const lead of leads) {
+      //   if (
+      //     !leadsMap.has(lead.id) ||
+      //     new Date(lead.created_at) > new Date(leadsMap.get(lead.id).created_at)
+      //   ) {
+      //     leadsMap.set(lead.id, lead);
+      //   }
+      // }
+
+      // Convert the Map to an array and sort by created_at in descending order
+      // const sortedUniqueLeads = Array.from(leadsMap.values()).sort(
+      //   (a, b) =>
+      //     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      // );
       return urlLeads;
     } catch (err: any) {
       throw err;
@@ -787,7 +939,8 @@ export default class UtilityService {
       const urlLeads: any = await this.leadRepo.getLeadsByUrls(
         newUrls,
         undefined,
-        filteringObj
+        filteringObj,
+        facilityObj?.name
       );
 
       return urlLeads;
@@ -832,6 +985,11 @@ export default class UtilityService {
           serviceObj?.name ||
           null,
         type: type?.toLowerCase() || null,
+        slug:
+          categoryObj?.slug ||
+          specializationObj?.slug ||
+          serviceObj?.slug ||
+          null,
       };
     } catch (error: any) {
       throw error;
@@ -1284,6 +1442,65 @@ export default class UtilityService {
         await redisClient.set(redisKey, JSON.stringify(result));
         return result;
       }
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getAllCategories() {
+    try {
+      const redisKey = `${REDIS_KEYS.CATEGORY}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.CATEGORY, this.getAllCategories.name);
+
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CATEGORY, this.getAllCategories.name);
+        const categories = await this.utilityRepository.getAllCategories();
+
+        await redisClient.set(redisKey, JSON.stringify(categories));
+        return categories;
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getOrganizationFacilities(organizationKey: string) {
+    try {
+      const facilities = await this.utilityRepository.getOrganizationFacilities(
+        organizationKey
+      );
+      const result = facilities?.map((facility) => {
+        const facilityFullName = `${facility.name},${facility.area},${facility.city}`;
+        return {
+          id: facility.id,
+          name: facilityFullName,
+        };
+      });
+      return result;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getDoctorVisitsByFacilityId(facilityId: number) {
+    try {
+      const doctors = await this.utilityRepository.getDoctorVisitsByFacilityId(
+        facilityId
+      );
+      const result = doctors?.map((doctor) => {
+        const doctorFullName = doctor.middle_name
+          ? `${doctor.title_name} ${doctor.first_name} ${doctor.middle_name} ${doctor.last_name}`
+          : `${doctor.title_name} ${doctor.first_name} ${doctor.last_name}`;
+        return {
+          id: doctor.id,
+          name: doctorFullName,
+        };
+      });
+      return result;
     } catch (err) {
       throw err;
     }

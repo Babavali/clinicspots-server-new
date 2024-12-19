@@ -26,10 +26,13 @@ export type FilteringObj = {
   page?: string;
   per_page?: string;
   start_date?: string;
+  end_date?: string;
   name?: string;
   phone?: string;
   specialization?: string;
   city_id?: number;
   specialization_id?: number;
   area_id?: number;
+  facility_id?: number;
+  doctor_id?: any;
 };

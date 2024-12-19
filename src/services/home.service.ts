@@ -90,10 +90,9 @@ export default class HomeService {
         })
       );
       return {
-        title:
-          "Find the right doctor and clinic for your medical problems | ClinicSpots",
+        title: "Find Trusted Doctors & Hospitals Near You | ClinicSpots",
         description:
-          "We connect medical experts who have the knowledge, to the people who need it. We want to be your most trusted ally in your pursuit of medical treatment in India.",
+          "Discover top doctors and hospitals near you. Book appointments with reliable specialists for personalized healthcare solutions at ClinicSpots.",
         canonical_url: getCanonicalUrl(xPublicUrl),
         recent_questions: questionsData,
         lead_form_source: {

@@ -14,6 +14,8 @@ import { sendQuestionsOnMail } from "../cron_jobs/sendQuestionsOnMail";
 // import translateFacilityProfileResponse from "../cron_jobs/translateFacilityProfileResponse";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import { FreeAppDataSource } from "./freedataSource";
+import { sendAlloHealthLeads } from "../cron_jobs/sendAlloHealthLeads";
+import { uploadSitemapToNuxtServer } from "../cron_jobs/uploadSitemapToNuxtServer";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
@@ -49,7 +51,16 @@ export default async ({ app }: { app: Application }) => {
    * CRON JOBS ------
    * ----------------
    */
+
   if (process.env.NODE_ENV === "production") {
+    cron.schedule("*/2 * * * *", () => {
+      //? Upload sitemap to Nuxt Server (executing every day at midnight)
+      uploadSitemapToNuxtServer(
+        "https://api.clinicspots.com/api/site/sitemap/xml/zip"
+      );
+      Logger.info("Sending Questions on Mail....................!");
+    });
+
     cron.schedule("0 */2 * * *", () => {
       //? Send leads to doctors on whatsapp cron job (executing every 2 hours)
       sendNewLeadMessages();
@@ -82,6 +93,12 @@ export default async ({ app }: { app: Application }) => {
       //? Store views and impressions in DB (executing every day at midnight)
       storeViewsInDb();
       Logger.info("📑 Adding views to DB!");
+    });
+
+    cron.schedule("59 11 * * *", () => {
+      //? Send Allo Health Leads at 11:59 AM
+      sendAlloHealthLeads();
+      Logger.info("Sending Leads to Allo Health....................!");
     });
 
     //   cron.schedule("0 1 * * *", () => {

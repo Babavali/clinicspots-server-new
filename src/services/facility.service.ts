@@ -134,6 +134,7 @@ class FacilityService {
         doctors.data = doctors.data.map((obj) => {
           return {
             ..._.omit(obj, [
+              "title_name",
               "first_name",
               "last_name",
               "specializations",
@@ -152,7 +153,8 @@ class FacilityService {
               ? this.getDoctorExperience(obj.start_year)
               : null,
             availability: this.getAvailabilityAttribute(obj?.visiting_hours),
-            full_name: `Dr. ${obj?.first_name} ${obj?.last_name}`.trim(),
+            full_name:
+              `${obj?.title_name} ${obj?.first_name} ${obj?.last_name}`.trim(),
             url: `/doctor/${obj?.slug}`,
             display_picture: obj.media
               ? {
@@ -459,6 +461,10 @@ class FacilityService {
           facilityResult = translation?.translation;
           if (facilityResult) {
             facilityResult.is_translated = true;
+            facilityResult.canonical_url = getCanonicalUrl(
+              xPublicUrl,
+              langCode
+            );
           }
         }
         if (!facilityResult) {
@@ -1148,6 +1154,7 @@ class FacilityService {
                 doctor.visiting_hours
               ),
               ..._.omit(doctor, [
+                "title_name",
                 "first_name",
                 "last_name",
                 "specializations",
@@ -1156,7 +1163,8 @@ class FacilityService {
                 "visiting_hours",
                 "availability",
               ]),
-              full_name: `Dr. ${doctor.first_name} ${doctor.last_name}`.trim(),
+              full_name:
+                `${doctor.title_name} ${doctor.first_name} ${doctor.last_name}`.trim(),
               url: `/doctor/${doctor.slug}`,
               display_picture: doctor?.media
                 ? {
@@ -1598,19 +1606,43 @@ class FacilityService {
           );
 
           const internalLinkings = await Promise.all([
+            this.getChildCategoryLocationLinks(
+              cityStateCountryId,
+              pageType,
+              category
+            ),
             this.getLocationBasedLinks(cityStateCountryId, pageType, category),
             this.getCategoryLocationBasedLinks(
               cityStateCountryId,
               pageType,
               category
             ),
-            this.getChildCategoryLocationLinks(
-              cityStateCountryId,
-              pageType,
-              category
-            ),
             this.getSpecializationLinksByLocation(cityStateCountryId, pageType),
           ]);
+
+          const updatedAt = customPage?.updated_at || "";
+          let formattedLastUpdatedText = "";
+          if (updatedAt) {
+            const date = new Date(updatedAt);
+
+            // Function to get the ordinal suffix
+            const getOrdinalSuffix = (day) => {
+              if (day > 3 && day < 21) return "th"; // 4th to 20th
+              const lastDigit = day % 10;
+              if (lastDigit === 1) return "st";
+              if (lastDigit === 2) return "nd";
+              if (lastDigit === 3) return "rd";
+              return "th";
+            };
+
+            // Format the date
+            const day = date.getDate();
+            const month = date.toLocaleString("en-US", { month: "long" });
+            const year = date.getFullYear();
+            formattedLastUpdatedText = `${day}${getOrdinalSuffix(
+              day
+            )} ${month} ${year}`;
+          }
 
           result = {
             facilities: serializedFacilities,
@@ -1646,7 +1678,6 @@ class FacilityService {
                 customPage?.meta_data?.top_content_button_text || null,
             },
             page_heading: this.pageHeading(
-              customPage,
               category,
               cityStateCountry,
               pageType
@@ -1658,6 +1689,10 @@ class FacilityService {
               facilities
             ),
             title: this.title(customPage, category, cityStateCountry, pageType),
+            last_updated:
+              formattedLastUpdatedText.length > 0
+                ? formattedLastUpdatedText
+                : null,
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
@@ -2565,8 +2600,8 @@ class FacilityService {
 
   robots(
     customPage: Page | undefined,
-    _pageOptionsDto: PageOptionsDto,
-    facilities: { data: string | any[] }
+    pageOptionsDto: PageOptionsDto,
+    _facilities: { data: string | any[] }
   ) {
     try {
       if (process.env.NODE_ENV !== "production") {
@@ -2575,10 +2610,13 @@ class FacilityService {
       if (customPage?.meta_data?.robots) {
         return customPage.meta_data.robots;
       }
-
-      if (facilities?.data?.length < 4) {
-        return "nofollow, noindex";
+      if (pageOptionsDto.page > 1) {
+        return "follow, noindex";
       }
+
+      // if (facilities?.data?.length < 4) {
+      //   return "nofollow, noindex";
+      // }
       return "follow, index";
     } catch (error) {
       throw error;
@@ -3035,17 +3073,17 @@ class FacilityService {
   }
 
   pageHeading(
-    customPage: Page | undefined,
+    //customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
     pageType: string
   ) {
     try {
-      if (customPage?.meta_data["page_heading"]) {
-        const d = new Date();
-        const year = d.getFullYear();
-        return customPage.meta_data["page_heading"]?.replace("2023", year);
-      }
+      // if (customPage?.meta_data["page_heading"]) {
+      //   const d = new Date();
+      //   const year = d.getFullYear();
+      //   return customPage.meta_data["page_heading"]?.replace("2023", year);
+      // }
 
       let facilityType = FACILITY_TYPE.HOSPITAL.valueOf();
 
@@ -3065,7 +3103,7 @@ class FacilityService {
         facilityType = FACILITY_TYPE.CLINIC.valueOf();
       }
 
-      return `Best ${category?.name ? category.name : ""} ${_.startCase(
+      return `Best ${category?.name ? category.name : ""}${_.startCase(
         facilityType.toLowerCase()
       )}s ${cityStateCountry?.name ? `in ${cityStateCountry.name}` : ""}`;
     } catch (error) {

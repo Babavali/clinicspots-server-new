@@ -94,7 +94,7 @@ class LeadRepository {
           //@ts-ignore
           city_id: cityId || null,
           form_position: body?.form_position,
-          sales_emp_id: body.source === "DIGITAL" ? 18 : 55,
+          sales_emp_id: body.source === "DIGITAL" ? undefined : 55,
           current_status: STATUSES.OPEN,
           plan: body?.plan,
           created_at: new Date(),
@@ -206,7 +206,8 @@ class LeadRepository {
   async getLeadsByUrls(
     urls: string[],
     pageOptionsDto: PageOptionsDto | undefined,
-    filteringObj?: FilteringObj
+    filteringObj?: FilteringObj,
+    entity?: any
   ) {
     try {
       const sourceUrlConditions = urls
@@ -218,6 +219,7 @@ class LeadRepository {
           "lead.id AS id",
           "lead.enquirer_name AS name",
           "lead.enquirer_phone AS phone",
+          "lead.enquirer_email AS email",
           "lead.message AS message",
           "lead.source_url AS source_url",
           "category.name AS category",
@@ -226,6 +228,7 @@ class LeadRepository {
           "country.name AS country_name",
           "DATE_FORMAT(lead.created_at, '%e %b %Y %h:%i %p') AS created_at",
           "city.name AS city_name",
+          entity ? `'${entity}' AS entity_name` : `'' AS entity_name`,
         ])
         .leftJoin(Category, "category", "category.id = lead.category_id")
         .leftJoin(
@@ -260,6 +263,22 @@ class LeadRepository {
       if (filteringObj?.lead_date_to) {
         leads.andWhere("lead.created_at <= :end_date", {
           end_date: filteringObj.lead_date_to,
+        });
+      }
+
+      if (filteringObj?.start_date) {
+        leads.andWhere("lead.created_at >= :start_date", {
+          start_date: moment(filteringObj.start_date)
+            .startOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
+        });
+      }
+
+      if (filteringObj?.end_date) {
+        leads.andWhere("lead.created_at <= :end_date", {
+          end_date: moment(filteringObj.end_date)
+            .endOf("day")
+            .format("YYYY-MM-DD HH:mm:ss"),
         });
       }
 

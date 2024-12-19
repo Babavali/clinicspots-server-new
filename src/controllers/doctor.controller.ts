@@ -28,6 +28,7 @@ class DoctorController {
     this.getReviewedBlogs = this.getReviewedBlogs.bind(this);
     this.getDoctorActivity = this.getDoctorActivity.bind(this);
     this.getBookAppointmentPage = this.getBookAppointmentPage.bind(this);
+    this.getIframe = this.getIframe.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -198,7 +199,7 @@ class DoctorController {
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+        perPage: parseInt(req.query?.per_page as string, 10) || 5,
       });
       const result = await this.doctorService.getDoctorLeadDistribution(
         req?.params?.key,
@@ -247,7 +248,7 @@ class DoctorController {
         req?.params?.doctor_slug,
         req.device.type,
         req.query.lang_code as string,
-        3,
+        4,
         undefined,
         undefined
       );
@@ -279,6 +280,7 @@ class DoctorController {
       return sendExceptionResponse(req, res, err);
     }
   }
+
   async getBookAppointmentPage(req: CustomRequest, res: Response) {
     try {
       const filteringObj = attachFilter(req.query);
@@ -290,6 +292,20 @@ class DoctorController {
         filteringObj,
         pageOptionsDto
       );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getIframe(req: Request, res: Response) {
+    try {
+      const result = await this.doctorService.getIframe(req.params.key);
+
       return sendResponse(
         res,
         { success: true, data: result },

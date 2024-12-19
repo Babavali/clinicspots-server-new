@@ -8,10 +8,13 @@ export enum FILTERING_OBJECT {
   LEAD_DATE_FROM = "lead_date_from",
   LEAD_DATE_TO = "lead_date_to",
   START_DATE = "start_date",
+  END_DATE = "end_date",
   NAME = "name",
   PHONE = "phone",
   SPECIALIZATION = "specialization",
   CITY_ID = "city_id",
   SPECIALIZATION_ID = "specialization_id",
   AREA_ID = "area_id",
+  FACILITY_ID = "facility_id",
+  DOCTOR_ID = "doctor_id",
 }

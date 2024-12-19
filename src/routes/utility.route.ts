@@ -26,6 +26,11 @@ router.get(
   //@ts-ignore
   utilityController.getFacilityLeadDistribution
 );
+router.get(
+  "/organization-lead-distribution/:key",
+  //@ts-ignore
+  utilityController.getOrganizationLeadDistribution
+);
 //@ts-ignore
 router.post("/translate", utilityController.translate);
 //@ts-ignore
@@ -41,6 +46,21 @@ router.get(
   "/categories/specializations",
   //@ts-ignore
   utilityController.getAllCategoriesSpecializations
+);
+router.get(
+  "/organization-facilities/:key",
+  //@ts-ignore
+  utilityController.getOrganizationFacilities
+);
+router.get(
+  "/organization-doctors/:id",
+  //@ts-ignore
+  utilityController.getDoctorVisitsByFacilityId
+);
+router.get(
+  "/categories",
+  //@ts-ignore
+  utilityController.getAllCategories
 );
 
 export default router;

@@ -96,13 +96,14 @@ class BlogService {
                   alt_text: `Blog Banner Image`,
                 },
             author: {
-              full_name: `${blog?.author.first_name} ${blog?.author.last_name}`,
+              full_name:
+                `${blog?.author.first_name} ${blog?.author.last_name}`.trim(),
               title: blog?.author.title,
               type: blog?.author_type,
             },
             medical_reviewer: {
               full_name: blog?.doctor.first_name
-                ? `${blog?.doctor.first_name} ${blog?.doctor.last_name}`
+                ? `${blog?.doctor.first_name} ${blog?.doctor.last_name}`.trim()
                 : null,
               url: blog?.doctor?.slug ? `/doctor/${blog.doctor.slug}` : null,
               gender: blog?.doctor.gender,
@@ -138,24 +139,25 @@ class BlogService {
           "Find articles related to medical surgeries in India, descriptions of treatments and services, statistics and costs.",
         breadcrumbs: {
           Home: "/",
-          Blogs: "/blogs",
+          Blogs: "/blog",
         },
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         meta_data: blogs.meta,
-        robots: this.robots(blogs.meta),
+        robots: this.robots(blogs.data.length),
       };
     } catch (error) {
       throw error;
     }
   }
 
-  robots(meta) {
+  robots(_length: number): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    if (meta.page > meta.page_count) {
-      return "nofollow, noindex";
-    }
+    // if (length < 4) {
+    //   return "nofollow, noindex";
+    // }
+
     return "follow, index";
   }
 
@@ -316,12 +318,13 @@ class BlogService {
               alt_text: `Blog Banner Image`,
             },
             author: {
-              full_name: `${blog?.author?.first_name} ${blog?.author?.last_name}`,
+              full_name:
+                `${blog?.author?.first_name} ${blog?.author?.last_name}`.trim(),
               title: blog?.author?.title,
             },
             medical_reviewer: {
               full_name: blog?.doctor?.first_name
-                ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`
+                ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`.trim()
                 : null,
               url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
               educations:
@@ -393,7 +396,7 @@ class BlogService {
               : customPage?.description,
             breadcrumbs: {
               Home: "/",
-              Blogs: "/blogs",
+              Blogs: "/blog",
               [blog.title]: customPage?.url,
             },
             canonical_url: getCanonicalUrl(xPublicUrl),
@@ -781,7 +784,8 @@ class BlogService {
                     body: question?.top_answer[0]?.body,
                     author: {
                       author_type: question?.top_answer[0]?.author_type,
-                      full_name: `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`,
+                      full_name:
+                        `${question?.top_answer[0]?.title_name} ${question?.top_answer[0]?.first_name} ${question?.top_answer[0]?.last_name}`.trim(),
                       display_picture: question?.media_name
                         ? {
                             url: getImageUrl(

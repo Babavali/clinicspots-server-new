@@ -15,5 +15,6 @@ dist/
 
 .dccache
 ecosystem.json
+package-lock.json
 
 logs
