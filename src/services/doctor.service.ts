@@ -1351,9 +1351,6 @@ class DoctorService {
               answer_string: faq.answer.replace(/<\/?[^>]+(>|$)/g, ""),
             }));
           }
-          result.data.map((faq) => {
-            faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
-          });
 
           // if (result.data.length > 10) {
           //   result.data = result.data.slice(0, 10);

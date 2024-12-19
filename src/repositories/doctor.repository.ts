@@ -2517,6 +2517,7 @@ class DoctorRepository {
         data: [],
       };
       let faqs: {
+        answer_string: string;
         id: number;
         question: string;
         answer: string;
@@ -2544,6 +2545,10 @@ class DoctorRepository {
           .andWhere("faq.status_id = 1")
           .orderBy("faq.updated_at", "DESC")
           .getRawMany();
+
+        faqs.map((faq) => {
+          faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
+        });
 
         await redisClient.set(
           `${REDIS_KEYS.FAQS}#${faqIds}`,
