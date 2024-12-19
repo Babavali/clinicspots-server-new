@@ -2524,7 +2524,7 @@ class DoctorRepository {
       }[] = [];
       if (faqIds.length > 0) {
         const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.FAQS}#${faqIds}`
+          `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`
         );
 
         if (cacheResults) {
@@ -2553,7 +2553,7 @@ class DoctorRepository {
         result.data = faqs;
       }
       await redisClient.set(
-        `${REDIS_KEYS.FAQS}#${faqIds}`,
+        `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`,
         JSON.stringify(result),
         {
           EX: EXPIRY.ONE_DAY,
