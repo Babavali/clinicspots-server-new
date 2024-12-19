@@ -1301,7 +1301,15 @@ class DoctorService {
 
   async getListingFaqs(specializationOrService: Slug) {
     try {
-      let result: { label: string; data: {}[] } = {
+      let result: {
+        label: string;
+        data: {
+          id: number;
+          question: string;
+          answer: string;
+          answer_string: string;
+        }[];
+      } = {
         label: "Frequently Asked Questions",
         data: [],
       };
@@ -1320,21 +1328,33 @@ class DoctorService {
             specializationOrService?.sluggable_type ===
             _.capitalize(ENTITY.SPECIALIZATION)
           ) {
-            result.data =
+            result.data = (
               await this.specializationRepo.getFaqsBySpecilizationId(
                 specializationOrService.sluggable_id
-              );
+              )
+            ).map((faq) => ({
+              ...faq,
+              answer_string: faq.answer.replace(/<\/?[^>]+(>|$)/g, ""),
+            }));
           } else if (
             specializationOrService?.sluggable_type ===
             _.capitalize(ENTITY.SERVICE)
           ) {
-            result.data = await this.serviceRepo.getFaqsByServiceId(
+            const faqs = await this.serviceRepo.getFaqsByServiceId(
               specializationOrService.sluggable_id
             );
+            result.data = faqs.map((faq) => ({
+              ...faq,
+              answer_string: faq.answer.replace(/<\/?[^>]+(>|$)/g, ""),
+            }));
           }
-          if (result.data.length > 10) {
-            result.data = result.data.slice(0, 10);
-          }
+          result.data.map((faq) => {
+            faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
+          });
+
+          // if (result.data.length > 10) {
+          //   result.data = result.data.slice(0, 10);
+          // }
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
           });
