@@ -875,10 +875,11 @@ export default class QuestionAnswerService {
           result.push({
             id: categoryObj.id,
             name: categoryObj.name,
-            slug: {
-              slug: categoryObj.slug,
-              entity_type: "Category",
-            },
+            slug: categoryObj.slug,
+            // {
+            //   slug: categoryObj.slug,
+            //   entity_type: "Category",
+            // },
             parent_id: categoryObj.parent_id,
             facility_listing_type: categoryObj.facility_listing_type,
             services: [],
