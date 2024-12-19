@@ -617,6 +617,7 @@ class ServiceRepository {
             })
             .andWhere("faq.status_id = 1")
             .orderBy("faq.updated_at", "DESC")
+            .limit(10)
             .getRawMany();
 
           await redisClient.set(
