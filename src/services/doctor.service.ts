@@ -557,7 +557,10 @@ class DoctorService {
             service
           ),
           custom_links: await this.getCustomListingLinks(customPage),
-          related_faqs: await this.getListingFaqs(specializationOrService),
+          related_faqs:
+            customPage?.meta_data.faqs.length > 0
+              ? await this.doctorRepo.getFaqsById(customPage?.meta_data.faqs)
+              : await this.getListingFaqs(specializationOrService),
           related_questions: await this.getRelatedQuestions(
             specialization,
             service,
