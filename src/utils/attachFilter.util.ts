@@ -19,10 +19,7 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.SPECIALIZATION_ID]:
       queryParams?.specialization_id as number,
     [FILTERING_OBJECT.AREA_ID]: queryParams?.area_id as number,
-    [FILTERING_OBJECT.DOCTOR_ID]: parseInt(
-      queryParams?.doctor_id as string,
-      10
-    ),
+    [FILTERING_OBJECT.DOCTOR_ID]: queryParams?.doctor_id as number,
     [FILTERING_OBJECT.FACILITY_ID]: queryParams?.facility_id as number,
     [FILTERING_OBJECT.END_DATE]: queryParams?.end_date as string,
   };

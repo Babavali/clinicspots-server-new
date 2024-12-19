@@ -486,9 +486,6 @@ class DoctorService {
             pageType
           ),
         ]);
-
-        console.log("internalLinkings", internalLinkings);
-
         metaData.total = doctors.meta.total;
 
         const updatedAt = customPage?.updated_at || "";
@@ -531,6 +528,7 @@ class DoctorService {
               : null,
           title: this.getListingPageTitle(customPage, metaData),
           page_heading: this.getPageHeading(metaData),
+          table_heading: this.getTableHeading(metaData),
           description: this.getListingPageDescription(
             customPage,
             metaData,
@@ -1732,6 +1730,15 @@ class DoctorService {
           metaData.geo_text ? metaData.geo_text : "& Nearby"
         }`;
       }
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  getTableHeading(metaData: MetaData): string {
+    try {
+      let typeText = metaData.type_text;
+      return `Top 10 ${typeText} in ${metaData.geo_text}`;
     } catch (error: any) {
       throw error;
     }
