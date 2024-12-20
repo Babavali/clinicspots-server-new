@@ -1757,7 +1757,15 @@ class DoctorService {
   getTableHeading(metaData: MetaData): string {
     try {
       let typeText = metaData.type_text;
-      return `Top 10 ${typeText} in ${metaData.geo_text}`;
+      if (metaData.country?.length === 0) {
+        if (metaData.area?.length !== 0) {
+          return `Top 10 ${typeText} Near me,${metaData.area}`;
+        } else {
+          return `Top 10 ${typeText} Near me,${metaData.geo_text}`;
+        }
+      } else {
+        return `Top 10 ${typeText} In ${metaData.geo_text}`;
+      }
     } catch (error: any) {
       throw error;
     }
