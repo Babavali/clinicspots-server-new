@@ -2522,7 +2522,7 @@ class DoctorRepository {
         question: string;
         answer: string;
       }[] = [];
-      if (faqIds.length > 0) {
+      if (faqIds?.length > 0) {
         const cacheResults = await redisClient.get(
           `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`
         );
