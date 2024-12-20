@@ -37,6 +37,7 @@ class UtilityController {
     this.getDoctorVisitsByFacilityId =
       this.getDoctorVisitsByFacilityId.bind(this);
     this.getAllCategories = this.getAllCategories.bind(this);
+    this.getSpecializationHubPage = this.getSpecializationHubPage.bind(this);
   }
 
   async addClick(req: CustomRequest, res: Response) {
@@ -344,6 +345,22 @@ class UtilityController {
     try {
       const result = await this.utilityService.getDoctorVisitsByFacilityId(
         parseInt(req.params.id as string, 10)
+      );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getSpecializationHubPage(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.utilityService.getSpecializationHubPage(
+        req.params.slug,
+        parseInt(req.query.id as string, 10)
       );
       return sendResponse(
         res,
