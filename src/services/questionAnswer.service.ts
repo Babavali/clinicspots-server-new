@@ -908,6 +908,13 @@ export default class QuestionAnswerService {
         pageOptionsDto
       );
 
+      const categories = await this.categoryRepo.getParentCategories();
+
+      for (let index = 0; index < categories.length; index++) {
+        const element = categories[index];
+        // const questions = await this.questionAnswerRepo.getCategoryRelatedQuestions()
+      }
+
       const questionsData: any = await Promise.all(
         questionAnswers.data.map(async (question) => {
           const answeredOnText = formatDate(new Date(question?.updated_at));
