@@ -44,6 +44,7 @@ export default class UtilityService {
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected cityRepo = container.cradle.cityRepository;
 
   async getFacilitySlots(facilityId, docId) {
     try {
@@ -1510,6 +1511,70 @@ export default class UtilityService {
         };
       });
       return result;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getSpecializationHubPage(specSlug: string, locationSlugId: number) {
+    try {
+      const locationId = await this.slugRepo.getEntityIdBySlugId(
+        locationSlugId
+      );
+
+      const specializationId = (await this.slugRepo.getEntityBySlug(specSlug))
+        ?.sluggable_id;
+
+      let categories =
+        await this.specializationRepo.getSpecializationOnlyParentCategories(
+          specializationId
+        );
+
+      let categoryIds: number[] = [];
+      if (categories && categories.length > 0) {
+        //@ts-ignore
+        categoryIds = _.without(
+          categories.map((category) => {
+            if (category) return category.id;
+            return null;
+          }),
+          null
+        );
+      }
+
+      let serviceIds: number[] =
+        await this.categoryRepo.getServiceIdsByCategoryIds(
+          categoryIds,
+          ENTITY.CITY
+        );
+
+      const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
+        locationId.sluggable_id,
+        serviceIds
+      );
+
+      const service_links = services.map((serviceObj) => {
+        if (serviceObj) {
+          return `/${serviceObj.slug}/${locationId.slug}`;
+        }
+      });
+
+      const cityIds = [
+        594, 706, 783, 1750, 2145, 2707, 2715, 2763, 3378, 3659, 4460, 4759,
+        4861, 4933, 5583, 1558,
+      ];
+
+      const citySlugs = (await this.utilityRepository.getCitySlugByIds(cityIds))
+        .slug;
+
+      const city_links = citySlugs.map((slug) => {
+        return `/${specSlug}/${slug}`;
+      });
+
+      return {
+        service_links,
+        city_links,
+      };
     } catch (err) {
       throw err;
     }

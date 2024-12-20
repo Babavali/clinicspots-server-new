@@ -65,5 +65,10 @@ router.get(
   //@ts-ignore
   utilityController.getAllCategories
 );
+router.get(
+  "/specialization/:slug",
+  //@ts-ignore
+  utilityController.getSpecializationHubPage
+);
 
 export default router;
