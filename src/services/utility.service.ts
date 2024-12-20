@@ -227,35 +227,26 @@ export default class UtilityService {
     try {
       const requestBody = {
         messaging_product: "whatsapp",
-        to: body?.phone, // Replace with the recipient's phone number
+        to: body.phone, // Recipient's phone number in international format
         type: "template",
         template: {
-          name: config.whatsapp.template,
+          name: "clinicspots_ask_question_new", // Your template name
           language: {
-            code: "en",
+            code: "en", // Language code as defined in the template
           },
           components: [
-            // {
-            // type: "body",
-            // parameters: [
-            //   {
-            //     type: "text",
-            //     text: "Visit Website",
-            //   },
-            // ],
-            // },
-            // {
-            //   type: "button",
-            //   sub_type: "url",
-            //   index: 0,
-            //   parameters: [
-            //     {
-            //       type: "text",
-            //       text: "Visit Website",
-            //     },
-            //   ],
-            // },
-          ],
+            {
+              type: "header", // Include the header component for the image
+              parameters: [
+                {
+                  type: "image",
+                  image: {
+                    link: "https://images.clinicspots.com/2582aa3d-5e74-4a03-b2d9-b21bbc52555c.png", // Replace with the URL of your image
+                  },
+                },
+              ],
+            },
+          ], // No additional components required for pre-configured buttons
         },
       };
 
@@ -269,7 +260,13 @@ export default class UtilityService {
           },
         }
       );
-    } catch (error) {
+
+      console.log("Message sent successfully!");
+    } catch (error: any) {
+      console.error(
+        "Error sending WhatsApp message:",
+        error.response?.data || error.message
+      );
       throw error;
     }
   }
