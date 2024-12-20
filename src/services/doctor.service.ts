@@ -3400,9 +3400,9 @@ class DoctorService {
         breadcrumbs[
           doctor.specializations[0].name + " in " + doctor.city.name
         ] = "/" + doctor.specializations[0].slug + "/" + doctor.city.slug;
-        breadcrumbs[doctor.full_name] = `/${doctor.slug}`;
+        breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
       } else {
-        breadcrumbs[doctor.full_name] = `/${doctor.slug}`;
+        breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
       }
 
       return breadcrumbs;
