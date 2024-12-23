@@ -514,6 +514,7 @@ class AreaRepository {
           const area = await getQueryManager()
             .createQueryBuilder(Area, "area")
             .select([
+              "slug.id AS slug_id",
               "area.id AS id",
               "area.name AS name",
               "slug.slug AS slug",
