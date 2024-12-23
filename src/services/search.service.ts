@@ -296,6 +296,7 @@ export default class SearchService {
 
         const areasArr = areas?.map((area: any) => {
           return {
+            slug_id: area.slug_id,
             id: area.id,
             name: area.name,
             slug: `${area.city_slug}/${area.slug}`,
@@ -307,6 +308,7 @@ export default class SearchService {
         });
         const citiesArr = cities?.map((city: any) => {
           return {
+            slug_id: city.slug_id,
             id: city.id,
             name: city.name,
             slug: city.slug,
