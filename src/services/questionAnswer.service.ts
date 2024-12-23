@@ -802,6 +802,7 @@ export default class QuestionAnswerService {
             return {
               id: obj.id,
               body: obj.body,
+              answer_string: obj.body.replace(/<\/?[^>]+(>|$)/g, ""),
               last_update_text: `Answered on ${formatDate(
                 new Date(obj.updated_at)
               )}`,
