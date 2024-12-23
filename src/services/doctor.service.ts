@@ -3143,9 +3143,11 @@ class DoctorService {
         }
 
         result.label =
-          locationType === location.AREA && city?.name
-            ? `Top Speciality Doctors in Areas of ${city.name}`
-            : `Top Speciality Doctors in ${city?.name}`;
+          specialization && city?.name
+            ? `Top ${specialization.name}s in Areas of ${city.name}`
+            : locationType === location.AREA && city?.name
+            ? `Top Specialty Doctors in Areas of ${city.name}`
+            : `Top Specialty Doctors in ${city?.name}`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
@@ -3418,16 +3420,17 @@ class DoctorService {
 
   getBreadcrumbs(doctor: LooseObject) {
     try {
-      let breadcrumbs: LooseObject = { Home: "/" };
+      let breadcrumbs: LooseObject = { Home: "/", Doctors: "/doctor" };
 
-      if (doctor?.specializations && doctor?.specializations.length > 0) {
-        breadcrumbs[
-          doctor.specializations[0].name + " in " + doctor.city.name
-        ] = "/" + doctor.specializations[0].slug + "/" + doctor.city.slug;
-        breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
-      } else {
-        breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
-      }
+      // if (doctor?.specializations && doctor?.specializations.length > 0) {
+      //   breadcrumbs[
+      //     doctor.specializations[0].name + " in " + doctor.city.name
+      //   ] = "/" + doctor.specializations[0].slug + "/" + doctor.city.slug;
+      //   breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
+      // } else {
+
+      breadcrumbs[doctor.full_name] = `/doctor/${doctor.slug}`;
+      // }
 
       return breadcrumbs;
     } catch (error: any) {
