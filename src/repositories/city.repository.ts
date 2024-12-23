@@ -881,6 +881,7 @@ class CityRepository {
           const city = await getQueryManager()
             .createQueryBuilder(City, "city")
             .select([
+              "slug.id AS slug_id",
               "city.id AS id",
               "city.name AS name",
               "slug.slug AS slug",
