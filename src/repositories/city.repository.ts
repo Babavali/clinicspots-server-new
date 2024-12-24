@@ -734,6 +734,84 @@ class CityRepository {
     }
   }
 
+  async getServicesHavingDoctorsByAreaId(
+    areaId: number | undefined,
+    serviceIds?: number[]
+  ): Promise<GetServiceEntity[]> {
+    try {
+      let result: GetServiceEntity[] = [];
+
+      if (areaId) {
+        let redisKey = `${REDIS_KEYS.SERVICE_BASED_LINKS}:${ASSISTED_KEYS.AREA_ID}#${areaId}`;
+
+        if (serviceIds && serviceIds.length > 0) {
+          redisKey += `:${ASSISTED_KEYS.SERVICE_IDS}#${serviceIds}`;
+        }
+
+        const cacheResults = await redisClient.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getServicesHavingDoctorsByAreaId.name);
+
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getServicesHavingDoctorsByAreaId.name);
+
+          let servicesQB = getQueryManager()
+            .createQueryBuilder(Service, "service")
+            .select([
+              "service.id AS id",
+              "service.name AS name",
+              "slug.slug AS slug",
+            ])
+            .innerJoin(
+              ServiceProvider,
+              "serviceProvider",
+              "serviceProvider.service_id = service.id"
+            )
+            .innerJoin(
+              Doctor,
+              "doctor",
+              "doctor.id = serviceProvider.service_providers_id AND serviceProvider.service_providers_type = 'Doctor'"
+            )
+            .innerJoin(
+              Slug,
+              "slug",
+              "slug.sluggable_id = service.id AND slug.sluggable_type = 'service'"
+            )
+            .innerJoin(City, "city", "city.id = doctor.city_id")
+            .innerJoin(Area, "area", "city.id = area.city_id")
+            .where("area.id = :areaId", { areaId })
+            .andWhere("doctor.status_id = 1")
+            .andWhere("service.status_id = 1")
+            .andWhere("service.has_city_page = 1")
+            .groupBy("service.id")
+            .having("COUNT(DISTINCT doctor.id) > 3");
+
+          if (serviceIds && serviceIds?.length > 0)
+            servicesQB = servicesQB.andWhere(
+              "serviceProvider.service_id IN (:...serviceIds)",
+              {
+                serviceIds,
+              }
+            );
+
+          const servicesResult = await servicesQB.limit(10).getRawMany();
+
+          if (servicesResult.length > 0) result = servicesResult;
+
+          await redisClient.set(redisKey, JSON.stringify(result), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async getCityByName(name: string) {
     try {
       if (name) {
