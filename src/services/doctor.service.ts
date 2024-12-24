@@ -1635,6 +1635,7 @@ class DoctorService {
       let breadcrumbs: {
         [key: string]: string;
       } = { Home: "/" };
+      console.log(metaData);
 
       const baseSlug: string = specializationOrServiceSlug?.slug;
 
@@ -1668,14 +1669,14 @@ class DoctorService {
           id: number;
           name: string;
           slug: string;
-        } | null = await this.countryRepo.getCountryByCityId(countryOrCityId);
+        } | null = await this.cityRepo.getCountryByCityId(countryOrCityId);
 
-        if (country?.id) {
-          breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
-        }
-
-        if (city?.id)
+        if (city?.id) {
+          if (country?.id) {
+            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
+          }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city?.slug}`;
+        }
       } else if (
         [
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
@@ -1699,6 +1700,9 @@ class DoctorService {
         }
 
         if (city?.id && area?.id) {
+          if (country?.id) {
+            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
+          }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city.slug}`;
           breadcrumbs[
             `${metaData.area}`
