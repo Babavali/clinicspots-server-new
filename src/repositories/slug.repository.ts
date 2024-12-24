@@ -205,22 +205,6 @@ class SlugRepository {
       handleDbException(err);
     }
   }
-
-  async getEntityIdBySlugId(slugId: number) {
-    try {
-      return await getQueryManager()
-        .createQueryBuilder(Slug, "slug")
-        .select([
-          "slug.sluggable_id AS sluggable_id",
-          "slug.sluggable_type AS sluggable_type",
-          "slug.slug AS slug",
-        ])
-        .where("slug.id = :slugId", { slugId })
-        .getRawOne();
-    } catch (err: any) {
-      throw handleDbException(err);
-    }
-  }
 }
 
 export default SlugRepository;

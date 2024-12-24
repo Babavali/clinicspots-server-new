@@ -360,7 +360,7 @@ class UtilityController {
     try {
       const result = await this.utilityService.getSpecializationHubPage(
         req.params.slug,
-        parseInt(req.query.id as string, 10)
+        parseInt(req.query.city_id as string, 10)
       );
       return sendResponse(
         res,
