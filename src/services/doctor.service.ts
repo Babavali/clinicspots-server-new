@@ -1633,6 +1633,7 @@ class DoctorService {
       let breadcrumbs: {
         [key: string]: string;
       } = { Home: "/" };
+      console.log(metaData);
 
       const baseSlug: string = specializationOrServiceSlug?.slug;
 
@@ -1662,8 +1663,18 @@ class DoctorService {
           slug: string;
         } | null = await this.cityRepo.getCityById(countryOrCityId);
 
-        if (city?.id)
+        const country: {
+          id: number;
+          name: string;
+          slug: string;
+        } | null = await this.cityRepo.getCountryByCityId(countryOrCityId);
+
+        if (city?.id) {
+          if (country?.id) {
+            breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
+          }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city?.slug}`;
+        }
       } else if (
         [
           DOCTOR_LISTING_TYPE.SERVICE_AREA.valueOf(),
