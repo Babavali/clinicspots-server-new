@@ -1671,7 +1671,7 @@ class DoctorService {
 
         if (city?.id) {
           if (country?.id) {
-            breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
+            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
           }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city?.slug}`;
         }
@@ -1686,8 +1686,16 @@ class DoctorService {
           name: string;
           slug: string;
         } | null = await this.cityRepo.getCityById(countryOrCityId);
+        const country: {
+          id: number;
+          name: string;
+          slug: string;
+        } | null = await this.cityRepo.getCountryByCityId(countryOrCityId);
 
         if (city?.id && area?.id) {
+          if (country?.id) {
+            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
+          }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city.slug}`;
           breadcrumbs[
             `${metaData.area}`
