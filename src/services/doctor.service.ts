@@ -1695,10 +1695,6 @@ class DoctorService {
           slug: string;
         } | null = await this.countryRepo.getCountryByCityId(countryOrCityId);
 
-        if (country?.id) {
-          breadcrumbs[`${country.name}`] = `/${baseSlug}/${country.slug}`;
-        }
-
         if (city?.id && area?.id) {
           if (country?.id) {
             breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
