@@ -1109,21 +1109,6 @@ class UtilityRepository {
       throw handleDbException(err);
     }
   }
-
-  async getCitySlugByIds(cityIds: any) {
-    const res = await getQueryManager()
-      .createQueryBuilder(Slug, "slug")
-      .select("JSON_ARRAYAGG(slug.slug) as slug")
-      .leftJoin(
-        City,
-        "city",
-        "city.id = slug.sluggable_id AND sluggable_type = 'City'"
-      )
-      .where("city.id IN (:...cityIds)", { cityIds })
-      .getRawOne();
-    this.parseJSONFields(res);
-    return res;
-  }
 }
 
 export default UtilityRepository;

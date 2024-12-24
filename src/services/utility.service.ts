@@ -1513,14 +1513,23 @@ export default class UtilityService {
     }
   }
 
-  async getSpecializationHubPage(specSlug: string, locationSlugId: number) {
+  async getSpecializationHubPage(specSlug: string, cityId: number) {
     try {
-      const locationId = await this.slugRepo.getEntityIdBySlugId(
-        locationSlugId
-      );
+      let service_links = {};
+
+      let city_links = {};
+
+      const city = await this.cityRepo.getCityById(cityId);
 
       const specializationId = (await this.slugRepo.getEntityBySlug(specSlug))
         ?.sluggable_id;
+
+      let specName;
+      if (specializationId) {
+        specName = (
+          await this.specializationRepo.getSpecializationById(specializationId)
+        )?.name;
+      }
 
       let categories =
         await this.specializationRepo.getSpecializationOnlyParentCategories(
@@ -1546,13 +1555,15 @@ export default class UtilityService {
         );
 
       const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
-        locationId.sluggable_id,
+        cityId,
         serviceIds
       );
 
-      const service_links = services.map((serviceObj) => {
+      services.forEach((serviceObj) => {
         if (serviceObj) {
-          return `/${serviceObj.slug}/${locationId.slug}`;
+          service_links[
+            `${serviceObj?.name} in ${city?.name}`
+          ] = `/${serviceObj.slug}/${city?.slug}`;
         }
       });
 
@@ -1561,12 +1572,12 @@ export default class UtilityService {
         4861, 4933, 5583, 1558,
       ];
 
-      const citySlugs = (await this.utilityRepository.getCitySlugByIds(cityIds))
-        .slug;
-
-      const city_links = citySlugs.map((slug) => {
-        return `/${specSlug}/${slug}`;
-      });
+      for (cityId of cityIds) {
+        const city = await this.cityRepo.getCityById(cityId);
+        city_links[
+          `${specName} in ${city?.name}`
+        ] = `/${specSlug}/${city?.slug}`;
+      }
 
       return {
         service_links,
