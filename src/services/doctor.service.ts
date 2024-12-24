@@ -1014,8 +1014,8 @@ class DoctorService {
         services.forEach((serviceObj) => {
           if (serviceObj && city && serviceObj.id != service?.id)
             result.links[
-              `${serviceObj?.name} in ${area?.name}`
-            ] = `/${serviceObj.slug}/${area?.slug}`;
+              `${serviceObj?.name} in ${area?.name}, ${city.name}`
+            ] = `/${serviceObj.slug}/${city.slug}/${area?.slug}`;
         });
       } else if (
         [
