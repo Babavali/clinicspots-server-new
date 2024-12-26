@@ -1412,12 +1412,24 @@ class FacilityService {
     }
   }
 
-  getTableHeading(category: GetCategoryEntity, cityStateCountry, area): string {
+  getTableHeading(
+    category: GetCategoryEntity,
+    cityStateCountry: any,
+    area: any
+  ): string {
     try {
-      return `Top 10 ${
-        area?.name && category?.name ? "" : `${category?.name} `
-      }Hospitals In ${cityStateCountry?.name || area?.name || "India"}`;
-    } catch (error: any) {
+      const locationName =
+        cityStateCountry?.name &&
+        cityStateCountry.name.toLowerCase() !== "india"
+          ? `Near ${cityStateCountry.name}`
+          : area?.name
+          ? `Near ${area.name}`
+          : "In India";
+
+      const categoryName = area?.name ? "" : `${category?.name || ""} `;
+
+      return `Top 10 ${categoryName}Hospitals ${locationName}`;
+    } catch (error) {
       throw error;
     }
   }
