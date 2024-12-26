@@ -1515,11 +1515,11 @@ export default class UtilityService {
       const specializationId = (await this.slugRepo.getEntityBySlug(specSlug))
         ?.sluggable_id;
 
-      let specName;
+      let specialization;
       if (specializationId) {
-        specName = (
-          await this.specializationRepo.getSpecializationById(specializationId)
-        )?.name;
+        specialization = await this.specializationRepo.getSpecializationById(
+          specializationId
+        );
       }
 
       let categories =
@@ -1566,11 +1566,12 @@ export default class UtilityService {
       for (cityId of cityIds) {
         const city = await this.cityRepo.getCityById(cityId);
         city_links[
-          `${specName} in ${city?.name}`
+          `${specialization.name} in ${city?.name}`
         ] = `/${specSlug}/${city?.slug}`;
       }
 
       return {
+        page_heading: `Find the Nearest ${specialization.spec_name} Doctor in ${city?.name}`,
         service_links,
         city_links,
       };
