@@ -905,109 +905,111 @@ export default class QuestionAnswerService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      let questionAnswers: any = await this.questionAnswerRepo.questionListing(
-        pageOptionsDto
-      );
+      const categories = await this.categoryRepo.getParentCategories();
+      const questionsDataArr: any = {};
 
-      const questionsData: any = await Promise.all(
-        questionAnswers.data.map(async (question) => {
-          const answeredOnText = formatDate(new Date(question?.updated_at));
+      for (const categoryObj of categories) {
+        const categorySlugObj = await this.slugRepo.getEntityBySlug(
+          categoryObj?.slug || ""
+        );
 
-          let author: any = {};
-          if (question.author_type === "Employee") {
-            author = await this.employeeRepo.getEmployeeById(
-              question.author_id
-            );
-          } else {
-            author =
-              (await this.docRepo.getDoctorById(question.author_id)) || null;
-          }
-          const doctorSpecializations =
-            question.author_type === "Doctor"
-              ? await this.doctorRepo.getDoctorSpecializations(author?.id)
-              : null;
-          const specializations = doctorSpecializations?.map(
-            (specialization) => {
-              return specialization?.name;
-            }
+        let questionAnswers: any =
+          await this.questionAnswerRepo.questionListing(
+            pageOptionsDto,
+            categorySlugObj,
+            5
           );
-          question.category = _.uniqBy(
-            question?.category,
-            function (obj: { name: string; slug: string }) {
-              return obj.name;
+        const questionsData: any = await Promise.all(
+          questionAnswers.data.map(async (question) => {
+            const answeredOnText = formatDate(new Date(question?.updated_at));
+
+            let author: any = {};
+            if (question.author_type === "Employee") {
+              author = await this.employeeRepo.getEmployeeById(
+                question.author_id
+              );
+            } else {
+              author = await this.docRepo.getDoctorById(question.author_id);
             }
-          ).map((ques) => {
+            const doctorSpecializations =
+              question.author_type === "Doctor"
+                ? await this.doctorRepo.getDoctorSpecializations(author.id)
+                : null;
+            const specializations = doctorSpecializations?.map(
+              (specialization) => {
+                return specialization?.name;
+              }
+            );
             return {
-              name: ques.name,
-              slug: ques.slug,
-            };
-          });
-          return {
-            id: question.id,
-            title: question.title,
-            body: question.body,
-            slug: question.slug,
-            anonymity: question.anonymity === 1 ? true : false,
-            meta_text:
-              question.patient_age && question.patient_gender
-                ? `${`${question.patient_gender} | ${question.patient_age}`}`
-                : null,
-            answers_count: question.answers_count,
-            categories: question?.category,
-            top_answer: {
-              body: question.answer_body,
-              last_update_text: answeredOnText
-                ? `Answered on ${answeredOnText}`
-                : null,
-              upvotes: question.upvotes,
-              downvotes: question.downvotes,
-              author: {
-                author_type: question.author_type,
-                full_name:
-                  question.author_type === "Doctor"
-                    ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
-                    : `${author?.first_name} ${author?.last_name}`,
-                bio: null,
-                status_id: author?.status_id || null,
-                slug: (author?.status_id && author?.slug) || null,
-                url:
-                  author?.status_id && author?.slug
-                    ? `/doctor/${author?.slug}`
-                    : null,
-                phone: author?.phone || null,
-                experience:
-                  this.getDoctorExperience(author?.start_year) || null,
-                display_picture: author?.media
-                  ? {
-                      url: getImageUrl(author?.media, "doctor_profile_desktop"),
-                      alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
-                    }
-                  : {
-                      url: null,
-                      alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
-                    },
-                specializations: specializations,
+              id: question.id,
+              title: question.title,
+              body: question.body,
+              slug: question.slug,
+              anonymity: question.anonymity === 1 ? true : false,
+              meta_text:
+                question.patient_age && question.patient_gender
+                  ? `${`${question.patient_gender} | ${question.patient_age}`}`
+                  : null,
+              answers_count: question.answers_count,
+              categories: question?.category,
+              top_answer: {
+                body: question.answer_body,
+                last_update_text: answeredOnText
+                  ? `Answered on ${answeredOnText}`
+                  : null,
+                author: {
+                  author_type: question.author_type,
+                  full_name:
+                    question.author_type === "Doctor"
+                      ? `${author?.title_name} ${author?.first_name} ${author?.last_name}`
+                      : `${author?.first_name} ${author?.last_name}`,
+                  bio: null,
+                  slug: (author?.status_id && author?.slug) || null,
+                  url:
+                    author?.status_id && author?.slug
+                      ? `/doctor/${author?.slug}`
+                      : null,
+                  phone: author?.phone || null,
+                  experience:
+                    this.getDoctorExperience(author?.start_year) || null,
+                  display_picture: author?.media
+                    ? {
+                        url: getImageUrl(
+                          author?.media,
+                          "doctor_profile_desktop"
+                        ),
+                        alt_text: `${author?.title_name} ${author?.first_name} ${author?.last_name}'s profile picture`,
+                      }
+                    : {
+                        url: null,
+                        alt_text: `${author?.first_name} ${author?.last_name}'s profile picture`,
+                      },
+                  specializations: specializations,
+                },
               },
-            },
-          };
-        })
-      );
+            };
+          })
+        );
+        questionsDataArr[`${categoryObj?.name}`] = questionsData;
+      }
+
+      const allQuestionsLength =
+        await this.questionAnswerRepo.getAllQuestionsLength();
 
       const result = {
-        questions: questionsData,
-        meta: questionAnswers.meta,
+        questions: questionsDataArr,
         category_ids: [],
         pinned_questions: page?.meta_data?.pinned_questions || null,
         listing_type: pageType,
         title: "Ask a Doctor Online FREE Questions on WhatsApp | ClinicSpots",
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
-        robots: this.robots(questionAnswers.data.length),
+        robots: this.robots(),
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
         bottom_content: page?.meta_data?.bottom_content || null,
-        total_questions_text: `${questionAnswers.meta.total} questions answered by doctors & treatment decisions assisted by team clinicspots.`,
+        total_questions_text: `${allQuestionsLength} questions answered by doctors & treatment decisions assisted by team clinicspots.`,
         hospital_link: {
           label: "BEST HOSPITALS IN INDIA",
           url: "/hospitals",
@@ -1021,7 +1023,6 @@ export default class QuestionAnswerService {
           specialization_id: null,
           service_id: null,
         },
-        // relevant_links: await this.questionAnswerRepo.getRelevantLinks(),
       };
       return result;
     } catch (error: any) {
@@ -1364,7 +1365,7 @@ export default class QuestionAnswerService {
           ? page.title
           : `${categoryObj?.name} - Questions & Discussions | ClinicSpots`,
         description: page?.description ? page.description : null,
-        robots: this.robots(questionAnswers.data.length),
+        robots: this.robots(),
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading: page?.meta_data?.page_heading || categoryObj?.name,
         bottom_content: page?.meta_data?.bottom_content || null,
@@ -1445,7 +1446,7 @@ export default class QuestionAnswerService {
     }
   }
 
-  robots(_length: number): string {
+  robots(): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
