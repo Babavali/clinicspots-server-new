@@ -1946,15 +1946,10 @@ class DoctorService {
       }
 
       if (area) {
-        const city = await this.cityRepo.getCityById(countryOrCityId);
-
-        if (city) {
-          const areaObj = await this.areaRepo.getAreaById(area.id);
-          metaData.city = city?.name;
-          if (areaObj) {
-            metaData.geo_text = `${areaObj.name}, ${city?.name}`;
-            metaData.area = areaObj.name;
-          }
+        const areaObj = await this.areaRepo.getAreaById(area.id);
+        if (areaObj) {
+          metaData.geo_text = `${areaObj.name}`;
+          metaData.area = areaObj.name;
         }
       }
 
