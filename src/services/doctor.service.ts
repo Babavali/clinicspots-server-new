@@ -537,7 +537,7 @@ class DoctorService {
             metaData,
             pageType
           ),
-          robots: this.robots(customPage, null, doctors.meta),
+          robots: this.robots(customPage, doctors.meta.total, doctors.meta),
           canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           top_content: customPage?.meta_data?.top_content || null,
           bottom_content: customPage?.meta_data?.bottom_content || null,
@@ -1617,7 +1617,9 @@ class DoctorService {
             }
           });
 
-          result.label = `Doctors in Other Top Cities of ${country?.name}`;
+          result.label = `Top ${
+            specialization?.name || service?.name
+          }s in Other Top Cities of ${country?.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -1857,7 +1859,7 @@ class DoctorService {
     if (meta && meta?.page > 1) {
       return "follow, noindex";
     }
-    if (length && length < 4) {
+    if (length === 0) {
       return "nofollow, noindex";
     }
 
