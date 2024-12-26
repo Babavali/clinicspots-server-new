@@ -275,7 +275,8 @@ class QuestionAnswerRepository {
 
   async questionListing(
     pageOptionsDto: PageOptionsDto,
-    categoryObj?: GetSlugEntity
+    categoryObj?: GetSlugEntity,
+    limit?: number
   ) {
     try {
       let key: string = "";
@@ -283,6 +284,9 @@ class QuestionAnswerRepository {
         key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryObj?.sluggable_id}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
       } else {
         key = `${REDIS_KEYS.QUESTION_LISTING}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      }
+      if (limit) {
+        key = `${key}:${ASSISTED_KEYS.LIMIT}#${limit}`;
       }
       const cacheResults = await redisClient.get(key);
       if (cacheResults) {
@@ -348,7 +352,7 @@ class QuestionAnswerRepository {
         const resultedQuestions = await Questions.offset(pageOptionsDto?.skip)
           .orderBy("answer.updated_at", "DESC")
           .groupBy("question.id")
-          .limit(pageOptionsDto?.perPage)
+          .limit(limit || pageOptionsDto?.perPage)
           .getRawMany();
 
         resultedQuestions.forEach((question) =>
@@ -366,6 +370,20 @@ class QuestionAnswerRepository {
         );
         return new PageDto(resultedQuestions, pageMetaDto);
       }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
+  async getAllQuestionsLength() {
+    try {
+      const Questions = await getQueryManager()
+        .createQueryBuilder(Question, "question")
+        .select(["COUNT(*)"])
+        .where("question.status_id = 1")
+        .groupBy("question.id")
+        .getRawMany();
+      return Questions.length;
     } catch (error: any) {
       handleDbException(error);
     }
