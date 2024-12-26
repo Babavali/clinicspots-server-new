@@ -1615,7 +1615,9 @@ class DoctorService {
             }
           });
 
-          result.label = `Doctors in Other Top Cities of ${country?.name}`;
+          result.label = `Top ${
+            specialization?.name || service?.name
+          }s in Other Top Cities of ${country?.name}`;
 
           await redisClient.set(redisKey, JSON.stringify(result), {
             EX: EXPIRY.SEVEN_DAYS,
@@ -1854,7 +1856,7 @@ class DoctorService {
     if (meta && meta?.page > 1) {
       return "follow, noindex";
     }
-    if (length && length < 1) {
+    if (length === 0) {
       return "nofollow, noindex";
     }
 
