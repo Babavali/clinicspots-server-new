@@ -1580,6 +1580,7 @@ export default class UtilityService {
       }
 
       return {
+        page_heading: `Find the Nearest ${specName} Doctor in ${city?.name}`,
         service_links,
         city_links,
       };

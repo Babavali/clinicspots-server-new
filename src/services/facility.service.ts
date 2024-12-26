@@ -3105,7 +3105,7 @@ class FacilityService {
         facilityType = FACILITY_TYPE.CLINIC.valueOf();
       }
 
-      return `Best ${category?.name ? category.name : ""}${_.startCase(
+      return `Best${category?.name ? ` ${category.name}` : ""} ${_.startCase(
         facilityType.toLowerCase()
       )}s ${cityStateCountry?.name ? `in ${cityStateCountry.name}` : ""}`;
     } catch (error) {
