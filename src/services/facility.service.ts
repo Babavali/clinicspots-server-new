@@ -1412,12 +1412,11 @@ class FacilityService {
     }
   }
 
-  getTableHeading(category, cityStateCountry, area): string {
+  getTableHeading(category: GetCategoryEntity, cityStateCountry, area): string {
     try {
-      console.log(category, cityStateCountry, area);
-      return `Top 10 ${area?.name ? "" : `${category.name} `}Hospitals In ${
-        cityStateCountry.name || area.name
-      }`;
+      return `Top 10 ${
+        area?.name && category?.name ? "" : `${category?.name} `
+      }Hospitals In ${cityStateCountry?.name || area?.name || "India"}`;
     } catch (error: any) {
       throw error;
     }
