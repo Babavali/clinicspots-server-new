@@ -1828,12 +1828,12 @@ class DoctorService {
       let typeText = metaData.type_text;
       if (metaData.country?.length === 0) {
         if (metaData.area?.length !== 0) {
-          return `Top 15 ${typeText} Near ${metaData.area}`;
+          return `Top 10 ${typeText} Near ${metaData.area}`;
         } else {
-          return `Top 15 ${typeText} Near ${metaData.geo_text}`;
+          return `Top 10 ${typeText} Near ${metaData.geo_text}`;
         }
       } else {
-        return `Top 15 ${typeText} In ${metaData.geo_text}`;
+        return `Top 10 ${typeText} In ${metaData.geo_text}`;
       }
     } catch (error: any) {
       throw error;
