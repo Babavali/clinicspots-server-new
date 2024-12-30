@@ -1583,10 +1583,6 @@ export default class QuestionAnswerService {
     if (meta && meta?.page > 1) {
       return "follow, noindex";
     }
-    if (length === 0) {
-      return "nofollow, noindex";
-    }
-
     return "follow, index";
   }
 }
