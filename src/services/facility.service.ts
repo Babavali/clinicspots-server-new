@@ -1684,7 +1684,7 @@ class FacilityService {
               category,
               cityStateCountry
             ),
-            faqs: await this.getRelatedFaq(category),
+            faqs: await this.doctorRepo.getFaqsById(customPage?.meta_data.faqs),
             lead_form_source: {
               category_id: category?.id || null,
               specialization_id: null,
