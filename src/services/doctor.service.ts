@@ -1748,7 +1748,7 @@ class DoctorService {
           if (country?.id) {
             breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
           }
-          breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city.slug}`;
+          breadcrumbs[city.name] = `/${baseSlug}/${city.slug}`;
           breadcrumbs[
             `${metaData.area}`
           ] = `/${baseSlug}/${city.slug}/${area.slug}`;

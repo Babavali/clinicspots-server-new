@@ -1134,7 +1134,7 @@ export default class QuestionAnswerService {
         title: "Ask a Doctor Online FREE Questions on WhatsApp | ClinicSpots",
         description:
           "Talk to the best doctors online in India. Get free opinions for any medical issues. Ask free medical questions on WhatsApp and receive helpful health advice from the top doctors in India.",
-        robots: this.robots(),
+        robots: this.robots(pageOptionsDto),
         canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
         page_heading:
           page?.meta_data?.page_heading || "Healthcare & Treatments",
@@ -1576,13 +1576,16 @@ export default class QuestionAnswerService {
     }
   }
 
-  robots(): string {
+  robots(meta?): string {
     if (config.env.node_env !== "production") {
       return "nofollow, noindex";
     }
-    // if (length < 4) {
-    //   return "nofollow, noindex";
-    // }
+    if (meta && meta?.page > 1) {
+      return "follow, noindex";
+    }
+    if (length === 0) {
+      return "nofollow, noindex";
+    }
 
     return "follow, index";
   }
