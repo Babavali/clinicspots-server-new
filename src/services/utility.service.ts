@@ -44,6 +44,7 @@ export default class UtilityService {
   protected leadRepo = container.cradle.leadRepository;
   protected categoryRepo = container.cradle.categoryRepo;
   protected facilityRepo = container.cradle.facilityRepo;
+  protected cityRepo = container.cradle.cityRepository;
 
   async getFacilitySlots(facilityId, docId) {
     try {
@@ -227,35 +228,26 @@ export default class UtilityService {
     try {
       const requestBody = {
         messaging_product: "whatsapp",
-        to: body?.phone, // Replace with the recipient's phone number
+        to: body.phone, // Recipient's phone number in international format
         type: "template",
         template: {
-          name: config.whatsapp.template,
+          name: "clinicspots_ask_question_new", // Your template name
           language: {
-            code: "en",
+            code: "en", // Language code as defined in the template
           },
           components: [
-            // {
-            // type: "body",
-            // parameters: [
-            //   {
-            //     type: "text",
-            //     text: "Visit Website",
-            //   },
-            // ],
-            // },
-            // {
-            //   type: "button",
-            //   sub_type: "url",
-            //   index: 0,
-            //   parameters: [
-            //     {
-            //       type: "text",
-            //       text: "Visit Website",
-            //     },
-            //   ],
-            // },
-          ],
+            {
+              type: "header", // Include the header component for the image
+              parameters: [
+                {
+                  type: "image",
+                  image: {
+                    link: "https://images.clinicspots.com/2582aa3d-5e74-4a03-b2d9-b21bbc52555c.png", // Replace with the URL of your image
+                  },
+                },
+              ],
+            },
+          ], // No additional components required for pre-configured buttons
         },
       };
 
@@ -269,7 +261,13 @@ export default class UtilityService {
           },
         }
       );
-    } catch (error) {
+
+      console.log("Message sent successfully!");
+    } catch (error: any) {
+      console.error(
+        "Error sending WhatsApp message:",
+        error.response?.data || error.message
+      );
       throw error;
     }
   }
@@ -1501,6 +1499,82 @@ export default class UtilityService {
         };
       });
       return result;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async getSpecializationHubPage(specSlug: string, cityId: number) {
+    try {
+      let service_links = {};
+
+      let city_links = {};
+
+      const city = await this.cityRepo.getCityById(cityId);
+
+      const specializationId = (await this.slugRepo.getEntityBySlug(specSlug))
+        ?.sluggable_id;
+
+      let specialization;
+      if (specializationId) {
+        specialization = await this.specializationRepo.getSpecializationById(
+          specializationId
+        );
+      }
+
+      let categories =
+        await this.specializationRepo.getSpecializationOnlyParentCategories(
+          specializationId
+        );
+
+      let categoryIds: number[] = [];
+      if (categories && categories.length > 0) {
+        //@ts-ignore
+        categoryIds = _.without(
+          categories.map((category) => {
+            if (category) return category.id;
+            return null;
+          }),
+          null
+        );
+      }
+
+      let serviceIds: number[] =
+        await this.categoryRepo.getServiceIdsByCategoryIds(
+          categoryIds,
+          ENTITY.CITY
+        );
+
+      const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
+        cityId,
+        serviceIds
+      );
+
+      services.forEach((serviceObj) => {
+        if (serviceObj) {
+          service_links[
+            `${serviceObj?.name} in ${city?.name}`
+          ] = `/${serviceObj.slug}/${city?.slug}`;
+        }
+      });
+
+      const cityIds = [
+        594, 706, 783, 1750, 2145, 2707, 2715, 2763, 3378, 3659, 4460, 4759,
+        4861, 4933, 5583, 1558,
+      ];
+
+      for (cityId of cityIds) {
+        const city = await this.cityRepo.getCityById(cityId);
+        city_links[
+          `${specialization.name} in ${city?.name}`
+        ] = `/${specSlug}/${city?.slug}`;
+      }
+
+      return {
+        page_heading: `Find the Nearest ${specialization.spec_name} Doctor in ${city?.name}`,
+        service_links,
+        city_links,
+      };
     } catch (err) {
       throw err;
     }

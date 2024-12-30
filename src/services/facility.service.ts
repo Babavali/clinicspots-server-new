@@ -1412,6 +1412,28 @@ class FacilityService {
     }
   }
 
+  getTableHeading(
+    category: GetCategoryEntity,
+    cityStateCountry: any,
+    area: any
+  ): string {
+    try {
+      const locationName =
+        cityStateCountry?.name &&
+        cityStateCountry.name.toLowerCase() !== "india"
+          ? `Near ${cityStateCountry.name}`
+          : area?.name
+          ? `Near ${area.name}`
+          : "In India";
+
+      const categoryName = area?.name ? "" : `${category?.name || ""} `;
+
+      return `Top 10 ${categoryName}Hospitals ${locationName}`;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async listing(
     customPage: Page | undefined,
     xPublicUrl: string,
@@ -1693,6 +1715,11 @@ class FacilityService {
               formattedLastUpdatedText.length > 0
                 ? formattedLastUpdatedText
                 : null,
+            table_heading: this.getTableHeading(
+              category,
+              cityStateCountry,
+              area
+            ),
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
             lead_templates: await this.leadTemplatesofListing(customPage),
@@ -2726,44 +2753,44 @@ class FacilityService {
   }
 
   title(
-    customPage: Page | undefined,
+    _customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
-    pageType: string
+    _pageType: string
   ) {
     try {
-      if (customPage?.title) {
-        return customPage?.title;
-      }
+      // if (customPage?.title) {
+      //   return customPage?.title;
+      // }
 
       let title = "";
       let facilityType: string = FACILITY_TYPE.HOSPITAL.valueOf();
 
-      if (
-        customPage?.meta_data?.top_content &&
-        [
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-          FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-        ].includes(pageType)
-      ) {
-        facilityType = FACILITY_TYPE.CLINIC.valueOf();
-        title = `How much does ${category?.name} cost in ${cityStateCountry?.name}`;
-      } else {
-        facilityType = _.startCase(
-          FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase()
-        );
+      // if (
+      //   customPage?.meta_data?.top_content &&
+      //   [
+      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
+      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
+      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
+      //   ].includes(pageType)
+      // ) {
+      //   facilityType = FACILITY_TYPE.CLINIC.valueOf();
+      //   title = `How much does ${category?.name} cost in ${cityStateCountry?.name}`;
+      // } else {
+      facilityType = _.startCase(
+        FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase()
+      );
 
-        title = "10 Best ";
-        title += category?.name ? `${category.name} ` : "";
-        title +=
-          facilityType === "Both "
-            ? `${_.startCase(FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase())}s `
-            : `${facilityType}s `;
-        title += cityStateCountry?.name ? `in ${cityStateCountry.name} ` : "";
-      }
+      title = "Best ";
+      title += category?.name ? `${category.name} ` : "";
+      title +=
+        facilityType === "Both "
+          ? `${_.startCase(FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase())}s `
+          : `${facilityType}s `;
+      title += cityStateCountry?.name ? `in ${cityStateCountry.name} ` : "";
+      // }
 
-      title += `- Updated ${new Date().getFullYear()} | ClinicSpots`;
+      title += `- ClinicSpots`;
 
       return title;
     } catch (error: any) {
@@ -3103,7 +3130,7 @@ class FacilityService {
         facilityType = FACILITY_TYPE.CLINIC.valueOf();
       }
 
-      return `Best ${category?.name ? category.name : ""}${_.startCase(
+      return `Best${category?.name ? ` ${category.name}` : ""} ${_.startCase(
         facilityType.toLowerCase()
       )}s ${cityStateCountry?.name ? `in ${cityStateCountry.name}` : ""}`;
     } catch (error) {

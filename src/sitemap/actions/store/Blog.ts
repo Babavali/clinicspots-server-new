@@ -35,7 +35,7 @@ export default class Blog {
           priority: number;
           type: string;
           batch: number;
-        }[];
+        }[] = [];
         blogs.forEach((blog) => {
           let sitemap = {
             loc: blog.url,

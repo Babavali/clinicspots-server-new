@@ -53,6 +53,7 @@ class SpecializationRepository {
               "specialization.id AS id",
               "specialization.adjective AS name",
               "slug.slug AS slug",
+              "specialization.name AS spec_name",
             ])
             .innerJoin(
               Slug,

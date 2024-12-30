@@ -2548,43 +2548,43 @@ class DoctorRepository {
         question: string;
         answer: string;
       }[] = [];
-
-      const cacheResults = await redisClient.get(
-        `${REDIS_KEYS.FAQS}#${faqIds}`
-      );
-
-      if (cacheResults) {
-        logCacheHit(ENTITY.FAQ, this.getFaqsById.name);
-
-        return JSON.parse(cacheResults);
-      } else {
-        logCacheMiss(ENTITY.FAQ, this.getFaqsById.name);
-
-        faqs = await getQueryManager()
-          .createQueryBuilder(Faq, "faq")
-          .select([
-            "faq.id AS id",
-            "faq.question AS question",
-            "faq.answer AS answer",
-          ])
-          .where("faq.id IN (:...faqIds)", { faqIds })
-          .andWhere("faq.status_id = 1")
-          .orderBy("faq.updated_at", "DESC")
-          .getRawMany();
-
-        faqs.map((faq) => {
-          faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
-        });
-
-        await redisClient.set(
-          `${REDIS_KEYS.FAQS}#${faqIds}`,
-          JSON.stringify(faqs),
-          {
-            EX: EXPIRY.ONE_DAY,
-          }
+      if (faqIds?.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`
         );
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.FAQ, this.getFaqsById.name);
+
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.FAQ, this.getFaqsById.name);
+
+          faqs = await getQueryManager()
+            .createQueryBuilder(Faq, "faq")
+            .select([
+              "faq.id AS id",
+              "faq.question AS question",
+              "faq.answer AS answer",
+            ])
+            .where("faq.id IN (:...faqIds)", { faqIds })
+            .andWhere("faq.status_id = 1")
+            .orderBy("faq.updated_at", "DESC")
+            .getRawMany();
+
+          faqs.map((faq) => {
+            faq.answer_string = faq.answer.replace(/<\/?[^>]+(>|$)/g, ""); // Remove HTML tags
+          });
+        }
+        result.data = faqs;
       }
-      result.data = faqs;
+      await redisClient.set(
+        `${REDIS_KEYS.RELATED_FAQS}#${faqIds}`,
+        JSON.stringify(result),
+        {
+          EX: EXPIRY.ONE_DAY,
+        }
+      );
       return result;
     } catch (error: any) {
       throw handleDbException(error);
