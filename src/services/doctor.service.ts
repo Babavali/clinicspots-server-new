@@ -1687,7 +1687,6 @@ class DoctorService {
       let breadcrumbs: {
         [key: string]: string;
       } = { Home: "/" };
-      console.log(metaData);
 
       const baseSlug: string = specializationOrServiceSlug?.slug;
 
@@ -1703,8 +1702,7 @@ class DoctorService {
           slug: string;
         } | null = await this.countryRepo.getCountryById(countryOrCityId);
 
-        if (country?.id)
-          breadcrumbs[metaData.type_text] = `/${baseSlug}/${country?.slug}`;
+        if (country?.id) breadcrumbs[metaData.type_text] = `/${baseSlug}`;
       } else if (
         [
           DOCTOR_LISTING_TYPE.SERVICE_CITY.valueOf(),
@@ -1725,7 +1723,7 @@ class DoctorService {
 
         if (city?.id) {
           if (country?.id) {
-            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
+            breadcrumbs[metaData.type_text] = `/${baseSlug}`;
           }
           breadcrumbs[`${metaData.city}`] = `/${baseSlug}/${city?.slug}`;
         }
@@ -1749,7 +1747,7 @@ class DoctorService {
 
         if (city?.id && area?.id) {
           if (country?.id) {
-            breadcrumbs[metaData.type_text] = `/${baseSlug}/${country.slug}`;
+            breadcrumbs[metaData.type_text] = `/${baseSlug}`;
           }
           breadcrumbs[city.name] = `/${baseSlug}/${city.slug}`;
           breadcrumbs[
@@ -1906,7 +1904,7 @@ class DoctorService {
 
     return `Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } | ClinicSpots`;
+    } Book Appointment Online | ClinicSpots`;
   }
 
   async setMetaData({

@@ -90,7 +90,8 @@ export default class HomeService {
         })
       );
       return {
-        title: "Find Trusted Doctors & Hospitals Near You | ClinicSpots",
+        title:
+          "Find Top Doctors and Hospitals and Book Appointment with ClinicSpots",
         description:
           "Discover top doctors and hospitals near you. Book appointments with reliable specialists for personalized healthcare solutions at ClinicSpots.",
         canonical_url: getCanonicalUrl(xPublicUrl),

@@ -78,7 +78,7 @@ class DoctorController {
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
-        perPage: parseInt(req.query?.per_page as string, 10) || 10,
+        perPage: parseInt(req.query?.per_page as string, 10) || 15,
       });
       const { pageType, cityStateCountryId, specialization, service, area } =
         await this.validatePageSlugs.execute(
