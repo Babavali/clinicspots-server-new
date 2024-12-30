@@ -904,7 +904,16 @@ export default class QuestionAnswerService {
     pageOptionsDto: PageOptionsDto
   ) {
     try {
-      const categories = await this.categoryRepo.getParentCategories();
+      let categories: any = await this.categoryRepo.getParentCategories();
+
+      const categoryIdsToBeIncluded = [
+        28, 23, 26, 6, 43, 48, 21, 39, 42, 24, 1,
+      ];
+
+      categories = categories.filter((category) =>
+        categoryIdsToBeIncluded.includes(category?.id)
+      );
+
       const questionsDataArr: any = {};
 
       for (const categoryObj of categories) {
