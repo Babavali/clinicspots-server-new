@@ -2769,12 +2769,6 @@ class FacilityService {
     pageType: string
   ) {
     try {
-      console.log(pageType);
-
-      // if (customPage?.title) {
-      //   return customPage?.title;
-      // }
-
       let title = "";
       let facilityType: string = FACILITY_TYPE.HOSPITAL.valueOf();
 

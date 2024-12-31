@@ -1901,7 +1901,7 @@ class DoctorService {
 
     return `Best ${metaData.type_text} in ${
       metaData.geo_text ? metaData.geo_text : "& Nearby"
-    } Book Appointment Online | ClinicSpots`;
+    } - Book Appointment Online | ClinicSpots`;
   }
 
   async setMetaData({
