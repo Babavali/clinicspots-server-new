@@ -1415,7 +1415,8 @@ class FacilityService {
   getTableHeading(
     category: GetCategoryEntity,
     cityStateCountry: any,
-    area: any
+    area: any,
+    pageType: string
   ): string {
     try {
       const locationName =
@@ -1426,9 +1427,17 @@ class FacilityService {
           ? `Near ${area.name}`
           : "In India";
 
-      const categoryName = area?.name ? "" : `${category?.name || ""} `;
+      const categoryName = area?.name ? "" : `${category?.name || ""}`;
 
-      return `Top 10 ${categoryName}Hospitals ${locationName}`;
+      if (pageType.indexOf("hospital") > -1) {
+        return `Top 10 ${
+          categoryName ? `${categoryName} ` : ""
+        }Hospitals ${locationName}`;
+      } else {
+        return `Top 10 ${
+          categoryName ? `${categoryName} ` : ""
+        }Clinics ${locationName}`;
+      }
     } catch (error) {
       throw error;
     }
@@ -1718,7 +1727,8 @@ class FacilityService {
             table_heading: this.getTableHeading(
               category,
               cityStateCountry,
-              area
+              area,
+              pageType
             ),
             content_sections: this.contentSection(pageType),
             custom_links: this.getCustomLinks(customPage),
@@ -2756,9 +2766,11 @@ class FacilityService {
     _customPage: Page | undefined,
     category: GetCategoryEntity,
     cityStateCountry: { id: number; name: string; slug: string } | null,
-    _pageType: string
+    pageType: string
   ) {
     try {
+      console.log(pageType);
+
       // if (customPage?.title) {
       //   return customPage?.title;
       // }
@@ -2766,20 +2778,10 @@ class FacilityService {
       let title = "";
       let facilityType: string = FACILITY_TYPE.HOSPITAL.valueOf();
 
-      // if (
-      //   customPage?.meta_data?.top_content &&
-      //   [
-      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_INDIA_LISTING.valueOf(),
-      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_STATE_LISTING.valueOf(),
-      //     FACILITY_LISTING_TYPE.CLINIC_CATEGORY_CITY_LISTING.valueOf(),
-      //   ].includes(pageType)
-      // ) {
-      //   facilityType = FACILITY_TYPE.CLINIC.valueOf();
-      //   title = `How much does ${category?.name} cost in ${cityStateCountry?.name}`;
-      // } else {
-      facilityType = _.startCase(
-        FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase()
-      );
+      facilityType =
+        pageType.indexOf("clinic") > -1
+          ? _.startCase(FACILITY_TYPE.CLINIC.valueOf().toLowerCase())
+          : _.startCase(FACILITY_TYPE.HOSPITAL.valueOf().toLowerCase());
 
       title = "Best ";
       title += category?.name ? `${category.name} ` : "";
@@ -2790,7 +2792,7 @@ class FacilityService {
       title += cityStateCountry?.name ? `in ${cityStateCountry.name} ` : "";
       // }
 
-      title += `- ClinicSpots`;
+      title += `- Book Appointment Online | ClinicSpots`;
 
       return title;
     } catch (error: any) {
