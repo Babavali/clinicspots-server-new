@@ -8,7 +8,7 @@ export async function generateAnswer(question) {
   try {
     while (true) {
       let flag = 0;
-      // let humanizedResponse;
+      let humanizedResponse;
       while (flag === 0) {
         // let questionList: any = [];
         // questions = await Connection.select("*")
@@ -51,105 +51,111 @@ export async function generateAnswer(question) {
             },
           }
         );
-        // humanizedResponse = await axios.post(
-        //   "https://us-central1-aiseo-official.cloudfunctions.net/newApiFree",
-        //   {
-        //     type: "bypass_ai_new_claude",
-        //     uid: "za52QgcqlZJF0gp7KEdz",
-        //     pid: "lC53NngzPdqolwFxUNG0",
-        //     data: {
-        //       prompt:
-        //         response.data.choices[0].message.content.includes("<p>") &&
-        //         response.data.choices[0].message.content.includes("</p>")
-        //           ? `${response.data.choices[0].message.content}`
-        //           : `<p>${response.data.choices[0].message.content}</p>`,
-        //       standardGoals: {
-        //         contentFocus: "Informational",
-        //         engagementLevel: "Medium",
-        //         tone: "Neutral",
-        //         clarity: "Clear",
-        //         languageComplexity: "Simple",
-        //       },
-        //       shortenGoals: {
-        //         length: "Short",
-        //         tone: "Neutral",
-        //         languageComplexity: "Simple",
-        //         audience: "General",
-        //       },
-        //       expandGoals: {
-        //         length: "Expanded",
-        //         tone: "Neutral",
-        //         languageComplexity: "Simple",
-        //         clarity: "Clear",
-        //         depth: "Intermediate",
-        //       },
-        //       simplifyGoals: {
-        //         contentClarity: "Simplified",
-        //         tone: "Neutral",
-        //         language: "Basic",
-        //         readability: "Reader-friendly",
-        //       },
-        //       improveWritingGoals: {
-        //         tone: "Neutral",
-        //         clarity: "Clear",
-        //         style: "Polished",
-        //         audience: "General",
-        //       },
-        //       source: "EN-US",
-        //       target: "EN-US",
-        //     },
-        //     logs: 0,
-        //   },
-        //   {
-        //     headers: {
-        //       "Content-Type": "application/json",
-        //     },
-        //   }
-        // );
-
-        // if (
-        //   humanizedResponse.data.data &&
-        //   humanizedResponse.data.data.includes("<p>") &&
-        //   humanizedResponse.data.data.includes("</p>")
-        // ) {
-        await knexConnection("answers").insert({
-          body: response.data.choices[0].message.content,
-          question_id: question.id,
-          status_id: 3,
-          created_at: new Date(),
-          updated_at: new Date(),
-        });
-        const titleResponse = await axios.post(
-          "https://api.openai.com/v1/chat/completions",
-          {
-            model: "gpt-3.5-turbo",
-            messages: [
-              {
-                role: "system",
-                content: "You are a helpful assistant.",
+        try {
+          humanizedResponse = await axios.post(
+            "https://us-central1-aiseo-official.cloudfunctions.net/newApiFree",
+            {
+              type: "bypass_ai_new_claude",
+              uid: "za52QgcqlZJF0gp7KEdz",
+              pid: "lC53NngzPdqolwFxUNG0",
+              data: {
+                prompt:
+                  response.data.choices[0].message.content.includes("<p>") &&
+                  response.data.choices[0].message.content.includes("</p>")
+                    ? `${response.data.choices[0].message.content}`
+                    : `<p>${response.data.choices[0].message.content}</p>`,
+                standardGoals: {
+                  contentFocus: "Informational",
+                  engagementLevel: "Medium",
+                  tone: "Neutral",
+                  clarity: "Clear",
+                  languageComplexity: "Simple",
+                },
+                shortenGoals: {
+                  length: "Short",
+                  tone: "Neutral",
+                  languageComplexity: "Simple",
+                  audience: "General",
+                },
+                expandGoals: {
+                  length: "Expanded",
+                  tone: "Neutral",
+                  languageComplexity: "Simple",
+                  clarity: "Clear",
+                  depth: "Intermediate",
+                },
+                simplifyGoals: {
+                  contentClarity: "Simplified",
+                  tone: "Neutral",
+                  language: "Basic",
+                  readability: "Reader-friendly",
+                },
+                improveWritingGoals: {
+                  tone: "Neutral",
+                  clarity: "Clear",
+                  style: "Polished",
+                  audience: "General",
+                },
+                source: "EN-US",
+                target: "EN-US",
               },
-              { role: "user", content: titlePrompt },
-            ],
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${config.chatgpt.api_key}`,
+              logs: 0,
             },
-          }
-        );
-        await knexConnection("questions")
-          .where({
-            id: question.id,
-          })
-          .update({
-            title: titleResponse.data.choices[0].message.content.replace(
-              /"/g,
-              ""
-            ),
+            {
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+        } catch (e) {
+          console.log(e);
+          continue;
+        }
+
+        if (
+          humanizedResponse.data.data &&
+          humanizedResponse.data.data.includes("<p>") &&
+          humanizedResponse.data.data.includes("</p>")
+        ) {
+          await knexConnection("answers").insert({
+            body: response.data.choices[0].message.content,
+            question_id: question.id,
+            status_id: 3,
+            created_at: new Date(),
             updated_at: new Date(),
           });
-        flag = 1;
+          const titleResponse = await axios.post(
+            "https://api.openai.com/v1/chat/completions",
+            {
+              model: "gpt-3.5-turbo",
+              messages: [
+                {
+                  role: "system",
+                  content: "You are a helpful assistant.",
+                },
+                { role: "user", content: titlePrompt },
+              ],
+            },
+            {
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${config.chatgpt.api_key}`,
+              },
+            }
+          );
+          await knexConnection("questions")
+            .where({
+              id: question.id,
+            })
+            .update({
+              title: titleResponse.data.choices[0].message.content.replace(
+                /"/g,
+                ""
+              ),
+              updated_at: new Date(),
+            });
+          flag = 1;
+        }
 
         const updatedQuestion = await knexConnection
           .select("*")
@@ -158,7 +164,7 @@ export async function generateAnswer(question) {
         attachQuestionCategory(updatedQuestion[0]);
         // })
         //       );
-        // }
+        if (flag === 1) return humanizedResponse.data.data;
         return response.data.choices[0].message.content;
       }
     }
