@@ -94,4 +94,8 @@ export default {
   elastic_search: {
     url: process.env.ELASTICSEARCH_MICROSERVICE_URL,
   },
+
+  chatgpt: {
+    api_key: process.env.CHATGPT_API_KEY,
+  },
 };
