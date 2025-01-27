@@ -1593,7 +1593,7 @@ export default class QuestionAnswerService {
       ];
   
       // Fetch cities and slugs from the database
-      const cities = await this.cityRepo.getCitiesByNames(cityNames);
+      const cities = await this.cityRepo.getCitiesBySlugs(cityNames);
   
       if (!cities || cities.length === 0) {
         throw new Error("No matching cities found in the database");
@@ -1601,7 +1601,9 @@ export default class QuestionAnswerService {
   
       // Map cities to create the desired links
       const links = cities.reduce((acc, city) => {
-        acc[`${categoryObj?.name} Hospitals in ${city.name}`] = `/hospitals/${categoryObj?.slug}/${city.name.toLowerCase()}`;
+        if (city) {
+          acc[`${categoryObj?.name} Hospitals in ${city.name}`] = `/hospitals/${categoryObj?.slug}/${city.slug}`;
+        }
         return acc;
       }, {});
   
