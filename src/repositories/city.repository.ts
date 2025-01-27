@@ -853,6 +853,47 @@ class CityRepository {
     }
   }
 
+  async getCitiesAndSlugsByCityNames(cityNames: string[]): Promise<{ name: string; slug: string }[]> {
+    try {
+      if (!cityNames || cityNames.length === 0) {
+        return [];
+      }
+  
+      const redisKey = `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${cityNames.join(",")}`;
+      const cacheResults = await redisClient.get(redisKey);
+  
+      if (cacheResults) {
+        logCacheHit(ENTITY.CITY, this.getCitiesAndSlugsByCityNames.name);
+  
+        // Parse and return the cached results
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.CITY, this.getCitiesAndSlugsByCityNames.name);
+  
+        // Query to get city names and their corresponding slugs
+        const citiesAndSlugs = await getQueryManager()
+          .createQueryBuilder(Slug, "slug")
+          .select(["city.name AS name", "slug.slug AS slug"]) // Only select name and slug
+          .innerJoin("slug.city", "city")
+          .where("city.name IN (:...cityNames)", { cityNames })
+          .andWhere("slug.sluggable_type = 'City'")
+          .getRawMany();
+  
+        if (citiesAndSlugs && citiesAndSlugs.length > 0) {
+          // Cache the result
+          await redisClient.set(redisKey, JSON.stringify(citiesAndSlugs), {
+            EX: EXPIRY.FOURTEEN_DAYS,
+          });
+          
+          return citiesAndSlugs;
+        }
+        return [];
+      }
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
   async searchExactCityByNameAndState(keyword: string, state?: string) {
     try {
       if (keyword) {
