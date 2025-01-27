@@ -1593,8 +1593,7 @@ export default class QuestionAnswerService {
       ];
   
       // Fetch cities and slugs from the database
-      const cities = await this.cityRepo.getCitiesBySlugs(cityNames);
-  
+      const cities = await this.cityRepo.getCitiesAndSlugsByCityNames(cityNames);
       if (!cities || cities.length === 0) {
         throw new Error("No matching cities found in the database");
       }

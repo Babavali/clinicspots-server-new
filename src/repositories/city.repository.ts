@@ -853,37 +853,41 @@ class CityRepository {
     }
   }
 
-  async getCitiesBySlugs(slugs: string[]): Promise<GetCityEntity[]> {
+  async getCitiesAndSlugsByCityNames(cityNames: string[]): Promise<{ name: string; slug: string }[]> {
     try {
-      if (!slugs || slugs.length === 0) {
+      if (!cityNames || cityNames.length === 0) {
         return [];
       }
   
-      const redisKey = `${REDIS_KEYS.CITY_BY_SLUG}:${ASSISTED_KEYS.CITY_SLUG}:${slugs.join(",")}`;
+      const redisKey = `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${cityNames.join(",")}`;
       const cacheResults = await redisClient.get(redisKey);
   
       if (cacheResults) {
-        logCacheHit(ENTITY.CITY, this.getCitiesBySlugs.name);
+        logCacheHit(ENTITY.CITY, this.getCitiesAndSlugsByCityNames.name);
   
+        // Parse and return the cached results
         return sendRedisResponse(cacheResults);
       } else {
-        logCacheMiss(ENTITY.CITY, this.getCitiesBySlugs.name);
+        logCacheMiss(ENTITY.CITY, this.getCitiesAndSlugsByCityNames.name);
   
-        const cities = await getQueryManager()
+        // Query to get city names and their corresponding slugs
+        const citiesAndSlugs = await getQueryManager()
           .createQueryBuilder(Slug, "slug")
-          .select(["city.id AS id", "city.name AS name", "slug.slug AS slug"])
+          .select(["city.name AS name", "slug.slug AS slug"]) // Only select name and slug
           .innerJoin("slug.city", "city")
-          .where("slug.slug IN (:...slugs)", { slugs })
+          .where("city.name IN (:...cityNames)", { cityNames })
           .andWhere("slug.sluggable_type = 'City'")
           .getRawMany();
   
-        if (cities && cities.length > 0) {
-          await redisClient.set(redisKey, JSON.stringify(cities), {
+        if (citiesAndSlugs && citiesAndSlugs.length > 0) {
+          // Cache the result
+          await redisClient.set(redisKey, JSON.stringify(citiesAndSlugs), {
             EX: EXPIRY.FOURTEEN_DAYS,
           });
+          
+          return citiesAndSlugs;
         }
-  
-        return cities || [];
+        return [];
       }
     } catch (error: any) {
       throw handleDbException(error);
