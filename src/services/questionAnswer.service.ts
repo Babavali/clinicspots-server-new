@@ -207,6 +207,7 @@ export default class QuestionAnswerService {
         const internalLinkings = await Promise.all([
           this.getRelatedFacilityBasedLinks(question.category[0]),
           this.getRelatedSpecializationLinks(),
+          this.getTopHospitalsInOtherCities(question.category.map((cat: { id: number }) => cat.id)),
         ]);
 
         result = {
@@ -1563,6 +1564,50 @@ export default class QuestionAnswerService {
           [`${categoryObj?.name} Hospitals in Noida`]: `/hospitals/${categoryObj?.slug}/noida`,
           [`${categoryObj?.name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.slug}/gurgaon`,
         },
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+  async getTopHospitalsInOtherCities(categoryId: number) {
+    try {
+      const categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+  
+      // Predefined list of cities
+      const cityNames = [
+        "Delhi",
+        "Chennai",
+        "Bangalore",
+        "Hyderabad",
+        "Mumbai",
+        "Pune",
+        "Kolkata",
+        "Ahmedabad",
+        "Bhopal",
+        "Chandigarh",
+        "Ghaziabad",
+        "Jaipur",
+        "Lucknow",
+        "Kanpur",
+        "Mysuru",
+      ];
+  
+      // Fetch cities and slugs from the database
+      const cities = await this.cityRepo.getCitiesByNames(cityNames);
+  
+      if (!cities || cities.length === 0) {
+        throw new Error("No matching cities found in the database");
+      }
+  
+      // Map cities to create the desired links
+      const links = cities.reduce((acc, city) => {
+        acc[`${categoryObj?.name} Hospitals in ${city.name}`] = `/hospitals/${categoryObj?.slug}/${city.name.toLowerCase()}`;
+        return acc;
+      }, {});
+  
+      return {
+        label: `Top ${categoryObj?.name} Hospitals in Other Cities`,
+        links,
       };
     } catch (error: any) {
       throw error;

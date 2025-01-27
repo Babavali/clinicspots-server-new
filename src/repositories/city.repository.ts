@@ -853,6 +853,46 @@ class CityRepository {
     }
   }
 
+  async getCitiesByNames(names: string[]) {
+    try {
+      if (names && names.length > 0) {
+        const cacheResults = await redisClient.get(
+          `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${names.join(",")}`
+        );
+  
+        if (cacheResults) {
+          logCacheHit(ENTITY.CITY, this.getCitiesByNames.name);
+  
+          return JSON.parse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.CITY, this.getCitiesByNames.name);
+  
+          const cities = await getQueryManager()
+            .createQueryBuilder(City, "city")
+            .select(["city.id AS id", "city.name AS name"])
+            .where("city.name IN (:...names)", { names })
+            .getRawMany();
+  
+          if (cities && cities.length > 0) {
+            await redisClient.set(
+              `${REDIS_KEYS.CITY_BY_NAME}:${ASSISTED_KEYS.CITY_NAME}:${names.join(",")}`,
+              JSON.stringify(cities),
+              {
+                EX: EXPIRY.FOURTEEN_DAYS,
+              }
+            );
+          }
+  
+          return cities;
+        }
+      }
+  
+      return [];
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async searchExactCityByNameAndState(keyword: string, state?: string) {
     try {
       if (keyword) {
