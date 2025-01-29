@@ -2637,6 +2637,10 @@ class DoctorService {
             full_name: doctor?.middle_name
               ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
               : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
+            first_name: doctor?.first_name,
+            last_name: doctor?.last_name,
+            middle_name: doctor?.middle_name,
+            title_name: doctor?.title_name,
             slug: doctorSlug,
             url: `/doctor/${doctorSlug}`,
             gender: doctor?.gender,
