@@ -172,7 +172,7 @@ class DoctorController {
                   json: (data: any) => {
                       similarDoctors = data?.data || [];
                   },
-                  status: (statusCode: number) => listingResponse,
+                  status: () => listingResponse,
               } as unknown as Response;
 
               await this.listing(listingRequest as unknown as CustomRequest, listingResponse);

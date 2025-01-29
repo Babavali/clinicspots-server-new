@@ -7,6 +7,8 @@ import cron from "node-cron";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
 import sendNewLeadMessages from "../cron_jobs/sendNewLeadMessage";
 import { FreeAppDataSource } from "./freedataSource";
+import { uploadSitemapToNuxtServer } from "../cron_jobs/uploadSitemapToNuxtServer";
+import { sendAlloHealthLeads } from "../cron_jobs/sendAlloHealthLeads";
 
 export default async ({ app }: { app: Application }) => {
   Logger.info(`The current environment is in ${process.env.NODE_ENV} mode`);
