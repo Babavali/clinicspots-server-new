@@ -3,6 +3,7 @@ import { container } from "../loaders/container";
 const router = Router();
 
 const docController = container.cradle.doctorController;
+const internalLinkingController = container.cradle.internalLinkingController;
 
 //@ts-ignore
 router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
@@ -16,6 +17,12 @@ router.get("/:doctor_slug/blogs", docController.getReviewedBlogs);
 router.get("/get-leads", docController.getDoctorLeads);
 //@ts-ignore
 router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
+
+router.get(
+  "/internal-linkings/:doctor_slug",
+  //@ts-ignore
+  internalLinkingController.getDoctorInternalLinkings
+);
 
 // Routes unrelated to doctor_slug
 router.get("/doctor-analytics/:key", docController.getDoctorAnalytics);

@@ -28,9 +28,10 @@ class ValidatePageTypeAndSlugs {
           const SlugResponse = await this.slugRepo.getEntityBySlug(slug);
           if (SlugResponse) {
             slugs.push(SlugResponse);
-          } else {
-            throw new NotFound({ message: `${key} slug is wrong` });
           }
+          // else {
+          //   throw new NotFound({ message: `${key} slug is wrong` });
+          // }
         }
       }
 

@@ -11,6 +11,24 @@ const docController = container.cradle.doctorController;
  * API routes
  */
 
+router.post("/webhook", (req, res) => {
+  console.log(req.method, req.query, req.body);
+  // Return the 'hub.challenge' value from query parameters
+  res.send(req.body);
+});
+
+router.get("/webhook", (req, res) => {
+  console.log(req.method, req.query, req.body);
+  // Return the 'hub.challenge' value from query parameters
+  res.send(req.query["hub.challenge"]);
+});
+
+router.put("/webhook", (req, res) => {
+  console.log(req.method, req.query, req.body);
+  // Return the 'hub.challenge' value from query parameters
+  res.send(req.body);
+});
+
 router.get("/healthcheck", (_req, res) => {
   return res.sendStatus(200);
 });

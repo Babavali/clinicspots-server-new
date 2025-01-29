@@ -334,6 +334,7 @@ class CostService {
       const countryData = await this.countryRepository.getCountryById(
         slugs?.sluggable_id
       );
+
       const categories = await this.costRepository.getCostCountryListingPage(
         slugs
       );
@@ -1225,6 +1226,8 @@ class CostService {
             })
             .getRawOne();
 
+          this.utilityService.parseJSONFields(customFacilityListing);
+
           let custom_facility_listing_ids = [];
 
           if (customFacilityListing) {
@@ -1521,6 +1524,7 @@ class CostService {
               is_active: 1,
             })
             .getRawOne();
+          this.utilityService.parseJSONFields(customDoctorListing);
 
           let custom_doctor_listing_ids = [];
 

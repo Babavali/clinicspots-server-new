@@ -29,39 +29,46 @@ export default class AuthService {
 
   async login(phoneNumber: string, otp: string) {
     try {
+      const IsUserAlreadyPresent = await this.authRepo.findUserByPhoneNumber(
+        phoneNumber
+      );
+      if (!IsUserAlreadyPresent) {
+        throw new BadRequestException({
+          message: "User doesn't exists",
+        });
+      }
+      const result = await this.messageService.verifyOtp(phoneNumber, otp);
+      if (result) {
+        const token = jwt.sign(
+          { userId: IsUserAlreadyPresent?.id },
+          config.app.key!,
+          {
+            expiresIn: "24h",
+          }
+        );
+        const result = _.omit(IsUserAlreadyPresent, [
+          "password",
+          "country_id",
+          "last_email_sent_at",
+          "created_at",
+          "updated_at",
+        ]);
+        return {
+          user: result,
+          token,
+        };
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  async verification(phoneNumber: string, otp: string) {
+    try {
       const result = await this.messageService.verifyOtp(phoneNumber, otp);
       if (result) {
         return true;
       }
-      // const IsUserAlreadyPresent = await this.authRepo.findUserByPhoneNumber(
-      //   phoneNumber
-      // );
-      // if (!IsUserAlreadyPresent) {
-      //   throw new BadRequestException({
-      //     message: "User doesn't exists",
-      //   });
-      // }
-      // const result = await this.messageService.verifyOtp(phoneNumber, otp);
-      // if (result) {
-      //   const token = jwt.sign(
-      //     { userId: IsUserAlreadyPresent?.id },
-      //     config.app.key!,
-      //     {
-      //       expiresIn: "24h",
-      //     }
-      //   );
-      //   const result = _.omit(IsUserAlreadyPresent, [
-      //     "password",
-      //     "country_id",
-      //     "last_email_sent_at",
-      //     "created_at",
-      //     "updated_at",
-      //   ]);
-      //   return {
-      //     user: result,
-      //     token,
-      //   };
-      // }
     } catch (err) {
       throw err;
     }

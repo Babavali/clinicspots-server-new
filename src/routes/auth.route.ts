@@ -16,5 +16,7 @@ router.post("/google-auth", authController.googleAuthentication);
 router.post("/user/email/signup", authController.userSignup);
 //@ts-ignore
 router.post("/user/email/login", authController.userLogin);
+//@ts-ignore
+router.post("/user/phone-number/verification", authController.verification);
 
 export default router;

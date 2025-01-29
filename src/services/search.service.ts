@@ -120,6 +120,7 @@ export default class SearchService {
               "additional_address_line",
               "landmark",
               "media",
+              "fee",
             ]),
             logo,
             full_address,

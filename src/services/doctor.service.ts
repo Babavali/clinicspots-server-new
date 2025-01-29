@@ -285,6 +285,7 @@ class DoctorService {
                 on_call: boolean;
                 city_name: string;
                 visiting_hours: string;
+                country_code: string;
                 calling_number: string;
                 logo: any;
               }) => obj.slug
@@ -304,6 +305,7 @@ class DoctorService {
                 fee: facility.fee,
                 on_call: facility.on_call,
                 visiting_hours: facility.visiting_hours,
+                country_code: facility.country_code,
                 calling_number: facility.calling_number,
               };
             });
@@ -1736,11 +1738,12 @@ class DoctorService {
           name: string;
           slug: string;
         } | null = await this.cityRepo.getCityById(countryOrCityId);
+
         const country: {
           id: number;
           name: string;
           slug: string;
-        } | null = await this.cityRepo.getCountryByCityId(countryOrCityId);
+        } | null = await this.countryRepo.getCountryByCityId(countryOrCityId);
 
         if (city?.id && area?.id) {
           if (country?.id) {
@@ -2469,6 +2472,7 @@ class DoctorService {
             on_call: facility.on_call,
             availability:
               this.getAvailabilityAttribute(facility?.visiting_hours) || null,
+            country_code: facility.country_code,
             calling_number: facility.calling_number,
             logo: facility.logo,
           };
@@ -2688,6 +2692,7 @@ class DoctorService {
                 : null,
             youtube_profile_link: doctor?.youtube_profile_link,
             youtube_link: doctor?.youtube_link,
+            gmb_review_url: doctor?.gmb_review_url,
           };
           const docFacilities = await this.getDoctorFacilities(
             doctor?.facilitySlug,

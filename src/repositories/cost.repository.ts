@@ -113,6 +113,9 @@ class CostRepository {
                 { locId: cityIds }
               )
               .getRawMany();
+            allCostPages.forEach((obj) =>
+              this.utilityService.parseJSONFields(obj)
+            );
           } else {
             allCostPages = await getQueryManager()
               .createQueryBuilder(Page, "page")
@@ -126,6 +129,10 @@ class CostRepository {
               .where("page.type = 'custom_cost_page' AND page.is_active = 1")
               .andWhere("cost.location_type = 'Country'")
               .getRawMany();
+
+            allCostPages.forEach((obj) =>
+              this.utilityService.parseJSONFields(obj)
+            );
           }
           allCostPages.forEach((page) =>
             this.utilityService.parseJSONFields(page)
@@ -331,6 +338,8 @@ class CostRepository {
               { locId: countryId }
             )
             .getRawMany();
+
+          costPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
           if (costPages.length === 0) {
             return [];
           }
@@ -500,6 +509,8 @@ class CostRepository {
               )
               .getRawMany();
           }
+          costPages.forEach((obj) => this.utilityService.parseJSONFields(obj));
+
           if (costPages.length === 0) {
             return [];
           }

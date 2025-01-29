@@ -43,9 +43,9 @@ import LooseObject from "../types/LooseObject";
 import { Actionables } from "../entity/actionables.entity";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
-import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
 import { FacilityProfileTranslation } from "../entity/facilityProfileTranslation.entity";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 
 class FacilityRepository {
@@ -553,6 +553,7 @@ class FacilityRepository {
             "media.name AS media",
             "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
             "JSON_ARRAYAGG(docedu.course) AS educations",
+            "city.id AS city_id",
             "doctor.whatsapp_number AS whatsapp_number",
           ])
           .innerJoin(Doctor, "doctor", "doctor.id = dv.doctor_id")
@@ -568,7 +569,8 @@ class FacilityRepository {
             "slug",
             "slug.sluggable_id = doctor.id AND slug.sluggable_type ='Doctor'"
           )
-          .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id");
+          .leftJoin(DoctorEducation, "docedu", "doctor.id = docedu.doctor_id")
+          .leftJoin(City, "city", "city.id = doctor.city_id");
 
         if (category?.id) {
           const specializationIds =
@@ -854,7 +856,6 @@ class FacilityRepository {
       }
 
       const result = await actionablesQB.getRawMany();
-
       // result.forEach((obj) => this.parseJSONFields(obj));
       return result;
     } catch (error: any) {
@@ -1284,6 +1285,7 @@ class FacilityRepository {
               "facility.about AS about",
               "facility.meta_data AS meta_data",
               "facility.country_id AS country_id",
+              "country.code AS country_code",
               "fphone.phone AS phone",
               "facility.whatsapp_number AS whatsapp_number",
               "facility.meta_data AS meta_data",
@@ -1409,6 +1411,9 @@ class FacilityRepository {
             })
             .limit(5)
             .getRawMany();
+
+          result.forEach((obj) => this.parseJSONFields(obj));
+
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
               EX: EXPIRY.SEVEN_DAYS, //30 days
@@ -1652,6 +1657,7 @@ class FacilityRepository {
               "slug.slug AS slug",
               "city.name AS city_name",
               "country.name AS country_name",
+              "country.code AS country_code",
               "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
             ])
             .addSelect(

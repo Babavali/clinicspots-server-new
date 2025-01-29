@@ -32,6 +32,8 @@ router.get(
   utilityController.getOrganizationLeadDistribution
 );
 //@ts-ignore
+router.get("/all-pages-urls", utilityController.getAllPagesUrls);
+//@ts-ignore
 router.post("/translate", utilityController.translate);
 //@ts-ignore
 router.patch("/verify-user", utilityController.verifyUser);
@@ -39,14 +41,15 @@ router.patch("/verify-user", utilityController.verifyUser);
 //@ts-ignore
 router.post("/review-change", utilityController.reviewChangeChatgpt);
 //@ts-ignore
-router.get("/book-appointment-page", doctorController.getBookAppointmentPage);
-//@ts-ignore
 router.get("/categories/services", utilityController.getAllCategoriesServices);
 router.get(
   "/categories/specializations",
   //@ts-ignore
   utilityController.getAllCategoriesSpecializations
 );
+//@ts-ignore
+router.get("/book-appointment-page", doctorController.getBookAppointmentPage);
+
 router.get(
   "/organization-facilities/:key",
   //@ts-ignore

@@ -15,6 +15,7 @@ class AuthController {
     this.googleAuthentication = this.googleAuthentication.bind(this);
     this.userLogin = this.userLogin.bind(this);
     this.userSignup = this.userSignup.bind(this);
+    this.verification = this.verification.bind(this);
   }
 
   async sendOtp(req: CustomRequest, res: Response) {
@@ -34,6 +35,23 @@ class AuthController {
   async login(req: CustomRequest, res: Response) {
     try {
       const result = await this.authService.login(
+        req.body?.phone_number,
+        req.body?.otp
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async verification(req: CustomRequest, res: Response) {
+    try {
+      const result = await this.authService.verification(
         req.body?.phone_number,
         req.body?.otp
       );

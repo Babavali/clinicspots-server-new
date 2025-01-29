@@ -22,6 +22,7 @@ import authentication from "./auth.route";
 import analytics from "./analytics.route";
 import reviewMicroService from "./review.route";
 import appointmentBooking from "./appointmentBooking";
+import user from "./user.route";
 
 router.use("/analytics", analytics);
 router.use("/blog", blogPage);
@@ -46,5 +47,6 @@ router.use("/search", search);
 router.use("/utilities", utility);
 router.use("/auth", authentication);
 router.use("/book-appointment", appointmentBooking);
+router.use("/user", user);
 
 export default router;

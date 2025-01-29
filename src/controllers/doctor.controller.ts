@@ -228,7 +228,7 @@ class DoctorController {
         perPage: parseInt(req.query?.per_page as string, 10) || 5,
       });
       const result = await this.doctorService.getDoctorAnalytics(
-        req?.params?.key,
+        req.params.key,
         filteringObj,
         pageOptionsDto
       );

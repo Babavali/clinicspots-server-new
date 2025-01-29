@@ -7,9 +7,8 @@ import { ENTITY } from "../utils/enums/entity.enum";
 import { String } from "aws-sdk/clients/batch";
 import {
   Answer,
-  City,
-  Doctor,
-  DoctorPhone,
+  Country,
+  Page,
   Categorizable,
   Category,
   DoctorVisit,
@@ -22,15 +21,16 @@ import {
   Specialization,
   SpecializationOwner,
   View,
+  Doctor,
+  DoctorPhone,
+  City,
   Area,
-  Page,
 } from "../entity";
 import { startOfMonth, format } from "date-fns";
 import axios from "axios";
 import config from "../config";
 import { FilteringObj } from "../utils/type";
 import moment from "moment";
-import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { Rating } from "../utils/enums/rating.enum";
 import { User } from "../entity/user.entity";
 import { GetSpecEntity } from "../types/GetEntity.type";
@@ -42,6 +42,7 @@ import { EXPIRY } from "../utils/enums/redisExpiry.enum";
 import { Appointment } from "../entity/appointment.entity";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { Organization } from "../entity/organisations.entity";
 import { DoctorWidgetKeys } from "../entity/doctorWidgetKeys";
 import { FacilityWidgetKeys } from "../entity/facilityWidgetKeys";
@@ -59,7 +60,7 @@ class UtilityRepository {
     try {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
-      return await freegetQueryManager()
+      return await getQueryManager()
         .createQueryBuilder()
         .insert()
         .into(Actionables)
@@ -457,6 +458,18 @@ class UtilityRepository {
     }
   }
 
+  async getAllPagesUrls() {
+    try {
+      const result = getQueryManager()
+        .createQueryBuilder(Page, "page")
+        .select("page.url AS url")
+        .where("page.is_active = 1");
+      return await result.getRawMany();
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
+
   async getSlugByEntity(entityId: number, entityType: string) {
     try {
       return await getQueryManager()
@@ -589,6 +602,8 @@ class UtilityRepository {
           "facility.additional_address_line AS additional_address_line",
           "facility.landmark AS landmark",
           "JSON_OBJECT('name', `media`.`name`, 'purpose', `media`.`purpose`) AS media",
+          "docVisit.fee AS fee",
+          "country.code AS country_code",
         ])
         .innerJoin(Facility, "facility", "facility.id = docVisit.facility_id")
         .leftJoin(
@@ -596,6 +611,7 @@ class UtilityRepository {
           "media",
           "media.entity_id = facility.id AND media.entity_type = 'Facility' AND media.purpose = 'logo'"
         )
+        .leftJoin(Country, "country", "facility.country_id = country.id")
         .where("docVisit.doctor_id = :doctorId", { doctorId })
         .getRawMany();
 

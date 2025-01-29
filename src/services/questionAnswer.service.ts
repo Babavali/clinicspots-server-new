@@ -38,6 +38,7 @@ export default class QuestionAnswerService {
   protected facilityRepo = container.cradle.facilityRepo;
   protected cityRepo = container.cradle.cityRepository;
   protected utilityService = container.cradle.utilityService;
+  protected utilityRepo = container.cradle.utilityRepository;
 
   async submitQuestion(
     body: Question & User & { question_id: number; phone_country: string }
@@ -181,11 +182,32 @@ export default class QuestionAnswerService {
           is_new,
           doctorId
         );
+        answersArr.data = await Promise.all(
+          answersArr.data.map(async (answer) => {
+            if ((answer.author.author_type = "Doctor")) {
+              const facility = (
+                await this.utilityRepo.getDoctorFacilities(
+                  answer.author.author_id
+                )
+              )[0];
+              if (facility) {
+                facility.full_address = this.utilityService.getFullAddressLine(
+                  facility.address_line,
+                  facility.additional_address_line,
+                  facility.landmark
+                );
+              }
+              answer.facility = facility;
+            }
+            return answer;
+          })
+        );
         questionData.answers_count = answersArr.data.length;
 
         const internalLinkings = await Promise.all([
           this.getRelatedFacilityBasedLinks(question.category[0]),
           this.getRelatedSpecializationLinks(),
+          this.getTopHospitalsInOtherCities(question.category.map((cat: { id: number }) => cat.id)),
         ]);
 
         result = {
@@ -1542,6 +1564,51 @@ export default class QuestionAnswerService {
           [`${categoryObj?.name} Hospitals in Noida`]: `/hospitals/${categoryObj?.slug}/noida`,
           [`${categoryObj?.name} Hospitals in Gurgaon`]: `/hospitals/${categoryObj?.slug}/gurgaon`,
         },
+      };
+    } catch (error: any) {
+      throw error;
+    }
+  }
+  async getTopHospitalsInOtherCities(categoryId: number) {
+    try {
+      const categoryObj = await this.categoryRepo.getCategoryById(categoryId);
+  
+      // Predefined list of cities
+      const cityNames = [
+        "Delhi",
+        "Chennai",
+        "Bangalore",
+        "Hyderabad",
+        "Mumbai",
+        "Pune",
+        "Kolkata",
+        "Ahmedabad",
+        "Bhopal",
+        "Chandigarh",
+        "Ghaziabad",
+        "Jaipur",
+        "Lucknow",
+        "Kanpur",
+        "Mysuru",
+      ];
+  
+      // Fetch cities and slugs from the database
+      const cities = await this.cityRepo.getCitiesAndSlugsByCityNames(cityNames);
+      if (!cities || cities.length === 0) {
+        throw new Error("No matching cities found in the database");
+      }
+  
+      // Map cities to create the desired links
+      const links = cities.reduce((acc, city) => {
+        if (city) {
+          acc[`${categoryObj?.name} Hospitals in ${city.name}`] = `/hospitals/${categoryObj?.slug}/${city.slug}`;
+        }
+        return acc;
+      }, {});
+  
+      return {
+        label: `Top ${categoryObj?.name} Hospitals in Other Cities`,
+        links,
       };
     } catch (error: any) {
       throw error;
