@@ -1,6 +1,7 @@
 import { default as axios } from "axios";
 import knexConnection from "./knexConnection";
 import { attachQuestionCategory } from "./attachCategory";
+import config from "../../config";
 // import { format } from "date-fns";
 
 export async function generateAnswer(question) {
@@ -46,65 +47,70 @@ export async function generateAnswer(question) {
           {
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${process.env.CHATGPT_API_KEY}`,
+              Authorization: `Bearer ${config.chatgpt.api_key}`,
             },
           }
         );
-        humanizedResponse = await axios.post(
-          "https://us-central1-aiseo-official.cloudfunctions.net/newApiFree",
-          {
-            type: "bypass_ai_new_claude",
-            uid: "za52QgcqlZJF0gp7KEdz",
-            pid: "lC53NngzPdqolwFxUNG0",
-            data: {
-              prompt:
-                response.data.choices[0].message.content.includes("<p>") &&
-                response.data.choices[0].message.content.includes("</p>")
-                  ? `${response.data.choices[0].message.content}`
-                  : `<p>${response.data.choices[0].message.content}</p>`,
-              standardGoals: {
-                contentFocus: "Informational",
-                engagementLevel: "Medium",
-                tone: "Neutral",
-                clarity: "Clear",
-                languageComplexity: "Simple",
+        try {
+          humanizedResponse = await axios.post(
+            "https://us-central1-aiseo-official.cloudfunctions.net/newApiFree",
+            {
+              type: "bypass_ai_new_claude",
+              uid: "za52QgcqlZJF0gp7KEdz",
+              pid: "lC53NngzPdqolwFxUNG0",
+              data: {
+                prompt:
+                  response.data.choices[0].message.content.includes("<p>") &&
+                  response.data.choices[0].message.content.includes("</p>")
+                    ? `${response.data.choices[0].message.content}`
+                    : `<p>${response.data.choices[0].message.content}</p>`,
+                standardGoals: {
+                  contentFocus: "Informational",
+                  engagementLevel: "Medium",
+                  tone: "Neutral",
+                  clarity: "Clear",
+                  languageComplexity: "Simple",
+                },
+                shortenGoals: {
+                  length: "Short",
+                  tone: "Neutral",
+                  languageComplexity: "Simple",
+                  audience: "General",
+                },
+                expandGoals: {
+                  length: "Expanded",
+                  tone: "Neutral",
+                  languageComplexity: "Simple",
+                  clarity: "Clear",
+                  depth: "Intermediate",
+                },
+                simplifyGoals: {
+                  contentClarity: "Simplified",
+                  tone: "Neutral",
+                  language: "Basic",
+                  readability: "Reader-friendly",
+                },
+                improveWritingGoals: {
+                  tone: "Neutral",
+                  clarity: "Clear",
+                  style: "Polished",
+                  audience: "General",
+                },
+                source: "EN-US",
+                target: "EN-US",
               },
-              shortenGoals: {
-                length: "Short",
-                tone: "Neutral",
-                languageComplexity: "Simple",
-                audience: "General",
-              },
-              expandGoals: {
-                length: "Expanded",
-                tone: "Neutral",
-                languageComplexity: "Simple",
-                clarity: "Clear",
-                depth: "Intermediate",
-              },
-              simplifyGoals: {
-                contentClarity: "Simplified",
-                tone: "Neutral",
-                language: "Basic",
-                readability: "Reader-friendly",
-              },
-              improveWritingGoals: {
-                tone: "Neutral",
-                clarity: "Clear",
-                style: "Polished",
-                audience: "General",
-              },
-              source: "EN-US",
-              target: "EN-US",
+              logs: 0,
             },
-            logs: 0,
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
+            {
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+        } catch (e) {
+          console.log(e);
+          continue;
+        }
 
         if (
           humanizedResponse.data.data &&
@@ -112,7 +118,7 @@ export async function generateAnswer(question) {
           humanizedResponse.data.data.includes("</p>")
         ) {
           await knexConnection("answers").insert({
-            body: humanizedResponse.data.data,
+            body: response.data.choices[0].message.content,
             question_id: question.id,
             status_id: 3,
             created_at: new Date(),
@@ -133,7 +139,7 @@ export async function generateAnswer(question) {
             {
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${process.env.CHATGPT_API_KEY}`,
+                Authorization: `Bearer ${config.chatgpt.api_key}`,
               },
             }
           );
@@ -158,8 +164,9 @@ export async function generateAnswer(question) {
         attachQuestionCategory(updatedQuestion[0]);
         // })
         //       );
+        if (flag === 1) return humanizedResponse.data.data;
+        return response.data.choices[0].message.content;
       }
-      return humanizedResponse.data.data;
     }
     //   offset += limit;
     //   if (questions.length === 0) {

@@ -90,4 +90,8 @@ export default {
   msg91: {
     authKey: process.env.MSG91_AUTH_KEY,
   },
+
+  chatgpt: {
+    api_key: process.env.CHATGPT_API_KEY,
+  },
 };

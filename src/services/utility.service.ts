@@ -33,6 +33,7 @@ import translate from "@iamtraction/google-translate";
 import { PageDto, PageMetaDto, PageOptionsDto } from "../dtos";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { sendRedisResponse } from "../utils/index.util";
+import { NotFound } from "../exceptions";
 
 export default class UtilityService {
   protected utilityRepository = container.cradle.utilityRepository;
@@ -1521,69 +1522,81 @@ export default class UtilityService {
 
       const city = await this.cityRepo.getCityById(cityId);
 
-      const specializationId = (await this.slugRepo.getEntityBySlug(specSlug))
-        ?.sluggable_id;
-
-      let specialization;
-      if (specializationId) {
-        specialization = await this.specializationRepo.getSpecializationById(
-          specializationId
-        );
-      }
-
-      let categories =
-        await this.specializationRepo.getSpecializationOnlyParentCategories(
-          specializationId
-        );
-
-      let categoryIds: number[] = [];
-      if (categories && categories.length > 0) {
-        //@ts-ignore
-        categoryIds = _.without(
-          categories.map((category) => {
-            if (category) return category.id;
-            return null;
-          }),
-          null
-        );
-      }
-
-      let serviceIds: number[] =
-        await this.categoryRepo.getServiceIdsByCategoryIds(
-          categoryIds,
-          ENTITY.CITY
-        );
-
-      const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
-        cityId,
-        serviceIds
+      const specializationEntity = await this.slugRepo.getEntityBySlug(
+        specSlug
       );
 
-      services.forEach((serviceObj) => {
-        if (serviceObj) {
-          service_links[
-            `${serviceObj?.name} in ${city?.name}`
-          ] = `/${serviceObj.slug}/${city?.slug}`;
-        }
-      });
-
-      const cityIds = [
-        594, 706, 783, 1750, 2145, 2707, 2715, 2763, 3378, 3659, 4460, 4759,
-        4861, 4933, 5583, 1558,
-      ];
-
-      for (cityId of cityIds) {
-        const city = await this.cityRepo.getCityById(cityId);
-        city_links[
-          `${specialization.name} in ${city?.name}`
-        ] = `/${specSlug}/${city?.slug}`;
+      let specialization;
+      if (
+        !specializationEntity ||
+        specializationEntity.sluggable_type !==
+          _.startCase(ENTITY.SPECIALIZATION.toLowerCase())
+      ) {
+        throw new NotFound({ message: "Invalid Slug" });
       }
 
-      return {
-        page_heading: `Find the Nearest ${specialization.spec_name} Doctor in ${city?.name}`,
-        service_links,
-        city_links,
-      };
+      if (
+        specializationEntity &&
+        specializationEntity.sluggable_type ===
+          _.startCase(ENTITY.SPECIALIZATION.toLowerCase())
+      ) {
+        specialization = await this.specializationRepo.getSpecializationById(
+          specializationEntity.sluggable_id
+        );
+
+        let categories =
+          await this.specializationRepo.getSpecializationOnlyParentCategories(
+            specializationEntity.sluggable_id
+          );
+
+        let categoryIds: number[] = [];
+        if (categories && categories.length > 0) {
+          //@ts-ignore
+          categoryIds = _.without(
+            categories.map((category) => {
+              if (category) return category.id;
+              return null;
+            }),
+            null
+          );
+        }
+
+        let serviceIds: number[] =
+          await this.categoryRepo.getServiceIdsByCategoryIds(
+            categoryIds,
+            ENTITY.CITY
+          );
+
+        const services = await this.cityRepo.getServicesHavingDoctorsByCityId(
+          cityId,
+          serviceIds
+        );
+
+        services.forEach((serviceObj) => {
+          if (serviceObj) {
+            service_links[
+              `${serviceObj?.name} in ${city?.name}`
+            ] = `/${serviceObj.slug}/${city?.slug}`;
+          }
+        });
+
+        const cityIds = [
+          594, 706, 783, 1750, 2145, 2707, 2715, 2763, 3378, 3659, 4460, 4759,
+          4861, 4933, 5583, 1558,
+        ];
+
+        for (cityId of cityIds) {
+          const city = await this.cityRepo.getCityById(cityId);
+          city_links[
+            `${specialization.name} in ${city?.name}`
+          ] = `/${specSlug}/${city?.slug}`;
+        }
+        return {
+          page_heading: `Find the Nearest ${specialization.spec_name} Doctor in ${city?.name}`,
+          service_links,
+          city_links,
+        };
+      }
     } catch (err) {
       throw err;
     }
