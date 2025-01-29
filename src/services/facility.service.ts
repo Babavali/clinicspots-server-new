@@ -1548,6 +1548,8 @@ class FacilityService {
                     country_name: string;
                     country_code: string;
                     area: { meta_data: LooseObject };
+                    city_id: number;
+                    city_slug: string;
                   }
                 ) => {
                   await this.utilityService.updateViewCountInRedisCache(
@@ -1623,7 +1625,9 @@ class FacilityService {
                     // TODO (function logic half done)
                     open_hours: {},
                     city: {
+                      id: facility.city_id,
                       name: facility.city_name,
+                      slug: facility.city_slug,
                     },
                     area: {
                       name: facility.area.name,
