@@ -575,6 +575,8 @@ class FacilityService {
             let reviews = await this.facilityRepo.getFacilityReviews(
               facility?.id
             );
+            const specializations =
+            await this.facilityRepo.getSpecializationsOfFacility(facility.id);
 
             const result = {
               id: facility?.id,
@@ -603,6 +605,7 @@ class FacilityService {
                 facility?.landmark
               ),
               doctors_count: parseInt(facility?.doctors_count, 10),
+              specializations_count: specializations?.length || 0,
               achievements: [],
               map_link: facility?.google_map_link
                 ? facility.google_map_link
@@ -1443,7 +1446,7 @@ class FacilityService {
     }
   }
 
-  async listing(
+  async  listing(
     customPage: Page | undefined,
     xPublicUrl: string,
     {
@@ -1565,6 +1568,10 @@ class FacilityService {
                     ratingsCount += ratingCount;
                   }
 
+                  const doctors = await this.getDoctorsOfFacility(facility.id);
+                  const specializations =
+                  await this.facilityRepo.getSpecializationsOfFacility(facility.id);
+      
                   return {
                     id: facility.id,
                     type: facility.type,
@@ -1591,7 +1598,11 @@ class FacilityService {
                       facility.type && facility.slug && facility.status_id == 1
                         ? `/${lowerCase(facility.type)}/${facility.slug}`
                         : null,
+                    specializations_count: specializations.length,
                     doctors_count: facility.doctors_count,
+                    facility_latitude: facility.latitude,
+                    facility_longitude: facility.longitude,
+                    doctors,
                     logo: facility?.media
                       ? {
                           url: getImageUrl(facility.media),

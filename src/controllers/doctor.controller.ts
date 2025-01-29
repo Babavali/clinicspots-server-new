@@ -116,26 +116,80 @@ class DoctorController {
   }
 
   async getDoctorBySlug(req: CustomRequest, res: Response) {
-    try {
-      const result = await this.doctorService.getDoctorBySlug(
-        req.page,
-        req.xPublicUrl,
-        req?.params?.doctor_slug,
-        req.device.type,
-        req.query.lang_code as string,
-        3,
-        req.previousURL,
-        4
-      );
+      try {
+          
+          // Fetch the main doctor's details
+          const doctorDetails = await this.doctorService.getDoctorBySlug(
+              req.page,
+              req.xPublicUrl,
+              req?.params?.doctor_slug,
+              req.device.type,
+              req.query.lang_code as string,
+              3,
+              req.previousURL,
+              4
+          );
 
-      return sendResponse(
-        res,
-        { success: true, data: result },
-        { statusCode: ResponseStatus.OK }
-      );
-    } catch (err: any) {
-      return sendExceptionResponse(req, res, err);
-    }
+          if (!doctorDetails || !doctorDetails.doctor) {
+              console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
+              return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
+          }
+
+          // Extract area and specialization
+          let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
+          if (!doctorArea) {
+              console.warn("Doctor area not found; trying with the first area from the doctor's areas...");
+              doctorArea = doctorDetails?.doctor?.city?.name;
+          }
+          const doctorSpecialization =
+              doctorDetails?.doctor?.specializations?.[0]?.slug ||
+              doctorDetails?.doctor?.specializations?.[0]?.name;
+
+         
+          let similarDoctors = [];
+          if (doctorArea && doctorSpecialization) {
+              console.log("Fetching similar doctors using the listing method...");
+
+              // Dynamic filtering and pagination
+              const listingRequest = {
+                  ...req,
+                  query: {
+                      ...req.query,
+                      area: doctorArea, // Matches ":country_or_city"
+                      specialization: doctorSpecialization, // Matches ":specialization_or_service"
+                      pageType: "area", // Specific page type
+                      page: 1,
+                      per_page: 10,
+                  },
+                  params: {
+                      specialization_or_service: doctorSpecialization,
+                      country_or_city: doctorArea,
+                  },
+                  originalUrl: `/api/site/doctors/${doctorSpecialization}/${doctorArea}`,
+              };
+
+              const listingResponse = {
+                  json: (data: any) => {
+                      similarDoctors = data?.data || [];
+                  },
+                  status: (statusCode: number) => listingResponse,
+              } as unknown as Response;
+
+              await this.listing(listingRequest as unknown as CustomRequest, listingResponse);
+          } else {
+              console.warn("Doctor area or specialization is missing; skipping similar doctors fetch.");
+          }
+
+          const response = {
+              doctor: doctorDetails,
+              similarDoctors: similarDoctors,
+          };
+
+          return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
+      } catch (err: any) {
+          console.error("Error in getDoctorBySlug:", err);
+          return sendExceptionResponse(req, res, err);
+      }
   }
 
   async getReviews(req: CustomRequest, res: Response) {
