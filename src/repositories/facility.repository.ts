@@ -1655,7 +1655,9 @@ class FacilityRepository {
               "facility.meta_data AS meta_data",
               "media.name AS media",
               "slug.slug AS slug",
+              "city.id AS city_id",
               "city.name AS city_name",
+              "city_slug.slug AS city_slug",
               "country.name AS country_name",
               "country.code AS country_code",
               "JSON_OBJECT('name', area.name, 'meta_data', area.metadata) AS area",
@@ -1681,6 +1683,7 @@ class FacilityRepository {
             )
             .leftJoin("facility.area", "area", "area.id = facility.area_id")
             .leftJoin("facility.city", "city", "city.id = facility.city_id")
+            .leftJoin("slugs", "city_slug", "city_slug.sluggable_id = city.id AND city_slug.sluggable_type = 'City'")
             .leftJoin(
               "facility.country",
               "country",
