@@ -48,6 +48,7 @@ import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
+import { title } from "process";
 
 type MetaData = {
   service?: string;
@@ -3438,11 +3439,13 @@ class DoctorService {
             slug: string;
             patient_age: number;
             patient_gender: string;
+            title: string;
           }) => {
             let result = {
               body: "",
               answered_on: formatDate(new Date(answer?.updated_at)),
               question: {
+                title: "",
                 body: "",
                 url: "",
                 meta_text: {},
@@ -3450,6 +3453,7 @@ class DoctorService {
             };
 
             result.body = answer?.answer;
+            result.question.title = answer?.title;
             result.answered_on = formatDate(new Date(answer?.updated_at));
             result.question.body = answer?.question;
             result.question.url = `/question/${answer?.slug}`;

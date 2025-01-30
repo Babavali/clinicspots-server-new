@@ -1887,6 +1887,7 @@ class DoctorRepository {
         .select([
           "answer.body AS answer",
           "question.body AS question",
+          "question.title AS title",
           "quesSlug.slug AS slug",
           "question.patient_age AS patient_age",
           "question.patient_gender AS patient_gender",

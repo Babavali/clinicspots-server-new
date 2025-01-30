@@ -181,7 +181,7 @@ class DoctorController {
           }
 
           const response = {
-              doctor: doctorDetails,
+              doctor: doctorDetails?.doctor,
               similarDoctors: similarDoctors,
           };
 
