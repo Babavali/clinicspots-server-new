@@ -1138,7 +1138,7 @@ class FacilityService {
 
           const serializedDoctors = doctors.map((doctor) => {
             return {
-              specializations: _.uniq(doctor.specializations).join(),
+              specializations: _.uniq(doctor.specializations),
               educations: _.uniq(doctor.educations).join(),
               on_call: doctor.on_call === 1 ? true : false,
               call_now_status: doctor?.call_now_status,
