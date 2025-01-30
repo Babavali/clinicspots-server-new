@@ -59,6 +59,7 @@ import InternalLinkingController from "../controllers/internalLinking.controller
 import UserRepository from "../repositories/user.repository";
 import UserService from "../services/user.service";
 import UserController from "../controllers/user.controller";
+import ProfileEntitiesRepository from "../repositories/profileEntities.repository";
 
 const registrations = {
   /**
@@ -87,6 +88,7 @@ const registrations = {
   utilityRepository: asClass(UtilityRepository).classic().singleton(),
   authRepo: asClass(AuthRepository).classic().singleton(),
   userRepo: asClass(UserRepository).classic().singleton(),
+  profileEntitiesRepo: asClass(ProfileEntitiesRepository).classic().singleton(),
 
   /**
    * Services
