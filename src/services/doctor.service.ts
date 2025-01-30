@@ -48,7 +48,6 @@ import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
-import { title } from "process";
 
 type MetaData = {
   service?: string;
