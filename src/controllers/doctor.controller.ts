@@ -130,10 +130,13 @@ class DoctorController {
               4
           );
 
+          // console.log("Doctor details fetched:", doctorDetails);
+
           if (!doctorDetails || !doctorDetails.doctor) {
               console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
               return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
           }
+          
 
           // Extract area and specialization
           let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
@@ -181,9 +184,10 @@ class DoctorController {
           }
 
           const response = {
-              doctor: doctorDetails?.doctor,
-              similarDoctors: similarDoctors,
-          };
+            ...doctorDetails, 
+            doctor: doctorDetails.doctor, 
+            similarDoctors: similarDoctors, 
+        };
 
           return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
       } catch (err: any) {

@@ -80,6 +80,7 @@ class DoctorService {
   protected topCityIdsIndia = [2707, 706, 1558, 3659, 4460, 2763, 783, 5583];
   protected topCityIdsTurkey = [40690, 40331, 40349, 40468, 40708];
   protected utilityRepository = container.cradle.utilityRepository;
+  protected profileEntitiesRepo = container.cradle.profileEntitiesRepo;
 
   async addReview(doctorSlug: string, body: Review) {
     try {
@@ -394,8 +395,8 @@ class DoctorService {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
               full_name: doctor?.middle_name
-                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
-                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
+                ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name || ""}`.trim()
+                : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name || ""}`.trim(),
               slug: doctor?.doctorSlug,
               city: { id: doctor?.city_id, name: doctor?.city_name },
               url: `/doctor/${doctor?.doctorSlug}`,
@@ -2204,7 +2205,7 @@ class DoctorService {
           const obj: any = {
             fullName: `${doctor?.title_name} ${doctor?.first_name}${
               doctor?.middle_name ? " " + doctor?.middle_name : ""
-            } ${doctor?.last_name}`,
+            } ${doctor?.last_name || ""}`.trim(),
             he_she: doctor?.gender === "Female" ? "She" : "He",
             he_she_lower: doctor?.gender === "Female" ? "she" : "he",
             his_her: doctor?.gender === "Female" ? "her" : "his",
@@ -2625,7 +2626,12 @@ class DoctorService {
 
           const specializations =
             await this.doctorRepo.getDoctorSpecializations(doctor?.id);
-
+          
+          const doctorShortBioContent = await this.profileEntitiesRepo.getProfileContent(
+              "Doctor",
+              doctor.id
+            );
+          
           const services = await this.doctorRepo.getDoctorServices(doctor?.id);
           reviews = await this.doctorRepo.getDoctorReviews(doctor?.id);
           blogsReviewed = await this.doctorRepo.getBlogsReviewedByDoctor(
@@ -2635,8 +2641,8 @@ class DoctorService {
           const serializedDoctor: any = {
             id: doctor?.id,
             full_name: doctor?.middle_name
-              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`.trim()
-              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`.trim(),
+              ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name || ""}`.trim()
+              : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name || ""}`.trim(),
             first_name: doctor?.first_name,
             last_name: doctor?.last_name,
             middle_name: doctor?.middle_name,
@@ -2649,6 +2655,7 @@ class DoctorService {
                 ? doctor.bio
                 : await this.getDoctorBioById(doctor.id),
             info: doctor?.info ? doctor?.info : null,
+            doctorshortbiocontent: doctorShortBioContent?.pe_content || null,
             promotion: Boolean(doctor?.promotion),
             call_now_status: doctor?.call_now_status,
             book_appointment_status: doctor?.book_appointment_status,
@@ -3297,8 +3304,8 @@ class DoctorService {
       let result: any = {
         id: doctor?.id,
         full_name: doctor?.middle_name
-          ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name}`
-          : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name}`,
+          ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name || ""}`
+          : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name || ""}`,
         slug: doctorSlug,
         url: `/doctor/${doctorSlug}`,
         gender: doctor?.gender,
@@ -3706,6 +3713,41 @@ class DoctorService {
       }
     } catch (error: any) {
       throw error;
+    }
+  }
+
+  async profileEntitiesShortContent(entityType: string, entityId: number) {
+    try {
+      if (!entityType || !entityId) {
+        throw new Error("Entity type and entity ID are required");
+      }
+  
+      const redisKey = `${REDIS_KEYS.PROFILE_ENTITIES}:${entityType}:${entityId}`;
+      const cacheResults = await redisClient.get(redisKey);
+  
+      if (cacheResults) {
+        logCacheHit(entityType, this.profileEntitiesShortContent.name);
+        return sendRedisResponse(cacheResults);
+      } else {
+        logCacheMiss(entityType, this.profileEntitiesShortContent.name);
+  
+        const profileContent = await this.profileEntitiesRepo.getProfileContent(
+          entityType,
+          entityId
+        );
+  
+        if (!profileContent) {
+          return { message: "No content found for the given entity" };
+        }
+  
+        await redisClient.set(redisKey, JSON.stringify(profileContent), {
+          EX: EXPIRY.FOURTEEN_DAYS,
+        });
+  
+        return profileContent;
+      }
+    } catch (error: any) {
+      throw new Error(`Error fetching profile entity content: ${error.message}`);
     }
   }
 
