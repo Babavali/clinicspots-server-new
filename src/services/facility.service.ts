@@ -1135,7 +1135,7 @@ class FacilityService {
           const doctors = await this.facilityRepo.getDoctorsOfFacility(facilityId);
           const doctorRatingsPromises = doctors.map(async (doctor) => {
             const ratings = await this.doctorRepo.getDoctorRatings(doctor.id);
-            return { ...doctor, ...ratings }; // Merge ratings into doctor object
+            return { ...doctor, ...ratings }; 
           });
 
           const doctorsWithRatings = await Promise.all(doctorRatingsPromises);
