@@ -1132,11 +1132,15 @@ class FacilityService {
         } else {
           logCacheMiss(ENTITY.FACILITY, this.getDoctorsOfFacility.name);
 
-          const doctors = await this.facilityRepo.getDoctorsOfFacility(
-            facilityId
-          );
+          const doctors = await this.facilityRepo.getDoctorsOfFacility(facilityId);
+          const doctorRatingsPromises = doctors.map(async (doctor) => {
+            const ratings = await this.doctorRepo.getDoctorRatings(doctor.id);
+            return { ...doctor, ...ratings }; // Merge ratings into doctor object
+          });
 
-          const serializedDoctors = doctors.map((doctor) => {
+          const doctorsWithRatings = await Promise.all(doctorRatingsPromises);
+  
+          const serializedDoctors = doctorsWithRatings.map((doctor) => {
             return {
               specializations: _.uniq(doctor.specializations),
               educations: _.uniq(doctor.educations).join(),
@@ -1153,9 +1157,9 @@ class FacilityService {
                 Sun: doctor.visiting_hours?.display?.Sun,
                 ...doctor.visiting_hours?.display,
               },
-              availability: this.getAvailabilityAttribute(
-                doctor.visiting_hours
-              ),
+              availability: this.getAvailabilityAttribute(doctor.visiting_hours),
+              average_rating: doctor.average_rating,
+              rating_count: doctor.rating_count,
               ..._.omit(doctor, [
                 "title_name",
                 "first_name",
