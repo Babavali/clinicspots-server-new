@@ -1160,6 +1160,8 @@ class FacilityService {
               availability: this.getAvailabilityAttribute(doctor.visiting_hours),
               average_rating: doctor.average_rating,
               rating_count: doctor.rating_count,
+              verified: doctor?.verified_at ? true : false, 
+              experience: this.getDoctorExperience(doctor?.start_year),
               ..._.omit(doctor, [
                 "title_name",
                 "first_name",

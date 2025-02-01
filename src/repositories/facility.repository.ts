@@ -225,6 +225,8 @@ class FacilityRepository {
               "doctor.phone AS calling_number",
               "doctor.call_now_status AS call_now_status",
               "doctor.book_appointment_status AS book_appointment_status",
+              "doctor.verified_at AS verified_at",
+              "doctor.start_year AS start_year", 
               "docVisit.fee AS fee",
               "docVisit.on_call AS on_call",
               "docVisit.visiting_hours AS visiting_hours",
