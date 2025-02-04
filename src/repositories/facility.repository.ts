@@ -2198,6 +2198,43 @@ class FacilityRepository {
       throw handleDbException(err);
     }
   }
+
+  async getAllFacilities() {
+    try {
+      const cacheResults = await redisClient.get(`${REDIS_KEYS.ALL_FACILITIES}`);
+      if (cacheResults) {
+        return JSON.parse(cacheResults);
+      } else {
+        const facilities = await getQueryManager()
+          .createQueryBuilder(Facility, "facility")
+          .select([
+            "facility.id AS id",
+            "facility.name AS name",
+            "facility.type AS type",
+            "slug.slug AS slug",
+            "city.name AS city"
+          ])
+          .innerJoin(
+            Slug,
+            "slug",
+            "slug.sluggable_id = facility.id AND slug.sluggable_type = 'Facility'"
+          )
+          .leftJoin("facility.city", "city", "city.id = facility.city_id")
+          .where("facility.status_id = 1")
+          .getRawMany();
+  
+        await redisClient.set(
+          `${REDIS_KEYS.ALL_FACILITIES}`,
+          JSON.stringify(facilities),
+          { EX: EXPIRY.ONE_DAY }
+        );
+  
+        return facilities;
+      }
+    } catch (error: any) {
+      handleDbException(error);
+    }
+  }
 }
 
 export default FacilityRepository;

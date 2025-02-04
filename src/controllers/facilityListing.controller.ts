@@ -1,5 +1,6 @@
-import { Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import { container } from "../loaders/container";
+import { InternalException } from "../exceptions";
 import {
   ResponseStatus,
   sendExceptionResponse,
@@ -8,6 +9,7 @@ import {
 import { PageOptionsDto } from "../dtos";
 import { CustomRequest } from "../utils/type";
 import { validationRulesFacilityListing } from "../utils/validationRules";
+
 class FacilityController {
   protected validatePageSlugs = container.cradle.validatePageTypeAndSlugs;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -16,6 +18,7 @@ class FacilityController {
 
   constructor() {
     this.listing = this.listing.bind(this);
+    this.getAllFacilities = this.getAllFacilities.bind(this);
   }
 
   async listing(req: CustomRequest, res: Response) {
@@ -54,6 +57,25 @@ class FacilityController {
       );
     } catch (err: any) {
       return sendExceptionResponse(req, res, err);
+    }
+  }
+  async getAllFacilities(_req: Request, res: Response, next: NextFunction) {
+    console.log("getAllFacilities in controller");
+
+    try {
+        console.log("getAllFacilities in controller inside try");
+        console.log("facilityService instance:", this.facilityService);
+
+        if (!this.facilityService) {
+            console.error("❌ facilityService is undefined. Check dependency injection.");
+            throw new Error("facilityService is not injected");
+        }
+
+        const facilities = await this.facilityService.getAllFacilities();
+        return res.status(200).json({ success: true, data: facilities });
+    } catch (error) {
+        console.error("🚨 Error calling facilityService.getAllFacilities:", error);
+        next(new InternalException({ message: "Error fetching facilities" }));
     }
   }
 }

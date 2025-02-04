@@ -198,6 +198,7 @@ export enum REDIS_KEYS {
   HOME_PAGE = "HOME_PAGE",
   DOCTOR_PHONE = "DOCTOR_PHONE",
   PROFILE_ENTITIES = "profile_entities",
+  ALL_FACILITIES = "ALL_FACILITIES",
 }
 
 export enum ASSISTED_KEYS {

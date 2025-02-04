@@ -1938,7 +1938,7 @@ class DoctorRepository {
         logCacheMiss(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
         const doctor = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
-          .select(["doctorWidget.key"])
+          .select(["doctor.id", "doctorWidget.key"])
           .innerJoin(
             DoctorWidgetKeys,
             "doctorWidget",

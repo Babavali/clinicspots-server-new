@@ -107,6 +107,7 @@ class HospitalController {
       return sendExceptionResponse(req, res, err);
     }
   }
+  
 }
 
 export default HospitalController;

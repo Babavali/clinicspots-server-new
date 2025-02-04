@@ -29,6 +29,7 @@ class DoctorController {
     this.getDoctorActivity = this.getDoctorActivity.bind(this);
     this.getBookAppointmentPage = this.getBookAppointmentPage.bind(this);
     this.getIframe = this.getIframe.bind(this);
+    this.getDoctorByPhone = this.getDoctorByPhone.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -114,6 +115,25 @@ class DoctorController {
       return sendExceptionResponse(req, res, err);
     }
   }
+
+  async getDoctorByPhone(req: Request, res: Response) {
+    try {
+      const { phone } = req.query;
+      if (!phone) {
+        return sendResponse(res, { success: false, data: { message: "Phone number is required" } }, { statusCode: ResponseStatus.BAD_REQUEST });
+      }
+
+      const doctor = await this.doctorService.getDoctorByPhoneNumber(phone as string);
+
+      if (doctor) {
+        return sendResponse(res, { success: true, data: doctor }, { statusCode: ResponseStatus.OK });
+      } else {
+        return sendResponse(res, { success: false, data: { message: "Doctor not found for this Mobile Nummber" } }, { statusCode: ResponseStatus.NOT_FOUND });
+      }
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+}
 
   async getDoctorBySlug(req: CustomRequest, res: Response) {
       try {

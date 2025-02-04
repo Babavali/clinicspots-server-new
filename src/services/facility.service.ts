@@ -256,6 +256,27 @@ class FacilityService {
     }
   }
 
+  // async getAllFacilities() {
+  //   console.log("getAllFacilities in service");
+  //   return await this.facilityRepo.getAllFacilities();
+  // }
+  async getAllFacilities() {
+    console.log("getAllFacilities in service");
+    try {
+        console.log("Executing DB query for facilities...");
+        const facilities = await this.facilityRepo.getAllFacilities();
+        if (!facilities || facilities.length === 0) {
+            console.warn("No facilities found.");
+            return [];
+        }
+        console.log("Facilities fetched:", facilities.length);
+        return facilities;
+    } catch (error) {
+        console.log("Error fetching facilities:", error);
+        throw new Error("Database query failed");
+    }
+}
+
   async getCategoriesOfFacility(facility: {
     id: number;
     name: string;
@@ -2017,6 +2038,7 @@ class FacilityService {
       throw error;
     }
   }
+
 
   async getFacilityAmenity(facilityId: number) {
     try {

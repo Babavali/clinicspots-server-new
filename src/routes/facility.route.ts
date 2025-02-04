@@ -4,6 +4,7 @@ const router = Router();
 
 const facilityController = container.cradle.facilityController;
 
+router.get("/all-facilities", facilityController.getAllFacilities);
 //@ts-ignore
 router.get("/", facilityController.listing); // For India Listing
 //@ts-ignore
@@ -13,5 +14,7 @@ router.get(
   //@ts-ignore
   facilityController.listing
 );
+
+
 
 export default router;
