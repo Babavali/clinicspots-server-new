@@ -4719,6 +4719,10 @@ class DoctorService {
   async getListingPages(doctorId: number) {
     return this.doctorRepo.getListingPages(doctorId);
   }
+
+  async getDoctorByPhoneNumber(phone: string) {
+    return await this.doctorRepo.getDoctorByPhoneNumber(phone);
+  }
 }
 
 export default DoctorService;
