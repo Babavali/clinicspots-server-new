@@ -5,6 +5,7 @@ const router = Router();
 const docController = container.cradle.doctorController;
 const internalLinkingController = container.cradle.internalLinkingController;
 
+router.get("/get-doctor-by-phone", docController.getDoctorByPhone);
 //@ts-ignore
 router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 //@ts-ignore
