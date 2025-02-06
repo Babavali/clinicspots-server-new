@@ -3021,8 +3021,8 @@ class DoctorService {
     return customPage?.title
       ? customPage.title
       : serializedDoctor?.specializations?.length > 0
-      ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].name} in ${serializedDoctor.city.name} | ClinicSpots`
-      : `${serializedDoctor.full_name} - ${serializedDoctor.city.name} | ClinicSpots`;
+      ? `${serializedDoctor.full_name} - ${serializedDoctor.specializations[0].name} - Book Appointment Online, Fees, Reviews | ClinicSpots`
+      : `${serializedDoctor.full_name} -  Book Appointment Online, Fees, Reviews | ClinicSpots`;
   }
 
   async getRelatedSpecializationLocationLinks(
