@@ -273,6 +273,48 @@ export default class UtilityService {
     }
   }
 
+  async sendCustomWhatsappMessage(body: {
+    phone: string;
+    templateName: string;
+    languageCode: string;
+    components: any[];
+  }) {
+    try {
+      const requestBody = {
+        messaging_product: "whatsapp",
+        to: body.phone,
+        type: "template",
+        template: {
+          name: body.templateName,
+          language: {
+            code: body.languageCode || "en",
+          },
+          components: body.components,
+        },
+      };
+  
+      await axios.post(
+        `https://graph.facebook.com/v18.0/${config.whatsapp.phone_number_id}/messages`,
+        requestBody,
+        {
+          headers: {
+            Authorization: `Bearer ${config.whatsapp.access_token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+  
+      console.log("Custom WhatsApp message sent successfully!");
+      return { message: "Message sent successfully" };
+    } catch (error: any) {
+      console.error(
+        "Error sending custom WhatsApp message:",
+        error.response?.data || error.message
+      );
+      throw error;
+    }
+  }
+
   async getFacilityLeadDistribution(
     facilityKey: string,
     filteringObj: FilteringObj,

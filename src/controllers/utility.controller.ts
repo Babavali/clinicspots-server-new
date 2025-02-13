@@ -16,6 +16,8 @@ class UtilityController {
       this.getLocationFromCoordinates.bind(this);
     this.sendWhatsappTemplateMessage =
       this.sendWhatsappTemplateMessage.bind(this);
+    this.sendCustomWhatsappMessage =
+      this.sendCustomWhatsappMessage.bind(this);
     this.sendEmail = this.sendEmail.bind(this);
     this.getFacilityLeads = this.getFacilityLeads.bind(this);
     this.generateAnswer = this.generateAnswer.bind(this);
@@ -75,6 +77,27 @@ class UtilityController {
       const result = await this.utilityService.sendWhatsappTemplateMessage(
         req.body
       );
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async sendCustomWhatsappMessage(req: CustomRequest, res: Response) {
+    try {
+      const { phone, templateName, languageCode, components } = req.body;
+  
+      const result = await this.utilityService.sendCustomWhatsappMessage({
+        phone,
+        templateName,
+        languageCode,
+        components,
+      });
+  
       return sendResponse(
         res,
         { success: true, data: result },
