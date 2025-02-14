@@ -19,6 +19,9 @@ router.get("/get-leads", docController.getDoctorLeads);
 //@ts-ignore
 router.get("/:doctor_slug", docController.getDoctorBySlug); // For India Listing
 
+//@ts-ignore
+router.get("/get-custom-doctor-details/:id", docController.getCustomDoctorDetails);
+
 router.get(
   "/internal-linkings/:doctor_slug",
   //@ts-ignore

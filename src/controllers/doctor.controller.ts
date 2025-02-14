@@ -30,6 +30,7 @@ class DoctorController {
     this.getBookAppointmentPage = this.getBookAppointmentPage.bind(this);
     this.getIframe = this.getIframe.bind(this);
     this.getDoctorByPhone = this.getDoctorByPhone.bind(this);
+    this.getCustomDoctorDetails = this.getCustomDoctorDetails.bind(this);
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -414,6 +415,42 @@ class DoctorController {
     );
     res.status(200).json(doctorIds);
   }
+
+  public async getCustomDoctorDetails(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+
+      if (!id) {
+        return sendResponse(
+          res,
+          { success: false, data: { message: "Doctor ID is required" } },
+          { statusCode: ResponseStatus.BAD_REQUEST }
+        );
+      }
+
+      // Fetch the doctor details by ID
+      const doctorDetails = await this.doctorService.getCustomDoctorDetailsById(parseInt(id, 10));
+
+      if (!doctorDetails || !doctorDetails.doctor) {
+        return sendResponse(
+          res,
+          { success: false, data: { message: "Doctor not found" } },
+          { statusCode: ResponseStatus.NOT_FOUND }
+        );
+      }
+
+      // Return final response
+      return sendResponse(
+        res,
+        { success: true, data: doctorDetails },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      console.error("Error in getCustomDoctorDetails:", err);
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+  
 }
 
 export default DoctorController;
