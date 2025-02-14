@@ -1458,6 +1458,7 @@ class DoctorRepository {
             "doctor.start_year AS start_year",
             "doctor.call_now_status AS call_now_status",
             "doctor.book_appointment_status AS book_appointment_status",
+            "doctor.video_appointment_status AS video_appointment_status",
             "city.name AS city_name",
             "media.name AS media",
             "citySlug.slug AS city_slug",

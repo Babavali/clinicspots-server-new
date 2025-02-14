@@ -413,6 +413,7 @@ class DoctorService {
               popular: totalViews >= 100 ? true : false,
               call_now_status: doctor?.call_now_status,
               book_appointment_status: doctor?.book_appointment_status,
+              video_appointment_status: doctor?.video_appointment_status,
               is_connected: doctor?.is_connected,
               website: doctor?.website,
               display_picture: doctor?.media
@@ -2659,6 +2660,7 @@ class DoctorService {
             promotion: Boolean(doctor?.promotion),
             call_now_status: doctor?.call_now_status,
             book_appointment_status: doctor?.book_appointment_status,
+            video_appointment_status: doctor?.video_appointment_status,
             website: doctor?.website,
             display_picture: doctor?.media
               ? {
@@ -4656,6 +4658,7 @@ class DoctorService {
             popular: totalViews >= 100 ? true : false,
             call_now_status: doctor?.call_now_status,
             book_appointment_status: doctor?.book_appointment_status,
+            video_appointment_status: doctor?.video_appointment_status,
             website: doctor?.website,
             display_picture: doctor?.media
               ? {

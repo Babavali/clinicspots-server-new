@@ -91,6 +91,9 @@ export class Doctor {
   book_appointment_status!: number;
 
   @Column()
+  video_appointment_status!: number;
+
+  @Column()
   is_connected!: number;
 
   @Column()
