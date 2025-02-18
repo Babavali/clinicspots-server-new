@@ -23,6 +23,7 @@ import { BlogTranslation } from "../entity/blogTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 class BlogRepository {
   protected utilityService = container.cradle.utilityService;
+  protected utilityRepo = container.cradle.utilityRepo;
   async getBlogBySlug(blogSlug: string) {
     try {
       if (blogSlug) {
@@ -495,6 +496,152 @@ class BlogRepository {
       handleDbException(err);
     }
   }
+
+  async getLatestUpdatedBlogs(pageOptionsDto: PageOptionsDto) {
+    try {
+      const cacheResults = await redisClient.get(
+        `${REDIS_KEYS.BLOG_LISTING_UPDATED}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
+      );
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getLatestUpdatedBlogs.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.BLOG, this.getLatestUpdatedBlogs.name);
+
+        let blogListing = getQueryManager()
+          .createQueryBuilder(Blog, "blog")
+          .select([
+            "blog.id AS id",
+            "blog.title AS title",
+            "blog.description AS description",
+            "blog.author_id AS author_id",
+            "blog.author_type AS author_type",
+            "blog.type AS type",
+            "blog.created_at AS created_at",
+            "blog.updated_at AS updated_at",
+            "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
+            "JSON_OBJECT('id', doctor.id, 'slug', docSlug.slug, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'gender', doctor.gender) AS doctor",
+            "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
+          ])
+          .leftJoin("blog.employee", "employee")
+          .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
+          .leftJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
+          .leftJoin("blog.categorizable", "categorizable", "categorizable.categorizable_type='Blog'")
+          .leftJoin("categorizable.category", "category")
+          .innerJoin("category.slug", "category_slug", "category_slug.sluggable_type = 'Category'")
+          .where("blog.status_id = 1")
+          .groupBy("blog.id")
+          .offset(pageOptionsDto?.skip)
+          .limit(pageOptionsDto?.perPage)
+          .orderBy("blog.updated_at", "DESC") // Order by latest updated
+          .getRawMany();
+
+        // Assign result to `blogs`
+        const blogs = await blogListing;
+
+        // Ensure `blogs` is defined before using it
+        if (blogs && blogs.length > 0) {
+          blogs.forEach((blog) => this.utilityService.parseJSONFields(blog));
+        }
+
+        const total = blogs.length;
+        const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+        const result = new PageDto(blogs, pageMetaDto);
+
+        await redisClient.set(
+          `${REDIS_KEYS.BLOG_LISTING_UPDATED}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
+          JSON.stringify(result),
+          {
+            EX: EXPIRY.ONE_DAY,
+          }
+        );
+
+        return result;
+      }
+    } catch (err: any) {
+      handleDbException(err);
+    }
+  }
+
+  async getMostViewedBlogs(pageOptionsDto: PageOptionsDto) {
+    try {
+        const cacheResults = await redisClient.get(
+            `${REDIS_KEYS.BLOG_LISTING_MOST_VIEWED}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`
+        );
+
+        if (cacheResults) {
+            logCacheHit(ENTITY.BLOG, this.getMostViewedBlogs.name);
+            return JSON.parse(cacheResults);
+        } else {
+            logCacheMiss(ENTITY.BLOG, this.getMostViewedBlogs.name);
+
+            let blogListing = getQueryManager()
+                .createQueryBuilder(Blog, "blog")
+                .select([
+                    "blog.id AS id",
+                    "blog.title AS title",
+                    "blog.description AS description",
+                    "blog.author_id AS author_id",
+                    "blog.author_type AS author_type",
+                    "blog.type AS type",
+                    "blog.created_at AS created_at",
+                    "blog.updated_at AS updated_at",
+                    "JSON_OBJECT('first_name', employee.first_name, 'last_name', employee.last_name, 'title', employee.title, 'type', blog.author_type) AS author",
+                    "JSON_OBJECT('id', doctor.id, 'slug', docSlug.slug, 'first_name', doctor.first_name, 'last_name', doctor.last_name, 'gender', doctor.gender) AS doctor",
+                    "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS category",
+                ])
+                .leftJoin("blog.employee", "employee")
+                .leftJoin(Doctor, "doctor", "blog.reviewed_by = doctor.id")
+                .leftJoin("doctor.slug", "docSlug", "docSlug.sluggable_type = 'Doctor'")
+                .leftJoin("blog.categorizable", "categorizable", "categorizable.categorizable_type='Blog'")
+                .leftJoin("categorizable.category", "category")
+                .innerJoin("category.slug", "category_slug", "category_slug.sluggable_type = 'Category'")
+                .where("blog.status_id = 1")
+                .groupBy("blog.id")
+                .offset(pageOptionsDto?.skip)
+                .limit(pageOptionsDto?.perPage)
+                .orderBy("blog.created_at", "DESC") // Get latest blogs first
+                .getRawMany();
+
+            const blogs = await blogListing;
+
+            if (blogs && blogs.length > 0) {
+                blogs.forEach((blog) => this.utilityService.parseJSONFields(blog));
+            }
+
+            // Fetch and append view counts for each blog
+            for (const blog of blogs) {
+                const viewData = await this.utilityRepo.getViewCount(
+                    blog.id,
+                    "Blog",
+                    "VIEW",
+                    null
+                );
+                blog.views_count = viewData?.view_count || 0;
+            }
+
+            // Sort by views_count descending after fetching
+            blogs.sort((a, b) => b.views_count - a.views_count);
+
+            const total = blogs.length;
+            const pageMetaDto = new PageMetaDto({ total, pageOptionsDto });
+            const result = new PageDto(blogs, pageMetaDto);
+
+            await redisClient.set(
+                `${REDIS_KEYS.BLOG_LISTING_MOST_VIEWED}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`,
+                JSON.stringify(result),
+                {
+                    EX: EXPIRY.ONE_DAY,
+                }
+            );
+
+            return result;
+        }
+    } catch (err: any) {
+        handleDbException(err);
+    }
+}
 
   async blogRss() {
     try {

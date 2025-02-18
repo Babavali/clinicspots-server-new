@@ -89,6 +89,7 @@ const registrations = {
   authRepo: asClass(AuthRepository).classic().singleton(),
   userRepo: asClass(UserRepository).classic().singleton(),
   profileEntitiesRepo: asClass(ProfileEntitiesRepository).classic().singleton(),
+  utilityRepo: asClass(UtilityRepository).classic().singleton(),
 
   /**
    * Services

@@ -1,4 +1,4 @@
-import _ from "lodash";
+import _, { update } from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
 import { Page, Blog } from "../entity";
@@ -44,91 +44,106 @@ class BlogService {
     deviceType: string
   ) {
     try {
+      // Fetch latest created blogs
       const blogs = await this.blogRepo.getBlogListing(pageOptionsDto);
 
-      const resultedBlogs = await Promise.all(
-        blogs.data.map(async (blog) => {
-          blog.category = _.uniqBy(
-            blog.category,
-            (obj: { name: string; slug: string; id: number }) => obj.name
-          ).map((category) => {
-            return {
+      // Fetch latest updated blogs
+      const latestUpdatedBlogs = await this.blogRepo.getLatestUpdatedBlogs(pageOptionsDto);
+
+      // Fetch most viewed blogs
+      const mostViewedBlogs = await this.blogRepo.getMostViewedBlogs(pageOptionsDto);
+
+      const formatBlogData = async (blogsData) => {
+        return await Promise.all(
+          blogsData.data.map(async (blog) => {
+            blog.category = _.uniqBy(
+              blog.category,
+              (obj: { name: string; slug: string; id: number }) => obj.name
+            ).map((category) => ({
               name: category.name,
               slug: category.slug,
               id: category.id,
-            };
-          });
+            }));
 
-          const viewCount = await this.utilityRepo.getViewCount(
-            blog.id,
-            ENTITY.BLOG,
-            VIEWS_TYPE.VIEW,
-            null
-          );
-          blog.banner_name = (
-            await this.utilityRepo.getMediaByEntity(
+            const viewCount = await this.utilityRepo.getViewCount(
               blog.id,
-              "Blog",
-              "blog_banner"
-            )
-          )?.media;
-          blog.doctor.doctor_image = (
-            await this.utilityRepo.getMediaByEntity(
-              blog.doctor.id,
-              "Doctor",
-              "display_picture"
-            )
-          )?.media;
-          blog.slug = (
-            await this.utilityRepo.getSlugByEntity(blog.id, "Blog")
-          )?.slug;
-          return {
-            url: `/blog/${blog.slug}`,
-            title: blog.title,
-            description: blog.description,
-            banner: blog?.banner_name
-              ? {
-                  url: getImageUrl(blog?.banner_name) || null,
-                  alt_text: `Blog Banner Image`,
-                }
-              : {
-                  url: null,
-                  alt_text: `Blog Banner Image`,
-                },
-            author: {
-              full_name:
-                `${blog?.author.first_name} ${blog?.author.last_name}`.trim(),
-              title: blog?.author.title,
-              type: blog?.author_type,
-            },
-            medical_reviewer: {
-              full_name: blog?.doctor.first_name
-                ? `${blog?.doctor.first_name} ${blog?.doctor.last_name}`.trim()
-                : null,
-              url: blog?.doctor?.slug ? `/doctor/${blog.doctor.slug}` : null,
-              gender: blog?.doctor.gender,
-              display_picture: blog?.doctor.doctor_image
+              ENTITY.BLOG,
+              VIEWS_TYPE.VIEW,
+              null
+            );
+            blog.banner_name = (
+              await this.utilityRepo.getMediaByEntity(
+                blog.id,
+                "Blog",
+                "blog_banner"
+              )
+            )?.media;
+            blog.doctor.doctor_image = (
+              await this.utilityRepo.getMediaByEntity(
+                blog.doctor.id,
+                "Doctor",
+                "display_picture"
+              )
+            )?.media;
+            blog.slug = (
+              await this.utilityRepo.getSlugByEntity(blog.id, "Blog")
+            )?.slug;
+            return {
+              url: `/blog/${blog.slug}`,
+              title: blog.title,
+              description: blog.description,
+              banner: blog?.banner_name
                 ? {
-                    url: getImageUrl(
-                      blog.doctor.doctor_image,
-                      "profile_image",
-                      deviceType
-                    ),
-                    alt_text: `${blog?.doctor?.first_name}'s image`,
+                    url: getImageUrl(blog?.banner_name) || null,
+                    alt_text: `Blog Banner Image`,
                   }
                 : {
                     url: null,
-                    alt_text: `Medical Reviewer's Display Picture`,
+                    alt_text: `Blog Banner Image`,
                   },
-            },
-            categories: _.map(blog.category, "name"),
-            created_at: formatDate(new Date(blog.created_at)),
-            views_count: viewCount?.view_count || 0,
-          };
-        })
-      );
+              author: {
+                full_name:
+                  `${blog?.author.first_name} ${blog?.author.last_name}`.trim(),
+                title: blog?.author.title,
+                type: blog?.author_type,
+              },
+              medical_reviewer: {
+                full_name: blog?.doctor.first_name
+                  ? `${blog?.doctor.first_name} ${blog?.doctor.last_name}`.trim()
+                  : null,
+                url: blog?.doctor?.slug ? `/doctor/${blog.doctor.slug}` : null,
+                gender: blog?.doctor.gender,
+                display_picture: blog?.doctor.doctor_image
+                  ? {
+                      url: getImageUrl(
+                        blog.doctor.doctor_image,
+                        "profile_image",
+                        deviceType
+                      ),
+                      alt_text: `${blog?.doctor?.first_name}'s image`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `Medical Reviewer's Display Picture`,
+                    },
+              },
+              categories: _.map(blog.category, "name"),
+              created_at: formatDate(new Date(blog.created_at)),
+              updated_at: formatDate(new Date(blog.updated_at)),
+              views_count: viewCount?.view_count || 0,
+            };
+          })
+        );
+      };
+
+      const resultedBlogs = await formatBlogData(blogs);
+      const resultedLatestUpdatedBlogs = await formatBlogData(latestUpdatedBlogs);
+      const resultedMostViewedBlogs = await formatBlogData(mostViewedBlogs);
+
       return {
-        blogs: resultedBlogs,
+        blogs: resultedBlogs, // Latest created
+        latestUpdated: resultedLatestUpdatedBlogs, // Latest updated
+        mostViewed: resultedMostViewedBlogs, // Most viewed
         title:
           "ClinicSpots Blogs - Read Medical Related Services, Treatments & know the Costs",
         description:
