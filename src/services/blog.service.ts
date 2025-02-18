@@ -1,4 +1,4 @@
-import _, { update } from "lodash";
+import _ from "lodash";
 import { container } from "../loaders/container";
 import { getImageUrl } from "./image.service";
 import { Page, Blog } from "../entity";
