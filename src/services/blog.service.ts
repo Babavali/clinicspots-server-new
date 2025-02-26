@@ -53,6 +53,8 @@ class BlogService {
       // Fetch most viewed blogs
       const mostViewedBlogs = await this.blogRepo.getMostViewedBlogs(pageOptionsDto);
 
+    
+
       const formatBlogData = async (blogsData) => {
         return await Promise.all(
           blogsData.data.map(async (blog) => {
@@ -140,10 +142,12 @@ class BlogService {
       const resultedLatestUpdatedBlogs = await formatBlogData(latestUpdatedBlogs);
       const resultedMostViewedBlogs = await formatBlogData(mostViewedBlogs);
 
+      const topThreeMostViewedBlogs = resultedMostViewedBlogs.slice(0, 3);
+
       return {
         blogs: resultedBlogs, // Latest created
         latestUpdated: resultedLatestUpdatedBlogs, // Latest updated
-        mostViewed: resultedMostViewedBlogs, // Most viewed
+        mostViewed: topThreeMostViewedBlogs, // Most viewed
         title:
           "ClinicSpots Blogs - Read Medical Related Services, Treatments & know the Costs",
         description:
