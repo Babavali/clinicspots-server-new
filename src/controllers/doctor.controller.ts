@@ -154,7 +154,6 @@ async getDoctorSlugs(req: Request, res: Response) {
   async getDoctorBySlug(req: CustomRequest, res: Response) {
       try {
           
-          // Fetch the main doctor's details
           const doctorDetails = await this.doctorService.getDoctorBySlug(
               req.page,
               req.xPublicUrl,
@@ -166,15 +165,13 @@ async getDoctorSlugs(req: Request, res: Response) {
               4
           );
 
-          // console.log("Doctor details fetched:", doctorDetails);
-
+          
           if (!doctorDetails || !doctorDetails.doctor) {
               console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
               return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
           }
           
 
-          // Extract area and specialization
           let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
           if (!doctorArea) {
               console.warn("Doctor area not found; trying with the first area from the doctor's areas...");
