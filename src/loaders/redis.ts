@@ -3,7 +3,6 @@ import _ from "lodash";
 import Logger from "./logger";
 import config from "../config";
 import * as redis from "redis";
-import { REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { container } from "../loaders/container";
 
 // const doctorService = container.resolve("doctorService");
@@ -43,7 +42,7 @@ RedisSubscriber.subscribe("doctorUpdates", async (message) => {
     const { facilityIds, facilitySlugs, doctorSlug } = await doctorService.fetchSlugsForDoctor(doctorId);
 
    // ✅ Ensure values are not undefined before using them in cache keys
-    const safeDoctorSlug = doctorSlug ?? "unknown";
+    // const safeDoctorSlug = doctorSlug ?? "unknown";
     const safeFacilityIds = facilityIds.filter(id => id !== undefined && id !== null);
     const safeFacilitySlugs = facilitySlugs.filter(slug => slug !== undefined && slug !== null);
 
