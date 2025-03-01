@@ -49,6 +49,7 @@ import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
 
+
 type MetaData = {
   service?: string;
   specialization?: string;
@@ -2486,6 +2487,38 @@ class DoctorService {
     }
   }
 
+  async fetchSlugsForDoctor(doctorId: number): Promise<{ facilityIds: number[]; facilitySlugs: string[]; doctorSlug: string | null }> {
+    try {
+      console.log(`🔍 Fetching slugs for Doctor ID: ${doctorId}`);
+
+      
+      const doctorVisits = await this.doctorRepo.getDoctorVisits(doctorId);
+      const facilityIds = doctorVisits.map(visit => visit.facility_id).filter(id => id); 
+  
+      console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
+
+      let facilitySlugs: string[] = [];
+      if (facilityIds.length > 0) {
+        
+        const slugs = await this.doctorRepo.getSlugsByFacilityIds(facilityIds);
+        facilitySlugs = slugs.map(slugObj => slugObj.slug).filter(slug => slug); 
+        console.log(`🏥 Facility Slugs for doctor ${doctorId}:`, facilitySlugs);
+      } else {
+        console.warn(`⚠️ No valid facility IDs found for doctor ${doctorId}.`);
+      }
+
+      const doctorSlugResult = await this.doctorRepo.getDoctorSlug(doctorId);
+      const doctorSlug = doctorSlugResult.length > 0 ? doctorSlugResult[0].slug : null;
+
+      console.log(`🩺 Doctor Slug for doctor ${doctorId}:`, doctorSlug);
+
+      return { facilityIds, facilitySlugs, doctorSlug };
+    } catch (error) {
+      console.error(`❌ Error fetching facility/doctor slugs:`, error);
+      return { facilityIds: [], facilitySlugs: [], doctorSlug: null };
+    }
+}
+
   async getDoctorBySlug(
     page: Page | undefined,
     xPublicUrl: string,
@@ -2706,6 +2739,7 @@ class DoctorService {
             youtube_profile_link: doctor?.youtube_profile_link,
             youtube_link: doctor?.youtube_link,
             gmb_review_url: doctor?.gmb_review_url,
+            gmb_profile_url: doctor?.gmb_profile_url,
           };
           const docFacilities = await this.getDoctorFacilities(
             doctor?.facilitySlug,
@@ -4728,41 +4762,40 @@ class DoctorService {
   }
 
 
-public async getCustomDoctorDetailsById(
-  doctorId: number,
-  review_limit: number = 10,
-  // remove extra arguments like deviceType, xPublicUrl if you don't need them
-    ) {
-      try {
-        let customPage: Page | undefined = undefined;
-        const doctorRecord = await this.doctorRepo.getCustomDoctorDetailsById(doctorId);
+  public async getCustomDoctorDetailsById(doctorId: number, review_limit: number = 10) {
+    try {
+      let customPage: Page | undefined = undefined;
+        if (!doctorId) throw new Error("Doctor ID not provided");
 
-       
-        if (!doctorRecord || !doctorRecord.doctor || !doctorRecord.doctor.id) {
-          throw new NotFound({ message: "Doctor not found or published in service" });
-        }
-        
         let redisKey = `${REDIS_KEYS.DOCTOR_PROFILE}:BY_ID:${doctorId}`;
         if (review_limit) {
-          redisKey += `:reviewLimit#${review_limit}`;
+            redisKey += `:reviewLimit#${review_limit}`;
         }
 
+        
         const cacheResults = await redisClient.get(redisKey);
         if (cacheResults) {
-          // If cached, return parsed JSON
-          return JSON.parse(cacheResults);
+            logCacheHit(ENTITY.DOCTOR, this.getCustomDoctorDetailsById.name);
+            return JSON.parse(cacheResults);
+        }
+        logCacheMiss(ENTITY.DOCTOR, this.getCustomDoctorDetailsById.name);
+
+        
+        const doctorRecord = await this.doctorRepo.getCustomDoctorDetailsById(doctorId);
+        
+        if (!doctorRecord || !doctorRecord.doctor || !doctorRecord.doctor.id) {
+            throw new NotFound({ message: "Doctor not found or unpublished" });
         }
 
-        //    unify arrays, parse awards, etc.
         let doctor = { ...doctorRecord.doctor };
-        
 
+        
         doctor.memberships = _.uniq(doctor.memberships || []);
         doctor.emails = _.uniq(doctor.emails || []);
         doctor.phones = _.uniq(doctor.phones || []);
         doctor.facilitySlug = _.uniq(doctor.facilitySlug || []);
 
-        // unify/clean awards
+        
         doctor.awards = _.uniqBy(doctor.awards || [], (a: { name: string }) => a.name);
         for (const award of doctor.awards || []) {
           if (award && award.year) {
@@ -4858,6 +4891,7 @@ public async getCustomDoctorDetailsById(
           youtube_profile_link: doctor.youtube_profile_link,
           youtube_link: doctor.youtube_link,
           gmb_review_url: doctor.gmb_review_url,
+          gmb_profile_url: doctor.gmb_profile_url,
         };
 
         const docFacilities = await this.getDoctorFacilities(doctor.facilitySlug, doctor.id);

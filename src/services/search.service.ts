@@ -145,6 +145,7 @@ export default class SearchService {
           specializations: specializationsArr,
           facilities: doctorFacilities,
           gmb_review_url: doctor.gmb_review_url,
+          gmb_profile_url: doctor.gmb_profile_url,
         };
       } else {
         return null;

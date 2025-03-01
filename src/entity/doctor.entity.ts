@@ -99,6 +99,9 @@ export class Doctor {
   @Column()
   gmb_review_url!: string;
 
+  @Column()
+  gmb_profile_url!: string;
+
   @CreateDateColumn()
   created_at!: Date;
 

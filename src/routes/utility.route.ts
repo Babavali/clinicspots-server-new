@@ -1,9 +1,25 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { container } from "../loaders/container";
+import dotenv from "dotenv";
+
+dotenv.config();
 const router = Router();
+
 
 const utilityController = container.cradle.utilityController;
 const doctorController = container.cradle.doctorController;
+
+const VALID_API_KEYS = [process.env.WHATSAPP_CUSTOM_API_KEY];
+
+const validateApiKey = (req: Request, res: Response, next: NextFunction) => {
+  const apiKey = req.headers["x-api-key"] as string;
+  if (!apiKey || !VALID_API_KEYS.includes(apiKey)) {
+    return res.status(403).json({ success: false, message: "Unauthorized: Invalid API Key" });
+  }
+  next();
+};
+
+
 
 //@ts-ignore
 router.post("/add-click", utilityController.addClick);
@@ -14,7 +30,8 @@ router.post("/send-message", utilityController.sendWhatsappTemplateMessage);
 //@ts-ignore
 router.post("/send-email", utilityController.sendEmail);
 //@ts-ignore
-router.post("/send-custom-message", utilityController.sendCustomWhatsappMessage);
+router.post("/send-custom-message", validateApiKey, utilityController.sendCustomWhatsappMessage);
+// router.post("/send-custom-message", utilityController.sendCustomWhatsappMessage);
 //@ts-ignore
 router.get("/get-facility-leads", utilityController.getFacilityLeads);
 //@ts-ignore

@@ -31,6 +31,7 @@ class DoctorController {
     this.getIframe = this.getIframe.bind(this);
     this.getDoctorByPhone = this.getDoctorByPhone.bind(this);
     this.getCustomDoctorDetails = this.getCustomDoctorDetails.bind(this);
+    
   }
 
   async addReview(req: CustomRequest, res: Response) {
@@ -133,6 +134,21 @@ class DoctorController {
     } catch (err: any) {
       return sendExceptionResponse(req, res, err);
     }
+}
+
+async getDoctorSlugs(req: Request, res: Response) {
+  try {
+    const doctorId = parseInt(req.params.doctor_id, 10);
+    if (isNaN(doctorId)) {
+      return sendResponse(res, { success: false, data: "Invalid Doctor ID" }, { statusCode: 400 });
+    }
+
+    const doctorSlugs = await this.doctorService.fetchSlugsForDoctor(doctorId);
+
+    return sendResponse(res, { success: true, data: doctorSlugs }, { statusCode: 200 });
+  } catch (error) {
+    return sendExceptionResponse(req, res, error as Error);
+  }
 }
 
   async getDoctorBySlug(req: CustomRequest, res: Response) {

@@ -45,6 +45,9 @@ export class Blog {
   @Column({ type: "simple-json" })
   meta_data!: any;
 
+  @Column({ type: "simple-json" })
+  trans_languages!: any;
+
   @Column()
   reviewed_by!: string;
 

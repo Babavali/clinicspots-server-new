@@ -37,4 +37,6 @@ router.post("/doctor-activity", docController.getDoctorActivity);
 
 router.get("/iframe/:key", docController.getIframe);
 
+router.get("/:doctor_id/slugs", docController.getDoctorSlugs);
+
 export default router;
