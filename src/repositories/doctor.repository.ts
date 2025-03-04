@@ -2062,7 +2062,8 @@ class DoctorRepository {
   async getDoctorByPhoneNumber(phone: string) {
     try {
       const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
-      const cacheResults = await redisClient.get(redisKey);
+      // const cacheResults = await redisClient.get(redisKey);
+      const cacheResults = null;
 
       if (cacheResults) {
         logCacheHit(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
@@ -2072,12 +2073,12 @@ class DoctorRepository {
         logCacheMiss(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
         const doctor = await getQueryManager()
           .createQueryBuilder(Doctor, "doctor")
-          .select(["doctor.id", "doctorWidget.key"])
-          .innerJoin(
-            DoctorWidgetKeys,
-            "doctorWidget",
-            "doctorWidget.doctor_id = doctor.id"
-          )
+          .select(["doctor.id"])
+          // .innerJoin(
+          //   DoctorWidgetKeys,
+          //   "doctorWidget",
+          //   "doctorWidget.doctor_id = doctor.id"
+          // )
           .innerJoin(
             DoctorPhone,
             "doc_phone",
@@ -2104,7 +2105,8 @@ class DoctorRepository {
   async getDoctorByEmail(email: string) {
       try {
           const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
-          const cacheResults = await redisClient.get(redisKey);
+          // const cacheResults = await redisClient.get(redisKey);
+          const cacheResults = null;
 
           if (cacheResults) {
               logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
