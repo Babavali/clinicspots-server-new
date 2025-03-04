@@ -4761,6 +4761,10 @@ class DoctorService {
     return await this.doctorRepo.getDoctorByPhoneNumber(phone);
   }
 
+  async getDoctorByEmail(email: string) {
+    return await this.doctorRepo.getDoctorByEmail(email);
+}
+
 
   public async getCustomDoctorDetailsById(doctorId: number, review_limit: number = 10) {
     try {

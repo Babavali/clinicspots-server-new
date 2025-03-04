@@ -31,6 +31,7 @@ class DoctorController {
     this.getIframe = this.getIframe.bind(this);
     this.getDoctorByPhone = this.getDoctorByPhone.bind(this);
     this.getCustomDoctorDetails = this.getCustomDoctorDetails.bind(this);
+    this.getDoctorByEmail = this.getDoctorByEmail.bind(this);
     
   }
 
@@ -134,6 +135,25 @@ class DoctorController {
     } catch (err: any) {
       return sendExceptionResponse(req, res, err);
     }
+}
+
+async getDoctorByEmail(req: Request, res: Response) {
+  try {
+      const { email } = req.query;
+      if (!email) {
+          return sendResponse(res, { success: false, data: { message: "Email is required" } }, { statusCode: ResponseStatus.BAD_REQUEST });
+      }
+
+      const doctor = await this.doctorService.getDoctorByEmail(email as string);
+
+      if (doctor) {
+          return sendResponse(res, { success: true, data: doctor }, { statusCode: ResponseStatus.OK });
+      } else {
+          return sendResponse(res, { success: false, data: { message: "Doctor not found for this Email" } }, { statusCode: ResponseStatus.NOT_FOUND });
+      }
+  } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+  }
 }
 
 async getDoctorSlugs(req: Request, res: Response) {

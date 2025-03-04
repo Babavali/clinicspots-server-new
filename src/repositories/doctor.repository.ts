@@ -13,6 +13,7 @@ import {
   City,
   Page,
   DoctorPhone,
+  DoctorEmail,
   Slug,
   Answer,
   DoctorCitation,
@@ -2100,6 +2101,47 @@ class DoctorRepository {
     }
   }
 
+  async getDoctorByEmail(email: string) {
+      try {
+          const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
+          const cacheResults = await redisClient.get(redisKey);
+
+          if (cacheResults) {
+              logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
+              return JSON.parse(cacheResults);
+          } else {
+              logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
+              const doctor = await getQueryManager()
+                  .createQueryBuilder(Doctor, "doctor")
+                  .select(["doctor.id", "doctorWidget.key"])
+                  .innerJoin(
+                      DoctorWidgetKeys,
+                      "doctorWidget",
+                      "doctorWidget.doctor_id = doctor.id"
+                  )
+                  .innerJoin(
+                    DoctorEmail,
+                      "doc_email",
+                      "doc_email.doctor_id = doctor.id"
+                  )
+                  .where(
+                      "doctor.email = :email OR doc_email.email = :email",
+                      { email }
+                  )
+                  .getRawOne();
+
+              if (doctor)
+                  await redisClient.set(redisKey, JSON.stringify(doctor), {
+                      EX: EXPIRY.THIRTY_DAYS, // 30 days
+                  });
+
+              return doctor;
+          }
+      } catch (error: any) {
+          handleDbException(error);
+      }
+  }
+
 
 
   async getDoctorByUUIDKey(doctorKey: string) {
@@ -2861,3 +2903,5 @@ async getSlugsByFacilityIds(facilityIds: number[]): Promise<{ slug: string }[]> 
 }
 
 export default DoctorRepository;
+
+

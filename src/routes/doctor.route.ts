@@ -6,6 +6,8 @@ const docController = container.cradle.doctorController;
 const internalLinkingController = container.cradle.internalLinkingController;
 
 router.get("/get-doctor-by-phone", docController.getDoctorByPhone);
+router.get("/get-doctor-by-email", docController.getDoctorByEmail);
+
 //@ts-ignore
 router.get("/:doctor_slug/questions", docController.getDoctorAnswers);
 //@ts-ignore
