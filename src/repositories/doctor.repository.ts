@@ -2104,7 +2104,7 @@ class DoctorRepository {
 
   async getDoctorByPhoneNumber(phone: string) {
     try {
-      const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
+      // const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
       
       // Temporarily disabling Redis cache for debugging
       const cacheResults = null; // await redisClient.get(redisKey);
@@ -2183,7 +2183,7 @@ class DoctorRepository {
 
   async getDoctorByEmail(email: string) {
     try {
-      const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
+      // const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
       
       // Temporarily disable Redis cache for debugging
       const cacheResults = null; // await redisClient.get(redisKey);
