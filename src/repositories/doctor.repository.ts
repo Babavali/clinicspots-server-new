@@ -2113,12 +2113,12 @@ class DoctorRepository {
               logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
               const doctor = await getQueryManager()
                   .createQueryBuilder(Doctor, "doctor")
-                  .select(["doctor.id", "doctorWidget.key"])
-                  .innerJoin(
-                      DoctorWidgetKeys,
-                      "doctorWidget",
-                      "doctorWidget.doctor_id = doctor.id"
-                  )
+                  .select(["doctor.id"])
+                  // .innerJoin(
+                  //     DoctorWidgetKeys,
+                  //     "doctorWidget",
+                  //     "doctorWidget.doctor_id = doctor.id"
+                  // )
                   .innerJoin(
                     DoctorEmail,
                       "doc_email",
