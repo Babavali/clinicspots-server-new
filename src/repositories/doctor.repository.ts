@@ -2059,89 +2059,162 @@ class DoctorRepository {
     }
   }
 
+  // async getDoctorByPhoneNumber(phone: string) {
+  //   try {
+  //     const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
+  //     // const cacheResults = await redisClient.get(redisKey);
+  //     const cacheResults = null;
+
+  //     if (cacheResults) {
+  //       logCacheHit(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
+
+  //       return JSON.parse(cacheResults);
+  //     } else {
+  //       logCacheMiss(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
+  //       const doctor = await getQueryManager()
+  //         .createQueryBuilder(Doctor, "doctor")
+  //         .select(["doctor.id"])
+  //         // .innerJoin(
+  //         //   DoctorWidgetKeys,
+  //         //   "doctorWidget",
+  //         //   "doctorWidget.doctor_id = doctor.id"
+  //         // )
+  //         .innerJoin(
+  //           DoctorPhone,
+  //           "doc_phone",
+  //           "doc_phone.doctor_id = doctor.id"
+  //         )
+  //         .where(
+  //           "doctor.phone = :phone OR doc_phone.phone = :phone OR doctor.whatsapp_number = :phone",
+  //           { phone }
+  //         )
+  //         .getRawOne();
+  //       // this.utilityService.parseJSONFields(doctor);
+  //       if (doctor)
+  //         await redisClient.set(redisKey, JSON.stringify(doctor), {
+  //           EX: EXPIRY.THIRTY_DAYS, //30 days
+  //         });
+
+  //       return doctor;
+  //     }
+  //   } catch (error: any) {
+  //     handleDbException(error);
+  //   }
+  // }
+
   async getDoctorByPhoneNumber(phone: string) {
     try {
       const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
-      // const cacheResults = await redisClient.get(redisKey);
-      const cacheResults = null;
-
+      
+      // Temporarily disabling Redis cache for debugging
+      const cacheResults = null; // await redisClient.get(redisKey);
+  
       if (cacheResults) {
         logCacheHit(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
-
         return JSON.parse(cacheResults);
       } else {
         logCacheMiss(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
-        const doctor = await getQueryManager()
-          .createQueryBuilder(Doctor, "doctor")
-          .select(["doctor.id"])
-          // .innerJoin(
-          //   DoctorWidgetKeys,
-          //   "doctorWidget",
-          //   "doctorWidget.doctor_id = doctor.id"
-          // )
-          .innerJoin(
-            DoctorPhone,
-            "doc_phone",
-            "doc_phone.doctor_id = doctor.id"
-          )
-          .where(
-            "doctor.phone = :phone OR doc_phone.phone = :phone OR doctor.whatsapp_number = :phone",
-            { phone }
-          )
+  
+        // Step 1: Check if phone exists in doctor_phones
+        const phoneRecord = await getQueryManager()
+          .createQueryBuilder(DoctorPhone, "doc_phone")
+          .select(["doc_phone.doctor_id"])
+          .where("doc_phone.phone = :phone", { phone })
+          .andWhere("doc_phone.deleted_at IS NULL") // Ensure it's not soft deleted
           .getRawOne();
-        // this.utilityService.parseJSONFields(doctor);
-        if (doctor)
-          await redisClient.set(redisKey, JSON.stringify(doctor), {
-            EX: EXPIRY.THIRTY_DAYS, //30 days
-          });
+  
+        if (!phoneRecord) {
+          console.log("Phone number not found in doctor_phones.");
+          return { success: false, message: "Doctor not found for this Mobile Number" };
+        }
 
-        return doctor;
+  
+        // Step 2: Return doctor_id directly
+        console.log("Doctor ID found:", phoneRecord.doc_phone_doctor_id);
+        return { success: true, doctor_id: phoneRecord.doc_phone_doctor_id };
       }
     } catch (error: any) {
+      console.error("Database error:", error);
       handleDbException(error);
     }
   }
 
+  // async getDoctorByEmail(email: string) {
+  //     try {
+  //         const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
+  //         // const cacheResults = await redisClient.get(redisKey);
+  //         const cacheResults = null;
+
+  //         if (cacheResults) {
+  //             logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
+  //             return JSON.parse(cacheResults);
+  //         } else {
+  //             logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
+  //             const doctor = await getQueryManager()
+  //                 .createQueryBuilder(Doctor, "doctor")
+  //                 .select(["doctor.id"])
+  //                 // .innerJoin(
+  //                 //     DoctorWidgetKeys,
+  //                 //     "doctorWidget",
+  //                 //     "doctorWidget.doctor_id = doctor.id"
+  //                 // )
+  //                 .innerJoin(
+  //                   DoctorEmail,
+  //                     "doc_email",
+  //                     "doc_email.doctor_id = doctor.id"
+  //                 )
+  //                 .where(
+  //                     "doctor.email = :email OR doc_email.email = :email",
+  //                     { email }
+  //                 )
+  //                 .getRawOne();
+
+  //             if (doctor)
+  //                 await redisClient.set(redisKey, JSON.stringify(doctor), {
+  //                     EX: EXPIRY.THIRTY_DAYS, // 30 days
+  //                 });
+
+  //             return doctor;
+  //         }
+  //     } catch (error: any) {
+  //         handleDbException(error);
+  //     }
+  // }
+
   async getDoctorByEmail(email: string) {
-      try {
-          const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
-          // const cacheResults = await redisClient.get(redisKey);
-          const cacheResults = null;
-
-          if (cacheResults) {
-              logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
-              return JSON.parse(cacheResults);
-          } else {
-              logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
-              const doctor = await getQueryManager()
-                  .createQueryBuilder(Doctor, "doctor")
-                  .select(["doctor.id"])
-                  // .innerJoin(
-                  //     DoctorWidgetKeys,
-                  //     "doctorWidget",
-                  //     "doctorWidget.doctor_id = doctor.id"
-                  // )
-                  .innerJoin(
-                    DoctorEmail,
-                      "doc_email",
-                      "doc_email.doctor_id = doctor.id"
-                  )
-                  .where(
-                      "doctor.email = :email OR doc_email.email = :email",
-                      { email }
-                  )
-                  .getRawOne();
-
-              if (doctor)
-                  await redisClient.set(redisKey, JSON.stringify(doctor), {
-                      EX: EXPIRY.THIRTY_DAYS, // 30 days
-                  });
-
-              return doctor;
-          }
-      } catch (error: any) {
-          handleDbException(error);
+    try {
+      const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
+      
+      // Temporarily disable Redis cache for debugging
+      const cacheResults = null; // await redisClient.get(redisKey);
+  
+      if (cacheResults) {
+        logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
+  
+        // Step 1: Check if email exists in doctor_emails
+        const emailRecord = await getQueryManager()
+          .createQueryBuilder(DoctorEmail, "doc_email")
+          .select(["doc_email.doctor_id"])
+          .where("doc_email.email = :email", { email })
+          .andWhere("doc_email.deleted_at IS NULL") // Ensure it's not soft deleted
+          .getRawOne();
+  
+        if (!emailRecord) {
+          console.log("Email not found in doctor_emails.");
+          return { success: false, message: "Doctor not found for this Email" };
+        }
+  
+        // Step 2: Return doctor_id directly
+        console.log("Doctor ID found:", emailRecord.doc_email_doctor_id);
+        return { success: true, doctor_id: emailRecord.doc_email_doctor_id };
       }
+    } catch (error: any) {
+      console.error("Database error:", error);
+      handleDbException(error);
+    }
   }
 
 
