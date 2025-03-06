@@ -2059,49 +2059,6 @@ class DoctorRepository {
     }
   }
 
-  // async getDoctorByPhoneNumber(phone: string) {
-  //   try {
-  //     const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
-  //     // const cacheResults = await redisClient.get(redisKey);
-  //     const cacheResults = null;
-
-  //     if (cacheResults) {
-  //       logCacheHit(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
-
-  //       return JSON.parse(cacheResults);
-  //     } else {
-  //       logCacheMiss(ENTITY.AREA, this.getDoctorByPhoneNumber.name);
-  //       const doctor = await getQueryManager()
-  //         .createQueryBuilder(Doctor, "doctor")
-  //         .select(["doctor.id"])
-  //         // .innerJoin(
-  //         //   DoctorWidgetKeys,
-  //         //   "doctorWidget",
-  //         //   "doctorWidget.doctor_id = doctor.id"
-  //         // )
-  //         .innerJoin(
-  //           DoctorPhone,
-  //           "doc_phone",
-  //           "doc_phone.doctor_id = doctor.id"
-  //         )
-  //         .where(
-  //           "doctor.phone = :phone OR doc_phone.phone = :phone OR doctor.whatsapp_number = :phone",
-  //           { phone }
-  //         )
-  //         .getRawOne();
-  //       // this.utilityService.parseJSONFields(doctor);
-  //       if (doctor)
-  //         await redisClient.set(redisKey, JSON.stringify(doctor), {
-  //           EX: EXPIRY.THIRTY_DAYS, //30 days
-  //         });
-
-  //       return doctor;
-  //     }
-  //   } catch (error: any) {
-  //     handleDbException(error);
-  //   }
-  // }
-
   async getDoctorByPhoneNumber(phone: string) {
     try {
       // const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_PHONE}#${phone}`;
@@ -2138,48 +2095,6 @@ class DoctorRepository {
       handleDbException(error);
     }
   }
-
-  // async getDoctorByEmail(email: string) {
-  //     try {
-  //         const redisKey = `${REDIS_KEYS.DOCTOR_WIDGET_KEY}:${ASSISTED_KEYS.DOCTOR_EMAIL}#${email}`;
-  //         // const cacheResults = await redisClient.get(redisKey);
-  //         const cacheResults = null;
-
-  //         if (cacheResults) {
-  //             logCacheHit(ENTITY.AREA, this.getDoctorByEmail.name);
-  //             return JSON.parse(cacheResults);
-  //         } else {
-  //             logCacheMiss(ENTITY.AREA, this.getDoctorByEmail.name);
-  //             const doctor = await getQueryManager()
-  //                 .createQueryBuilder(Doctor, "doctor")
-  //                 .select(["doctor.id"])
-  //                 // .innerJoin(
-  //                 //     DoctorWidgetKeys,
-  //                 //     "doctorWidget",
-  //                 //     "doctorWidget.doctor_id = doctor.id"
-  //                 // )
-  //                 .innerJoin(
-  //                   DoctorEmail,
-  //                     "doc_email",
-  //                     "doc_email.doctor_id = doctor.id"
-  //                 )
-  //                 .where(
-  //                     "doctor.email = :email OR doc_email.email = :email",
-  //                     { email }
-  //                 )
-  //                 .getRawOne();
-
-  //             if (doctor)
-  //                 await redisClient.set(redisKey, JSON.stringify(doctor), {
-  //                     EX: EXPIRY.THIRTY_DAYS, // 30 days
-  //                 });
-
-  //             return doctor;
-  //         }
-  //     } catch (error: any) {
-  //         handleDbException(error);
-  //     }
-  // }
 
   async getDoctorByEmail(email: string) {
     try {
