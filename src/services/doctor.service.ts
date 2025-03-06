@@ -770,7 +770,7 @@ class DoctorService {
         topSpecializations.forEach((spec) => {
           if (spec && city && specialization?.id != spec?.id)
             result.links[
-              `${spec.name} in ${city.name}`
+              `${spec.name} near ${city.name}`
             ] = `/${spec.slug}/${city.slug}`;
         });
       } else if (locationType === location.COUNTRY) {
@@ -784,7 +784,7 @@ class DoctorService {
 
       result.label = country?.name
         ? `Top Doctors in ${country.name} by Speciality`
-        : `Top Related Speciality Doctors in ${city?.name}`;
+        : `Top Related Speciality Doctors near ${city?.name}`;
 
       return result;
     } catch (error) {
@@ -1019,7 +1019,7 @@ class DoctorService {
         services.forEach((serviceObj) => {
           if (serviceObj && city && serviceObj.id != service?.id)
             result.links[
-              `${serviceObj?.name} in ${area?.name}, ${city.name}`
+              `${serviceObj?.name} near ${area?.name}, ${city.name}`
             ] = `/${serviceObj.slug}/${city.slug}/${area?.slug}`;
         });
       } else if (
@@ -1064,7 +1064,7 @@ class DoctorService {
         services.forEach((serviceObj) => {
           if (serviceObj && city && serviceObj.id != service?.id)
             result.links[
-              `${serviceObj?.name} in ${city.name}`
+              `${serviceObj?.name} near ${city.name}`
             ] = `/${serviceObj.slug}/${city.slug}`;
         });
       } else if (
@@ -1610,11 +1610,11 @@ class DoctorService {
             if (city?.id && city.id != cityOrCountryId) {
               if (service?.id) {
                 result.links[
-                  `${service.name} in ${city.name}`
+                  `${service.name} near ${city.name}`
                 ] = `/${service.slug}/${city.slug}`;
               } else if (specialization?.id) {
                 result.links[
-                  `${specialization.name} in ${city.name}`
+                  `${specialization.name} near ${city.name}`
                 ] = `/${specialization.slug}/${city.slug}`;
               }
             }
@@ -3227,7 +3227,7 @@ class DoctorService {
             specializations.forEach((spec) => {
               if (spec?.id && city?.id) {
                 result.links[
-                  `${spec.name}s in ${city.name}`
+                  `${spec.name}s near ${city.name}`
                 ] = `/${spec.slug}/${city.slug}`;
               }
             });
@@ -3236,10 +3236,10 @@ class DoctorService {
 
         result.label =
           specialization && city?.name
-            ? `Top ${specialization.name}s in Areas of ${city.name}`
+            ? `Top ${specialization.name}s near Areas of ${city.name}`
             : locationType === location.AREA && city?.name
-            ? `Top Specialty Doctors in Areas of ${city.name}`
-            : `Top Specialty Doctors in ${city?.name}`;
+            ? `Top Specialty Doctors near Areas of ${city.name}`
+            : `Top Specialty Doctors near ${city?.name}`;
 
         await redisClient.set(redisKey, JSON.stringify(result), {
           EX: EXPIRY.SEVEN_DAYS,
