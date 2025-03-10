@@ -945,6 +945,7 @@ class UtilityRepository {
         .select([
           "category.id AS id",
           "category.name AS name",
+          "category.public_url AS public_url",
           "slug.slug AS slug",
         ])
         .innerJoin(
