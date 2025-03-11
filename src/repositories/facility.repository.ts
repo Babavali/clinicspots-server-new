@@ -236,6 +236,7 @@ class FacilityRepository {
               "JSON_ARRAYAGG(docedu.course) AS educations",
               "doctor.promotion AS promotion",
               "doctor.whatsapp_number AS whatsapp_number",
+              "doctor.video_appointment_status AS video_appointment_status",
             ])
             .innerJoin(Doctor, "doctor", "doctor.id = docVisit.doctor_id")
             .innerJoin(
