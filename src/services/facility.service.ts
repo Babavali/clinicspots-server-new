@@ -578,6 +578,8 @@ class FacilityService {
             const specializations =
             await this.facilityRepo.getSpecializationsOfFacility(facility.id);
 
+            const facilityservices = await this.facilityRepo.getServicesOfFacilityByFacilityId(facility.id);
+
             const result = {
               id: facility?.id,
               name: facility?.name,
@@ -646,6 +648,7 @@ class FacilityService {
                 ),
               doctors: await this.getDoctorsOfFacility(facility.id),
               ratings: await this.getFacilityRatings(facility?.id),
+              facilityservices: facilityservices,
               reviews:
                 reviews && reviews?.length > 0 && review_limit
                   ? reviews.slice(0, review_limit)
