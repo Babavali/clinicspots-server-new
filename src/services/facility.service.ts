@@ -435,7 +435,7 @@ class FacilityService {
       : `${experienceYear} year of experience`;
   }
 
-  async profile(
+  async   profile(
     customPage: Page | undefined,
     xPublicUrl: string,
     facilitySlug: string,
@@ -609,6 +609,8 @@ class FacilityService {
               doctors_count: parseInt(facility?.doctors_count, 10),
               specializations_count: specializations?.length || 0,
               achievements: [],
+              facility_latitude: facility.latitude,
+              facility_longitude: facility.longitude,
               map_link: facility?.google_map_link
                 ? facility.google_map_link
                 : facility?.latitude && facility?.longitude
