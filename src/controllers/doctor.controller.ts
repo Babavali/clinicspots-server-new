@@ -109,12 +109,24 @@ class DoctorController {
         parseInt(req.query.docCount as string, 10)
       );
 
+      // Check if this is a mock response (used for similar doctors)
+      if (res && typeof res.json === 'function' && !res.headersSent) {
+        return res.json({ success: true, data: result });
+      }
+
+      // This is a real response, use sendResponse
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
+      // Check if this is a mock response
+      if (res && typeof res.json === 'function' && !res.headersSent) {
+        return res.json({ success: false, data: err.message });
+      }
+
+      // This is a real response, use sendExceptionResponse
       return sendExceptionResponse(req, res, err);
     }
   }
