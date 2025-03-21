@@ -172,82 +172,82 @@ async getDoctorSlugs(req: Request, res: Response) {
 }
 
   async getDoctorBySlug(req: CustomRequest, res: Response) {
-      try {
-          
-          const doctorDetails = await this.doctorService.getDoctorBySlug(
-              req.page,
-              req.xPublicUrl,
-              req?.params?.doctor_slug,
-              req.device.type,
-              req.query.lang_code as string,
-              10,
-              req.previousURL,
-              4
-          );
+    try {
+        const doctorDetails = await this.doctorService.getDoctorBySlug(
+            req.page,
+            req.xPublicUrl,
+            req?.params?.doctor_slug,
+            req.device.type,
+            req.query.lang_code as string,
+            10,
+            req.previousURL,
+            4
+        );
 
-          
-          if (!doctorDetails || !doctorDetails.doctor) {
-              console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
-              return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
-          }
-          
+        if (!doctorDetails || !doctorDetails.doctor) {
+            console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
+            return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
+        }
 
-          let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
-          if (!doctorArea) {
-              console.warn("Doctor area not found; trying with the first area from the doctor's areas...");
-              doctorArea = doctorDetails?.doctor?.city?.name;
-          }
-          const doctorSpecialization =
-              doctorDetails?.doctor?.specializations?.[0]?.slug ||
-              doctorDetails?.doctor?.specializations?.[0]?.name;
+        let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
+        if (!doctorArea) {
+            console.warn("Doctor area not found; trying with the first area from the doctor's areas...");
+            doctorArea = doctorDetails?.doctor?.city?.name;
+        }
+        const doctorSpecialization =
+            doctorDetails?.doctor?.specializations?.[0]?.slug ||
+            doctorDetails?.doctor?.specializations?.[0]?.name;
 
-         
-          let similarDoctors = [];
-          if (doctorArea && doctorSpecialization) {
-              console.log("Fetching similar doctors using the listing method...");
+        let similarDoctors = [];
+        if (doctorArea && doctorSpecialization) {
+            console.log("Fetching similar doctors using the listing method...");
+            
+            // Create a new request object for similar doctors
+            const similarDoctorsReq = {
+                ...req,
+                query: {
+                    ...req.query,
+                    area: doctorArea,
+                    specialization: doctorSpecialization,
+                    pageType: "area",
+                    page: 1,
+                    per_page: 10,
+                },
+                params: {
+                    specialization_or_service: doctorSpecialization,
+                    country_or_city: doctorArea,
+                },
+                originalUrl: `/api/site/doctors/${doctorSpecialization}/${doctorArea}`,
+            };
 
-              // Dynamic filtering and pagination
-              const listingRequest = {
-                  ...req,
-                  query: {
-                      ...req.query,
-                      area: doctorArea, // Matches ":country_or_city"
-                      specialization: doctorSpecialization, // Matches ":specialization_or_service"
-                      pageType: "area", // Specific page type
-                      page: 1,
-                      per_page: 10,
-                  },
-                  params: {
-                      specialization_or_service: doctorSpecialization,
-                      country_or_city: doctorArea,
-                  },
-                  originalUrl: `/api/site/doctors/${doctorSpecialization}/${doctorArea}`,
-              };
+            // Create a new response object that captures the data
+            const similarDoctorsRes = {
+                json: (data: any) => {
+                    if (data?.success && data?.data) {
+                        similarDoctors = data.data.doctors || [];
+                    }
+                },
+                status: () => similarDoctorsRes,
+            } as unknown as Response;
 
-              const listingResponse = {
-                  json: (data: any) => {
-                      similarDoctors = data?.data || [];
-                  },
-                  status: () => listingResponse,
-              } as unknown as Response;
+            // Call the listing method with the new request/response objects
+            await this.listing(similarDoctorsReq as unknown as CustomRequest, similarDoctorsRes);
+        } else {
+            console.warn("Doctor area or specialization is missing; skipping similar doctors fetch.");
+        }
 
-              await this.listing(listingRequest as unknown as CustomRequest, listingResponse);
-          } else {
-              console.warn("Doctor area or specialization is missing; skipping similar doctors fetch.");
-          }
-
-          const response = {
-            ...doctorDetails, 
-            doctor: doctorDetails.doctor, 
-            similarDoctors: similarDoctors, 
+        const response = {
+            ...doctorDetails,
+            doctor: doctorDetails.doctor,
+            similarDoctors: similarDoctors,
         };
 
-          return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
-      } catch (err: any) {
-          console.error("Error in getDoctorBySlug:", err);
-          return sendExceptionResponse(req, res, err);
-      }
-  }
+        return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
+    } catch (err: any) {
+        console.error("Error in getDoctorBySlug:", err);
+        return sendExceptionResponse(req, res, err);
+    }
+}
 
   async getReviews(req: CustomRequest, res: Response) {
     try {
