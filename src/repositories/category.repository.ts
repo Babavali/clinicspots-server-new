@@ -35,6 +35,7 @@ import { ASSISTED_KEYS, REDIS_KEYS } from "../utils/enums/redisKeys.enum";
 import { sendRedisResponse } from "../utils/index.util";
 import { logCacheHit, logCacheMiss } from "../utils/logging.util";
 import { FACILITY_TYPE } from "../utils/enums/facilityType.enum";
+import { GetBlogListingEntity } from "../types/GetEntity.type";
 
 class CategoryRepository {
   async getCategoryBySlug(categorySlug: string): Promise<GetCategoryEntity> {
@@ -353,6 +354,118 @@ class CategoryRepository {
       }
 
       return result;
+    } catch (error: any) {
+      throw handleDbException(error);
+    }
+  }
+
+  async getBlogsByCategoryIdForListing(
+    categoryId: number | undefined,
+    page: number = 1,
+    perPage: number = 9
+  ): Promise<{ data: GetBlogListingEntity[], total: number }> {
+    try {
+      let result: GetBlogListingEntity[] = [];
+      let total = 0;
+
+      if (categoryId) {
+        const redisKey = `${REDIS_KEYS.BLOG_BY_CATEGORY}:${ASSISTED_KEYS.CATEGORY_ID}#${categoryId}:${ASSISTED_KEYS.PAGE_NUMBER}#${page}`;
+        const cacheResults = await redis.get(redisKey);
+
+        if (cacheResults) {
+          logCacheHit(ENTITY.BLOG, this.getBlogsByCategoryIdForListing.name);
+          return sendRedisResponse(cacheResults);
+        } else {
+          logCacheMiss(ENTITY.BLOG, this.getBlogsByCategoryIdForListing.name);
+
+          // Get total count
+          const countQuery = getQueryManager()
+            .createQueryBuilder(Blog, "blog")
+            .select("COUNT(DISTINCT blog.id)", "count")
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "blog.id = categorizable.categorizable_id AND categorizable.categorizable_type = 'Blog'"
+            )
+            .innerJoin(Page, "page", "page.id = blog.page_id")
+            .where("page.is_active = 1")
+            .andWhere("categorizable.category_id = :categoryId", { categoryId })
+            .andWhere("blog.status_id = 1");
+
+          const countResult = await countQuery.getRawOne();
+          total = parseInt(countResult.count);
+
+          // Get paginated results
+          const blogPages = await getQueryManager()
+            .createQueryBuilder(Blog, "blog")
+            .select([
+              "blog.id AS id",
+              "blog.title AS title",
+              "blog.description AS description",
+              "blog.author_id AS author_id",
+              "blog.author_type AS author_type",
+              "blog.reviewed_by AS reviewed_by",
+              "blog.created_at AS created_at",
+              "blog.updated_at AS updated_at",
+              "page.url AS url",
+              "media.name AS media_name",
+              "JSON_ARRAYAGG(JSON_OBJECT('name', category.name, 'slug', category_slug.slug, 'id', category.id)) AS categories"
+            ])
+            .innerJoin(
+              Categorizable,
+              "categorizable",
+              "blog.id = categorizable.categorizable_id AND categorizable.categorizable_type = 'Blog'"
+            )
+            .innerJoin(Page, "page", "page.id = blog.page_id")
+            .leftJoin(
+              Media,
+              "media",
+              "media.entity_id = blog.id AND media.entity_type = 'Blog' AND media.purpose = 'blog_banner'"
+            )
+            .leftJoin("categorizable.category", "category")
+            .innerJoin(
+              "category.slug",
+              "category_slug",
+              "category_slug.sluggable_type = 'Category'"
+            )
+            .where("page.is_active = 1")
+            .andWhere("categorizable.category_id = :categoryId", { categoryId })
+            .andWhere("blog.status_id = 1")
+            .groupBy("blog.id")
+            .orderBy("blog.created_at", "DESC")
+            .offset((page - 1) * perPage)
+            .limit(perPage)
+            .getRawMany();
+
+          blogPages.forEach((blog) => {
+            result.push({
+              id: blog.id,
+              title: blog.title,
+              description: blog.description,
+              url: blog.url,
+              author_id: blog.author_id,
+              author_type: blog.author_type,
+              reviewed_by: blog.reviewed_by,
+              created_at: blog.created_at,
+              updated_at: blog.updated_at,
+              categories: JSON.parse(blog.categories || '[]'),
+              banner: {
+                url: blog?.media_name ? getImageUrl(blog.media_name) : null,
+                alt_text: "Blog Banner Image",
+              }
+            });
+          });
+
+          const response = { data: result, total };
+          await redis.set(redisKey, JSON.stringify(response), {
+            EX: EXPIRY.ONE_DAY,
+          });
+
+          return response;
+        }
+      }
+
+      return { data: result, total };
     } catch (error: any) {
       throw handleDbException(error);
     }

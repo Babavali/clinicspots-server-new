@@ -78,3 +78,38 @@ export type GetPatientStoryEntity =
       };
     })
   | null;
+
+export type GetBlogListingEntity = {
+  id: number;
+  title: string;
+  description: string;
+  url: string;
+  author_id: number;
+  author_type: string;
+  reviewed_by: number;
+  created_at: Date;
+  updated_at: Date;
+  categories: Array<{
+    name: string;
+    slug: string;
+    id: number;
+  }>;
+  banner: {
+    url: string | null;
+    alt_text: string;
+  };
+  doctor?: {
+    id: number;
+    first_name: string;
+    last_name: string;
+    title_name: string;
+    gender: string;
+    slug: string;
+    doctor_image: string;
+  };
+  author?: {
+    first_name: string;
+    last_name: string;
+    title: string;
+  };
+};

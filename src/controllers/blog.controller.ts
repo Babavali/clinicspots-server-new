@@ -7,12 +7,14 @@ import {
   sendResponse,
 } from "../utils/responses.util";
 import { CustomRequest } from "../utils/type";
+
 class BlogController {
   protected blogService = container.cradle.blogService;
   constructor() {
     this.blogPage = this.blogPage.bind(this);
     this.blogListing = this.blogListing.bind(this);
     this.blogRss = this.blogRss.bind(this);
+    this.getBlogsByCategory = this.getBlogsByCategory.bind(this);
   }
 
   async blogPage(req: CustomRequest, res: Response) {
@@ -63,6 +65,29 @@ class BlogController {
   async blogRss(req: CustomRequest, res: Response) {
     try {
       const result = await this.blogService.blogRss();
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getBlogsByCategory(req: CustomRequest, res: Response) {
+    try {
+      const pageOptionsDto = new PageOptionsDto({
+        page: parseInt(req.query?.page as string, 10) || 1,
+        perPage: parseInt(req.query?.per_page as string, 10) || 9,
+      });
+
+      const result = await this.blogService.getBlogsByCategory(
+        req.params.category_slug,
+        pageOptionsDto,
+        req.device.type
+      );
 
       return sendResponse(
         res,

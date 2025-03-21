@@ -1020,6 +1020,116 @@ class BlogService {
       throw error;
     }
   }
+
+  async getBlogsByCategory(
+    categorySlug: string,
+    pageOptionsDto: PageOptionsDto,
+    deviceType: string
+  ) {
+    try {
+      const redisKey = `${REDIS_KEYS.BLOG_BY_CATEGORY}:${ASSISTED_KEYS.CATEGORY_SLUG}#${categorySlug}:${ASSISTED_KEYS.PAGE_NUMBER}#${pageOptionsDto.page}`;
+      const cacheResults = await redisClient.get(redisKey);
+
+      if (cacheResults) {
+        logCacheHit(ENTITY.BLOG, this.getBlogsByCategory.name);
+        return JSON.parse(cacheResults);
+      } else {
+        logCacheMiss(ENTITY.BLOG, this.getBlogsByCategory.name);
+
+        // Get category by slug
+        const category = await this.categoryRepo.getCategoryBySlug(categorySlug);
+        if (!category) {
+          throw new NotFound({ message: "Category not found" });
+        }
+
+        // Get blogs by category
+        const { data: blogs, total } = await this.categoryRepo.getBlogsByCategoryIdForListing(
+          category.id,
+          pageOptionsDto.page,
+          pageOptionsDto.perPage
+        );
+
+        // Format blog data
+        const formattedBlogs = await Promise.all(
+          blogs.map(async (blog) => {
+            const viewCount = await this.utilityRepo.getViewCount(
+              blog.id,
+              ENTITY.BLOG,
+              VIEWS_TYPE.VIEW,
+              null
+            );
+
+            return {
+              id: blog.id,
+              title: blog.title,
+              description: blog.description,
+              url: blog.url,
+              author: {
+                full_name: blog.author_type === 'Doctor' 
+                  ? `${blog.doctor?.first_name} ${blog.doctor?.last_name}`.trim()
+                  : `${blog.author?.first_name} ${blog.author?.last_name}`.trim(),
+                title: blog.author_type === 'Doctor' 
+                  ? blog.doctor?.title_name 
+                  : blog.author?.title,
+                type: blog.author_type,
+              },
+              medical_reviewer: blog.reviewed_by ? {
+                full_name: blog.doctor?.first_name
+                  ? `${blog.doctor?.first_name} ${blog.doctor?.last_name}`.trim()
+                  : null,
+                url: blog.doctor?.slug ? `/doctor/${blog.doctor.slug}` : null,
+                gender: blog.doctor?.gender,
+                display_picture: blog.doctor?.doctor_image
+                  ? {
+                      url: getImageUrl(
+                        blog.doctor.doctor_image,
+                        "profile_image",
+                        deviceType
+                      ),
+                      alt_text: `${blog.doctor?.first_name}'s image`,
+                    }
+                  : {
+                      url: null,
+                      alt_text: `Medical Reviewer's Display Picture`,
+                    },
+              } : null,
+              categories: blog.categories,
+              created_at: formatDate(new Date(blog.created_at)),
+              updated_at: formatDate(new Date(blog.updated_at)),
+              views_count: viewCount?.view_count || 0,
+              banner: blog.banner,
+            };
+          })
+        );
+
+        const result = {
+          blogs: formattedBlogs,
+          meta: {
+            page: pageOptionsDto.page,
+            per_page: pageOptionsDto.perPage,
+            total,
+          },
+          title: `${category.name} Blogs - Read Medical Related Articles`,
+          description: `Find articles related to ${category.name.toLowerCase()} treatments, procedures, and medical information.`,
+          page_heading: `${category.name} Blogs`,
+          page_description: `Explore our collection of ${category.name.toLowerCase()} related blogs and articles.`,
+          breadcrumbs: {
+            Home: "/",
+            Blogs: "/blog",
+            [category.name]: `/blog/category/${category.slug}`,
+          },
+        };
+
+        await redisClient.set(redisKey, JSON.stringify(result), {
+          EX: EXPIRY.ONE_DAY,
+        });
+
+        return result;
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
 }
 
 export default BlogService;
