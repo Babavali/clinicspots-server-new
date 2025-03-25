@@ -27,6 +27,12 @@ export class DoctorRegistration {
   @Column()
   council_name: string;
 
+  @Column()
+  verification_status: string;
+
+  @Column()
+  verification_remarks: string;
+
   @CreateDateColumn()
   created_at: Date;
 

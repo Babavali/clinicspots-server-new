@@ -22,6 +22,7 @@ import { User } from "../entity/user.entity";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
+import s from "connect-redis";
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
@@ -417,12 +418,14 @@ export default class QuestionAnswerService {
   ) {
     try {
       let result: {
+        category: string;
         label: string;
         questions_count: number;
         hub_page_link: string;
         hub_page_links: {};
         questions: {}[];
       } = {
+        category: category?.name || "",
         label: `Questions & Answers ${
           category?.name ? 'on "' + category.name + '"' : ""
         }`,
