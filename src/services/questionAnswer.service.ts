@@ -22,7 +22,7 @@ import { User } from "../entity/user.entity";
 import { VIEWS_TYPE } from "../utils/enums/viewsType.enum";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { QuestionTranslation } from "../entity/questionPageTranslation.entity";
-import s from "connect-redis";
+
 export default class QuestionAnswerService {
   protected questionAnswerRepo = container.cradle.quesAnsRepository;
   protected categoryRepo = container.cradle.categoryRepo;
