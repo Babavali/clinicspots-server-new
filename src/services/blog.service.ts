@@ -129,7 +129,7 @@ class BlogService {
                       alt_text: `Medical Reviewer's Display Picture`,
                     },
               },
-              categories: _.map(blog.category, "name"),
+              categories: blog.category,
               created_at: formatDate(new Date(blog.created_at)),
               updated_at: formatDate(new Date(blog.updated_at)),
               views_count: viewCount?.view_count || 0,
