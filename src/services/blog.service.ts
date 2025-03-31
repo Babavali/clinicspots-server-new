@@ -393,6 +393,8 @@ class BlogService {
           //     lang_code
           //   );
 
+          // commented code
+
           //   if (translatedBlog?.translation) {
           //     blogPage.title = translatedBlog.translation.title;
           //     blogPage.description = translatedBlog.translation.description;
