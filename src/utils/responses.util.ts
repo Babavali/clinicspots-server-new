@@ -12,6 +12,7 @@ export function sendResponse(
   },
   responseOptions: { statusCode: number }
 ) {
+  if (res.headersSent) return;
   return res.status(responseOptions.statusCode).json({
     success: responseObj?.success,
     data: responseObj?.data,
@@ -27,6 +28,8 @@ export async function sendExceptionResponse(
   res: Response,
   error: Error
 ) {
+  if (res.headersSent) return;
+  
   let data: any;
   let errorCode = "E_INTERNAL_ERROR";
   let responseStatusCode = ResponseStatus.INTERNAL_SERVER_ERROR;
@@ -47,6 +50,7 @@ export async function sendExceptionResponse(
   if ((error as BaseException).logException)
     logger.error(JSON.stringify({ url: req?.siteUrl, data, exceptionStack }));
 
+  if (res.headersSent) return;
   return res.status(responseStatusCode).json({
     success: false,
     data,
