@@ -129,7 +129,8 @@ class BlogService {
                       alt_text: `Medical Reviewer's Display Picture`,
                     },
               },
-              categories: blog.category,
+              // categories: blog.category,
+              categories: _.map(blog.category, "name"),
               created_at: formatDate(new Date(blog.created_at)),
               updated_at: formatDate(new Date(blog.updated_at)),
               views_count: viewCount?.view_count || 0,
@@ -190,22 +191,23 @@ class BlogService {
     try {
       let result;
       const blog = await this.slugRepo.getEntityBySlug(blogSlug);
-      if (
-        ["ar", "de", "ru", "tr", "bn", "hi", "fr", "te", "ta", "es"].includes(
-          lang_code
-        )
-      ) {
+      
+      // Check for translations first
+      if (["ar", "de", "ru", "tr", "bn", "hi", "fr", "te", "ta", "es"].includes(lang_code)) {
         const translation = await this.blogRepo.getTranslatedBlogById(
           blog?.sluggable_id,
           lang_code
         );
-        result = translation?.translation;
-        if (result) {
+        if (translation?.translation) {
+          result = translation.translation;
           result.is_translated = true;
           result.canonical_url = getCanonicalUrl(xPublicUrl, lang_code);
         }
       }
+
+      // If no translation found, proceed with original content
       if (!result) {
+        // Update view count if blog exists
         if (blog) {
           await this.utilityService.updateViewCountInRedisCache(
             blog.sluggable_id,
@@ -215,115 +217,78 @@ class BlogService {
           );
         }
 
-        const cacheResults = await redisClient.get(
-          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`
-        );
+        // Check cache
+        const cacheKey = `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`;
+        const cacheResults = await redisClient.get(cacheKey);
 
         if (cacheResults) {
           logCacheHit(ENTITY.BLOG, this.blogPage.name);
-
-          return JSON.parse(cacheResults);
+          result = JSON.parse(cacheResults);
         } else {
           logCacheMiss(ENTITY.BLOG, this.blogPage.name);
 
           let blog = await this.blogRepo.getBlogBySlug(blogSlug);
-          /**
-           * If Blog not found then maybe it's deleted and redirected
-           * to another Page. So, we will find into custom pages table
-           */
+          
+          // Try to find redirected blog if not found
           if (!blog?.id && customPage?.id) {
-            blog = await this.blogRepo.getRedirectedBlogByCustomPage(
-              customPage.id
-            );
+            blog = await this.blogRepo.getRedirectedBlogByCustomPage(customPage.id);
           }
 
-          /**
-           * If we neither find blog in blogs nor in custom pages
-           */
+          // Throw if blog not found
           if (!blog?.id) {
             throw new NotFound({ message: "Page not found" });
           }
+
+          // Process blog data
           blog.slug = blogSlug;
-          blog.banner_name = (
-            await this.utilityRepo.getMediaByEntity(
-              blog.id,
-              "Blog",
-              "blog_banner"
-            )
-          )?.media;
-          blog.doctor.doctor_image = (
-            await this.utilityRepo.getMediaByEntity(
-              blog.doctor.id,
-              "Doctor",
-              "display_picture"
-            )
-          )?.media;
+          blog.banner_name = (await this.utilityRepo.getMediaByEntity(blog.id, "Blog", "blog_banner"))?.media;
+          
+          // Add null check for blog.doctor
+          if (blog.doctor?.id) {
+            blog.doctor.doctor_image = (await this.utilityRepo.getMediaByEntity(blog.doctor.id, "Doctor", "display_picture"))?.media;
+          }
+          
           blog.tag = (await this.blogRepo.getBlogTags(blog.id))?.tag;
-          blog.author = (
-            await this.blogRepo.getBlogAuthor(blog.author_id)
-          )?.author;
+          blog.author = (await this.blogRepo.getBlogAuthor(blog.author_id))?.author;
+
+          // Process categories
           blog.categories = _.uniqBy(
-            blog?.categories,
+            blog?.categories || [],
             (obj: { name: string; slug: string; id: number }) => obj.name
-          ).map((category) => {
-            return {
-              id: category.id,
-              name: category.name,
-              slug: category.slug,
-            };
-          });
-          blog.categories = blog.categories?.filter(
-            (category: { id: number }) => category.id !== null
-          );
+          ).map(category => ({
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+          })).filter((category: { id: number }) => category.id !== null);
+
           blog.category_ids = _.map(blog.categories, "id");
 
-          // Convert blog.tag to an array and filter out null entries
-          blog.tag = (Array.isArray(blog?.tag) ? blog.tag : []).filter(
-            (tag) => tag?.tag_id !== null
-          );
-
-          // Apply _.uniqBy to get unique tags by tag name
+          // Process tags
           blog.tag = _.uniqBy(
-            blog?.tag || [],
-            (obj: { id: number; tag: string; type: string; tag_id: number }) =>
-              obj?.tag
+            (Array.isArray(blog?.tag) ? blog.tag : []).filter(tag => tag?.tag_id !== null),
+            (obj: { id: number; tag: string; type: string; tag_id: number }) => obj?.tag
           )
-            .map((tag) => {
-              // Check if tag is an object before accessing its properties
-              if (typeof tag === "object") {
-                // Return a modified tag object without the 'tag_id' property
-                return {
-                  id: tag.id,
-                  tag: tag.tag,
-                  type: tag.type,
-                };
-              }
-              // Return null if the tag is not valid
-              return null;
-            })
-            .filter((tag) => tag !== null); // Filter out null entries
+            .map(tag => typeof tag === "object" ? {
+              id: tag.id,
+              tag: tag.tag,
+              type: tag.type,
+            } : null)
+            .filter(tag => tag !== null);
 
-          if (typeof blog?.doctor === "object") {
+          // Process doctor educations
+          if (blog.doctor?.id) {
             blog.doctor.educations = _.uniqBy(
-              blog.doctor?.educations || [], // Ensure educations is an array
-              (obj: {
-                college: string;
-                course: string;
-                graduation_year: string;
-              }) => obj.course
+              blog.doctor?.educations || [],
+              (obj: { college: string; course: string; graduation_year: string }) => obj.course
             );
 
-            // Iterate over educations to convert graduation_year to number
             for (const education of blog.doctor?.educations || []) {
-              // Check if education is an object before accessing its properties
               if (typeof education === "object" && education.graduation_year) {
-                // Convert graduation_year to number
-                education.graduation_year = convertYearToNumber(
-                  education.graduation_year
-                );
+                education.graduation_year = convertYearToNumber(education.graduation_year);
               }
             }
           }
+
           const blogPage = {
             id: blog.id,
             name: blog.name,
@@ -337,68 +302,35 @@ class BlogService {
               alt_text: `Blog Banner Image`,
             },
             author: {
-              full_name:
-                `${blog?.author?.first_name} ${blog?.author?.last_name}`.trim(),
+              full_name: `${blog?.author?.first_name} ${blog?.author?.last_name}`.trim(),
               title: blog?.author?.title,
             },
-            medical_reviewer: {
-              full_name: blog?.doctor?.first_name
-                ? `${blog?.doctor?.first_name} ${blog?.doctor?.last_name}`.trim()
-                : null,
-              url: blog?.doctor?.slug ? `/doctor/${blog?.doctor?.slug}` : null,
-              educations:
-                blog?.doctor?.educations?.length &&
-                blog.doctor.educations.length > 0
-                  ? blog.doctor.educations[0].course ||
-                    blog.doctor.educations[0].college ||
-                    blog.doctor.educations[0].year
-                    ? blog.doctor.educations
-                    : []
-                  : [],
-              display_picture: blog?.doctor?.doctor_image
+            medical_reviewer: blog.doctor?.id ? {
+              full_name: blog.doctor.first_name ? `${blog.doctor.first_name} ${blog.doctor.last_name}`.trim() : null,
+              url: blog.doctor.slug ? `/doctor/${blog.doctor.slug}` : null,
+              educations: blog.doctor.educations?.length && blog.doctor.educations.length > 0
+                ? blog.doctor.educations[0].course || blog.doctor.educations[0].college || blog.doctor.educations[0].year
+                  ? blog.doctor.educations
+                  : []
+                : [],
+              display_picture: blog.doctor.doctor_image
                 ? {
-                    url: getImageUrl(
-                      blog.doctor.doctor_image,
-                      "doctor_profile",
-                      deviceType
-                    ),
-                    alt_text: `${blog?.doctor?.first_name}'s image`,
+                    url: getImageUrl(blog.doctor.doctor_image, "doctor_profile", deviceType),
+                    alt_text: `${blog.doctor.first_name}'s image`,
                   }
                 : {
                     url: null,
                     alt_text: `Medical Reviewer's Display Picture`,
                   },
-              bio: await this.docService.getDoctorBioById(blog?.doctor_id),
-            },
+              bio: await this.docService.getDoctorBioById(blog.doctor.id),
+            } : null,
             last_edit: formatDate(new Date(blog.updated_at)),
-            published_on:
-              blog.published_on !== null
-                ? formatDate(new Date(blog.published_on))
-                : formatDate(new Date(blog.created_at)),
+            published_on: blog.published_on !== null
+              ? formatDate(new Date(blog.published_on))
+              : formatDate(new Date(blog.created_at)),
             category: _.map(blog.categories, "name"),
-            views_count:
-              (
-                await this.utilityRepo.getViewCount(
-                  blog.id,
-                  ENTITY.BLOG,
-                  VIEWS_TYPE.VIEW,
-                  null
-                )
-              ).view_count || 0,
+            views_count: (await this.utilityRepo.getViewCount(blog.id, ENTITY.BLOG, VIEWS_TYPE.VIEW, null)).view_count || 0,
           };
-
-          // if (lang_code !== "en") {
-          //   const translatedBlog = await this.blogRepo.getTranslatedBlogById(
-          //     blog.id,
-          //     lang_code
-          //   );
-
-          //   if (translatedBlog?.translation) {
-          //     blogPage.title = translatedBlog.translation.title;
-          //     blogPage.description = translatedBlog.translation.description;
-          //     blogPage.body = translatedBlog.translation.body;
-          //   }
-          // }
 
           const internalLinkings = await Promise.all([
             this.getHospitalLinks(blog?.category_ids),
@@ -407,12 +339,8 @@ class BlogService {
 
           result = {
             blog: blogPage,
-            title: customPage?.meta_data?.title
-              ? customPage.meta_data.title
-              : customPage?.title,
-            description: customPage?.meta_data?.description
-              ? customPage.meta_data.description
-              : customPage?.description,
+            title: customPage?.meta_data?.title ? customPage.meta_data.title : customPage?.title,
+            description: customPage?.meta_data?.description ? customPage.meta_data.description : customPage?.description,
             breadcrumbs: {
               Home: "/",
               Blogs: "/blog",
@@ -430,27 +358,18 @@ class BlogService {
             parent_child_blogs: await this.getParentChildBlogs(blog),
             related_faqs: await this.getRelatedFaqs(blog),
             related_questions: await this.getRelatedQuestions(blog),
-            related_cost_pages: await this.getRelatedCostPages(
-              blog?.category_ids
-            ),
+            related_cost_pages: await this.getRelatedCostPages(blog?.category_ids),
             internal_linkings: internalLinkings,
             is_translated: await this.getIsBlogTranslated(blog?.id),
           };
-        }
-        await redisClient.set(
-          `${REDIS_KEYS.BLOG_PAGE}:${ASSISTED_KEYS.BLOG_SLUG}#${blogSlug}:${ASSISTED_KEYS.BLOG_LANG}#${lang_code}`,
-          JSON.stringify(result),
-          {
+
+          // Cache the result
+          await redisClient.set(cacheKey, JSON.stringify(result), {
             EX: EXPIRY.ONE_DAY,
-          }
-        );
-        // if ((await this.getIsBlogTranslated(result.blog.id)) === false) {
-        //   await this.utilityService.insertUrlToTranslateInRedisCache(
-        //     xPublicUrl,
-        //     ENTITY.BLOG
-        //   );
-        // }
+          });
+        }
       }
+
       return result;
     } catch (err) {
       throw err;
