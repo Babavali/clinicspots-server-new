@@ -20,6 +20,10 @@ class FacilityController {
 
   async listing(req: CustomRequest, res: Response) {
     try {
+      if (res.headersSent) {
+        return;
+      }
+
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 10,
@@ -47,12 +51,19 @@ class FacilityController {
         req.query?.lang_code as string
       );
 
+      if (res.headersSent) {
+        return;
+      }
+
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
+      if (res.headersSent) {
+        return;
+      }
       return sendExceptionResponse(req, res, err);
     }
   }
