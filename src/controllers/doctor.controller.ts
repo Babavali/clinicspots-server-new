@@ -197,23 +197,19 @@ async getDoctorSlugs(req: Request, res: Response) {
         );
 
         if (!doctorDetails || !doctorDetails.doctor) {
-            console.warn("Doctor details not found for slug:", req.params?.doctor_slug);
             return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
         }
 
-        let doctorArea = doctorDetails?.facilities?.[0]?.city?.name;
-        if (!doctorArea) {
-            console.warn("Doctor area not found; trying with the first area from the doctor's areas...");
-            doctorArea = doctorDetails?.doctor?.city?.name;
-        }
+        // Try to get doctor's area from various sources
+        const doctorArea = doctorDetails?.facilities?.[0]?.city?.name || 
+                         doctorDetails?.doctor?.city?.name;
+
         const doctorSpecialization =
             doctorDetails?.doctor?.specializations?.[0]?.slug ||
             doctorDetails?.doctor?.specializations?.[0]?.name;
 
         let similarDoctors = [];
         if (doctorArea && doctorSpecialization) {
-            console.log("Fetching similar doctors using the listing method...");
-            
             // Create a new request object for similar doctors
             const similarDoctorsReq = {
                 ...req,
@@ -244,8 +240,6 @@ async getDoctorSlugs(req: Request, res: Response) {
 
             // Call the listing method with the new request/response objects
             await this.listing(similarDoctorsReq as unknown as CustomRequest, similarDoctorsRes);
-        } else {
-            console.warn("Doctor area or specialization is missing; skipping similar doctors fetch.");
         }
 
         const response = {
@@ -256,7 +250,6 @@ async getDoctorSlugs(req: Request, res: Response) {
 
         return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
     } catch (err: any) {
-        console.error("Error in getDoctorBySlug:", err);
         return sendExceptionResponse(req, res, err);
     }
 }
