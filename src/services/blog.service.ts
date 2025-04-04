@@ -721,8 +721,6 @@ class BlogService {
     }
   }
 
-  //comment
-
   async getRelatedQuestions(blog: {
     category_ids: number[];
     tags: { tag_id: number; tag: string; type: string; id: number }[];
