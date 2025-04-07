@@ -26,7 +26,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
           `https://newapi.clinicspots.com/api/site/doctors${url}?page=${j}`,
           {
             headers: {
-              "X-PUBLIC-URL": `https://www.clinicspots.com${url}`,
+              "X-PUBLIC-URL": url.startsWith('http') ? url : `https://www.clinicspots.com${url}`,
             },
           }
         )
