@@ -112,7 +112,8 @@ class DoctorController {
       );
 
       // Check if this is a mock response (used for similar doctors)
-      if (res && typeof res.json === 'function' && !res.headersSent) {
+      // Mock responses will have our custom json function
+      if (res.json && typeof res.json === 'function' && res.json.toString().includes('similarDoctors')) {
         return res.json({ success: true, data: result });
       }
 
@@ -125,7 +126,7 @@ class DoctorController {
       );
     } catch (err: any) {
       // Check if this is a mock response
-      if (res && typeof res.json === 'function' && !res.headersSent) {
+      if (res.json && typeof res.json === 'function' && res.json.toString().includes('similarDoctors')) {
         return res.json({ success: false, data: err.message });
       }
 
@@ -240,9 +241,11 @@ async getDoctorSlugs(req: Request, res: Response) {
                     if (data?.success && data?.data) {
                         similarDoctors = data.data.doctors || [];
                     }
+                    return similarDoctorsRes;
                 },
                 status: () => similarDoctorsRes,
                 headersSent: false,
+                isMockResponse: true
             } as unknown as Response;
 
             // Call the listing method with the new request/response objects
