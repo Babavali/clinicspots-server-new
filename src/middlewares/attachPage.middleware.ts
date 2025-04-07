@@ -27,7 +27,7 @@ export default async function (
         // Remove any duplicate protocol+domain combinations
         const cleanUrl = publicUrl.replace(/https?:\/\/[^\/]+(https?:\/\/[^\/]+)/, '$1');
         const urlComponents = new URL(cleanUrl);
-        Logger.info(`URL requesting => ${cleanUrl}`);
+        // Logger.info(`URL requesting => ${cleanUrl}`);
         
         /** Fetching only page query parameter */
         if (urlComponents?.pathname.endsWith("/")) {
