@@ -465,13 +465,14 @@ class DoctorRepository {
                     'calling_number', COALESCE(fphone.phone, facility.emergency_number, ''),
                     'google_map_link', COALESCE(facility.google_map_link, '')
                   ),
-                  NULL
+                  JSON_OBJECT()
                 )
               ), '[]') AS facilities`,
               // "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               // "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
               // "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
               `COALESCE(JSON_ARRAYAGG(
+                DISTINCT 
                 IF(docEducation.course IS NOT NULL,
                   docEducation.course,
                   NULL
@@ -931,10 +932,11 @@ class DoctorRepository {
                         'calling_number', COALESCE(fphone.phone, facility.emergency_number, ''),
                         'google_map_link', COALESCE(facility.google_map_link, '')
                       ),
-                      NULL
+                      JSON_OBJECT()
                     )
                   ), '[]') AS facilities`,
                   `COALESCE(JSON_ARRAYAGG(
+                    DISTINCT 
                     IF(docEducation.course IS NOT NULL,
                       docEducation.course,
                       NULL

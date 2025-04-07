@@ -14,7 +14,7 @@ setImmediate(() => {
 });
 
 const RedisClient = redis.createClient({
-  url: `redis://${config.redis.host}:${config.redis.port}`,
+  url: `rediss://${config.redis.host}:${config.redis.port}`,
 });
 
 RedisClient.connect();
@@ -26,7 +26,7 @@ export const redisClient = RedisClient;
 
 // ✅ Separate Redis client for subscriptions
 const RedisSubscriber = redis.createClient({
-  url: `redis://${config.redis.host}:${config.redis.port}`,
+  url: `rediss://${config.redis.host}:${config.redis.port}`,
 });
 
 RedisSubscriber.connect();
