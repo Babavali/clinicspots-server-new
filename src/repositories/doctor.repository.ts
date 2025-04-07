@@ -885,10 +885,10 @@ class DoctorRepository {
                   "city.name AS city_name",
                   "doctor.start_year AS start_year",
                   "media.name AS media",
-                  "COALESCE(docSlug.slug, '') AS doctorSlug",
+                  "docSlug.slug AS doctorSlug",
                   "doctor.verified_at AS verified_at",
                   `COALESCE(JSON_ARRAYAGG(
-                    CASE WHEN facility.id IS NOT NULL THEN 
+                    IF(facility.id IS NOT NULL,
                       JSON_OBJECT(
                         'id', facility.id,
                         'status_id', facility.status_id,
@@ -903,16 +903,16 @@ class DoctorRepository {
                         'on_call', docVisit.on_call,
                         'visiting_hours', docVisit.visiting_hours,
                         'city_name', COALESCE(city.name, ''),
-                        'calling_number', fphone.phone,
+                        'calling_number', COALESCE(fphone.phone, facility.emergency_number),
                         'google_map_link', facility.google_map_link
-                      )
-                    END
-                  ), '[]') AS facilities`,
+                      ),
+                      NULL
+                    )), '[]') AS facilities`,
                   `COALESCE(JSON_ARRAYAGG(
-                    CASE WHEN doctor_education.course IS NOT NULL 
-                      THEN doctor_education.course 
-                    END
-                  ), '[]') AS educationsArr`
+                    IF(docEducation.course IS NOT NULL,
+                      docEducation.course,
+                      NULL
+                    )), '[]') AS educationsArr`
                 ])
                 .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
                 .leftJoin(
@@ -921,25 +921,29 @@ class DoctorRepository {
                   "media.entity_id = doctor.id AND media.entity_type = :type",
                   { type: REVIEW_ENTITY_TYPE.DOCTOR }
                 )
-                .leftJoin(
-                  Slug,
+                .innerJoin(
+                  "doctor.slug",
                   "docSlug",
-                  "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
+                  "docSlug.sluggable_type = 'Doctor'"
                 )
                 .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
-                .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
+                .leftJoin(
+                  Facility,
+                  "facility",
+                  "docVisit.facility_id = facility.id"
+                )
                 .leftJoin(
                   FacilityPhone,
                   "fphone",
                   "fphone.facility_id = facility.id"
                 )
                 .leftJoin(
-                  Slug,
+                  "facility.slug",
                   "facilitySlug",
-                  "facilitySlug.sluggable_id = facility.id AND facilitySlug.sluggable_type = 'Facility'"
+                  "facilitySlug.sluggable_type = 'Facility'"
                 )
                 .leftJoin(City, "city", "city.id = facility.city_id")
-                .leftJoin("doctor.doctor_education", "doctor_education")
+                .leftJoin("doctor.doctor_education", "docEducation")
                 .where("doctor.id = :doctorId", {
                   doctorId: ResultedDoctorIds[i],
                 })
