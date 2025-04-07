@@ -4,6 +4,7 @@ import { AppDataSource } from "../loaders/dataSource";
 import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 const utilityService = container.cradle.utilityService;
+
 export default async function (
   req: Request,
   _res: Response,
@@ -49,49 +50,38 @@ export default async function (
               )
             : urlComponents.pathname;
 
-        const page = await AppDataSource.createQueryBuilder()
-          .select("pages")
-          .from(Page, "pages")
-          .where("pages.url IN (:...url)", {
-            url: [
-              OriginalURL,
-              urlComponents.pathname,
-              `${urlComponents.pathname}/`,
-            ],
-          })
-          .getOne();
+        try {
+          const page = await AppDataSource.createQueryBuilder()
+            .select("pages")
+            .from(Page, "pages")
+            .where("pages.url IN (:...url)", {
+              url: [
+                OriginalURL,
+                urlComponents.pathname,
+                `${urlComponents.pathname}/`,
+              ],
+            })
+            .getOne();
 
-        utilityService.parseJSONFields(page);
+          utilityService.parseJSONFields(page);
 
-        // let translatedPage;
-        // if (req.query?.lang_code && page?.id) {
-        //   translatedPage = await AppDataSource.createQueryBuilder()
-        //     .select("translations")
-        //     .from(Translation, "translations")
-        //     .where(
-        //       "translations.translatable_id = :pageId AND translations.translatable_type = 'Page' AND language_code = :langCode",
-        //       { langCode: req.query?.lang_code, pageId: page.id }
-        //     )
-        //     .getOne();
-
-        //   utilityService.parseJSONFields(translatedPage);
-        // }
-
-        // if (translatedPage && page) {
-        //   //@ts-ignore
-        //   page.meta_data = translatedPage.translation;
-        // }
-        //@ts-ignore
-        req.page = page;
-        //@ts-ignore
-        req.siteUrl = req.header("X-PUBLIC-URL");
+          //@ts-ignore
+          req.page = page;
+          //@ts-ignore
+          req.siteUrl = req.header("X-PUBLIC-URL");
+        } catch (dbError) {
+          Logger.error("Error fetching page from database:", dbError);
+          throw dbError;
+        }
       }
     } else {
       Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
     }
 
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    if (!_res.headersSent) {
+      return next(error);
+    }
   }
 }

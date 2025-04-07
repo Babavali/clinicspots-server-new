@@ -42,7 +42,7 @@ export default class EmailService {
 
     try {
       const info = await this.transporter.sendMail(mailOptions);
-      console.log("Mail sent");
+      // console.log("Mail sent");
       return { info: this.infoDTO(info) };
     } catch (error: any) {
       throw error;

@@ -18,7 +18,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting URL: ", url);
+    // console.log("Requesting URL: ", url);
     let doctorListingPage;
     for (let j = 1; j <= 5; j++) {
       let singleDoctorListing = (
@@ -67,7 +67,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
         const doctorListing = _.cloneDeep(doctorListingPage);
         doctorListing.doctors.data = await Promise.all(
           doctorListing.doctors.data.map(async (doctor) => {
-            console.log(doctor.full_name);
+            // console.log(doctor.full_name);
             doctor.full_name = `${docKeyword[code]} ${(
               await translationRequest({
                 body: doctor.full_name
@@ -77,7 +77,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
                 code: code,
               })
             ).replace(/-/g, " ")}`;
-            console.log(doctor.full_name);
+            // console.log(doctor.full_name);
             if (doctor.text_info) {
               doctor.text_info = await translationRequest({
                 body: doctor.text_info,
@@ -288,7 +288,7 @@ export async function translateDoctorListing(url: string, retryCount = 0) {
           created_at: new Date(),
           updated_at: new Date(),
         });
-        console.log(`${code}:${url}`);
+        // console.log(`${code}:${url}`);
       }
     }
   } catch (error: any) {

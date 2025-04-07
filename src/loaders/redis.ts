@@ -74,7 +74,7 @@ RedisSubscriber.subscribe("doctorUpdates", async (message) => {
     });
 
     // Log cache deletion keys
-    console.log("🗑 Cache keys to delete:", cacheKeysToDelete);
+    // console.log("🗑 Cache keys to delete:", cacheKeysToDelete);
 
     // Execute cache deletion
     for (const key of cacheKeysToDelete) {

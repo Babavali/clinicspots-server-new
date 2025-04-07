@@ -18,7 +18,7 @@ export async function translateFacilityListing(url, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting URL: ", url);
+    // console.log("Requesting URL: ", url);
     let facilityListingPage;
     for (let j = 1; j <= 5; j++) {
       let singleFacilityListing = (
@@ -262,7 +262,7 @@ export async function translateFacilityListing(url, retryCount = 0) {
           created_at: new Date(),
           updated_at: new Date(),
         });
-        console.log(`${code}:${url}`);
+        // console.log(`${code}:${url}`);
       }
     }
   } catch (error: any) {

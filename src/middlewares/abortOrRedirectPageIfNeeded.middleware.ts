@@ -8,6 +8,10 @@ export default async function (
   next: NextFunction
 ) {
   try {
+    if (res.headersSent) {
+      return;
+    }
+
     const Page = req.page;
 
     if (Page && Page.is_active !== 1) {
@@ -24,7 +28,7 @@ export default async function (
         "https://clinicspots.com" + Page.redirect_url
       );
 
-      res.status(200).json({
+      return res.status(200).json({
         redirect: true,
         redirect_url_path: UrlComponents.pathname,
         redirect_url_query: UrlComponents.search,
@@ -34,6 +38,8 @@ export default async function (
 
     next();
   } catch (error) {
-    next(error);
+    if (!res.headersSent) {
+      next(error);
+    }
   }
 }

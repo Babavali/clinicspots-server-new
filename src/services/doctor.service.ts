@@ -959,7 +959,7 @@ class DoctorService {
     area?: GetAreaEntity
   ): Promise<{ label: string; links: {} }> {
     try {
-      console.log(area);
+      // console.log(area);
 
       let result: { label: string; links: {} } = {
         label: "",
@@ -2489,20 +2489,20 @@ class DoctorService {
 
   async fetchSlugsForDoctor(doctorId: number): Promise<{ facilityIds: number[]; facilitySlugs: string[]; doctorSlug: string | null }> {
     try {
-      console.log(`🔍 Fetching slugs for Doctor ID: ${doctorId}`);
+      // console.log(`🔍 Fetching slugs for Doctor ID: ${doctorId}`);
 
       
       const doctorVisits = await this.doctorRepo.getDoctorVisits(doctorId);
       const facilityIds = doctorVisits.map(visit => visit.facility_id).filter(id => id); 
   
-      console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
+      // console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
 
       let facilitySlugs: string[] = [];
       if (facilityIds.length > 0) {
         
         const slugs = await this.doctorRepo.getSlugsByFacilityIds(facilityIds);
         facilitySlugs = slugs.map(slugObj => slugObj.slug).filter(slug => slug); 
-        console.log(`🏥 Facility Slugs for doctor ${doctorId}:`, facilitySlugs);
+        // console.log(`🏥 Facility Slugs for doctor ${doctorId}:`, facilitySlugs);
       } else {
         console.warn(`⚠️ No valid facility IDs found for doctor ${doctorId}.`);
       }
@@ -2510,7 +2510,7 @@ class DoctorService {
       const doctorSlugResult = await this.doctorRepo.getDoctorSlug(doctorId);
       const doctorSlug = doctorSlugResult.length > 0 ? doctorSlugResult[0].slug : null;
 
-      console.log(`🩺 Doctor Slug for doctor ${doctorId}:`, doctorSlug);
+      // console.log(`🩺 Doctor Slug for doctor ${doctorId}:`, doctorSlug);
 
       return { facilityIds, facilitySlugs, doctorSlug };
     } catch (error) {

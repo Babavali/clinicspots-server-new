@@ -19,7 +19,7 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting URL :", costPageUrl);
+    // console.log("Requesting URL :", costPageUrl);
     let costPageResponse = (
       await axios.get(`https://newapi.clinicspots.com/api/site${costPageUrl}`, {
         headers: {
@@ -358,7 +358,7 @@ export async function translateCostPage(costPageUrl: any, retryCount = 0) {
           created_at: new Date(),
           updated_at: new Date(),
         });
-        console.log(`${code}:${costPage.id}`);
+        // console.log(`${code}:${costPage.id}`);
       }
     }
   } catch (error: any) {
