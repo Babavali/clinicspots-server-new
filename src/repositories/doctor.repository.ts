@@ -935,13 +935,14 @@ class DoctorRepository {
                       JSON_OBJECT()
                     )
                   ), '[]') AS facilities`,
-                  `COALESCE(JSON_ARRAYAGG(
-                    DISTINCT 
-                    IF(docEducation.course IS NOT NULL,
-                      docEducation.course,
-                      NULL
-                    )
-                  ), '[]') AS educationsArr`
+                  `COALESCE(
+                    JSON_ARRAYAGG(
+                      IF(docEducation.course IS NOT NULL,
+                        docEducation.course,
+                        NULL
+                      )
+                    ), '[]'
+                  ) AS educationsArr`
                 ])
                 .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
                 .leftJoin(
