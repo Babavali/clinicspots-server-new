@@ -1863,6 +1863,9 @@ class DoctorService {
     if (length === 0) {
       return "nofollow, noindex";
     }
+    if (length && length < 5) {
+      return "follow, noindex";
+    }
 
     return "follow, index";
   }
