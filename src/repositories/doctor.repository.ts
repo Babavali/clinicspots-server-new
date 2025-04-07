@@ -885,11 +885,34 @@ class DoctorRepository {
                   "city.name AS city_name",
                   "doctor.start_year AS start_year",
                   "media.name AS media",
-                  "docSlug.slug AS doctorSlug",
+                  "COALESCE(docSlug.slug, '') AS doctorSlug",
                   "doctor.verified_at AS verified_at",
-                  // Fix JSON_ARRAYAGG to be compatible with MySQL 8 and add proper joins
-                  "COALESCE(JSON_ARRAYAGG(CASE WHEN facility.id IS NOT NULL THEN JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name, 'calling_number', fphone.phone, 'google_map_link', facility.google_map_link) END), '[]') AS facilities",
-                  "COALESCE(JSON_ARRAYAGG(CASE WHEN doctor_education.course IS NOT NULL THEN doctor_education.course END), '[]') AS educationsArr"
+                  `COALESCE(JSON_ARRAYAGG(
+                    CASE WHEN facility.id IS NOT NULL THEN 
+                      JSON_OBJECT(
+                        'id', facility.id,
+                        'status_id', facility.status_id,
+                        'name', facility.name,
+                        'type', facility.type,
+                        'slug', COALESCE(facilitySlug.slug, ''),
+                        'area_id', facility.area_id,
+                        'city_id', facility.city_id,
+                        'latitude', facility.latitude,
+                        'longitude', facility.longitude,
+                        'fee', docVisit.fee,
+                        'on_call', docVisit.on_call,
+                        'visiting_hours', docVisit.visiting_hours,
+                        'city_name', COALESCE(city.name, ''),
+                        'calling_number', fphone.phone,
+                        'google_map_link', facility.google_map_link
+                      )
+                    END
+                  ), '[]') AS facilities`,
+                  `COALESCE(JSON_ARRAYAGG(
+                    CASE WHEN doctor_education.course IS NOT NULL 
+                      THEN doctor_education.course 
+                    END
+                  ), '[]') AS educationsArr`
                 ])
                 .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
                 .leftJoin(
@@ -898,10 +921,10 @@ class DoctorRepository {
                   "media.entity_id = doctor.id AND media.entity_type = :type",
                   { type: REVIEW_ENTITY_TYPE.DOCTOR }
                 )
-                .innerJoin(
-                  "doctor.slug",
+                .leftJoin(
+                  Slug,
                   "docSlug",
-                  "docSlug.sluggable_type = 'Doctor'"
+                  "docSlug.sluggable_id = doctor.id AND docSlug.sluggable_type = 'Doctor'"
                 )
                 .leftJoin(DoctorVisit, "docVisit", "docVisit.doctor_id = doctor.id")
                 .leftJoin(Facility, "facility", "docVisit.facility_id = facility.id")
@@ -911,9 +934,9 @@ class DoctorRepository {
                   "fphone.facility_id = facility.id"
                 )
                 .leftJoin(
-                  "facility.slug",
+                  Slug,
                   "facilitySlug",
-                  "facilitySlug.sluggable_type = 'Facility'"
+                  "facilitySlug.sluggable_id = facility.id AND facilitySlug.sluggable_type = 'Facility'"
                 )
                 .leftJoin(City, "city", "city.id = facility.city_id")
                 .leftJoin("doctor.doctor_education", "doctor_education")
