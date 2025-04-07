@@ -31,8 +31,8 @@ export function getCanonicalUrl(
         const frontendPath = urlWithoutEndSlash.slice(0, indexOfPageString - 1);
         let finalUrl =
           langCode && langCode.length > 0 && langCode !== "en"
-            ? `${frontendHost}/${langCode}/${frontendPath}`
-            : `${frontendHost}/${frontendPath}`;
+            ? `${frontendHost}/${langCode}${frontendPath}`
+            : `${frontendHost}${frontendPath}`;
         if (pageOptionsDto?.page && pageOptionsDto.page > 1) {
           finalUrl += `?page=${pageOptionsDto.page}`;
         }
