@@ -446,11 +446,37 @@ class DoctorRepository {
               "docSlug.slug AS doctorSlug",
               "doctor.verified_at AS verified_at",
               //"JSON_ARRAYAGG(JSON_OBJECT('council_name', docRegistration.council_name, 'year_registered', docRegistration.year_registered, 'registration_number', docRegistration.registration_number))as registrations",
-              "COALESCE(JSON_ARRAYAGG(DISTINCT JSON_OBJECT('id', facility.id, 'status_id', facility.status_id, 'name', facility.name, 'type', facility.type, 'slug', facilitySlug.slug, 'area_id', facility.area_id, 'city_id', facility.city_id, 'latitude', facility.latitude, 'longitude', facility.longitude, 'fee', docVisit.fee, 'on_call', docVisit.on_call, 'visiting_hours', docVisit.visiting_hours, 'city_name', city.name, 'calling_number', fphone.phone, 'google_map_link', facility.google_map_link)) FILTER (WHERE facility.id IS NOT NULL), '[]') AS facilities",
+              `COALESCE(JSON_ARRAYAGG(
+                IF(facility.id IS NOT NULL,
+                  JSON_OBJECT(
+                    'id', facility.id,
+                    'status_id', facility.status_id,
+                    'name', facility.name,
+                    'type', facility.type,
+                    'slug', COALESCE(facilitySlug.slug, ''),
+                    'area_id', facility.area_id,
+                    'city_id', facility.city_id,
+                    'latitude', facility.latitude,
+                    'longitude', facility.longitude,
+                    'fee', docVisit.fee,
+                    'on_call', docVisit.on_call,
+                    'visiting_hours', docVisit.visiting_hours,
+                    'city_name', COALESCE(city.name, ''),
+                    'calling_number', COALESCE(fphone.phone, facility.emergency_number),
+                    'google_map_link', facility.google_map_link
+                  ),
+                  NULL
+                )
+              ), '[]') AS facilities`,
               // "JSON_ARRAYAGG(JSON_OBJECT('role', doctorExperience.role, 'organization', doctorExperience.organisation, 'started_at', doctorExperience.started_at, 'ended_at', doctorExperience.ended_at)) AS experience",
               // "JSON_ARRAYAGG(docEducation.course) AS educationsArr",
               // "JSON_ARRAYAGG(JSON_OBJECT('field_of_study',docEducation.field_of_study,'course',docEducation.course,'college',docEducation.college,'graduation_year',docEducation.graduation_year)) AS educations",
-              "COALESCE(JSON_ARRAYAGG(DISTINCT docEducation.course) FILTER (WHERE docEducation.course IS NOT NULL), '[]') AS educationsArr"
+              `COALESCE(JSON_ARRAYAGG(
+                IF(docEducation.course IS NOT NULL,
+                  docEducation.course,
+                  NULL
+                )
+              ), '[]') AS educationsArr`
             ])
             .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
             .leftJoin(
@@ -907,12 +933,14 @@ class DoctorRepository {
                         'google_map_link', facility.google_map_link
                       ),
                       NULL
-                    )), '[]') AS facilities`,
+                    )
+                  ), '[]') AS facilities`,
                   `COALESCE(JSON_ARRAYAGG(
                     IF(docEducation.course IS NOT NULL,
                       docEducation.course,
                       NULL
-                    )), '[]') AS educationsArr`
+                    )
+                  ), '[]') AS educationsArr`
                 ])
                 .leftJoin(DoctorPhone, "docPhone", "doctor.id = docPhone.doctor_id")
                 .leftJoin(
