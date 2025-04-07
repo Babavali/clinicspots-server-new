@@ -231,7 +231,7 @@ class FacilityService {
             : `${metaData.doctor_text} List of ${
                 metaData.facility_text
               } - ${doctorsNameArray.join(", ")}`,
-          robots: this.getRobotsOfFacilityDoctorListing(customPage),
+          robots: this.getRobotsOfFacilityDoctorListing(customPage,categorySlug),
           canonical_url: getCanonicalUrl(xPublicUrl, "", pageOptionsDto),
           page_heading: `${metaData.doctor_text} List of ${metaData?.facility_text}`,
           breadcrumbs: await this.getBreadCrumbsOfFacilityDoctorListing(
@@ -327,13 +327,16 @@ class FacilityService {
     }
   }
 
-  getRobotsOfFacilityDoctorListing(customPage: Page | undefined) {
+  getRobotsOfFacilityDoctorListing(customPage: Page | undefined,categorySlug: string) {
     try {
       if (process.env.NODE_ENV !== "production") {
         return "nofollow, noindex";
       }
       if (customPage?.meta_data?.robots) {
         return customPage.meta_data.robots;
+      }
+      if (categorySlug) {
+        return "follow, noindex";
       }
 
       return "follow, index";
