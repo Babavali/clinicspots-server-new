@@ -4930,6 +4930,29 @@ class DoctorService {
       }
     }
 
+  async getDoctorAnalyticsById(
+    doctorId: number,
+    filteringObj: FilteringObj,
+    pageOptionsDto: PageOptionsDto
+  ) {
+    try {
+      // Get the widget key for the doctor
+      const doctorWidgetKey = await this.doctorRepo.getDoctorUUIDKeyById(doctorId);
+      
+      if (!doctorWidgetKey || !doctorWidgetKey.widgetKey) {
+        throw new Error("Doctor widget key not found");
+      }
+
+      // Use the existing method with the widget key
+      return await this.getDoctorAnalytics(
+        doctorWidgetKey.widgetKey,
+        filteringObj,
+        pageOptionsDto
+      );
+    } catch (error: any) {
+      throw error;
+    }
+  }
 
 }
 
