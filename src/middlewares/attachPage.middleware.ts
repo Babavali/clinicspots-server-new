@@ -56,7 +56,8 @@ export default async function (
               )
             : urlComponents.pathname;
 
-        const page = await getQueryManager()
+        const manager = await getQueryManager();
+        const page = await manager
           .createQueryBuilder(Page, "pages")
           .select("pages")
           .where("pages.url IN (:...url)", {
