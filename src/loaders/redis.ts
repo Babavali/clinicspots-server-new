@@ -14,7 +14,7 @@ setImmediate(() => {
 });
 
 const RedisClient = redis.createClient({
-  url: `redis://${config.redis.host}:${config.redis.port}`,
+  url: `rediss://${config.redis.host}:${config.redis.port}`,
 });
 
 RedisClient.connect();
@@ -26,7 +26,7 @@ export const redisClient = RedisClient;
 
 // ✅ Separate Redis client for subscriptions
 const RedisSubscriber = redis.createClient({
-  url: `redis://${config.redis.host}:${config.redis.port}`,
+  url: `rediss://${config.redis.host}:${config.redis.port}`,
 });
 
 RedisSubscriber.connect();
@@ -74,7 +74,7 @@ RedisSubscriber.subscribe("doctorUpdates", async (message) => {
     });
 
     // Log cache deletion keys
-    console.log("🗑 Cache keys to delete:", cacheKeysToDelete);
+    // console.log("🗑 Cache keys to delete:", cacheKeysToDelete);
 
     // Execute cache deletion
     for (const key of cacheKeysToDelete) {

@@ -19,7 +19,7 @@ export async function translateDoctorProfile(url, retryCount = 0) {
       te: "డా",
       ta: "டாக்டர்",
     };
-    console.log("Requesting Profile:", url);
+    // console.log("Requesting Profile:", url);
     let doctorProfileResponse = (
       await axios.get(`https://newapi.clinicspots.com/api/site${url}`, {
         headers: {
@@ -304,7 +304,7 @@ export async function translateDoctorProfile(url, retryCount = 0) {
           created_at: new Date(),
           updated_at: new Date(),
         });
-        console.log(`${code}:${doctor.doctor.id}`);
+        // console.log(`${code}:${doctor.doctor.id}`);
       }
     }
   } catch (error: any) {

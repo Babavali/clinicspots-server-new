@@ -10,7 +10,7 @@ async function updateCustomPagesCache() {
 
   response.then(async (res) => {
     try {
-      console.log(res);
+      // console.log(res);
 
       if (res.Messages && res.Messages.length > 0) {
         // Process received messages
@@ -23,7 +23,7 @@ async function updateCustomPagesCache() {
           const messageAttributes = message.MessageAttributes;
           const body = JSON.parse(message.Body!);
           utilityService.parseJSONFields(body);
-          console.log(messageAttributes?.url?.StringValue || body?.url);
+          // console.log(messageAttributes?.url?.StringValue || body?.url);
 
           await updateCacheDataInRedis(
             messageAttributes?.url?.StringValue || body?.url

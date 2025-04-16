@@ -398,13 +398,9 @@ class DoctorService {
               full_name: doctor?.middle_name
                 ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name || ""}`.trim()
                 : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name || ""}`.trim(),
-              slug: doctor?.doctorSlug,
+              slug: doctor?.doctorSlug || '',
               city: { id: doctor?.city_id, name: doctor?.city_name },
-              url: `/doctor/${doctor?.doctorSlug}`,
-              //bio: null,
-              // registrations: doctor?.registrations[0]?.registration_number
-              //   ? doctor?.registrations
-              //   : [],
+              url: doctor?.doctorSlug ? `/doctor/${doctor?.doctorSlug}` : '#',
               text_info: doctor?.custom_page_meta?.text_info,
               // TODO (Cache and make it more optimize)
               auto_text_info: await this.getDoctorTextInfo(doctor),
@@ -419,11 +415,7 @@ class DoctorService {
               website: doctor?.website,
               display_picture: doctor?.media
                 ? {
-                    url: getImageUrl(
-                      doctor.media,
-                      "doctor_listing",
-                      deviceType
-                    ),
+                    url: getImageUrl(doctor.media, "doctor_listing", deviceType),
                     alt_text: `${doctor.first_name}'s logo`,
                   }
                 : {},
@@ -959,7 +951,7 @@ class DoctorService {
     area?: GetAreaEntity
   ): Promise<{ label: string; links: {} }> {
     try {
-      console.log(area);
+      // console.log(area);
 
       let result: { label: string; links: {} } = {
         label: "",
@@ -2492,20 +2484,20 @@ class DoctorService {
 
   async fetchSlugsForDoctor(doctorId: number): Promise<{ facilityIds: number[]; facilitySlugs: string[]; doctorSlug: string | null }> {
     try {
-      console.log(`🔍 Fetching slugs for Doctor ID: ${doctorId}`);
+      // console.log(`🔍 Fetching slugs for Doctor ID: ${doctorId}`);
 
       
       const doctorVisits = await this.doctorRepo.getDoctorVisits(doctorId);
       const facilityIds = doctorVisits.map(visit => visit.facility_id).filter(id => id); 
   
-      console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
+      // console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
 
       let facilitySlugs: string[] = [];
       if (facilityIds.length > 0) {
         
         const slugs = await this.doctorRepo.getSlugsByFacilityIds(facilityIds);
         facilitySlugs = slugs.map(slugObj => slugObj.slug).filter(slug => slug); 
-        console.log(`🏥 Facility Slugs for doctor ${doctorId}:`, facilitySlugs);
+        // console.log(`🏥 Facility Slugs for doctor ${doctorId}:`, facilitySlugs);
       } else {
         console.warn(`⚠️ No valid facility IDs found for doctor ${doctorId}.`);
       }
@@ -2513,7 +2505,7 @@ class DoctorService {
       const doctorSlugResult = await this.doctorRepo.getDoctorSlug(doctorId);
       const doctorSlug = doctorSlugResult.length > 0 ? doctorSlugResult[0].slug : null;
 
-      console.log(`🩺 Doctor Slug for doctor ${doctorId}:`, doctorSlug);
+      // console.log(`🩺 Doctor Slug for doctor ${doctorId}:`, doctorSlug);
 
       return { facilityIds, facilitySlugs, doctorSlug };
     } catch (error) {

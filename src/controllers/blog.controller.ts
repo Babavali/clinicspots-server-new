@@ -46,7 +46,6 @@ class BlogController {
   async blogListing(req: CustomRequest, res: Response) {
     try {
       if (res.headersSent) return;
-      
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 9,
@@ -72,20 +71,26 @@ class BlogController {
 
   async blogRss(req: CustomRequest, res: Response) {
     try {
+      if (res.headersSent) return;
+
       const result = await this.blogService.blogRss();
 
+      if (res.headersSent) return;
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
+      if (res.headersSent) return;
       return sendExceptionResponse(req, res, err);
     }
   }
 
   async getBlogsByCategory(req: CustomRequest, res: Response) {
     try {
+      if (res.headersSent) return;
+
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
         perPage: parseInt(req.query?.per_page as string, 10) || 9,
@@ -97,12 +102,14 @@ class BlogController {
         req.device.type
       );
 
+      if (res.headersSent) return;
       return sendResponse(
         res,
         { success: true, data: result },
         { statusCode: ResponseStatus.OK }
       );
     } catch (err: any) {
+      if (res.headersSent) return;
       return sendExceptionResponse(req, res, err);
     }
   }

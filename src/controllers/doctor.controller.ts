@@ -80,6 +80,8 @@ class DoctorController {
     res: Response
   ) {
     try {
+      if (res.headersSent) return;
+
       const filteringObj = attachFilter(req.query);
       const pageOptionsDto = new PageOptionsDto({
         page: parseInt(req.query?.page as string, 10) || 1,
@@ -111,11 +113,13 @@ class DoctorController {
       );
 
       // Check if this is a mock response (used for similar doctors)
-      if (res && typeof res.json === 'function' && !res.headersSent) {
+      // Mock responses will have our custom json function
+      if (res.json && typeof res.json === 'function' && res.json.toString().includes('similarDoctors')) {
         return res.json({ success: true, data: result });
       }
 
       // This is a real response, use sendResponse
+      if (res.headersSent) return;
       return sendResponse(
         res,
         { success: true, data: result },
@@ -123,11 +127,12 @@ class DoctorController {
       );
     } catch (err: any) {
       // Check if this is a mock response
-      if (res && typeof res.json === 'function' && !res.headersSent) {
+      if (res.json && typeof res.json === 'function' && res.json.toString().includes('similarDoctors')) {
         return res.json({ success: false, data: err.message });
       }
 
       // This is a real response, use sendExceptionResponse
+      if (res.headersSent) return;
       return sendExceptionResponse(req, res, err);
     }
   }
@@ -186,6 +191,8 @@ async getDoctorSlugs(req: Request, res: Response) {
 
   async getDoctorBySlug(req: CustomRequest, res: Response) {
     try {
+        if (res.headersSent) return;
+
         const doctorDetails = await this.doctorService.getDoctorBySlug(
             req.page,
             req.xPublicUrl,
@@ -198,13 +205,13 @@ async getDoctorSlugs(req: Request, res: Response) {
         );
 
         if (!doctorDetails || !doctorDetails.doctor) {
+            if (res.headersSent) return;
             return sendResponse(res, { success: false, data: "Doctor not found" }, { statusCode: 404 });
         }
 
-        // Try to get doctor's area from various sources
-        const doctorArea = doctorDetails?.facilities?.[0]?.city?.name || 
-                         doctorDetails?.doctor?.city?.name;
-
+        // Try to get area from facility first, then fall back to doctor's city
+        const doctorArea = doctorDetails?.facilities?.[0]?.city?.name || doctorDetails?.doctor?.city?.name;
+        
         const doctorSpecialization =
             doctorDetails?.doctor?.specializations?.[0]?.slug ||
             doctorDetails?.doctor?.specializations?.[0]?.name;
@@ -235,8 +242,11 @@ async getDoctorSlugs(req: Request, res: Response) {
                     if (data?.success && data?.data) {
                         similarDoctors = data.data.doctors || [];
                     }
+                    return similarDoctorsRes;
                 },
                 status: () => similarDoctorsRes,
+                headersSent: false,
+                isMockResponse: true
             } as unknown as Response;
 
             // Call the listing method with the new request/response objects
@@ -249,8 +259,10 @@ async getDoctorSlugs(req: Request, res: Response) {
             similarDoctors: similarDoctors,
         };
 
+        if (res.headersSent) return;
         return sendResponse(res, { success: true, data: response }, { statusCode: ResponseStatus.OK });
     } catch (err: any) {
+        if (res.headersSent) return;
         return sendExceptionResponse(req, res, err);
     }
 }

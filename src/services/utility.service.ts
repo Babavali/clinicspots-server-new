@@ -263,7 +263,7 @@ export default class UtilityService {
         }
       );
 
-      console.log("Message sent successfully!");
+      // console.log("Message sent successfully!");
     } catch (error: any) {
       console.error(
         "Error sending WhatsApp message:",
@@ -304,7 +304,7 @@ export default class UtilityService {
         }
       );
   
-      console.log("Custom WhatsApp message sent successfully!");
+      // console.log("Custom WhatsApp message sent successfully!");
       return { message: "Message sent successfully" };
     } catch (error: any) {
       console.error(
@@ -1373,7 +1373,7 @@ export default class UtilityService {
         await redisClient.set(cacheKey, url, {
           EX: EXPIRY.ONE_DAY,
         });
-        console.log("URL saved in redis cache");
+        // console.log("URL saved in redis cache");
       }
     } catch (err) {
       throw err;

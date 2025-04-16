@@ -43,7 +43,7 @@ export async function sendQANewsletter() {
 
       if (users.length === 0) {
         hasMoreUsers = false;
-        console.log("DONE!!!!!!!!!!!!!!!");
+        // console.log("DONE!!!!!!!!!!!!!!!");
         process.exit(0);
       } else {
         await Promise.all(
@@ -121,7 +121,7 @@ export async function sendQANewsletter() {
           })
         );
 
-        console.log(`Processed ${users.length} users from offset ${offset}`);
+        // console.log(`Processed ${users.length} users from offset ${offset}`);
         offset += limit;
       }
     }

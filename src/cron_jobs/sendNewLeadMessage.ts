@@ -340,7 +340,7 @@ async function sendNewLeadMessages() {
 
 async function sendMessageToPhoneNumbersArray(phoneNumbers, lead) {
   try {
-    console.log(lead);
+    // console.log(lead);
 
     if (phoneNumbers.length > 0) {
       const doctorRepo = container.cradle.doctorRepo;

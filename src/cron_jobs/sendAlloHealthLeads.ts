@@ -147,7 +147,7 @@ export async function sendAlloHealthLeads() {
         );
       });
 
-      console.log("CSV creation successful!");
+      // console.log("CSV creation successful!");
       sendMail();
     }
   } catch (error) {

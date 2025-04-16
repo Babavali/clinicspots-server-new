@@ -48,7 +48,7 @@ export async function uploadSitemapToNuxtServer(url: string): Promise<void> {
     // Format and write the content to the file path
     const content = `export const sitemapArr = ${JSON.stringify(arr)};`;
     fs.writeFileSync(filePath, content, "utf8");
-    console.log("File written successfully at:", filePath);
+    // console.log("File written successfully at:", filePath);
   } catch (error) {
     console.error("Error downloading or unzipping:", error);
   }

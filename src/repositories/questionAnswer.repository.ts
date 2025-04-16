@@ -1128,7 +1128,7 @@ class QuestionAnswerRepository {
 
   async isQuestionBookmarked(questionId: number, doctorId: number) {
     try {
-      console.log(questionId, doctorId);
+      // console.log(questionId, doctorId);
       const result = await getQueryManager()
         .createQueryBuilder(QuestionReactions, "questionReaction")
         .where(

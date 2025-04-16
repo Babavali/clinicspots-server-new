@@ -2083,13 +2083,13 @@ class DoctorRepository {
           .getRawOne();
   
         if (!phoneRecord) {
-          console.log("Phone number not found in doctor_phones.");
+          // console.log("Phone number not found in doctor_phones.");
           return { success: false, message: "Doctor not found for this Mobile Number" };
         }
 
   
         // Step 2: Return doctor_id directly
-        console.log("Doctor ID found:", phoneRecord.doc_phone_doctor_id);
+        // console.log("Doctor ID found:", phoneRecord.doc_phone_doctor_id);
         return { success: true, doctor_id: phoneRecord.doc_phone_doctor_id };
       }
     } catch (error: any) {
@@ -2120,12 +2120,12 @@ class DoctorRepository {
           .getRawOne();
   
         if (!emailRecord) {
-          console.log("Email not found in doctor_emails.");
+          // console.log("Email not found in doctor_emails.");
           return { success: false, message: "Doctor not found for this Email" };
         }
   
         // Step 2: Return doctor_id directly
-        console.log("Doctor ID found:", emailRecord.doc_email_doctor_id);
+        // console.log("Doctor ID found:", emailRecord.doc_email_doctor_id);
         return { success: true, doctor_id: emailRecord.doc_email_doctor_id };
       }
     } catch (error: any) {
@@ -2206,7 +2206,7 @@ class DoctorRepository {
             )
             .where("doctorWidgetKeys.key = :doctorKey", { doctorKey })
             .getRawOne();
-          console.log(result);
+          // console.log(result);
           this.utilityService.parseJSONFields(result);
           if (result)
             await redisClient.set(redisKey, JSON.stringify(result), {
@@ -2852,7 +2852,7 @@ class DoctorRepository {
         })
         .filter(id => !isNaN(id)); // ✅ Remove invalid values
 
-      console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
+      // console.log(`🏥 Valid Facility IDs for doctor ${doctorId}:`, facilityIds);
       return facilityIds.map(id => ({ facility_id: id }));
     } catch (error) {
       console.error(`❌ Error fetching doctor visits:`, error);
@@ -2862,7 +2862,7 @@ class DoctorRepository {
 
 async getSlugsByFacilityIds(facilityIds: number[]): Promise<{ slug: string }[]> {
   try {
-    console.log(`🔍 Fetching slugs for facility IDs:`, facilityIds);
+    // console.log(`🔍 Fetching slugs for facility IDs:`, facilityIds);
 
     const slugs = await getQueryManager()
       .createQueryBuilder()
@@ -2871,7 +2871,7 @@ async getSlugsByFacilityIds(facilityIds: number[]): Promise<{ slug: string }[]> 
       .where("slugs.sluggable_id IN (:...facilityIds) AND slugs.sluggable_type = 'Facility'", { facilityIds })
       .getRawMany();
 
-    console.log(`🏥 Retrieved Facility Slugs:`, slugs);
+    // console.log(`🏥 Retrieved Facility Slugs:`, slugs);
     return slugs;
   } catch (error) {
     console.error(`❌ Error fetching facility slugs:`, error);

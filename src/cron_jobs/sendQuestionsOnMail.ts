@@ -76,7 +76,7 @@ export async function sendQuestionsOnMail() {
       Users(id, body, created_at);
     });
 
-    console.log("CSV creation successful!");
+    // console.log("CSV creation successful!");
     sendMail();
   } catch (error) {
     console.log("Error fetching or processing data:", error);

@@ -4,6 +4,7 @@ import { AppDataSource } from "../loaders/dataSource";
 import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
 const utilityService = container.cradle.utilityService;
+
 export default async function (
   req: Request,
   _res: Response,
@@ -21,77 +22,76 @@ export default async function (
     }
 
     if (req.header("X-PUBLIC-URL")) {
-      const urlComponents = new URL(req.header("X-PUBLIC-URL")!);
-      Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
-      /** Fetching only page query parameter */
-      if (urlComponents?.pathname.endsWith("/")) {
-        urlComponents.pathname = urlComponents.pathname.slice(0, -1);
-      }
-      //@ts-ignore
-      req.xPublicUrl = `${urlComponents?.pathname}${
-        urlComponents.searchParams.get("page")
-          ? `?page=${urlComponents.searchParams.get("page")}`
-          : ""
-      }`;
-
-      if (urlComponents?.pathname.length > 0) {
-        const OriginalURL = urlComponents.pathname;
-        /**
-         * Last character should not be equals to '/'
-         */
-        urlComponents.pathname =
-          urlComponents.pathname.substring(
-            urlComponents.pathname.length - 1
-          ) === "/"
-            ? urlComponents.pathname.substring(
-                0,
-                urlComponents.pathname.length - 1
-              )
-            : urlComponents.pathname;
-
-        const page = await AppDataSource.createQueryBuilder()
-          .select("pages")
-          .from(Page, "pages")
-          .where("pages.url IN (:...url)", {
-            url: [
-              OriginalURL,
-              urlComponents.pathname,
-              `${urlComponents.pathname}/`,
-            ],
-          })
-          .getOne();
-
-        utilityService.parseJSONFields(page);
-
-        // let translatedPage;
-        // if (req.query?.lang_code && page?.id) {
-        //   translatedPage = await AppDataSource.createQueryBuilder()
-        //     .select("translations")
-        //     .from(Translation, "translations")
-        //     .where(
-        //       "translations.translatable_id = :pageId AND translations.translatable_type = 'Page' AND language_code = :langCode",
-        //       { langCode: req.query?.lang_code, pageId: page.id }
-        //     )
-        //     .getOne();
-
-        //   utilityService.parseJSONFields(translatedPage);
-        // }
-
-        // if (translatedPage && page) {
-        //   //@ts-ignore
-        //   page.meta_data = translatedPage.translation;
-        // }
+      try {
+        const publicUrl = req.header("X-PUBLIC-URL")!;
+        // Remove any duplicate protocol+domain combinations
+        const cleanUrl = publicUrl.replace(/https?:\/\/[^\/]+(https?:\/\/[^\/]+)/, '$1');
+        const urlComponents = new URL(cleanUrl);
+        // Logger.info(`URL requesting => ${cleanUrl}`);
+        
+        /** Fetching only page query parameter */
+        if (urlComponents?.pathname.endsWith("/")) {
+          urlComponents.pathname = urlComponents.pathname.slice(0, -1);
+        }
+        
         //@ts-ignore
-        req.page = page;
-        //@ts-ignore
-        req.siteUrl = req.header("X-PUBLIC-URL");
+        req.xPublicUrl = `${urlComponents?.pathname}${
+          urlComponents.searchParams.get("page")
+            ? `?page=${urlComponents.searchParams.get("page")}`
+            : ""
+        }`;
+
+        if (urlComponents?.pathname.length > 0) {
+          const OriginalURL = urlComponents.pathname;
+          /**
+           * Last character should not be equals to '/'
+           */
+          urlComponents.pathname =
+            urlComponents.pathname.substring(
+              urlComponents.pathname.length - 1
+            ) === "/"
+              ? urlComponents.pathname.substring(
+                  0,
+                  urlComponents.pathname.length - 1
+                )
+              : urlComponents.pathname;
+
+          try {
+            const page = await AppDataSource.createQueryBuilder()
+              .select("pages")
+              .from(Page, "pages")
+              .where("pages.url IN (:...url)", {
+                url: [
+                  OriginalURL,
+                  urlComponents.pathname,
+                  `${urlComponents.pathname}/`,
+                ],
+              })
+              .getOne();
+
+            utilityService.parseJSONFields(page);
+
+            //@ts-ignore
+            req.page = page;
+            //@ts-ignore
+            req.siteUrl = req.header("X-PUBLIC-URL");
+          } catch (dbError) {
+            Logger.error("Error fetching page from database:", dbError);
+            throw dbError;
+          }
+        }
+      } catch (error) {
+        Logger.error(`Error processing X-PUBLIC-URL: ${error}`);
+        return next(error);
       }
     } else {
       Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
     }
 
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    if (!_res.headersSent) {
+      return next(error);
+    }
   }
 }
