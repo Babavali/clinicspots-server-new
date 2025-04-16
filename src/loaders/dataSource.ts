@@ -30,6 +30,7 @@ import { Answer } from "../entity/answer.entity";
 import { QuestionCategory } from "../entity/questionCategory.entity";
 import { PatientStoryOwner } from "../entity/patientStoryOwner.entity";
 import { Categorizable } from "../entity/categorizable.entity";
+import { PublishedLogs } from "../entity/publishedLogs";
 
 const rootDir = process.env.NODE_ENV === "development" ? "src" : "build";
 const entitiesPath = path.join(process.cwd(), rootDir, "entity/**/*.{js,ts}");
@@ -49,6 +50,7 @@ export const AppDataSource = new DataSource({
     Employee, Facility, Page, PatientStory, PatientStoryOwner, Question, 
     QuestionCategory, Service, ServiceProvider, Slug, Specialization, 
     SpecializationOwner, State, Tag, Taggable, Media, Answer, Categorizable,
+    PublishedLogs,
     entitiesPath
   ],
   migrations: [],

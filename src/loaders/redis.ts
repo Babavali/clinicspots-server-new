@@ -15,6 +15,13 @@ setImmediate(() => {
 
 const RedisClient = redis.createClient({
   url: `redis://${config.redis.host}:${config.redis.port}`,
+  socket: {
+    connectTimeout: 60000, // 60 seconds
+    reconnectStrategy: (retries) => {
+      // Maximum retry delay is 5 seconds
+      return Math.min(retries * 100, 5000);
+    }
+  }
 });
 
 RedisClient.connect();
@@ -27,6 +34,13 @@ export const redisClient = RedisClient;
 // ✅ Separate Redis client for subscriptions
 const RedisSubscriber = redis.createClient({
   url: `redis://${config.redis.host}:${config.redis.port}`,
+  socket: {
+    connectTimeout: 60000, // 60 seconds
+    reconnectStrategy: (retries) => {
+      // Maximum retry delay is 5 seconds
+      return Math.min(retries * 100, 5000);
+    }
+  }
 });
 
 RedisSubscriber.connect();

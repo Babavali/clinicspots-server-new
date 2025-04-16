@@ -60,6 +60,6 @@ export class Question {
   )
   questionCategory: QuestionCategory[];
 
-  @OneToOne(() => PublishedLogs, (publishedLog) => publishedLog.blog)
+  @OneToOne(() => PublishedLogs, (publishedLog) => publishedLog.question)
   publishedLog: PublishedLogs;
 }
