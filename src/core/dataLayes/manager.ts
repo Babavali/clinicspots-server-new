@@ -1,15 +1,26 @@
 import { AppDataSource } from "../../loaders/dataSource";
 import Logger from "../../loaders/logger";
 
-export const getQueryManager = async () => {
-  if (!AppDataSource.isInitialized) {
+let isInitialized = false;
+
+export const initializeDatabase = async () => {
+  if (!isInitialized) {
     try {
-      await AppDataSource.initialize();
-      Logger.info("✌️ DB loaded and connected!");
+      if (!AppDataSource.isInitialized) {
+        await AppDataSource.initialize();
+        Logger.info("✌️ DB loaded and connected!");
+      }
+      isInitialized = true;
     } catch (err) {
       Logger.error("ERROR CONNECTING WITH DB => ", err);
       throw err;
     }
+  }
+};
+
+export const getQueryManager = () => {
+  if (!isInitialized) {
+    throw new Error("Database not initialized. Call initializeDatabase() first.");
   }
   return AppDataSource.manager;
 };

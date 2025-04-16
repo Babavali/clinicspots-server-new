@@ -1,7 +1,7 @@
 import { Application } from "express";
 import expressLoader from "./express";
 import Logger from "./logger";
-import { AppDataSource } from "./dataSource";
+import { initializeDatabase } from "../core/dataLayes/manager";
 import storeViewsInDb from "../cron_jobs/storeViewsInDb";
 import cron from "node-cron";
 import updateCustomPagesCache from "../cron_jobs/updateCustomPagesCache";
@@ -16,7 +16,7 @@ export default async ({ app }: { app: Application }) => {
   /**
    * Initializing TypeORM Connection
    */
-  await AppDataSource.initialize()
+  await initializeDatabase()
     .then(() => {
       Logger.info("✌️ DB loaded and connected!");
     })
@@ -33,6 +33,7 @@ export default async ({ app }: { app: Application }) => {
       Logger.error("ERROR CONNECTING WITH DB => ", err);
       process.exit(0);
     });
+
   /**
    * Express App loading
    */
