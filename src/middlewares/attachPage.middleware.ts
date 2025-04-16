@@ -1,7 +1,7 @@
-import { NextFunction, Request, Response } from "express";
-import { Page } from "../entity/page.entity";
+import { Request, Response, NextFunction } from "express";
 import Logger from "../loaders/logger";
 import { container } from "../loaders/container";
+import { Page } from "../entity/page.entity";
 import { getQueryManager } from "../core/dataLayes/manager";
 
 const utilityService = container.cradle.utilityService;
@@ -12,6 +12,11 @@ export default async function (
   next: NextFunction
 ) {
   try {
+    // Skip page lookup for API endpoints
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+
     if (req.header("previousurl")) {
       const urlComponents = new URL(req.header("previousurl")!);
       //@ts-ignore
@@ -25,10 +30,12 @@ export default async function (
     if (req.header("X-PUBLIC-URL")) {
       const urlComponents = new URL(req.header("X-PUBLIC-URL")!);
       Logger.info(`URL requesting => ${req.header("X-PUBLIC-URL")}`);
+      
       /** Fetching only page query parameter */
       if (urlComponents?.pathname.endsWith("/")) {
         urlComponents.pathname = urlComponents.pathname.slice(0, -1);
       }
+      
       //@ts-ignore
       req.xPublicUrl = `${urlComponents?.pathname}${
         urlComponents.searchParams.get("page")
@@ -36,45 +43,35 @@ export default async function (
           : ""
       }`;
 
-      // Skip Page lookup for API endpoints
-      if (req.path.startsWith('/api/')) {
-        return next();
-      }
-
       if (urlComponents?.pathname.length > 0) {
         const OriginalURL = urlComponents.pathname;
         /**
          * Last character should not be equals to '/'
          */
-        urlComponents.pathname =
-          urlComponents.pathname.substring(
-            urlComponents.pathname.length - 1
-          ) === "/"
-            ? urlComponents.pathname.substring(
-                0,
-                urlComponents.pathname.length - 1
-              )
-            : urlComponents.pathname;
+        const cleanPath = urlComponents.pathname.endsWith("/") 
+          ? urlComponents.pathname.slice(0, -1)
+          : urlComponents.pathname;
 
-        const manager = await getQueryManager();
-        const page = await manager
-          .createQueryBuilder(Page, "pages")
-          .select("pages")
-          .where("pages.url IN (:...url)", {
-            url: [
-              OriginalURL,
-              urlComponents.pathname,
-              `${urlComponents.pathname}/`,
-            ],
-          })
-          .getOne();
+        try {
+          const page = await getQueryManager()
+            .createQueryBuilder(Page, "pages")
+            .where("pages.url IN (:...urls)", {
+              urls: [OriginalURL, cleanPath, `${cleanPath}/`],
+            })
+            .getOne();
 
-        utilityService.parseJSONFields(page);
-
-        //@ts-ignore
-        req.page = page;
-        //@ts-ignore
-        req.siteUrl = req.header("X-PUBLIC-URL");
+          if (page) {
+            utilityService.parseJSONFields(page);
+            //@ts-ignore
+            req.page = page;
+          }
+          
+          //@ts-ignore
+          req.siteUrl = req.header("X-PUBLIC-URL");
+        } catch (err) {
+          Logger.error("Error fetching page:", err);
+          // Don't throw the error, just log it and continue
+        }
       }
     } else {
       Logger.warn("X-PUBLIC-URL not provided, please provide it in header");
@@ -82,6 +79,7 @@ export default async function (
 
     next();
   } catch (error) {
+    Logger.error("Error in attachPage middleware:", error);
     next(error);
   }
 }
