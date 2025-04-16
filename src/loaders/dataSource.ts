@@ -1,8 +1,8 @@
 import "reflect-metadata";
 import _ from "lodash";
 import { DataSource } from "typeorm";
-import { Page } from "../entity/page.entity";
 
+const rootDir = process.env.NODE_ENV === "development" ? "src" : "build";
 
 export const AppDataSource = new DataSource({
   type: "mysql",
@@ -12,8 +12,8 @@ export const AppDataSource = new DataSource({
   password: process.env.MYSQL_PASSWORD,
   database: process.env.MYSQL_DATABASE,
   synchronize: false,
-  logging: true, // Enable logging temporarily to debug
-  entities: [Page], // Explicitly register the Page entity
+  logging: false,
+  entities: [`${rootDir}/entity/**/*.{js,ts}`],
   migrations: [],
   subscribers: [],
 });
