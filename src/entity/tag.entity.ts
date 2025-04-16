@@ -5,7 +5,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   UpdateDateColumn,
-  OneToOne,
+  OneToMany,
 } from "typeorm";
 import { Taggable } from "./taggable.entity";
 
@@ -38,6 +38,6 @@ export class Tag {
   @DeleteDateColumn()
   deleted_at!: Date;
 
-  @OneToOne(() => Taggable, (taggable) => taggable.tag)
-  taggable: Taggable;
+  @OneToMany(() => Taggable, (taggable) => taggable.tag)
+  taggables: Taggable[];
 }

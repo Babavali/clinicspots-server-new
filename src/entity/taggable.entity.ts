@@ -6,7 +6,6 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
-  OneToOne,
 } from "typeorm";
 import { Blog } from "./blog.entity";
 import { PatientStory } from "./patientStory.entity";
@@ -40,7 +39,7 @@ export class Taggable {
   @JoinColumn({ name: "taggable_id", referencedColumnName: "id" })
   patient_story: PatientStory;
 
-  @OneToOne(() => Tag, (tag) => tag.taggable)
+  @ManyToOne(() => Tag, (tag) => tag.taggables)
   @JoinColumn({ name: "tag_id" })
   tag: Tag;
 }
