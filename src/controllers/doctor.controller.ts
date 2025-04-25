@@ -32,6 +32,7 @@ class DoctorController {
     this.getDoctorByPhone = this.getDoctorByPhone.bind(this);
     this.getCustomDoctorDetails = this.getCustomDoctorDetails.bind(this);
     this.getDoctorByEmail = this.getDoctorByEmail.bind(this);
+    this.getDoctorAnalyticsById = this.getDoctorAnalyticsById.bind(this);
     
   }
 
@@ -303,6 +304,34 @@ async getDoctorSlugs(req: Request, res: Response) {
       });
       const result = await this.doctorService.getDoctorAnalytics(
         req.params.key,
+        filteringObj,
+        pageOptionsDto
+      );
+
+      return sendResponse(
+        res,
+        { success: true, data: result },
+        { statusCode: ResponseStatus.OK }
+      );
+    } catch (err: any) {
+      return sendExceptionResponse(req, res, err);
+    }
+  }
+
+  async getDoctorAnalyticsById(
+    req: Request & {
+      query: FilteringObj;
+    },
+    res: Response
+  ) {
+    try {
+      const filteringObj = attachFilter(req.query);
+      const pageOptionsDto = new PageOptionsDto({
+        page: parseInt(req.query?.page as string, 10) || 1,
+        perPage: parseInt(req.query?.per_page as string, 10) || 5,
+      });
+      const result = await this.doctorService.getDoctorAnalyticsById(
+        parseInt(req.params.id, 10),
         filteringObj,
         pageOptionsDto
       );

@@ -48,6 +48,9 @@ export class Blog {
   @Column({ type: "simple-json" })
   trans_languages!: any;
 
+  @Column({ type: "simple-json" })
+  blog_faq!: any;
+
   @Column()
   reviewed_by!: string;
 
