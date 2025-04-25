@@ -336,6 +336,7 @@ class BlogService {
               url: getImageUrl(blog?.banner_name),
               alt_text: `Blog Banner Image`,
             },
+            blog_faq: blog.blog_faq, 
             author: {
               full_name:
                 `${blog?.author?.first_name} ${blog?.author?.last_name}`.trim(),
