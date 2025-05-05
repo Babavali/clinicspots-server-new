@@ -44,6 +44,9 @@ export class LeadRecord {
   @Column()
   specialization_id: number;
 
+  @Column({ nullable: true })
+  doctor_id: number;
+
   @CreateDateColumn()
   created_at: Date;
 
