@@ -46,6 +46,7 @@ class LeadService {
       category_id: number;
       page_title: string;
       is_reserved: number;
+      doctor_id?: number;
     }
   ) {
     try {
@@ -356,6 +357,28 @@ class LeadService {
       //   .catch((err) => {
       //     Logger.fatal(err);
       //   });
+      // await getQueryManager()
+      //   .createQueryBuilder()
+      //   .insert()
+      //   .into(LeadRecord)
+      //   .values({
+      //     lead_name: body?.lead_name,
+      //     lead_source: body?.lead_source || "WEB_SEO",
+      //     lead_email: body?.lead_email,
+      //     country_id: country?.id,
+      //     lead_country: country?.name,
+      //     lead_contact: body?.lead_contact,
+      //     message: body?.message,
+      //     lead_type_flag: 1,
+      //     form_position: body?.form_position,
+      //     service_id: body?.service,
+      //     specialization_id: body?.specialization,
+      //     doctor_id: body?.doctor_id,
+      //     created_at: new Date(),
+      //     updated_at: new Date(),
+      //   })
+      //   .updateEntity(false)
+      //   .execute();
       return true;
     } catch (err) {
       throw err;
