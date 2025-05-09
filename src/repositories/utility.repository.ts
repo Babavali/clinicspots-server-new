@@ -60,7 +60,7 @@ class UtilityRepository {
     try {
       const city = await this.cityRepo.getCityByName(body?.city);
       body.city_id = city?.id;
-      return await getQueryManager()
+      return await freegetQueryManager()
         .createQueryBuilder()
         .insert()
         .into(Actionables)
@@ -106,7 +106,7 @@ class UtilityRepository {
     url: string
   ) {
     try {
-      const existingView = await getQueryManager()
+      const existingView = await freegetQueryManager()
         .createQueryBuilder(View, "view")
         .where("view.viewable_id = :entityId", { entityId })
         .andWhere("view.viewable_type = :entityType", { entityType })
@@ -117,7 +117,7 @@ class UtilityRepository {
         })
         .getRawOne();
       if (!existingView) {
-        await getQueryManager()
+        await freegetQueryManager()
           .createQueryBuilder()
           .insert()
           .into(View)
@@ -134,7 +134,7 @@ class UtilityRepository {
           .updateEntity(false)
           .execute();
       } else {
-        await getQueryManager()
+        await freegetQueryManager()
           .createQueryBuilder()
           .update(View)
           .set({
