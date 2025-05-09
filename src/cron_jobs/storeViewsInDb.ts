@@ -6,7 +6,7 @@ import { startOfMonth, format } from "date-fns";
 import { dataSource } from "../core/dataLayes/manager";
 import { container } from "../loaders/container";
 // import EmailService from "../services/email.service";
-import { getQueryManager } from "../core/dataLayes/manager";
+import { freegetQueryManager } from "../core/dataLayes/freemanager";
 
 async function storeViewsInDb() {
   try {
@@ -67,7 +67,7 @@ async function storeViewsInDb() {
 }
 
 async function insertOrUpdateView(viewsArr) {
-  const queryBuilder = getQueryManager().createQueryBuilder();
+  const queryBuilder = freegetQueryManager().createQueryBuilder();
   const queryRunner = dataSource.createQueryRunner();
   const insertedViews: any[] = [];
   const updatedViews: any[] = [];
@@ -85,7 +85,7 @@ async function insertOrUpdateView(viewsArr) {
           created_at: new Date(),
           updated_at: new Date(),
         };
-        const existingView = await getQueryManager()
+        const existingView = await freegetQueryManager()
           .createQueryBuilder(View, "view")
           .where("view.viewable_id = :entityId", { entityId: view.entityId })
           .andWhere("view.viewable_type = :entityType", {
