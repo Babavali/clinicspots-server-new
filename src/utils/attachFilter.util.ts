@@ -22,5 +22,6 @@ export default function attachFilter(queryParams: FilteringObj) {
     [FILTERING_OBJECT.DOCTOR_ID]: queryParams?.doctor_id as number,
     [FILTERING_OBJECT.FACILITY_ID]: queryParams?.facility_id as number,
     [FILTERING_OBJECT.END_DATE]: queryParams?.end_date as string,
+    [FILTERING_OBJECT.IS_FEATURED]: queryParams?.is_featured === 'true' || queryParams?.is_featured === true,
   };
 }
