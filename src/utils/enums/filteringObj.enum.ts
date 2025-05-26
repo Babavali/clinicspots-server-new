@@ -17,4 +17,5 @@ export enum FILTERING_OBJECT {
   AREA_ID = "area_id",
   FACILITY_ID = "facility_id",
   DOCTOR_ID = "doctor_id",
+  IS_FEATURED = "is_featured",
 }

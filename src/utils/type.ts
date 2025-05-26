@@ -35,4 +35,5 @@ export type FilteringObj = {
   area_id?: number;
   facility_id?: number;
   doctor_id?: number;
+  is_featured?: boolean | string | number;
 };
