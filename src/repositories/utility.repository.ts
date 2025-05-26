@@ -806,7 +806,9 @@ class UtilityRepository {
       .leftJoin(City, "city", "city.id = facility.city_id")
       .leftJoin("doctor.doctor_education", "docEducation")
       .where("doctor.status_id = 1")
-      .andWhere("doctor.book_appointment_status = 1");
+      .andWhere(
+        "(doctor.book_appointment_status = 1 OR doctor.video_appointment_status = 1)"
+      );
 
     // Fetching featured doctors ordered by their featured position (from FeaturedDoctor table)
     if (filteringObj.is_featured) {
