@@ -51,6 +51,7 @@ import { DoctorEmail } from "./doctorEmail.entity";
 import { DoctorPhone } from "./doctorPhone.entity";
 import { DoctorRegistration } from "./doctorRegistration.entity";
 import { Citation } from "./citation.entity";
+import { DoctorOnlineVisit } from "./doctorOnlineVisits.entity";
 export {
   Accreditator,
   Answer,
@@ -104,4 +105,5 @@ export {
   Tag,
   Taggable,
   View,
+  DoctorOnlineVisit,
 };
