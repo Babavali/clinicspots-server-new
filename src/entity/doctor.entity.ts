@@ -24,6 +24,7 @@ import { DoctorRegistration } from "./doctorRegistration.entity";
 import { DoctorAward } from "./doctorAward.entity";
 import { DoctorPhone } from "./doctorPhone.entity";
 import { City } from "./city.entity";
+import { DoctorOnlineVisit } from "./doctorOnlineVisits.entity";
 
 @Entity({ name: "doctors" })
 export class Doctor {
@@ -177,4 +178,7 @@ export class Doctor {
   @OneToOne(() => City, (city) => city.doctor)
   @JoinColumn({ name: "city_id" })
   city: City;
+
+  @OneToMany(() => DoctorOnlineVisit, (doctorOnlineVisit) => doctorOnlineVisit.doctor)
+doctor_online_visits: DoctorOnlineVisit[];
 }
