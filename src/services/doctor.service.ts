@@ -3,7 +3,6 @@ import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Cost,
-  Country,
   Doctor,
   DoctorAward,
   DoctorEducation,
