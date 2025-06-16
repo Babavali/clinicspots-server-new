@@ -3,6 +3,7 @@ import { container } from "../loaders/container";
 import { getQueryManager } from "../core/dataLayes/manager";
 import {
   Cost,
+  Country,
   Doctor,
   DoctorAward,
   DoctorEducation,
@@ -48,6 +49,7 @@ import { REVIEW_ENTITY_TYPE } from "../utils/enums/facilityType.enum";
 import { DoctorProfileTranslation } from "../entity/doctorProfileTranslation";
 import { freegetQueryManager } from "../core/dataLayes/freemanager";
 import { DoctorListingTranslation } from "../entity/doctorListingTranslation.entity";
+import { getCountryFromPhone } from "../utils/phone.utils";
 
 
 type MetaData = {
@@ -395,6 +397,8 @@ class DoctorService {
             return {
               id: doctor.id,
               filtered_doctor: doctor.filteredDoctor,
+            // passing country for doctor based on phone in doctors table not doctor.phone
+              country: doctor?.docPhone ? getCountryFromPhone(doctor.docPhone) : null,
               full_name: doctor?.middle_name
                 ? `${doctor?.title_name} ${doctor?.first_name} ${doctor?.middle_name} ${doctor?.last_name || ""}`.trim()
                 : `${doctor?.title_name} ${doctor?.first_name} ${doctor?.last_name || ""}`.trim(),
