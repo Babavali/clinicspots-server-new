@@ -18,8 +18,8 @@ async function startServer() {
     //   );
 
     await loader({ app });
-    
-    app.listen(config.port, () => {
+
+    app.listen(config.port, '::', () => {
       Logger.info(`🛡️ Server listening on port: ${config.port}`);
     }).on("error", (err) => {
       Logger.error("Server Error: ", err);
